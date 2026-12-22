@@ -1,45 +1,72 @@
 # IBCS 项目协作指南
 
-适用于本项目根目录及子目录。接手时先读[需求基线入口](docs/requirements/README.md)，再按任务查阅下表。以最新用户指示、已记录的决策和实际验证证据为准。本文提供导航，阶段变化时同步更新本页摘要。
+适用于本项目根目录及子目录。接手先读[进度与交接](docs/superpowers/handoffs/STATUS.md)与[协作约定](docs/conventions.md)；规则正文只在原始位置维护，本页只做导航与阶段摘要，阶段变化时同步更新。以最新用户指示、已记录决策、获批规格和实际验证证据为准。
 
-## 当前阶段 · B01 需求基线 / D01 设计初稿（2026-12-22）
+## 当前阶段 · B05 需求基线 / D01 设计评审（2026-12-22）
 
-**四份设计初稿待评审，尚未进入实现。** 见 [Superpowers 入口](docs/superpowers/README.md)。B01 的五项[审核意见](docs/requirements/audit-B01.md)已完成勘误复核。 已记录两项架构决策。项目尚无通信库源码和构建配置。只有 V-15、V-16 文档核对通过，尚未验证通信功能、性能或双板运行。
+**方案 A 已确认，四份设计稿与[详细设计说明书](docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)均在评审，尚未进入实现。** 见 [D01 设计文档地图](docs/superpowers/README.md)。独立评审形成 [D01 评审问题单](docs/superpowers/reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11，已于 2026-12-22 关闭）。B01 五项[审核意见](docs/requirements/audit-B01.md)已完成勘误复核。项目尚无通信库源码、构建配置和产品测试；仅 V-15、V-16 文档核对通过，尚未验证通信功能、性能或双板运行。
 
 **P0（R-01 至 R-03）** 先满足功能，杜绝过度设计，公开 API 尽量精简。增加接口、线程或配置前，先说明删掉它会导致哪项已确认业务无法完成，或哪个具体错误无法避免。
 
 - **已确认**　主控与 TPU 卡均为 A53 + Linux，通过 PCIe 虚拟网卡点对点通信。传感器和视觉推理在卡端。IBCS 封装 ZeroMQ，算法含义由上层定义。每端一个应用进程，多个业务线程按需开关跨板通道，应用自行分发结果。
 - **首版必须覆盖**　单次视觉推理、持续视觉结果回传、算法启停与状态查询、主控提交二进制输入并取得推理结果（R-07 至 R-12）。
-- **待评审**　R-13 至 R-15 是超时、资源边界和重启隔离的推导。R-16、R-17 中的句柄独占、五个操作、零公开 QoS 配置及具体 Socket 选型均为候选。API 语言和签名尚未冻结。
-- **待业务确认**　R-18 在消费落后时能否跳过中间观测，R-19 在无目标时是否周期性回传空结果。保留两种分支，不默认允许丢帧，也不凭静默判定算法停止。未决项不阻塞无关工作。
+- **方案 A**　R-16、R-17、R-23、R-24、R-26、R-27 固定五函数 C ABI、C++ 与 cppzmq → libzmq → TCP、四角色、两种模式、句柄独占与无运行时 QoS 配置。七项裁剪见[架构 §3.1](docs/superpowers/specs/2026-12-22-ibcs-02-architecture-design.md)。R-25 要求四场景实测全部通过，V-19 尚未执行。
+- **第二轮**　[ADR-0005](docs/adr/0005-observation-and-recovery.md) 记录 R-13 至 R-15、R-18、R-19 的决定。允许模拟算法，双板真实链路、流程与数据量级须匹配。R-28 统一预处理配置，R-29 首版不加私有消息头。
+- **待核对**　定位采集条件、实际载荷及内存与时间预算。见[固定版本引用](docs/requirements/references-B05.md)。
+
+## 接手入口
+
+1. 读 [STATUS.md](docs/superpowers/handoffs/STATUS.md) 顶部阶段表与当前断点，核对分支、工作区修改和审批记录。
+2. 从 [NEXT.md](docs/superpowers/handoffs/NEXT.md) 复制通用或阶段提示词；交接方法见 [handoffs/README.md](docs/superpowers/handoffs/README.md)。
+3. 工作规则、红线与编码规范见 [conventions.md](docs/conventions.md)；审批与规格状态见 [architecture.md](docs/architecture.md)。
+
+## 需求交接
+
+- 需求基线入口：[docs/requirements/README.md](docs/requirements/README.md)。原话只追加，编号稳定；变更沿 U ↔ IN ↔ R ↔ V 核对影响后按流程重建矩阵。
+- D01 设计初稿与详细设计说明书均为 `status: draft`，评审不改变 现有规格确认等级；设计获批并标记 `status: approved` 后才编写实施计划，计划另行交审。
+- R-30 为定位取帧建议。不得把示例宏值和产品预算混同。
+
+## 需求参考必读
+
+- [01-input.md](docs/requirements/01-input.md) 用户原话与强度 · [02-spec.md](docs/requirements/02-spec.md) 规格与确认程度 · [03-verification.md](docs/requirements/03-verification.md) 验收与证据 · [04-trace.md](docs/requirements/04-trace.md) 追溯矩阵（生成物）
+- [D01 设计文档地图](docs/superpowers/README.md) · [ADR-0001](docs/adr/0001-communication-boundary.md) · [ADR-0002](docs/adr/0002-point-to-point-channels.md) · [ADR-0003](docs/adr/0003-ibcs-api-and-tcp-stack.md) · [ADR-0004](docs/adr/0004-channel-contract-and-boundaries.md) · [GLOSSARY.md](GLOSSARY.md)
+- [review-B05.md](docs/requirements/review-B05.md) 最新复核 · [review-B04.md](docs/requirements/review-B04.md) 历史核对 · [review-B01.md](docs/requirements/review-B01.md) B01 文档核对 · [audit-B01.md](docs/requirements/audit-B01.md) 审核单
 
 ## 文档地图
 
 | 要查什么 | 入口 |
 |---|---|
-| 需求、架构、接口、场景设计与当前进度 | [D01 设计文档地图](docs/superpowers/README.md) |
-| 用户原话、编号回答的含义、需求强度 | [01-input.md](docs/requirements/01-input.md) |
-| 功能边界、P0 原则、规格确认程度 | [02-spec.md](docs/requirements/02-spec.md) |
-| 验收判据、实现和测试路径、当前状态及证据 | [03-verification.md](docs/requirements/03-verification.md) |
-| 从输入找规格，或从验证反查原话 | [04-trace.md](docs/requirements/04-trace.md)（自动生成） |
-| B01 文档核对范围和结果 | [review-B01.md](docs/requirements/review-B01.md) |
-| 业务术语、通信与算法职责、进程与通道边界 | [词汇表](GLOSSARY.md) · [ADR-0001](docs/adr/0001-communication-boundary.md) · [ADR-0002](docs/adr/0002-point-to-point-channels.md) |
+| 进度、当前阶段与交接历史 | [handoffs/STATUS.md](docs/superpowers/handoffs/STATUS.md) |
+| 交接指南、新会话/阶段提示词 | [handoffs/README.md](docs/superpowers/handoffs/README.md) · [NEXT.md](docs/superpowers/handoffs/NEXT.md) |
+| 协作约定、红线与编码规范 | [conventions.md](docs/conventions.md) |
+| 需求与设计审批流程 | [architecture.md](docs/architecture.md) |
+| 验证入口、依赖与退出码 | [build.md](docs/build.md) |
+| 当前检查范围与后续产品测试 | [testing.md](docs/testing.md) |
+| 需求、架构、接口、场景与详细设计 | [D01 设计文档地图](docs/superpowers/README.md) |
+| D01 设计评审问题单（已关闭） | [reviews/2026-12-22-d01-design-review.md](docs/superpowers/reviews/2026-12-22-d01-design-review.md) |
+| 实施计划（设计获批后） | [plans/README.md](docs/superpowers/plans/README.md) |
 
-## 变更与复验
+## 常见任务
 
-1. 找到相关编号，沿“原话 U ↔ 输入 IN ↔ 规格 R ↔ 验证 V ↔ 实现与证据”核对影响。例如主控供数推理可查 U03、U04.Q2 → IN-07 → R-10 → V-07。
-2. 有新需求时追加原话和输入，保留历史编号。区分用户确认、设计推导和候选方案。更新受影响的规格、验证状态和必要的架构记录。变更使旧结论失效时，保留历史证据并重置相应状态。
-3. 从项目根目录用 Python 3.9+ 运行[追溯检查](docs/requirements/check.py)。先执行只读检查，排查断链或意外变更。
+| 任务 | 入口 | 完成判据 |
+|---|---|---|
+| 接手 / 了解当前状态 | [STATUS.md](docs/superpowers/handoffs/STATUS.md) · [conventions.md](docs/conventions.md) | 能说明当前阶段、下一步与阻塞 |
+| 评审 D01 设计 | [设计文档地图](docs/superpowers/README.md) | 意见落盘，不改变确认等级 |
+| 答复或追加需求 | [需求基线入口](docs/requirements/README.md) | 追加 U、IN、R、V，语义核对后重建矩阵并复查通过 |
+| 修改设计初稿 | [设计文档地图](docs/superpowers/README.md) | 规格、场景、验证与导航同步 |
+| 编写实施计划（D01 批准后） | [plans 目录](docs/superpowers/plans/README.md) | 引用已批准 R、S、V，写明文件、测试与板端依赖 |
+| 会话收尾 | [conventions.md](docs/conventions.md) | 更新 STATUS、运行 ./scripts/verify.sh、说明未执行项 |
 
-~~~sh
-python docs/requirements/check.py
-~~~
+## 工作边界
 
-仅在有意修改追溯来源并核对语义之后重新生成矩阵。不要手改矩阵或用重建掩盖错误。只改本页无需重建。
+- 未经用户明确要求，不提交、推送、合并、更改 Git 配置或创建 worktree。
+- 不写入密钥；不为通过检查而删减测试；验证通过只代表 Harness 检查通过，不代表设计已批准或产品通过。
+- 设计或计划获批前，不创建产品代码、构建配置或空模块；不读取或复制相邻项目来补全需求。
+- 外部参考源码（如 `refs/`）与上游资料只作参考，不自动成为已批准需求；细则见 [conventions.md](docs/conventions.md)。
+- 只执行当前任务授权范围；只读查询无需更新状态。
 
-~~~sh
-python docs/requirements/check.py --write
-python docs/requirements/check.py
-~~~
+## 验证与变更
 
-检查器只校验记录、引用和矩阵一致性。报告结果时分开说明文档检查和产品测试。按验证清单记录实际执行的环境、步骤、结果与证据，明确未执行项目。
+- 设计文档（`docs/superpowers/specs/`）遵循 Superpowers 约束：保留 `date` 与唯一 `status` 元数据，只写设计职责内内容，不包含后续计划、任务清单、进度/交接或实施计划；生成或修改后运行 `./scripts/verify.sh`（含设计文档元数据与职责边界检查），细节见 [conventions.md](docs/conventions.md)。
+- 唯一验证入口为仓库根目录 Bash：`./scripts/verify.sh`；改动验证逻辑后运行 `./scripts/verify.sh --self-test`。报告检查范围与退出码，并与产品测试分开说明。
+- 需求或文档变更沿 U ↔ IN ↔ R ↔ V 核对影响，保留历史编号与旧证据；追溯矩阵由 `python docs/requirements/check.py` 校验，仅在核对语义后按 [requirements/README.md](docs/requirements/README.md) 重建，不手改。

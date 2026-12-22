@@ -1,0 +1,311 @@
+#!/usr/bin/env bash
+# IBCS 唯一验证入口。
+# 用法: ./scripts/verify.sh [--self-test]
+# 退出码: 0 通过; 1 参数、文件、流程检查或自测失败; 2 缺少必要工具。
+
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/.." && pwd)" || { echo "FAIL: 无法定位仓库根目录" >&2; exit 1; }
+cd "$ROOT" || { echo "FAIL: 无法进入仓库根目录 $ROOT" >&2; exit 1; }
+
+MODE="verify"
+if [ "$#" -gt 0 ]; then
+    if [ "$#" -eq 1 ] && [ "$1" = "--self-test" ]; then
+        MODE="self-test"
+    else
+        echo "FAIL: 未知参数: $*（用法: ./scripts/verify.sh [--self-test]）" >&2
+        exit 1
+    fi
+fi
+
+for tool in bash grep awk find; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "TOOL-MISSING: 缺少必要工具 $tool" >&2
+        exit 2
+    fi
+done
+
+PYTHON=""
+for candidate in python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        if "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+            PYTHON="$candidate"
+            break
+        fi
+    fi
+done
+if [ -z "$PYTHON" ]; then
+    echo "TOOL-MISSING: 缺少 Python 3.9+" >&2
+    exit 2
+fi
+
+if [ "$MODE" = "self-test" ]; then
+    if [ ! -f "$SCRIPT_DIR/selftest_verify.py" ]; then
+        echo "FAIL: 缺少自测脚本 scripts/selftest_verify.py" >&2
+        exit 1
+    fi
+    if "$PYTHON" "$SCRIPT_DIR/selftest_verify.py" "$SCRIPT_DIR/verify.sh"; then
+        echo "SELF-TEST PASS: 验证脚本结构与行为符合预期"
+        exit 0
+    fi
+    echo "SELF-TEST FAIL" >&2
+    exit 1
+fi
+
+FAILED=0
+
+# 1. 必需文档存在且非空
+REQUIRED_DOCS=(
+    "AGENTS.md"
+    "CLAUDE.md"
+    ".cursor/rules/project.mdc"
+    "docs/architecture.md"
+    "docs/conventions.md"
+    "docs/build.md"
+    "docs/testing.md"
+    "docs/superpowers/README.md"
+    "docs/superpowers/handoffs/STATUS.md"
+    "docs/superpowers/handoffs/README.md"
+    "docs/superpowers/handoffs/NEXT.md"
+    "docs/requirements/README.md"
+    "docs/requirements/01-input.md"
+    "docs/requirements/02-spec.md"
+    "docs/requirements/03-verification.md"
+    "docs/requirements/check.py"
+)
+doc_errors=0
+for doc in "${REQUIRED_DOCS[@]}"; do
+    if [ ! -f "$doc" ]; then
+        echo "FAIL: 缺少必需文档 $doc"
+        doc_errors=$((doc_errors + 1))
+    elif ! grep -q '[^[:space:]]' "$doc"; then
+        echo "FAIL: 必需文档为空 $doc"
+        doc_errors=$((doc_errors + 1))
+    fi
+done
+if [ "$doc_errors" -eq 0 ]; then
+    echo "OK: 必需文档存在且非空 (${#REQUIRED_DOCS[@]} 个)"
+else
+    FAILED=1
+fi
+
+# 2. AGENTS.md 不超过 100 行
+if [ -f AGENTS.md ]; then
+    agent_lines=$(awk 'END { print NR }' AGENTS.md)
+    if [ "$agent_lines" -gt 100 ]; then
+        echo "FAIL: AGENTS.md 为 ${agent_lines} 行，超过 100 行"
+        FAILED=1
+    else
+        echo "OK: AGENTS.md 行数 ${agent_lines} <= 100"
+    fi
+fi
+
+# 3. CLAUDE.md 与 Cursor 规则只引用根目录 AGENTS.md
+if [ -f CLAUDE.md ]; then
+    claude_info=$(tr -d '\r' < CLAUDE.md | awk 'NF { n++; if ($0 != "@AGENTS.md") bad=1 } END { print n + 0, bad + 0 }')
+    read -r claude_count claude_bad <<< "$claude_info"
+    if [ "$claude_count" -eq 1 ] && [ "$claude_bad" -eq 0 ]; then
+        echo "OK: CLAUDE.md 只包含一行 @AGENTS.md"
+    else
+        echo "FAIL: CLAUDE.md 必须只包含一行 @AGENTS.md"
+        FAILED=1
+    fi
+fi
+
+if [ -f .cursor/rules/project.mdc ]; then
+    cursor_clean=$(tr -d '\r' < .cursor/rules/project.mdc)
+    cursor_lines=$(printf '%s\n' "$cursor_clean" | awk 'NF { n++ } END { print n + 0 }')
+    cursor_bad=0
+    if ! printf '%s\n' "$cursor_clean" | grep -qE '^[[:space:]]*alwaysApply:[[:space:]]*true[[:space:]]*$'; then
+        cursor_bad=1
+    fi
+    if ! printf '%s\n' "$cursor_clean" | grep -q 'AGENTS.md'; then
+        cursor_bad=1
+    fi
+    if ! printf '%s\n' "$cursor_clean" | grep -q '不要在本目录复制第二份规则'; then
+        cursor_bad=1
+    fi
+    if [ "$cursor_lines" -gt 6 ]; then
+        cursor_bad=1
+    fi
+    if [ "$cursor_bad" -eq 0 ]; then
+        echo "OK: .cursor/rules/project.mdc 设置 alwaysApply: true 且只引用 AGENTS.md"
+    else
+        echo "FAIL: .cursor/rules/project.mdc 须 alwaysApply: true 且只写引用 AGENTS.md 的约定（最多 6 行）"
+        FAILED=1
+    fi
+fi
+
+# 4. 已有实现计划时，必须存在顶部元数据唯一的 status: approved 规格
+spec_is_approved() {
+    awk '
+        BEGIN { state = 0; count = 0; approved = 0 }
+        { sub(/\r$/, "") }
+        NR == 1 {
+            if ($0 == "---") { state = 1; next }
+            exit
+        }
+        state == 1 {
+            if ($0 == "---") { state = 2; next }
+            if ($0 ~ /^status[[:space:]]*:/) {
+                count++
+                value = $0
+                sub(/^status[[:space:]]*:[[:space:]]*/, "", value)
+                sub(/[[:space:]]+$/, "", value)
+                if (value == "approved") approved = 1
+            }
+        }
+        END {
+            if (state == 2 && count == 1 && approved == 1) exit 0
+            exit 1
+        }
+    ' "$1"
+}
+
+has_plans=0
+if [ -d docs/superpowers/plans ]; then
+    plan_list=$(find docs/superpowers/plans -maxdepth 1 -type f ! -name 'README.md' | sort)
+    if [ -n "$plan_list" ]; then
+        has_plans=1
+    fi
+fi
+if [ "$has_plans" -eq 1 ]; then
+    approved_found=0
+    if [ -d docs/superpowers/specs ]; then
+        for spec in docs/superpowers/specs/*.md; do
+            [ -f "$spec" ] || continue
+            if spec_is_approved "$spec"; then
+                approved_found=$((approved_found + 1))
+            fi
+        done
+    fi
+    if [ "$approved_found" -gt 0 ]; then
+        echo "OK: 存在实现计划，且找到 ${approved_found} 份顶部 status: approved 规格"
+    else
+        echo "FAIL: 存在实现计划，但 docs/superpowers/specs/ 中没有顶部 status: approved 的唯一规格"
+        FAILED=1
+    fi
+else
+    echo "OK: 尚无实现计划，审批标记检查跳过"
+fi
+
+# 5. 设计文档（docs/superpowers/specs/*.md）元数据与职责边界
+spec_metadata_valid() {
+    awk '
+        BEGIN { state = 0; date_count = 0; status_count = 0; status_ok = 0 }
+        { sub(/\r$/, "") }
+        NR == 1 {
+            if ($0 == "---") { state = 1; next }
+            exit
+        }
+        state == 1 {
+            if ($0 == "---") { state = 2; next }
+            if ($0 ~ /^date[[:space:]]*:[[:space:]]*[^[:space:]]/) date_count++
+            if ($0 ~ /^status[[:space:]]*:/) {
+                status_count++
+                value = $0
+                sub(/^status[[:space:]]*:[[:space:]]*/, "", value)
+                sub(/[[:space:]]+$/, "", value)
+                if (value == "draft" || value == "approved" || value == "superseded") status_ok = 1
+            }
+        }
+        END {
+            if (state == 2 && date_count == 1 && status_count == 1 && status_ok == 1) exit 0
+            exit 1
+        }
+    ' "$1"
+}
+
+spec_out_of_scope_lines() {
+    awk '
+        { sub(/\r$/, "") }
+        /^[[:space:]]*(```|~~~)/ { in_code = !in_code; next }
+        in_code { next }
+        {
+            line = $0
+            if (line ~ /^#{1,6}[[:space:]]/ && line ~ /(下一步|后续计划|后续任务|任务清单|待办|交接|进度|实施计划|供后续|后续 Agent|评审要点|本轮范围|本轮完成|计划)/) {
+                print FNR ": " line
+                next
+            }
+            if (line ~ /(后续 Agent|供后续|后续详细设计任务|任务清单|下一步|交接历史|本轮完成|本轮范围|评审要点|后续计划|后续任务|待办)/) {
+                print FNR ": " line
+            }
+        }
+    ' "$1"
+}
+
+spec_doc_count=0
+spec_doc_errors=0
+if [ -d docs/superpowers/specs ]; then
+    while IFS= read -r spec; do
+        [ -n "$spec" ] || continue
+        spec_doc_count=$((spec_doc_count + 1))
+        if ! spec_metadata_valid "$spec"; then
+            echo "FAIL: 设计文档元数据不合法（需 date 与唯一 status: draft/approved/superseded）: $spec"
+            spec_doc_errors=$((spec_doc_errors + 1))
+        fi
+        out_of_scope=$(spec_out_of_scope_lines "$spec")
+        if [ -n "$out_of_scope" ]; then
+            echo "FAIL: 设计文档包含职责外计划/交接类内容: $spec"
+            printf '%s\n' "$out_of_scope" | sed 's/^/  /'
+            spec_doc_errors=$((spec_doc_errors + 1))
+        fi
+    done <<< "$(find docs/superpowers/specs -maxdepth 1 -type f -name '*.md' | sort)"
+fi
+if [ "$spec_doc_errors" -eq 0 ]; then
+    echo "OK: 设计文档元数据与职责边界检查通过 (${spec_doc_count} 个)"
+else
+    FAILED=1
+fi
+
+# 6. 自写 C/C++ 源码基础静态规则
+CPP_SOURCES=$(find . -type d \( \
+    -name .git -o -name refs -o -name build -o -name third_party -o -name third-party \
+    -o -name 3rdparty -o -name vendor -o -name external -o -name generated \
+    -o -name node_modules -o -name __pycache__ -o -name .cache -o -name dist -o -name out \
+    \) -prune -o -type f \( \
+    -name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' \
+    -o -name '*.h' -o -name '*.hh' -o -name '*.hpp' -o -name '*.hxx' \
+    \) ! -name '*.generated.*' ! -name '*_generated.*' ! -name '*.g.*' ! -name '*.pb.*' -print | sort)
+
+if [ -z "$CPP_SOURCES" ]; then
+    echo "OK: 未发现自写 C/C++ 源码，静态规则检查跳过"
+else
+    cpp_count=0
+    cpp_errors=0
+    while IFS= read -r src; do
+        [ -n "$src" ] || continue
+        cpp_count=$((cpp_count + 1))
+        if awk 'index($0, "\t") { found = 1 } END { exit found ? 0 : 1 }' "$src"; then
+            echo "FAIL: 源码包含 TAB: $src"
+            cpp_errors=$((cpp_errors + 1))
+        fi
+        if grep -nE '^[[:space:]]*#[[:space:]]*define[[:space:]]+(__|_[A-Z])' "$src" >/dev/null 2>&1; then
+            echo "FAIL: 定义保留宏名 (__ 或 _ 加大写字母): $src"
+            cpp_errors=$((cpp_errors + 1))
+        fi
+    done <<< "$CPP_SOURCES"
+    if [ "$cpp_errors" -eq 0 ]; then
+        echo "OK: C/C++ 源码基础静态规则通过 (${cpp_count} 个文件)"
+    else
+        FAILED=1
+    fi
+fi
+
+# 7. 需求追溯检查
+if [ -f docs/requirements/check.py ]; then
+    if "$PYTHON" docs/requirements/check.py; then
+        echo "OK: 需求追溯检查通过"
+    else
+        echo "FAIL: 需求追溯检查失败"
+        FAILED=1
+    fi
+fi
+
+if [ "$FAILED" -ne 0 ]; then
+    echo "FAILED: Harness 检查未通过（不代表已执行产品测试）" >&2
+    exit 1
+fi
+echo "PASS: Harness 检查全部通过（仅文档/结构/静态规则；未运行产品测试）"
+exit 0

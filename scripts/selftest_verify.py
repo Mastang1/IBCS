@@ -1,0 +1,268 @@
+"""verify.sh 自测脚本。仅使用 Python 标准库，兼容 Python 3.8+。
+
+用法: python scripts/selftest_verify.py scripts/verify.sh
+在临时目录构造最小仓库，模拟文件缺失、错误引用、参数错误、审批状态与 C/C++ 静态规则。
+"""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+BASH = shutil.which("bash") or os.environ.get("BASH") or "bash"
+VERIFY_SOURCE = None
+
+CLEAN_CURSOR = (
+    "---\n"
+    "alwaysApply: true\n"
+    "---\n"
+    "遵循仓库根目录 AGENTS.md，不要在本目录复制第二份规则。\n"
+)
+DRAFT_SPEC = (
+    "---\n"
+    "date: 2026-12-22\n"
+    "status: draft\n"
+    "---\n"
+    "\n"
+    "# Spec\n"
+    "\n"
+    "Body.\n"
+)
+APPROVED_SPEC = (
+    "---\n"
+    "date: 2026-12-22\n"
+    "status: approved\n"
+    "approved: 2026-12-22\n"
+    "scope: test\n"
+    "---\n"
+    "\n"
+    "# Spec\n"
+)
+
+
+def write_text(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(str(path), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
+def make_repo(root):
+    root = Path(root)
+    files = {
+        "AGENTS.md": "# Test AGENTS\n",
+        "CLAUDE.md": "@AGENTS.md\n",
+        ".cursor/rules/project.mdc": CLEAN_CURSOR,
+        "docs/architecture.md": "# Architecture\n",
+        "docs/conventions.md": "# Conventions\n",
+        "docs/build.md": "# Build\n",
+        "docs/testing.md": "# Testing\n",
+        "docs/superpowers/README.md": "# Superpowers\n",
+        "docs/superpowers/handoffs/STATUS.md": "# STATUS\n",
+        "docs/superpowers/handoffs/README.md": "# Handoff\n",
+        "docs/superpowers/handoffs/NEXT.md": "# Next\n",
+        "docs/superpowers/plans/README.md": "# Plans\n",
+        "docs/superpowers/specs/2026-12-22-spec.md": DRAFT_SPEC,
+        "docs/requirements/README.md": "# Requirements\n",
+        "docs/requirements/01-input.md": "# Input\n",
+        "docs/requirements/02-spec.md": "# Spec\n",
+        "docs/requirements/03-verification.md": "# Verification\n",
+        "docs/requirements/check.py": "print('OK: stub trace check')\n",
+    }
+    for rel, content in files.items():
+        write_text(root / rel, content)
+    verify_dst = root / "scripts" / "verify.sh"
+    verify_dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(VERIFY_SOURCE, str(verify_dst))
+
+
+def add_plan(root):
+    write_text(Path(root) / "docs/superpowers/plans/2026-12-22-plan.md", "# Plan\n")
+
+
+def set_spec(root, content, name="2026-12-22-spec.md"):
+    write_text(Path(root) / "docs/superpowers/specs" / name, content)
+
+
+CASES = []
+
+
+def case(name, expect_code, setup=None, contains=None, args=()):
+    CASES.append((name, expect_code, setup, contains, args))
+
+
+# 基础与参数
+case("基线仓库通过", 0)
+case("未知参数返回 1", 1, contains="未知参数", args=("--bogus",))
+
+# 必需文档存在/非空
+case("缺少必需文档", 1,
+     setup=lambda r: (Path(r) / "docs/testing.md").unlink(),
+     contains="docs/testing.md")
+case("必需文档为空", 1,
+     setup=lambda r: write_text(Path(r) / "docs/architecture.md", ""),
+     contains="为空")
+
+# AGENTS.md 行数
+case("AGENTS.md 100 行通过", 0,
+     setup=lambda r: write_text(Path(r) / "AGENTS.md", "line\n" * 100))
+case("AGENTS.md 101 行失败", 1,
+     setup=lambda r: write_text(Path(r) / "AGENTS.md", "line\n" * 101),
+     contains="超过 100 行")
+
+# 入口引用
+case("CLAUDE.md 多一行失败", 1,
+     setup=lambda r: write_text(Path(r) / "CLAUDE.md", "@AGENTS.md\nextra\n"),
+     contains="CLAUDE.md")
+case("CLAUDE.md 引用错误失败", 1,
+     setup=lambda r: write_text(Path(r) / "CLAUDE.md", "AGENTS.md\n"),
+     contains="CLAUDE.md")
+case("Cursor 规则缺少 alwaysApply 失败", 1,
+     setup=lambda r: write_text(
+         Path(r) / ".cursor/rules/project.mdc",
+         CLEAN_CURSOR.replace("alwaysApply: true", "alwaysApply: false")),
+     contains="project.mdc")
+case("Cursor 规则引用错误失败", 1,
+     setup=lambda r: write_text(
+         Path(r) / ".cursor/rules/project.mdc",
+         "---\nalwaysApply: true\n---\n遵循 docs/conventions.md，不要在本目录复制第二份规则。\n"),
+     contains="project.mdc")
+
+# 计划与规格审批状态
+case("计划 + 仅草稿规格失败", 1,
+     setup=add_plan, contains="status: approved")
+case("计划 + 批准规格通过", 0,
+     setup=lambda r: (add_plan(r), set_spec(r, APPROVED_SPEC)))
+case("正文示例 status: approved 不计", 1,
+     setup=lambda r: (add_plan(r), set_spec(
+         r, DRAFT_SPEC + "\n示例:\nstatus: approved\n")),
+     contains="status: approved")
+case("计划 + superseded 规格失败", 1,
+     setup=lambda r: (add_plan(r), set_spec(
+         r, "---\ndate: 2026-12-22\nstatus: superseded\n---\n# Spec\n")),
+     contains="status: approved")
+case("计划 + 重复 status 字段失败", 1,
+     setup=lambda r: (add_plan(r), set_spec(
+         r, "---\ndate: 2026-12-22\nstatus: draft\nstatus: approved\n---\n# Spec\n")),
+     contains="status: approved")
+case("计划 + 两份规格其一批准通过", 0,
+     setup=lambda r: (add_plan(r),
+                      set_spec(r, DRAFT_SPEC, "2026-12-22-spec-a.md"),
+                      set_spec(r, APPROVED_SPEC, "2026-12-22-spec-b.md")))
+case("无计划时草稿规格通过", 0)
+
+# 设计文档元数据与职责边界
+case("设计文档缺少 date 元数据失败", 1,
+     setup=lambda r: set_spec(r, "---\nstatus: draft\n---\n# Spec\n"),
+     contains="设计文档元数据")
+case("设计文档缺少 status 元数据失败", 1,
+     setup=lambda r: set_spec(r, "---\ndate: 2026-12-22\n---\n# Spec\n"),
+     contains="设计文档元数据")
+case("设计文档 status 非法值失败", 1,
+     setup=lambda r: set_spec(r, "---\ndate: 2026-12-22\nstatus: wip\n---\n# Spec\n"),
+     contains="设计文档元数据")
+case("设计文档重复 status 失败", 1,
+     setup=lambda r: set_spec(
+         r, "---\ndate: 2026-12-22\nstatus: draft\nstatus: approved\n---\n# Spec\n"),
+     contains="设计文档元数据")
+case("设计文档含下一步章节失败", 1,
+     setup=lambda r: set_spec(r, DRAFT_SPEC + "\n## 下一步\n\n执行。\n"),
+     contains="职责外")
+case("设计文档含任务清单失败", 1,
+     setup=lambda r: set_spec(r, DRAFT_SPEC + "\n这是任务清单。\n"),
+     contains="职责外")
+case("设计文档含评审要点章节失败", 1,
+     setup=lambda r: set_spec(r, DRAFT_SPEC + "\n### 评审要点\n\n1. 看这里。\n"),
+     contains="职责外")
+case("设计文档普通后续用语通过", 0,
+     setup=lambda r: set_spec(r, DRAFT_SPEC + "\n后续接收继续处理。\n"))
+case("设计文档代码块内示例不误报", 0,
+     setup=lambda r: set_spec(r, DRAFT_SPEC + "\n```text\n## 下一步\n```\n"))
+
+# C/C++ 基础静态规则
+CLEAN_CPP = "#ifndef DEMO_H\n#define DEMO_H\n#define DEMO_MAX (1U)\n#endif\n"
+case("自写 C++ 源码洁净通过", 0,
+     setup=lambda r: write_text(Path(r) / "src/demo.cpp", CLEAN_CPP),
+     contains="1 个文件")
+case("自写 C++ 源码含 TAB 失败", 1,
+     setup=lambda r: write_text(Path(r) / "src/demo.cpp", "int a;\n\tint b;\n"),
+     contains="TAB")
+case("保留宏名 __ 前缀失败", 1,
+     setup=lambda r: write_text(Path(r) / "src/demo.h", "#define __DEMO 1\n"),
+     contains="保留宏名")
+case("保留宏名 _ 加大写字母失败", 1,
+     setup=lambda r: write_text(Path(r) / "src/demo.h", "#define _Demo 1\n"),
+     contains="保留宏名")
+case("普通宏名 _小写 通过", 0,
+     setup=lambda r: write_text(Path(r) / "src/demo.h", "#define _demo 1\n"),
+     contains="1 个文件")
+case("refs/ 目录排除", 0,
+     setup=lambda r: write_text(Path(r) / "refs/src/vendor.cpp", "\tint x;\n"),
+     contains="未发现自写 C/C++ 源码")
+case("build/ 目录排除", 0,
+     setup=lambda r: write_text(Path(r) / "build/gen.cpp", "\tint x;\n"),
+     contains="未发现自写 C/C++ 源码")
+case("third_party/ 目录排除", 0,
+     setup=lambda r: write_text(Path(r) / "third_party/lib.cpp", "\tint x;\n"),
+     contains="未发现自写 C/C++ 源码")
+case("生成代码文件排除", 0,
+     setup=lambda r: write_text(Path(r) / "src/demo.generated.cpp", "\tint x;\n"),
+     contains="未发现自写 C/C++ 源码")
+
+
+def run_verify(root, args):
+    command = [BASH, "scripts/verify.sh"] + list(args)
+    proc = subprocess.run(
+        command,
+        cwd=str(root),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return proc.returncode, proc.stdout or ""
+
+
+def main():
+    global VERIFY_SOURCE
+    if len(sys.argv) != 2:
+        print("用法: python scripts/selftest_verify.py scripts/verify.sh")
+        return 1
+    verify_path = Path(sys.argv[1]).resolve()
+    if not verify_path.is_file():
+        print("FAIL: 找不到 verify.sh: {}".format(verify_path))
+        return 1
+    VERIFY_SOURCE = verify_path
+
+    failures = []
+    for name, expect_code, setup, contains, args in CASES:
+        with tempfile.TemporaryDirectory(prefix="ibcs-verify-selftest-") as tmp:
+            root = Path(tmp)
+            make_repo(root)
+            if setup is not None:
+                setup(root)
+            code, output = run_verify(root, args)
+            ok = code == expect_code
+            if ok and contains is not None and contains not in output:
+                ok = False
+            if ok:
+                print("PASS: {}".format(name))
+            else:
+                failures.append(name)
+                print("FAIL: {} (期望退出码 {}, 实际 {})".format(name, expect_code, code))
+                if contains is not None and contains not in output:
+                    print("  期望输出包含: {}".format(contains))
+                for line in output.strip().splitlines()[-8:]:
+                    print("  | {}".format(line))
+
+    total = len(CASES)
+    print("自测结果: {} / {} 通过".format(total - len(failures), total))
+    if failures:
+        print("失败用例: {}".format(", ".join(failures)))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
