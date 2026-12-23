@@ -9,13 +9,18 @@
  * Subsystem:   IBCS
  * File:        transport.cpp
  * Author:      IBCS Team
- * Description: M3 cppzmq socket creation, options and close behavior.
+ * Description: M3 cppzmq socket creation, options, transfer and close.
  * History:     2026-12-23  T006  initial socket open and close.
+ *              2026-12-23  T008  single-frame send and receive with budget.
  **********************************************************************/
 #include "transport.hpp"
 
+#include <array>
 #include <cerrno>
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <exception>
 #include <memory>
 #include <new>
@@ -89,7 +94,7 @@ bool resolveRole(IBCS_ROLE_E role, IBCS_TRANSPORT_ROLE_T &roleSpec) noexcept
  * Input:            errorNumber - errno value from a ZeroMQ error.
  * Output:           none
  * Returns:          IBCS_NOMEM for ENOMEM; otherwise IBCS_IO.
- * Description:      Map unrecoverable socket creation failures to status.
+ * Description:      Map unrecoverable ZeroMQ failures to status.
  */
 IBCS_STATUS_E mapZmqError(int errorNumber) noexcept
 {
@@ -98,6 +103,70 @@ IBCS_STATUS_E mapZmqError(int errorNumber) noexcept
         return IBCS_NOMEM;
     }
     return IBCS_IO;
+}
+
+/*
+ * Function Name:    waitReady
+ * Input:            socket - owned socket to wait on;
+ *                   events - ZeroMQ poll event mask to wait for;
+ *                   deadline - shared monotonic wait budget.
+ * Output:           none
+ * Returns:          IBCS_OK when the requested event is ready,
+ *                   IBCS_TIMEOUT when the budget is exhausted, or
+ *                   IBCS_IO/IBCS_NOMEM on an unrecoverable poll error.
+ * Description:      Poll the socket using the chrono millisecond overload
+ *                   with the remaining budget, recomputing the same
+ *                   deadline after EINTR or a wait slice timeout.
+ */
+IBCS_STATUS_E waitReady(
+    zmq::socket_t &socket, std::int16_t events,
+    const ibcs::internal::IBCS_DEADLINE_T &deadline) noexcept
+{
+    std::array<zmq::pollitem_t, 1U> items = {
+        zmq::pollitem_t{socket.handle(), 0, static_cast<short>(events), 0}};
+    for (;;)
+    {
+        const std::uint64_t nowNs = ibcs::internal::IBCS_DEADLINE_T::nowNs();
+        if (deadline.expired(nowNs))
+        {
+            return IBCS_TIMEOUT;
+        }
+        const std::int32_t waitMs = deadline.remainingMs(nowNs);
+        if (waitMs <= 0)
+        {
+            return IBCS_TIMEOUT;
+        }
+        try
+        {
+            const std::int32_t ready = static_cast<std::int32_t>(
+                zmq::poll(items, std::chrono::milliseconds(waitMs)));
+            if (ready > 0)
+            {
+                return IBCS_OK;
+            }
+            /* Zero means this wait slice ended; retry within the budget. */
+        }
+        catch (const zmq::error_t &error)
+        {
+            if (EINTR != error.num())
+            {
+                return mapZmqError(error.num());
+            }
+            /* Interrupted wait: recompute the remaining budget. */
+        }
+        catch (const std::bad_alloc &)
+        {
+            return IBCS_NOMEM;
+        }
+        catch (const std::exception &)
+        {
+            return IBCS_IO;
+        }
+        catch (...)
+        {
+            return IBCS_IO;
+        }
+    }
 }
 
 /*
@@ -251,6 +320,188 @@ void IBCS_SOCKET_T::closeFailure() noexcept
 IBCS_SOCKET_T::~IBCS_SOCKET_T() noexcept
 {
     closeFailure();
+}
+
+/*
+ * Function Name:    send
+ * Input:            data - message bytes;
+ *                   len - message length already checked by M2;
+ *                   deadline - shared monotonic wait budget.
+ * Output:           none
+ * Returns:          IBCS_OK/TIMEOUT/IO/NOMEM; REP OK only confirms local
+ *                   completion.
+ * Description:      Submit one single-frame message with dontwait, polling
+ *                   for writability under the shared budget when EAGAIN.
+ *                   An engaged zero length is still a successful send.
+ */
+IBCS_STATUS_E IBCS_SOCKET_T::send(const void *data, std::uint32_t len,
+                                  const IBCS_DEADLINE_T &deadline) noexcept
+{
+    if (!pSocket)
+    {
+        return IBCS_IO;
+    }
+    try
+    {
+        const bool immediateOnly = deadline.immediate();
+        if (!immediateOnly && deadline.expired(IBCS_DEADLINE_T::nowNs()))
+        {
+            return IBCS_TIMEOUT;
+        }
+
+        for (;;)
+        {
+            bool submitted = false;
+            try
+            {
+                /* An engaged result, including zero, means accepted. */
+                const zmq::send_result_t result = pSocket->send(
+                    zmq::const_buffer(data, static_cast<std::size_t>(len)),
+                    zmq::send_flags::dontwait);
+                submitted = result.has_value();
+            }
+            catch (const zmq::error_t &error)
+            {
+                if (EINTR != error.num())
+                {
+                    return mapZmqError(error.num());
+                }
+                /* Interrupted try: retry while the budget remains. */
+            }
+            if (submitted)
+            {
+                return IBCS_OK;
+            }
+            if (immediateOnly)
+            {
+                return IBCS_TIMEOUT;
+            }
+
+            const IBCS_STATUS_E waitStatus = waitReady(
+                *pSocket, static_cast<std::int16_t>(ZMQ_POLLOUT), deadline);
+            if (IBCS_OK != waitStatus)
+            {
+                return waitStatus;
+            }
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const zmq::error_t &error)
+    {
+        return mapZmqError(error.num());
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
+}
+
+/*
+ * Function Name:    recv
+ * Input:            buffer - destination storage;
+ *                   cap - destination capacity in bytes;
+ *                   deadline - shared monotonic wait budget.
+ * Output:           actualLen - required or received length;
+ *                   buffer - received bytes only when status is OK.
+ * Returns:          IBCS_OK/TOO_SMALL/PROTOCOL/TIMEOUT/IO/NOMEM.
+ * Description:      Consume one complete single frame with dontwait,
+ *                   polling for readability under the shared budget when
+ *                   EAGAIN. Multipart is rejected before capacity checks,
+ *                   and data is copied only on success.
+ */
+IBCS_STATUS_E IBCS_SOCKET_T::recv(void *buffer, std::uint32_t cap,
+                                  std::uint32_t &actualLen,
+                                  const IBCS_DEADLINE_T &deadline) noexcept
+{
+    if (!pSocket)
+    {
+        return IBCS_IO;
+    }
+    try
+    {
+        const bool immediateOnly = deadline.immediate();
+        if (!immediateOnly && deadline.expired(IBCS_DEADLINE_T::nowNs()))
+        {
+            return IBCS_TIMEOUT;
+        }
+
+        for (;;)
+        {
+            zmq::message_t message;
+            bool received = false;
+            try
+            {
+                /* Zero-length frames are engaged zeros, not EAGAIN. */
+                const zmq::recv_result_t result =
+                    pSocket->recv(message, zmq::recv_flags::dontwait);
+                received = result.has_value();
+            }
+            catch (const zmq::error_t &error)
+            {
+                if (EINTR != error.num())
+                {
+                    return mapZmqError(error.num());
+                }
+                /* Interrupted try: retry while the budget remains. */
+            }
+            if (received)
+            {
+                /* Multipart takes precedence over the capacity check. */
+                if (message.more())
+                {
+                    return IBCS_PROTOCOL;
+                }
+                const std::uint32_t messageLen =
+                    static_cast<std::uint32_t>(message.size());
+                if (messageLen > cap)
+                {
+                    actualLen = messageLen;
+                    return IBCS_TOO_SMALL;
+                }
+                if (0U < messageLen)
+                {
+                    std::memcpy(buffer, message.data(),
+                                static_cast<std::size_t>(messageLen));
+                }
+                actualLen = messageLen;
+                return IBCS_OK;
+            }
+            if (immediateOnly)
+            {
+                return IBCS_TIMEOUT;
+            }
+
+            const IBCS_STATUS_E waitStatus = waitReady(
+                *pSocket, static_cast<std::int16_t>(ZMQ_POLLIN), deadline);
+            if (IBCS_OK != waitStatus)
+            {
+                return waitStatus;
+            }
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const zmq::error_t &error)
+    {
+        return mapZmqError(error.num());
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
 }
 
 /*

@@ -1,0 +1,1316 @@
+task: T008 单帧流与非阻塞等待
+timestamp_utc: 2026-12-23T09:14:32Z
+base_commit: 58f7d8f25d6e4b4bcc002e0b5e72d7f2db93a3eb
+placeholder: src/transport.cpp send/recv, src/channel.cpp sendMessage/recvMessage and src/api.cpp ibcsSendMessage/ibcsRecvMessage return IBCS_IO
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T008
+[1/2] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o
+[2/2] Linking CXX executable ibcs_contract_tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 8
+    Start 8: T008
+
+8: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=Stream.*"
+8: Test timeout computed to be: 120
+8: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+8: Note: Google Test filter = Stream.*
+8: [==========] Running 7 tests from 1 test suite.
+8: [----------] Global test environment set-up.
+8: [----------] 7 tests from Stream
+8: [ RUN      ] Stream.Empty
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:394: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, nullptr, 0U, ms)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:395: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, nullptr, 0U, &receivedLen, ms)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:396: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 123
+8:   0U
+8:     Which is: 0
+8: 
+8: [  FAILED  ] Stream.Empty (0 ms)
+8: [ RUN      ] Stream.UnconnectedSend
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:412: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, payload, payloadSize, 0U)
+8:     Which is: -6
+8:   IBCS_TIMEOUT
+8:     Which is: -3
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:413: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_SHORT_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_TIMEOUT
+8:     Which is: -3
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:421: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:425: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, received, sizeof(received), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:428: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 0
+8:   payloadSize
+8:     Which is: 4
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:429: Failure
+8: Value of: std::equal(std::begin(payload), std::end(payload), std::begin(received))
+8:   Actual: false
+8: Expected: true
+8: 
+8: [  FAILED  ] Stream.UnconnectedSend (0 ms)
+8: [ RUN      ] Stream.ImmediateRecvThenPayload
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:447: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, 0U)
+8:     Which is: -6
+8:   IBCS_TIMEOUT
+8:     Which is: -3
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:449: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 77
+8:   0U
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:458: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:461: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:464: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 77
+8:   payloadSize
+8:     Which is: 4
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:465: Failure
+8: Expected equality of these values:
+8:   buffer[0]
+8:     Which is: '\xA5' (165)
+8:   0x41U
+8:     Which is: 65
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:466: Failure
+8: Expected equality of these values:
+8:   buffer[1]
+8:     Which is: '\xA5' (165)
+8:   0x00U
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:467: Failure
+8: Expected equality of these values:
+8:   buffer[2]
+8:     Which is: '\xA5' (165)
+8:   0xFFU
+8:     Which is: 255
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:468: Failure
+8: Expected equality of these values:
+8:   buffer[3]
+8:     Which is: '\xA5' (165)
+8:   0x42U
+8:     Which is: 66
+8: 
+8: [  FAILED  ] Stream.ImmediateRecvThenPayload (0 ms)
+8: [ RUN      ] Stream.PayloadLengths
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 999
+8:   size
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 999
+8:   size
+8:     Which is: 1
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:509: Failure
+8: Value of: std::equal(payload.begin(), payload.end(), buffer.begin())
+8:   Actual: false
+8: Expected: true
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 999
+8:   size
+8:     Which is: 4
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:509: Failure
+8: Value of: std::equal(payload.begin(), payload.end(), buffer.begin())
+8:   Actual: false
+8: Expected: true
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 999
+8:   size
+8:     Which is: 6
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:509: Failure
+8: Value of: std::equal(payload.begin(), payload.end(), buffer.begin())
+8:   Actual: false
+8: Expected: true
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 999
+8:   size
+8:     Which is: 256
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:509: Failure
+8: Value of: std::equal(payload.begin(), payload.end(), buffer.begin())
+8:   Actual: false
+8: Expected: true
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:518: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, &dummy, 0U, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:522: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:526: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 999
+8:   0U
+8:     Which is: 0
+8: 
+8: [  FAILED  ] Stream.PayloadLengths (0 ms)
+8: [ RUN      ] Stream.TooSmallConsumes
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:550: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:553: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_TOO_SMALL
+8:     Which is: -4
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:556: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 999
+8:   payloadSize
+8:     Which is: 5
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:564: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, nullptr, 0U, &receivedLen, 0U)
+8:     Which is: -6
+8:   IBCS_TIMEOUT
+8:     Which is: -3
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:566: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 888
+8:   0U
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:571: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, next, nextSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:575: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, exact, sizeof(exact), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:578: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 777
+8:   nextSize
+8:     Which is: 3
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:579: Failure
+8: Expected equality of these values:
+8:   exact[0]
+8:     Which is: '\0'
+8:   0x51U
+8:     Which is: 81
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:581: Failure
+8: Expected equality of these values:
+8:   exact[2]
+8:     Which is: '\0'
+8:   0x52U
+8:     Which is: 82
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:584: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:587: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, nullptr, 0U, &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_TOO_SMALL
+8:     Which is: -4
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:590: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 666
+8:   payloadSize
+8:     Which is: 5
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:593: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, nullptr, 0U, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:595: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, nullptr, 0U, &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:598: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 555
+8:   0U
+8:     Which is: 0
+8: 
+8: [  FAILED  ] Stream.TooSmallConsumes (0 ms)
+8: [ RUN      ] Stream.DirectionAndLimits
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:618: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(rx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_STATE
+8:     Which is: -2
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:620: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(tx, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_STATE
+8:     Which is: -2
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:623: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 555
+8:   0U
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:627: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, 0U)
+8:     Which is: -6
+8:   IBCS_TIMEOUT
+8:     Which is: -3
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:629: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 444
+8:   0U
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:632: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(nullptr, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_INVALID
+8:     Which is: -1
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:635: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, nullptr, 1U, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_INVALID
+8:     Which is: -1
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:637: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(nullptr, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_INVALID
+8:     Which is: -1
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:640: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer, sizeof(buffer), nullptr, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_INVALID
+8:     Which is: -1
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:644: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, nullptr, 1U, &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_INVALID
+8:     Which is: -1
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:647: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 333
+8:   0U
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:653: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, overLimitBuffer.data(), overLimit, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_LIMIT
+8:     Which is: -5
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:657: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(rx, overLimitBuffer.data(), overLimit, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_STATE
+8:     Which is: -2
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:662: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:665: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:668: Failure
+8: Expected equality of these values:
+8:   receivedLen
+8:     Which is: 222
+8:   payloadSize
+8:     Which is: 4
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:669: Failure
+8: Value of: std::equal(std::begin(payload), std::end(payload), std::begin(buffer))
+8:   Actual: false
+8: Expected: true
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:676: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(client, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_STATE
+8:     Which is: -2
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:679: Failure
+8: Expected equality of these values:
+8:   ibcsRecvMessage(client, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_STATE
+8:     Which is: -2
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:689: Failure
+8: Expected equality of these values:
+8:   ibcsSendMessage(server, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+8:     Which is: -6
+8:   IBCS_STATE
+8:     Which is: -2
+8: 
+8: [  FAILED  ] Stream.DirectionAndLimits (3 ms)
+8: [ RUN      ] Stream.ThreadedExchange
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:730: Failure
+8: Expected equality of these values:
+8:   receiverResult.emptyStatus
+8:     Which is: -6
+8:   IBCS_TIMEOUT
+8:     Which is: -3
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:731: Failure
+8: Expected equality of these values:
+8:   receiverResult.emptyLen
+8:     Which is: 4294967295
+8:   0U
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:734: Failure
+8: Expected equality of these values:
+8:   senderResult.firstSendStatus
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:735: Failure
+8: Expected equality of these values:
+8:   receiverResult.firstRecvStatus
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:736: Failure
+8: Expected equality of these values:
+8:   receiverResult.firstLen
+8:     Which is: 0
+8:   IBCS_TEST_PAYLOAD_LEN
+8:     Which is: 4
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:737: Failure
+8: Expected equality of these values:
+8:   receiverResult.firstBytes[0]
+8:     Which is: '\xA5' (165)
+8:   0x41U
+8:     Which is: 65
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:738: Failure
+8: Expected equality of these values:
+8:   receiverResult.firstBytes[1]
+8:     Which is: '\xA5' (165)
+8:   0x00U
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:739: Failure
+8: Expected equality of these values:
+8:   receiverResult.firstBytes[2]
+8:     Which is: '\xA5' (165)
+8:   0xFFU
+8:     Which is: 255
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:740: Failure
+8: Expected equality of these values:
+8:   receiverResult.firstBytes[3]
+8:     Which is: '\xA5' (165)
+8:   0x42U
+8:     Which is: 66
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:744: Failure
+8: Expected equality of these values:
+8:   senderResult.secondSendStatus
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:745: Failure
+8: Expected equality of these values:
+8:   receiverResult.secondRecvStatus
+8:     Which is: -6
+8:   IBCS_OK
+8:     Which is: 0
+8: 
+8: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:746: Failure
+8: Expected equality of these values:
+8:   receiverResult.secondLen
+8:     Which is: 4294967295
+8:   0U
+8:     Which is: 0
+8: 
+8: [  FAILED  ] Stream.ThreadedExchange (0 ms)
+8: [----------] 7 tests from Stream (6 ms total)
+8: 
+8: [----------] Global test environment tear-down
+8: [==========] 7 tests from 1 test suite ran. (6 ms total)
+8: [  PASSED  ] 0 tests.
+8: [  FAILED  ] 7 tests, listed below:
+8: [  FAILED  ] Stream.Empty
+8: [  FAILED  ] Stream.UnconnectedSend
+8: [  FAILED  ] Stream.ImmediateRecvThenPayload
+8: [  FAILED  ] Stream.PayloadLengths
+8: [  FAILED  ] Stream.TooSmallConsumes
+8: [  FAILED  ] Stream.DirectionAndLimits
+8: [  FAILED  ] Stream.ThreadedExchange
+8: 
+8:  7 FAILED TESTS
+1/1 Test #8: T008 .............................***Failed    0.20 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Stream.*
+[==========] Running 7 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 7 tests from Stream
+[ RUN      ] Stream.Empty
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:394: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, nullptr, 0U, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:395: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, nullptr, 0U, &receivedLen, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:396: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 123
+  0U
+    Which is: 0
+
+[  FAILED  ] Stream.Empty (0 ms)
+[ RUN      ] Stream.UnconnectedSend
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:412: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, payload, payloadSize, 0U)
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:413: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_SHORT_TIMEOUT_MS)
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:421: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:425: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, received, sizeof(received), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:428: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 0
+  payloadSize
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:429: Failure
+Value of: std::equal(std::begin(payload), std::end(payload), std::begin(received))
+  Actual: false
+Expected: true
+
+[  FAILED  ] Stream.UnconnectedSend (0 ms)
+[ RUN      ] Stream.ImmediateRecvThenPayload
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:447: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, 0U)
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:449: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 77
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:458: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:461: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:464: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 77
+  payloadSize
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:465: Failure
+Expected equality of these values:
+  buffer[0]
+    Which is: '\xA5' (165)
+  0x41U
+    Which is: 65
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:466: Failure
+Expected equality of these values:
+  buffer[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:467: Failure
+Expected equality of these values:
+  buffer[2]
+    Which is: '\xA5' (165)
+  0xFFU
+    Which is: 255
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:468: Failure
+Expected equality of these values:
+  buffer[3]
+    Which is: '\xA5' (165)
+  0x42U
+    Which is: 66
+
+[  FAILED  ] Stream.ImmediateRecvThenPayload (0 ms)
+[ RUN      ] Stream.PayloadLengths
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 999
+  size
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 999
+  size
+    Which is: 1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:509: Failure
+Value of: std::equal(payload.begin(), payload.end(), buffer.begin())
+  Actual: false
+Expected: true
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 999
+  size
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:509: Failure
+Value of: std::equal(payload.begin(), payload.end(), buffer.begin())
+  Actual: false
+Expected: true
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 999
+  size
+    Which is: 6
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:509: Failure
+Value of: std::equal(payload.begin(), payload.end(), buffer.begin())
+  Actual: false
+Expected: true
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:499: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, data, size, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:504: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:508: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 999
+  size
+    Which is: 256
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:509: Failure
+Value of: std::equal(payload.begin(), payload.end(), buffer.begin())
+  Actual: false
+Expected: true
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:518: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, &dummy, 0U, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:522: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:526: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 999
+  0U
+    Which is: 0
+
+[  FAILED  ] Stream.PayloadLengths (0 ms)
+[ RUN      ] Stream.TooSmallConsumes
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:550: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:553: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_TOO_SMALL
+    Which is: -4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:556: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 999
+  payloadSize
+    Which is: 5
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:564: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, nullptr, 0U, &receivedLen, 0U)
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:566: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 888
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:571: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, next, nextSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:575: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, exact, sizeof(exact), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:578: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 777
+  nextSize
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:579: Failure
+Expected equality of these values:
+  exact[0]
+    Which is: '\0'
+  0x51U
+    Which is: 81
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:581: Failure
+Expected equality of these values:
+  exact[2]
+    Which is: '\0'
+  0x52U
+    Which is: 82
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:584: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:587: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, nullptr, 0U, &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_TOO_SMALL
+    Which is: -4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:590: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 666
+  payloadSize
+    Which is: 5
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:593: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, nullptr, 0U, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:595: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, nullptr, 0U, &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:598: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 555
+  0U
+    Which is: 0
+
+[  FAILED  ] Stream.TooSmallConsumes (0 ms)
+[ RUN      ] Stream.DirectionAndLimits
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:618: Failure
+Expected equality of these values:
+  ibcsSendMessage(rx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:620: Failure
+Expected equality of these values:
+  ibcsRecvMessage(tx, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:623: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 555
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:627: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, 0U)
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:629: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 444
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:632: Failure
+Expected equality of these values:
+  ibcsSendMessage(nullptr, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:635: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, nullptr, 1U, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:637: Failure
+Expected equality of these values:
+  ibcsRecvMessage(nullptr, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:640: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer, sizeof(buffer), nullptr, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:644: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, nullptr, 1U, &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:647: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 333
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:653: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, overLimitBuffer.data(), overLimit, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_LIMIT
+    Which is: -5
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:657: Failure
+Expected equality of these values:
+  ibcsSendMessage(rx, overLimitBuffer.data(), overLimit, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:662: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:665: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:668: Failure
+Expected equality of these values:
+  receivedLen
+    Which is: 222
+  payloadSize
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:669: Failure
+Value of: std::equal(std::begin(payload), std::end(payload), std::begin(buffer))
+  Actual: false
+Expected: true
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:676: Failure
+Expected equality of these values:
+  ibcsSendMessage(client, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:679: Failure
+Expected equality of these values:
+  ibcsRecvMessage(client, buffer, sizeof(buffer), &receivedLen, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:689: Failure
+Expected equality of these values:
+  ibcsSendMessage(server, payload, payloadSize, IBCS_TEST_TIMEOUT_MS)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+[  FAILED  ] Stream.DirectionAndLimits (3 ms)
+[ RUN      ] Stream.ThreadedExchange
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:730: Failure
+Expected equality of these values:
+  receiverResult.emptyStatus
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:731: Failure
+Expected equality of these values:
+  receiverResult.emptyLen
+    Which is: 4294967295
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:734: Failure
+Expected equality of these values:
+  senderResult.firstSendStatus
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:735: Failure
+Expected equality of these values:
+  receiverResult.firstRecvStatus
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:736: Failure
+Expected equality of these values:
+  receiverResult.firstLen
+    Which is: 0
+  IBCS_TEST_PAYLOAD_LEN
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:737: Failure
+Expected equality of these values:
+  receiverResult.firstBytes[0]
+    Which is: '\xA5' (165)
+  0x41U
+    Which is: 65
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:738: Failure
+Expected equality of these values:
+  receiverResult.firstBytes[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:739: Failure
+Expected equality of these values:
+  receiverResult.firstBytes[2]
+    Which is: '\xA5' (165)
+  0xFFU
+    Which is: 255
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:740: Failure
+Expected equality of these values:
+  receiverResult.firstBytes[3]
+    Which is: '\xA5' (165)
+  0x42U
+    Which is: 66
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:744: Failure
+Expected equality of these values:
+  senderResult.secondSendStatus
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:745: Failure
+Expected equality of these values:
+  receiverResult.secondRecvStatus
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp:746: Failure
+Expected equality of these values:
+  receiverResult.secondLen
+    Which is: 4294967295
+  0U
+    Which is: 0
+
+[  FAILED  ] Stream.ThreadedExchange (0 ms)
+[----------] 7 tests from Stream (6 ms total)
+
+[----------] Global test environment tear-down
+[==========] 7 tests from 1 test suite ran. (6 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 7 tests, listed below:
+[  FAILED  ] Stream.Empty
+[  FAILED  ] Stream.UnconnectedSend
+[  FAILED  ] Stream.ImmediateRecvThenPayload
+[  FAILED  ] Stream.PayloadLengths
+[  FAILED  ] Stream.TooSmallConsumes
+[  FAILED  ] Stream.DirectionAndLimits
+[  FAILED  ] Stream.ThreadedExchange
+
+ 7 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.23 sec
+
+The following tests FAILED:
+	  8 - T008 (Failed)
+Errors while running CTest
+check_case_exit=8

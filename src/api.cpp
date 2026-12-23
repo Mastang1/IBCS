@@ -11,11 +11,13 @@
  * Author:      IBCS Team
  * Description: M1 C ABI boundary and argument validation.
  * History:     2026-12-23  T007  ABI guard for open and close entries.
+ *              2026-12-23  T008  ABI guard for stream send and recv entries.
  **********************************************************************/
 #include <exception>
 #include <new>
 
 #include "channel.hpp"
+#include "deadline.hpp"
 #include "ibcs.h"
 
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpenChannel(
@@ -61,6 +63,73 @@ ibcsCloseChannel(IBCS_CHANNEL_T **channel)
             return IBCS_OK;
         }
         return ibcs::internal::closeChannel(channel);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
+}
+
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsSendMessage(
+    IBCS_CHANNEL_T *channel, const void *data, uint32_t len, uint32_t timeoutMs)
+{
+    try
+    {
+        if (nullptr == channel)
+        {
+            return IBCS_INVALID;
+        }
+        if ((0U < len) && (nullptr == data))
+        {
+            return IBCS_INVALID;
+        }
+        const ibcs::internal::IBCS_DEADLINE_T deadline(timeoutMs);
+        return ibcs::internal::sendMessage(channel, data, len, deadline);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
+}
+
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsRecvMessage(
+    IBCS_CHANNEL_T *channel, void *data, uint32_t cap, uint32_t *actualLen,
+    uint32_t timeoutMs)
+{
+    try
+    {
+        if (nullptr == actualLen)
+        {
+            return IBCS_INVALID;
+        }
+        *actualLen = 0U;
+        if (nullptr == channel)
+        {
+            return IBCS_INVALID;
+        }
+        if ((0U < cap) && (nullptr == data))
+        {
+            return IBCS_INVALID;
+        }
+        const ibcs::internal::IBCS_DEADLINE_T deadline(timeoutMs);
+        return ibcs::internal::recvMessage(channel, data, cap, actualLen,
+                                           deadline);
     }
     catch (const std::bad_alloc &)
     {
