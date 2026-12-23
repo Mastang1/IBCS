@@ -1,15 +1,16 @@
 ---
 date: 2026-12-22
-status: draft
+status: approved
+approved: 2026-12-23
+review: 已评审
 ---
-
 # IBCS · ZeroMQ 帧与协议参考
 
-D01 评审参考文档　·　2026-12-22　·　依据 [B05 规格](../../requirements/02-spec.md)、[架构设计](2026-12-22-ibcs-02-architecture-design.md)、[接口设计](2026-12-22-ibcs-03-interface-design.md)、[固定版本对照](../../requirements/references-B05.md)
+D01 参考文档　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　依据 [B05 规格](../../requirements/02-spec.md)、[架构设计](2026-12-22-ibcs-02-architecture-design.md)、[接口设计](2026-12-22-ibcs-03-interface-design.md)、[固定版本对照](../../requirements/references-B05.md)
 
 [设计入口](../README.md)　/　[需求](2026-12-22-ibcs-01-requirements-design.md)　/　[架构](2026-12-22-ibcs-02-architecture-design.md)　/　[接口](2026-12-22-ibcs-03-interface-design.md)　/　[场景](2026-12-22-ibcs-04-scenarios-design.md)
 
-> **性质与边界**　本页串联 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`（R-24）中从 TCP 字节流到 IBCS 公开函数之间各层实际传递的内容与归属，便于评审和后续实现对照阅读。事实来源是 `refs/` 中固定版本源码 cppzmq v4.10.0 与 libzmq v4.3.5（来源清单与恢复方法见 [refs/README.md](../../../refs/README.md)）及上游手册。本页是 `status: draft` 的参考文档，不改变现有规格、设计或验证的确认等级，不构成新增需求或设计批准，也不代表 V-18 或 V-22 已执行。
+> **性质与边界**　本页串联 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`（R-24）中从 TCP 字节流到 IBCS 公开函数之间各层实际传递的内容与归属，便于评审和后续实现对照阅读。事实来源是 `refs/` 中固定版本源码 cppzmq v4.10.0 与 libzmq v4.3.5（来源清单与恢复方法见 [refs/README.md](../../../refs/README.md)）及上游手册。本页为参考文档，随首版设计基线于 2026-12-23 获用户批准（`status: approved`）；不新增需求，也不代表 V-18 或 V-22 已执行。
 
 ## 1　分层全景
 

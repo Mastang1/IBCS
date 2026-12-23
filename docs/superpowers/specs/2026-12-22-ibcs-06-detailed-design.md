@@ -1,15 +1,16 @@
 ---
 date: 2026-12-22
-status: draft
+status: approved
+approved: 2026-12-23
+review: 已评审
 ---
-
 # IBCS · 详细设计说明书
 
-详细设计初稿　·　2026-12-22　·　依据 [B05 规格](../../requirements/02-spec.md)、[验收清单](../../requirements/03-verification.md) 与 D01 架构、接口、场景设计
+详细设计　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　依据 [B05 规格](../../requirements/02-spec.md)、[验收清单](../../requirements/03-verification.md) 与 D01 架构、接口、场景设计
 
 [设计入口](../README.md)　/　[需求](2026-12-22-ibcs-01-requirements-design.md)　/　[架构](2026-12-22-ibcs-02-architecture-design.md)　/　[接口](2026-12-22-ibcs-03-interface-design.md)　/　[场景](2026-12-22-ibcs-04-scenarios-design.md)　/　[ZeroMQ 参考](2026-12-22-ibcs-05-zmq-framing-protocol-reference.md)　/　**详细设计**
 
-> **状态与边界**　2026-12-23 修订，仍为 `status: draft`。B05 与 ADR 确认五函数、通信栈及职责。2026-12-22 采纳的工具链、依赖和测试框架是本稿的起草依据。既有评审关闭记录不授予设计批准。实现取舍和数值提案见 §2.3、§8，板端指标以实测及业务确认为准。
+> **状态与边界**　2026-12-23 修订，并经用户批准（`status: approved`，批准日期 2026-12-23）。B05 与 ADR 确认五函数、通信栈及职责。2026-12-22 采纳的工具链、依赖和测试框架是本稿的起草依据。实现取舍和数值提案见 §2.3、§8，板端指标以实测及业务确认为准。
 
 ## 0　文档结构
 
@@ -50,11 +51,11 @@ status: draft
 |---|---|---|
 | [B05 规格](../../requirements/02-spec.md) | B05，2026-12-22 | R、V、边界与约束 |
 | [验收清单](../../requirements/03-verification.md) | 2026-12-22 | V-01 至 V-23 判据与证据位置 |
-| [01 需求说明](2026-12-22-ibcs-01-requirements-design.md) | `status: draft` | 业务路径与分层边界 |
-| [02 架构设计](2026-12-22-ibcs-02-architecture-design.md) | `status: draft` | 角色、线程、通道、恢复与缓存边界 |
-| [03 接口设计](2026-12-22-ibcs-03-interface-design.md) | `status: draft` | 唯一公开签名、错误码、配置头样稿 |
-| [04 关键场景详细设计](2026-12-22-ibcs-04-scenarios-design.md) | `status: draft` | S01 至 S08 的验收场景 |
-| [05 ZeroMQ 帧与协议参考](2026-12-22-ibcs-05-zmq-framing-protocol-reference.md) | `status: draft` | cppzmq/libzmq 固定版本行为对照 |
+| [01 需求说明](2026-12-22-ibcs-01-requirements-design.md) | `status: approved` | 业务路径与分层边界 |
+| [02 架构设计](2026-12-22-ibcs-02-architecture-design.md) | `status: approved` | 角色、线程、通道、恢复与缓存边界 |
+| [03 接口设计](2026-12-22-ibcs-03-interface-design.md) | `status: approved` | 唯一公开签名、错误码、配置头样稿 |
+| [04 关键场景详细设计](2026-12-22-ibcs-04-scenarios-design.md) | `status: approved` | S01 至 S08 的验收场景 |
+| [05 ZeroMQ 帧与协议参考](2026-12-22-ibcs-05-zmq-framing-protocol-reference.md) | `status: approved` | cppzmq/libzmq 固定版本行为对照 |
 | [ADR-0001](../../adr/0001-communication-boundary.md) 至 [ADR-0005](../../adr/0005-observation-and-recovery.md) | 已确认 | 分层、通道、技术栈、方案 A、恢复边界 |
 | [固定版本对照](../../requirements/references-B05.md) | 2026-12-22 | REF-09 至 REF-14 的来源与边界 |
 | [refs 来源清单](../../../refs/README.md) | 2026-12-22 | cppzmq v4.10.0、libzmq v4.3.5 只读参考 |
@@ -363,7 +364,7 @@ cmake --install build-target --prefix "$TARGET_STAGE"
 
 ### 5.9　诊断与日志边界
 
-首版草案由库通过五函数返回通信状态，应用在调用点记录业务标识、操作、状态和时间，测试夹具记录注入点及底层错误以便复核。仅凭 `IO` 无法还原所有底层原因。产生项目日志时遵守 [协作约定 §5](../../conventions.md) 的统一可插拔接口、级别、位置与默认关闭调试输出要求。库不直接写标准输出。当前没有必须由库单独产生日志的已确认场景，暂不增加日志模块、公开入口或配置。该适用范围为提案，未豁免项目规范。
+首版草案由库通过五函数返回通信状态，应用在调用点记录业务标识、操作、状态和时间，测试夹具记录注入点及底层错误以便复核。仅凭 `IO` 无法还原所有底层原因。产生项目日志时遵守 [协作约定 §5](../../conventions.md) 的统一可插拔接口、级别、位置与默认关闭调试输出要求。库不直接写标准输出。当前没有必须由库单独产生日志的已确认场景，暂不增加日志模块、公开入口或配置。该适用范围经用户 2026-12-23 批准纳入首版基线，未豁免项目规范。
 
 ## 6　函数签名设计
 
@@ -755,7 +756,7 @@ inline constexpr int kRcvHwm = static_cast<int>(IBCS_RCVHWM);
 | 独立 peer | 两端都用 IBCS 难以发现成对添加又剥离的私有头 | V-22 独立核对 RPC 双向与流单向原始字节 |
 | 故障 shim 与时序夹具 | 真实断连不能稳定制造重建分配失败、REP 发送超时或 A 晚于 B 到达 | 仅用于 V-09、V-20 受控注入，记录命中 |
 | 场景程序 | 单次收发不能提供四条独立业务及负载证据 | 两端共用业务夹具，V-19 只采信真实双板 |
-| 库内日志模块 | 返回码可报告通信失败，不能还原全部底层细节。尚无必须在库内定位的已确认业务 | §5.9 提议应用留证，不额外增加公开 API。R-23 本身不排除内部日志 |
+| 库内日志模块 | 返回码可报告通信失败，不能还原全部底层细节。尚无必须在库内定位的已确认业务 | §5.9 采用应用留证，不额外增加公开 API。R-23 本身不排除内部日志 |
 
 **四条路径**　S01、S03、S04 使用主控 call 和卡端 recv/send，分别承载定位、控制与二进制输入。S02 使用卡端 send、主控 recv。各路径独立 open/close 支持 S05 动态重开。删除 call 将分散单预算与迟答隔离职责，删除独立收发会阻断服务端处理和连续推送。五个公开入口已能表达四条业务。
 

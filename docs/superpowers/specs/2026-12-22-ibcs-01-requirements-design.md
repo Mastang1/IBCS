@@ -1,11 +1,12 @@
 ---
 date: 2026-12-22
-status: draft
+status: approved
+approved: 2026-12-23
+review: 已评审
 ---
-
 # IBCS · 首版需求说明
 
-D01 评审初稿　·　2026-12-22　·　依据 [B05 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
+D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　依据 [B05 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
 
 [设计入口](../README.md)　/　**需求**　/　[架构](2026-12-22-ibcs-02-architecture-design.md)　/　[接口](2026-12-22-ibcs-03-interface-design.md)　/　[场景](2026-12-22-ibcs-04-scenarios-design.md)
 

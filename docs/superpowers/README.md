@@ -1,6 +1,6 @@
 # IBCS · Superpowers 工作区
 
-**D01 · 2026-12-23 · 正在评审设计。** 当前基线 B05 已确认技术路线与四场景强制测试门禁，B01 已完成审核，勘误见[审核单](../requirements/audit-B01.md)。本次按用户要求拆为四份独立 Markdown 初稿。D01 以 B05 为准，其余提案保留原评审状态。独立评审问题见[评审问题单](reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11 已于 2026-12-22 关闭，不改变确认等级）。另于 2026-12-22 形成 [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md)（`status: draft`），已按详细评审修订，按推荐基线给出工具链、依赖组织、单元设计、函数签名、资源生命周期、配置与测试工程框架。
+**D01 · 2026-12-23 · 设计已获用户批准（`status: approved`）。** 当前基线 B05 已确认技术路线与四场景强制测试门禁，B01 已完成审核，勘误见[审核单](../requirements/audit-B01.md)。六份设计文档（01–06）均标“已评审”并经用户 2026-12-23 批准为可开发基线；D01 以 B05 为准。独立评审问题见[评审问题单](reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11 已于 2026-12-22 关闭）。[06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) 按推荐基线给出工具链、依赖组织、单元设计、函数签名、资源生命周期、配置与测试工程框架。
 
 ## 阅读顺序
 
@@ -10,15 +10,16 @@
 | [02 架构设计](specs/2026-12-22-ibcs-02-architecture-design.md) | 进程、线程、通道与业务协议的职责，固定通信栈与可调整的部署选择 | 架构、平台与开发 |
 | [03 接口设计](specs/2026-12-22-ibcs-03-interface-design.md) | 角色、参数、所有权、长度、期限及失败后仍可进行的操作 | 库开发与应用接入 |
 | [04 关键场景详细设计](specs/2026-12-22-ibcs-04-scenarios-design.md) | 八条时序中的正常路径、错误处理和可观察结果 | 开发、测试与板端联调 |
-| [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) | 五函数导出、错误及资源边界、配置、WSL 模拟与双板证据、[§12 代码分层与设计模式](specs/2026-12-22-ibcs-06-detailed-design.md#code-guide)。§5.9 的日志范围待裁决 | 开发、构建与测试 |
+| [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) | 五函数导出、错误及资源边界、配置、WSL 模拟与双板证据、[§12 代码分层与设计模式](specs/2026-12-22-ibcs-06-detailed-design.md#code-guide)。§5.9 日志边界已随设计获批采用最小方案 | 开发、构建与测试 |
 
-初读先看[需求基线](../requirements/README.md)、[用户输入](../requirements/01-input.md)与[协作指南](../../AGENTS.md)。正式决策见 [ADR-0001](../adr/0001-communication-boundary.md)、[ADR-0002](../adr/0002-point-to-point-channels.md)、[ADR-0003](../adr/0003-ibcs-api-and-tcp-stack.md)。U07 已确认五个公开通信函数和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。U09 已确认[方案 A](../adr/0004-channel-contract-and-boundaries.md) 的 C ABI、角色、模式和线程约束。架构 §3.1 记录七项裁剪。四份文档与详细设计说明书仍为 draft。
+初读先看[需求基线](../requirements/README.md)、[用户输入](../requirements/01-input.md)与[协作指南](../../AGENTS.md)。正式决策见 [ADR-0001](../adr/0001-communication-boundary.md)、[ADR-0002](../adr/0002-point-to-point-channels.md)、[ADR-0003](../adr/0003-ibcs-api-and-tcp-stack.md)。U07 已确认五个公开通信函数和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。U09 已确认[方案 A](../adr/0004-channel-contract-and-boundaries.md) 的 C ABI、角色、模式和线程约束。架构 §3.1 记录七项裁剪。六份设计文档均已获用户批准（`status: approved`，2026-12-23）。
 
-协议层参考：[ZeroMQ 帧与协议参考](specs/2026-12-22-ibcs-05-zmq-framing-protocol-reference.md)（`status: draft`）串联 TCP 之上到 IBCS 的 ZMTP 3.1 帧、REQ/REP 空分隔帧信封、PUSH/PULL 与配置对照，并标注固定版本源码位置；属于参考文档，不改变确认等级。
+协议层参考：[ZeroMQ 帧与协议参考](specs/2026-12-22-ibcs-05-zmq-framing-protocol-reference.md)（`status: approved`）串联 TCP 之上到 IBCS 的 ZMTP 3.1 帧、REQ/REP 空分隔帧信封、PUSH/PULL 与配置对照，并标注固定版本源码位置；属于参考文档，随首版设计基线于 2026-12-23 获批。
 
 ## 评审记录
 
-- [06 详细设计评审问题单（2026-12-23）](reviews/2026-12-23-06-detailed-design-review.md)　DR-12 至 DR-32 共 21 项（高 5 / 中 14 / 低 2）。已修订 02–06，20 项按文档关闭。DR-30 首版日志范围待用户决定。设计仍为 draft。
+- [01–06 P0 评审（2026-12-23）](reviews/2026-12-23-d01-p0-review.md)　未发现 P0 问题。01–06 六份文档均标记为“已评审”。评审标记与设计批准分开记录；设计经用户 2026-12-23 批准，`status: approved`。
+- [06 详细设计评审问题单（2026-12-23）](reviews/2026-12-23-06-detailed-design-review.md)　DR-12 至 DR-32 共 21 项（高 5 / 中 14 / 低 2）。21 项全部关闭（20 项按文档修订关闭，DR-30 随用户 2026-12-23 批准 06 当前版本关闭）。六份设计均 `status: approved`。
 - [D01 设计评审问题单（2026-12-22）](reviews/2026-12-22-d01-design-review.md)：DR-01 至 DR-11，逐项含位置、问题、建议、依据与处理状态；全部已于 2026-12-22 关闭，保留为历史评审记录。评审不改变规格确认等级，也不写入产品验证通过结论。
 
 ## 从需求到场景再到验收

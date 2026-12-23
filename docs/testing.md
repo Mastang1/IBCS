@@ -1,6 +1,6 @@
 # IBCS · 检查范围与测试
 
-2026-12-23 · 当前阶段为 D01 设计评审，项目尚无产品源码、构建配置与产品测试。本页记录测试环境、当前检查范围、尚未验证的事项与缺口，以及后续产品测试的接入方式。
+2026-12-23 · 当前阶段为实施计划（六份设计文档已获用户批准，`status: approved`），项目尚无产品源码、构建配置与产品测试。本页记录测试环境、当前检查范围、尚未验证的事项与缺口，以及后续产品测试的接入方式。
 
 ## 测试环境
 
@@ -8,7 +8,7 @@
 
 - **环境**：WSL2 `Ubuntu-22.04`（内核 `6.18.58.1-microsoft-standard-WSL2`）；仓库在 WSL 中的路径为 `/mnt/c/tangyapeng/wsl_workspace/ibcs`（对应 Windows 路径 `C:\tangyapeng\wsl_workspace\ibcs`）。
 - **通信方式**：模拟测试通过本地网络 IP 经 TCP 通信，使用回环地址（`127.0.0.1`）或 WSL 本地网卡 IP（2026-12-23 快照：`eth0 172.18.58.243/20`），不依赖物理双板或 PCIe 虚拟网卡。IP 为当日快照，WSL 重启后可能变化；用例使用测试辅助分配的空闲端口，不写死 IP 或端口（与[06 详细设计 §9.1](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)一致）。
-- **工具链快照（2026-12-23 核对）**：GCC/G++ 11.4.0、CMake 3.22.1、Ninja 1.10.1、Python 3.10.12、Git 2.34.1；系统 GoogleTest 已安装（`libgtest-dev` 1.11.0-3，`/usr/include/gtest/gtest.h`），与 06 §4 要求独立准备的 1.14.0 EXACT 有差异；`libzmq3-dev`、`cppzmq-dev`、`clang-format` 未安装，系统头路径尚无 `zmq.hpp`。详细设计草案建议 GCC ≥ 9 / C++17 / CMake ≥ 3.16、cppzmq v4.10.0、libzmq v4.3.5，尚未获批。
+- **工具链快照（2026-12-23 核对）**：GCC/G++ 11.4.0、CMake 3.22.1、Ninja 1.10.1、Python 3.10.12、Git 2.34.1；系统 GoogleTest 已安装（`libgtest-dev` 1.11.0-3，`/usr/include/gtest/gtest.h`），与 06 §4 要求独立准备的 1.14.0 EXACT 有差异；`libzmq3-dev`、`cppzmq-dev`、`clang-format` 未安装，系统头路径尚无 `zmq.hpp`。详细设计（2026-12-23 获批）指定 GCC ≥ 9 / C++17 / CMake ≥ 3.16、cppzmq v4.10.0、libzmq v4.3.5。
 - **边界**：WSL 模拟测试用于开发、构建与预验证，不能替代 R-25 / V-19 要求的真实主控 + TPU 卡经 PCIe 虚拟网卡的四场景实测门禁；WSL 环境运行结果不得作为 V-19 通过证据。
 
 ## 当前检查范围（./scripts/verify.sh）
@@ -39,7 +39,7 @@
 ## 尚未验证与缺口
 
 - 通信功能、性能、双板运行与真实算法联调均未验证。
-- 方案 A 已确定 C ABI 与 C++ 实现；工具链与依赖版本见 [06 详细设计草案](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)（尚未获批）；尚无构建、静态分析与产品测试流水线。
+- 方案 A 已确定 C ABI 与 C++ 实现；工具链与依赖版本见 [06 详细设计](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)（已获批）；尚无构建、静态分析与产品测试流水线。
 - V-13、V-14 分别测试慢消费双配置和有效空集合。V-21、V-22 复核宏覆盖与透明传输。
 - Harness 检查通过不代表设计已批准或产品通过。
 

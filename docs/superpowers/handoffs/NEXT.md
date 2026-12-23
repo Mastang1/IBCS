@@ -56,7 +56,7 @@
 ## D01 设计评审
 
 ```text
-请按 docs/superpowers/README.md 阅读D01 设计稿及 06 详细设计（顶部 status: draft）、当前需求基线和 ADR，并遵循 docs/conventions.md（含 §5 编码规范）；评审意见按 docs/requirements/audit-B01.md 的记录方式落盘；不改变 现有规格确认等级，不写入 产品验证项通过结论；除非我明确要求修订，否则不改设计正文结论。首轮问题单已关闭。详细评审见 docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md，按当前处理状态接续；处理时按单内“处理流程”逐项核实并更新状态，保留原意见，需用户裁决项先询问。完成后更新 STATUS.md 并运行 ./scripts/verify.sh。
+请按 docs/superpowers/README.md 阅读D01 设计稿及 06 详细设计（顶部 status: approved）、当前需求基线和 ADR，并遵循 docs/conventions.md（含 §5 编码规范）；评审意见按 docs/requirements/audit-B01.md 的记录方式落盘；不改变 现有规格确认等级，不写入 产品验证项通过结论；除非我明确要求修订，否则不改设计正文结论。首轮问题单已关闭。详细评审见 docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md，按当前处理状态接续；处理时按单内“处理流程”逐项核实并更新状态，保留原意见，需用户裁决项先询问。完成后更新 STATUS.md 并运行 ./scripts/verify.sh。
 ```
 
 <a id="plan"></a>
