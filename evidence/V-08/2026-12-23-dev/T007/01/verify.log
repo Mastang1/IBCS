@@ -1,0 +1,52 @@
+task: T007 句柄开关与 ABI 保护
+timestamp_utc: 2026-12-23T08:53:19Z
+base_commit: 1ea755a4da1f93d66f2a34debaf45c705746b1bd
+command: ./scripts/verify.sh
+OK: 必需文档存在且非空 (16 个)
+OK: AGENTS.md 行数 77 <= 100
+OK: CLAUDE.md 只包含一行 @AGENTS.md
+OK: .cursor/rules/project.mdc 设置 alwaysApply: true 且只引用 AGENTS.md
+OK: 存在实现计划，且找到 6 份顶部 status: approved 规格
+OK: 设计文档元数据与职责边界检查通过 (6 个)
+OK: C/C++ 源码基础静态规则通过 (23 个文件)
+OK: C/C++ 源码格式检查通过 (23 个文件)
+OK: 编码规范机检通过 (23 个文件)
+OK: 设计文档 C/C++ 代码块格式通过 (9 个代码块)
+12 turns / 47 inputs / 30 specifications / 23 checks / 2 recorded passes
+OK: trace structure and matrix only; no product tests run
+OK: 需求追溯检查通过
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+[1/7] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[2/7] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[3/7] Linking CXX static library libibcs_core.a
+[4/7] Linking CXX shared library libibcs.so
+[5/7] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o
+[6/7] Linking CXX executable ibcs_unit_tests
+[7/7] Linking CXX executable ibcs_contract_tests
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+    Start 1: T001
+1/7 Test #1: T001 .............................   Passed    4.27 sec
+    Start 2: T002
+2/7 Test #2: T002 .............................   Passed   13.90 sec
+    Start 3: T003
+3/7 Test #3: T003 .............................   Passed    0.01 sec
+    Start 4: T004
+4/7 Test #4: T004 .............................   Passed    0.01 sec
+    Start 5: T005
+5/7 Test #5: T005 .............................   Passed    0.01 sec
+    Start 6: T006
+6/7 Test #6: T006 .............................   Passed    0.02 sec
+    Start 7: T007
+7/7 Test #7: T007 .............................   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =  18.29 sec
+OK: 主机构建与测试通过 (7 个用例全部执行)
+PASS: Harness 检查与主机产品构建/测试全部通过（主机结果不替代双板 V-19）
+verify_exit=0

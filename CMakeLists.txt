@@ -166,7 +166,8 @@ endfunction()
 
 # M2-M6 内部实现静态库：PIC、默认隐藏符号，仅由测试与共享库私有链接。
 add_library(ibcs_core STATIC src/endpoint.cpp src/deadline.cpp
-                             src/context.cpp src/transport.cpp)
+                             src/context.cpp src/transport.cpp
+                             src/channel.cpp)
 set_target_properties(ibcs_core PROPERTIES
                       POSITION_INDEPENDENT_CODE ON
                       CXX_VISIBILITY_PRESET hidden
@@ -177,6 +178,22 @@ target_include_directories(ibcs_core PRIVATE
 target_compile_definitions(ibcs_core PRIVATE ${IBCS_CONFIG_DEFINITIONS})
 target_link_libraries(ibcs_core PRIVATE cppzmq)
 ibcs_enable_project_warnings(ibcs_core)
+
+# M1 公开 C ABI 共享库：默认隐藏，api.cpp 已实现定义显式默认可见，
+# 并以版本脚本白名单限制导出；编译期配置定义向消费方公开传播。
+add_library(ibcs SHARED src/api.cpp)
+set_target_properties(ibcs PROPERTIES
+                      CXX_VISIBILITY_PRESET hidden
+                      VISIBILITY_INLINES_HIDDEN ON)
+target_include_directories(ibcs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(ibcs PUBLIC
+                           $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+                           $<INSTALL_INTERFACE:include>)
+target_compile_definitions(ibcs PUBLIC ${IBCS_CONFIG_DEFINITIONS})
+target_link_libraries(ibcs PRIVATE ibcs_core)
+target_link_options(ibcs PRIVATE
+                    "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map")
+ibcs_enable_project_warnings(ibcs)
 
 if(IBCS_BUILD_TESTS)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -198,6 +215,12 @@ if(IBCS_BUILD_TESTS)
                                                cppzmq)
   target_compile_definitions(ibcs_unit_tests PRIVATE ${IBCS_CONFIG_DEFINITIONS})
   ibcs_enable_project_warnings(ibcs_unit_tests)
+
+  # 契约测试只经 ibcs 的 PUBLIC include 获得公开头并链接共享库；
+  # 不向消费方暴露 src/ 或 ibcs_core。
+  add_executable(ibcs_contract_tests tests/contract/lifetime.cpp)
+  target_link_libraries(ibcs_contract_tests PRIVATE ibcs GTest::gtest_main)
+  ibcs_enable_project_warnings(ibcs_contract_tests)
 
   enable_testing()
   add_test(
@@ -253,4 +276,10 @@ if(IBCS_BUILD_TESTS)
     COMMAND $<TARGET_FILE:ibcs_unit_tests>
             --gtest_filter=SocketOpen.*)
   set_tests_properties(T006 PROPERTIES TIMEOUT 120)
+
+  add_test(
+    NAME T007
+    COMMAND $<TARGET_FILE:ibcs_contract_tests>
+            --gtest_filter=Lifetime.*)
+  set_tests_properties(T007 PROPERTIES TIMEOUT 120)
 endif()

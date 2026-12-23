@@ -1,0 +1,98 @@
+task: T007 句柄开关与 ABI 保护
+timestamp_utc: 2026-12-23T08:52:45Z
+base_commit: 1ea755a4da1f93d66f2a34debaf45c705746b1bd
+tree: build/host (Debug)
+
+command: nm -D --defined-only build/host/libibcs.so
+00000000000013e9 T ibcsCloseChannel
+0000000000001399 T ibcsOpenChannel
+export_count=2
+
+command: readelf --dyn-syms -W build/host/libibcs.so | grep -v ' UND '
+
+Symbol table '.dynsym' contains 33 entries:
+   Num:    Value          Size Type    Bind   Vis      Ndx Name
+    31: 0000000000001399    80 FUNC    GLOBAL DEFAULT   14 ibcsOpenChannel
+    32: 00000000000013e9    64 FUNC    GLOBAL DEFAULT   14 ibcsCloseChannel
+
+command: readelf -Ws build/host/libibcs.so | grep -E 'ibcs::internal|_ZN4ibcs'
+    70: 0000000000002a2e    43 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_TD1Ev
+    79: 0000000000002900   223 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_T11closeNormalEv
+    94: 00000000000026c0   576 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_T4openE11IBCS_ROLE_ERKNS0_15IBCS_ENDPOINT_TERSt10unique_ptrIS1_St14default_deleteIS1_EE
+    96: 0000000000002a2e    43 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_TD2Ev
+    98: 000000000000149b   541 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal11openChannelE11IBCS_ROLE_EPKcPP14IBCS_CHANNEL_T
+   105: 0000000000003865   189 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal10getContextEv
+   178: 0000000000002a5a    31 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_TC1Ev
+   184: 00000000000016b8   169 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal12closeChannelEPP14IBCS_CHANNEL_T
+   202: 00000000000022fe   565 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13parseEndpointEPKcRNS0_15IBCS_ENDPOINT_TE
+   236: 00000000000029e0    77 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_T12closeFailureEv
+   253: 0000000000002a5a    31 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_TC2Ev
+(internal C++ symbols above are LOCAL in .symtab, not exported in .dynsym)
+
+command: nm -C --defined-only build/host/libibcs_core.a | grep -E 'openChannel|closeChannel'
+0000000000000072 T ibcs::internal::openChannel(IBCS_ROLE_E, char const*, IBCS_CHANNEL_T**)
+000000000000028f T ibcs::internal::closeChannel(IBCS_CHANNEL_T**)
+
+command: readelf -sW build/host/CMakeFiles/ibcs_core.dir/src/channel.cpp.o | grep -E 'openChannel|closeChannel'
+   102: 0000000000000072   541 FUNC    GLOBAL HIDDEN    67 _ZN4ibcs8internal11openChannelE11IBCS_ROLE_EPKcPP14IBCS_CHANNEL_T
+   120: 000000000000028f   169 FUNC    GLOBAL HIDDEN    67 _ZN4ibcs8internal12closeChannelEPP14IBCS_CHANNEL_T
+
+command: nm -C build/host/libibcs_core.a | grep -E 'ibcs::internal::(callChannel|sendMessage|recvMessage)'
+no callChannel/sendMessage/recvMessage definitions (deferred to T008/T009)
+command: nm -D --defined-only build/host/libibcs.so | grep -E 'ibcs(CallChannel|SendMessage|RecvMessage)'
+no unimplemented C entry definitions
+
+command: readelf -sW build/host/CMakeFiles/ibcs.dir/src/api.cpp.o | grep -E 'ibcs(Open|Close|Call|Send|Recv)|_ZN4ibcs'
+    13: 0000000000000000    80 FUNC    GLOBAL DEFAULT    1 ibcsOpenChannel
+    14: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND _ZN4ibcs8internal11openChannelE11IBCS_ROLE_EPKcPP14IBCS_CHANNEL_T
+    15: 0000000000000050    64 FUNC    GLOBAL DEFAULT    1 ibcsCloseChannel
+    16: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND _ZN4ibcs8internal12closeChannelEPP14IBCS_CHANNEL_T
+
+command: readelf -d build/host/libibcs.so | grep -E 'NEEDED|SONAME|RUNPATH'
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000e (SONAME)             Library soname: [libibcs.so]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/home/tangyp/ibcs-deps/host/lib]
+
+command: ldd build/host/libibcs.so
+	linux-vdso.so.1 (0x00007aed9c397000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007aed9c29f000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007aed9c000000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007aed9c265000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007aed9bc00000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007aed9bf19000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007aed9c399000)
+
+command: ldd build/host/ibcs_contract_tests | grep -E 'ibcs|zmq'
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007f757803e000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007f7577e33000)
+
+command: ninja -C build/host -t commands ibcs_contract_tests | grep lifetime.cpp
+/usr/bin/c++  -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -isystem /home/tangyp/ibcs-deps/host/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o -MF CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o.d -o CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp
+
+command: ninja -C build/host -t commands ibcs | grep -E 'api.cpp|libibcs.so'
+/usr/bin/c++ -Dibcs_EXPORTS -I/mnt/c/tangyapeng/wsl_workspace/ibcs/src -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -g -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs.dir/src/api.cpp.o -MF CMakeFiles/ibcs.dir/src/api.cpp.o.d -o CMakeFiles/ibcs.dir/src/api.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/src/api.cpp
+: && /usr/bin/c++ -fPIC -g  -Wl,--version-script=/mnt/c/tangyapeng/wsl_workspace/ibcs/src/ibcs.map -shared -Wl,-soname,libibcs.so -o libibcs.so CMakeFiles/ibcs.dir/src/api.cpp.o  -Wl,-rpath,/home/tangyp/ibcs-deps/host/lib  libibcs_core.a  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5  -lrt && :
+
+command: grep -rn 'include <zmq.hpp>' src
+src/context.hpp:18:#include <zmq.hpp>
+src/transport.cpp:22:#include <zmq.hpp>
+
+command: cat src/ibcs.map
+/*
+ * ELF export control for libibcs.so.
+ * Only the five public C ABI functions stay global; every other symbol is
+ * local. Definitions hidden at compile time cannot be promoted here.
+ */
+{
+    global:
+        ibcsOpenChannel;
+        ibcsCloseChannel;
+        ibcsCallChannel;
+        ibcsSendMessage;
+        ibcsRecvMessage;
+    local:
+        *;
+};

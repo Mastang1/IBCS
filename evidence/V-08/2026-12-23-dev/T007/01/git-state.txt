@@ -1,0 +1,27 @@
+task: T007 句柄开关与 ABI 保护
+timestamp_utc: 2026-12-23T08:54:47Z
+command: git rev-parse HEAD
+1ea755a4da1f93d66f2a34debaf45c705746b1bd
+command: git -c core.autocrlf=true status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-08/2026-12-23-dev/T007/
+?? evidence/V-12/2026-12-23-dev/T007/
+?? evidence/V-17/2026-12-23-dev/T007/
+?? src/api.cpp
+?? src/channel.cpp
+?? src/channel.hpp
+?? src/ibcs.map
+?? tests/contract/lifetime.cpp
+command: git -c core.autocrlf=true diff --stat
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 31 ++++++++++++++++++++++++++++++-
+ docs/build.md                       |  9 +++++----
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 58 insertions(+), 18 deletions(-)
+command: git -c core.autocrlf=true status --short -- include docs/requirements docs/superpowers/specs scripts
+note: working tree uncommitted; base commit 1ea755a4da1f93d66f2a34debaf45c705746b1bd; public headers, requirements, specs and scripts unchanged

@@ -1,0 +1,95 @@
+task: T007 句柄开关与 ABI 保护
+timestamp_utc: 2026-12-23T08:50:40Z
+base_commit: 1ea755a4da1f93d66f2a34debaf45c705746b1bd
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T007
+[1/6] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[2/6] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[3/6] Linking CXX static library libibcs_core.a
+[4/6] Linking CXX shared library libibcs.so
+[5/6] Linking CXX executable ibcs_contract_tests
+[6/6] Linking CXX executable ibcs_unit_tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 7
+    Start 7: T007
+
+7: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=Lifetime.*"
+7: Test timeout computed to be: 120
+7: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+7: Note: Google Test filter = Lifetime.*
+7: [==========] Running 6 tests from 1 test suite.
+7: [----------] Global test environment set-up.
+7: [----------] 6 tests from Lifetime
+7: [ RUN      ] Lifetime.OpenCloseAllRoles
+7: [       OK ] Lifetime.OpenCloseAllRoles (0 ms)
+7: [ RUN      ] Lifetime.Occupied
+7: [       OK ] Lifetime.Occupied (0 ms)
+7: [ RUN      ] Lifetime.NullOuter
+7: [       OK ] Lifetime.NullOuter (0 ms)
+7: [ RUN      ] Lifetime.EmptySlot
+7: [       OK ] Lifetime.EmptySlot (0 ms)
+7: [ RUN      ] Lifetime.InvalidArguments
+7: [       OK ] Lifetime.InvalidArguments (0 ms)
+7: [ RUN      ] Lifetime.BindConflict
+7: [       OK ] Lifetime.BindConflict (0 ms)
+7: [----------] 6 tests from Lifetime (1 ms total)
+7: 
+7: [----------] Global test environment tear-down
+7: [==========] 6 tests from 1 test suite ran. (1 ms total)
+7: [  PASSED  ] 6 tests.
+1/1 Test #7: T007 .............................   Passed    0.02 sec
+
+The following tests passed:
+	T007
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.04 sec
+check_case_exit=0
+command: regress_host
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test #1: T001
+  Test #2: T002
+  Test #3: T003
+  Test #4: T004
+  Test #5: T005
+  Test #6: T006
+  Test #7: T007
+
+Total Tests: 7
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 1: T001
+1/7 Test #1: T001 .............................   Passed    4.20 sec
+    Start 2: T002
+2/7 Test #2: T002 .............................   Passed   14.01 sec
+    Start 3: T003
+3/7 Test #3: T003 .............................   Passed    0.01 sec
+    Start 4: T004
+4/7 Test #4: T004 .............................   Passed    0.01 sec
+    Start 5: T005
+5/7 Test #5: T005 .............................   Passed    0.01 sec
+    Start 6: T006
+6/7 Test #6: T006 .............................   Passed    0.04 sec
+    Start 7: T007
+7/7 Test #7: T007 .............................   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =  18.37 sec
+regress_host_exit=0

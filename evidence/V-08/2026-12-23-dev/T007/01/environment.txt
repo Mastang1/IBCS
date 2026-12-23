@@ -1,0 +1,29 @@
+task: T007 句柄开关与 ABI 保护
+timestamp_utc: 2026-12-23T08:54:19Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: 1ea755a4da1f93d66f2a34debaf45c705746b1bd
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- source files sha256 ---
+0199e39e33473e4f72d8f1fc53c7a3c315aa994feee8206e096ff1f2f42dc315  CMakeLists.txt
+56139648937b458489ebfea97f531b90644c7d67f6a643ff63e2a16cb6fe2e1d  include/ibcs.h
+b0b97d4eac574ef3a4da50e3c1d4e04803fa064a06efbb5b6d19ac5c7ff70564  include/ibcs_config.h
+110bc66900ab1e4b501f04effcc9deeac9fdbbe55aae76d97e4ece885bc1c96e  src/channel.hpp
+578aa364b5ec560dbf1bb9a94cf59cae238f590d7dd6d6df3c5a446f9db28e9b  src/channel.cpp
+b6e537c7903e443368fcb56801444fa4c05ab70a8b74bd6cf65e8aa712db28e3  src/api.cpp
+b7e2a9fd43bbbfb404c2167b6deebcc88fe4a5938bc002836707b36647e315e2  src/ibcs.map
+fbefd293cdd21a42222c7b03dcf678e958239d19003d0b3176c605775507b0bf  tests/contract/lifetime.cpp

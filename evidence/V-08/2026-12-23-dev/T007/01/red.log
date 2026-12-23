@@ -1,0 +1,316 @@
+task: T007 句柄开关与 ABI 保护
+timestamp_utc: 2026-12-23T08:50:37Z
+base_commit: 1ea755a4da1f93d66f2a34debaf45c705746b1bd
+placeholder: src/api.cpp and src/channel.cpp return IBCS_IO
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T007
+[1/6] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[2/6] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[3/6] Linking CXX static library libibcs_core.a
+[4/6] Linking CXX shared library libibcs.so
+[5/6] Linking CXX executable ibcs_contract_tests
+[6/6] Linking CXX executable ibcs_unit_tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 7
+    Start 7: T007
+
+7: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=Lifetime.*"
+7: Test timeout computed to be: 120
+7: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+7: Note: Google Test filter = Lifetime.*
+7: [==========] Running 6 tests from 1 test suite.
+7: [----------] Global test environment set-up.
+7: [----------] 6 tests from Lifetime
+7: [ RUN      ] Lifetime.OpenCloseAllRoles
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:155: Failure
+7: Expected equality of these values:
+7:   openFresh(role, channel, uri)
+7:     Which is: -6
+7:   IBCS_OK
+7:     Which is: 0
+7: 
+7: [  FAILED  ] Lifetime.OpenCloseAllRoles (0 ms)
+7: [ RUN      ] Lifetime.Occupied
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:168: Failure
+7: Expected equality of these values:
+7:   openFresh(IBCS_RPC_CLIENT, channel, uri)
+7:     Which is: -6
+7:   IBCS_OK
+7:     Which is: 0
+7: 
+7: [  FAILED  ] Lifetime.Occupied (0 ms)
+7: [ RUN      ] Lifetime.NullOuter
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:185: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(nullptr, IBCS_RPC_CLIENT, uri.c_str())
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:187: Failure
+7: Expected equality of these values:
+7:   ibcsCloseChannel(nullptr)
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: [  FAILED  ] Lifetime.NullOuter (0 ms)
+7: [ RUN      ] Lifetime.EmptySlot
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:195: Failure
+7: Expected equality of these values:
+7:   ibcsCloseChannel(&channel)
+7:     Which is: -6
+7:   IBCS_OK
+7:     Which is: 0
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:197: Failure
+7: Expected equality of these values:
+7:   ibcsCloseChannel(&channel)
+7:     Which is: -6
+7:   IBCS_OK
+7:     Which is: 0
+7: 
+7: [  FAILED  ] Lifetime.EmptySlot (0 ms)
+7: [ RUN      ] Lifetime.InvalidArguments
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:211: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(&channel, invalidZero, uri.c_str())
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:214: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(&channel, invalidHigh, uri.c_str())
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:217: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(&channel, invalidNegative, uri.c_str())
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:221: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, nullptr)
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:224: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "")
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:226: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "udp://127.0.0.1:1")
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:229: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "TCP://127.0.0.1:1")
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:232: Failure
+7: Expected equality of these values:
+7:   ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "tcp://127.0.0.1:1/extra")
+7:     Which is: -6
+7:   IBCS_INVALID
+7:     Which is: -1
+7: 
+7: [  FAILED  ] Lifetime.InvalidArguments (0 ms)
+7: [ RUN      ] Lifetime.BindConflict
+7: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:243: Failure
+7: Expected equality of these values:
+7:   openFresh(IBCS_RPC_SERVER, server, uri)
+7:     Which is: -6
+7:   IBCS_OK
+7:     Which is: 0
+7: 
+7: [  FAILED  ] Lifetime.BindConflict (0 ms)
+7: [----------] 6 tests from Lifetime (0 ms total)
+7: 
+7: [----------] Global test environment tear-down
+7: [==========] 6 tests from 1 test suite ran. (0 ms total)
+7: [  PASSED  ] 0 tests.
+7: [  FAILED  ] 6 tests, listed below:
+7: [  FAILED  ] Lifetime.OpenCloseAllRoles
+7: [  FAILED  ] Lifetime.Occupied
+7: [  FAILED  ] Lifetime.NullOuter
+7: [  FAILED  ] Lifetime.EmptySlot
+7: [  FAILED  ] Lifetime.InvalidArguments
+7: [  FAILED  ] Lifetime.BindConflict
+7: 
+7:  6 FAILED TESTS
+1/1 Test #7: T007 .............................***Failed    0.05 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Lifetime.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from Lifetime
+[ RUN      ] Lifetime.OpenCloseAllRoles
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:155: Failure
+Expected equality of these values:
+  openFresh(role, channel, uri)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Lifetime.OpenCloseAllRoles (0 ms)
+[ RUN      ] Lifetime.Occupied
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:168: Failure
+Expected equality of these values:
+  openFresh(IBCS_RPC_CLIENT, channel, uri)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Lifetime.Occupied (0 ms)
+[ RUN      ] Lifetime.NullOuter
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:185: Failure
+Expected equality of these values:
+  ibcsOpenChannel(nullptr, IBCS_RPC_CLIENT, uri.c_str())
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:187: Failure
+Expected equality of these values:
+  ibcsCloseChannel(nullptr)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+[  FAILED  ] Lifetime.NullOuter (0 ms)
+[ RUN      ] Lifetime.EmptySlot
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:195: Failure
+Expected equality of these values:
+  ibcsCloseChannel(&channel)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:197: Failure
+Expected equality of these values:
+  ibcsCloseChannel(&channel)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Lifetime.EmptySlot (0 ms)
+[ RUN      ] Lifetime.InvalidArguments
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:211: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&channel, invalidZero, uri.c_str())
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:214: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&channel, invalidHigh, uri.c_str())
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:217: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&channel, invalidNegative, uri.c_str())
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:221: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, nullptr)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:224: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "")
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:226: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "udp://127.0.0.1:1")
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:229: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "TCP://127.0.0.1:1")
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:232: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "tcp://127.0.0.1:1/extra")
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+[  FAILED  ] Lifetime.InvalidArguments (0 ms)
+[ RUN      ] Lifetime.BindConflict
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp:243: Failure
+Expected equality of these values:
+  openFresh(IBCS_RPC_SERVER, server, uri)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Lifetime.BindConflict (0 ms)
+[----------] 6 tests from Lifetime (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (0 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 6 tests, listed below:
+[  FAILED  ] Lifetime.OpenCloseAllRoles
+[  FAILED  ] Lifetime.Occupied
+[  FAILED  ] Lifetime.NullOuter
+[  FAILED  ] Lifetime.EmptySlot
+[  FAILED  ] Lifetime.InvalidArguments
+[  FAILED  ] Lifetime.BindConflict
+
+ 6 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.08 sec
+
+The following tests FAILED:
+	  7 - T007 (Failed)
+Errors while running CTest
+check_case_exit=8

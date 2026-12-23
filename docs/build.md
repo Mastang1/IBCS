@@ -1,6 +1,6 @@
 # IBCS · 验证与构建
 
-2026-12-23 · 当前阶段：实现与验证（六份设计与 [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已获批，范围 T001–T036）。T001 已建立主机依赖前缀、CMake 构建与 CTest 入口；T002 已创建公开头 `include/ibcs.h`、`include/ibcs_config.h`、内部 M7 配置常量 `src/config.hpp` 与配置矩阵主机测试；T003 已实现 M4 端点解析与复制 `src/endpoint.hpp`/`src/endpoint.cpp`、隐藏 PIC 静态库 `ibcs_core` 与单元测试 `tests/unit/endpoint.cpp`；T004 已实现 M5 单调等待预算 `src/deadline.hpp`/`src/deadline.cpp` 与单元测试 `tests/unit/deadline.cpp`；T005 已实现 M6 共享 context `src/context.hpp`/`src/context.cpp` 与单元测试 `tests/unit/context.cpp`；T006 已实现 M3 四角色 socket 创建与回滚 `src/transport.hpp`/`src/transport.cpp`、端口辅助 `tests/support/ports.hpp`/`tests/support/ports.cpp` 与单元测试 `tests/unit/socket_open.cpp`；已按 U12（IN-47）采用[辰至半导体嵌入式软件编程规范 V0.3](coding-standard.md)作为唯一编码规范并完成接口与格式迁移；通信库其余单元与产品源码尚未创建。本页记录验证命令、依赖、测试环境与退出码。
+2026-12-23 · 当前阶段：实现与验证（六份设计与 [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已获批，范围 T001–T036）。T001 已建立主机依赖前缀、CMake 构建与 CTest 入口；T002 已创建公开头 `include/ibcs.h`、`include/ibcs_config.h`、内部 M7 配置常量 `src/config.hpp` 与配置矩阵主机测试；T003 已实现 M4 端点解析与复制 `src/endpoint.hpp`/`src/endpoint.cpp`、隐藏 PIC 静态库 `ibcs_core` 与单元测试 `tests/unit/endpoint.cpp`；T004 已实现 M5 单调等待预算 `src/deadline.hpp`/`src/deadline.cpp` 与单元测试 `tests/unit/deadline.cpp`；T005 已实现 M6 共享 context `src/context.hpp`/`src/context.cpp` 与单元测试 `tests/unit/context.cpp`；T006 已实现 M3 四角色 socket 创建与回滚 `src/transport.hpp`/`src/transport.cpp`、端口辅助 `tests/support/ports.hpp`/`tests/support/ports.cpp` 与单元测试 `tests/unit/socket_open.cpp`；T007 已实现 M2 句柄开关 `src/channel.hpp`/`src/channel.cpp`、M1 C ABI 保护 `src/api.cpp`、共享库 `ibcs` 与导出白名单 `src/ibcs.map` 及契约测试 `tests/contract/lifetime.cpp`；已按 U12（IN-47）采用[辰至半导体嵌入式软件编程规范 V0.3](coding-standard.md)作为唯一编码规范并完成接口与格式迁移；其余通信入口与产品测试尚未创建。本页记录验证命令、依赖、测试环境与退出码。
 
 ## 验证入口
 
@@ -29,7 +29,7 @@
   - GoogleTest v1.14.0，提交 `f8d7d77c06936315286eb55f8de22cd23c188571`（仅主机测试）。
 - 主机依赖前缀为隔离的绝对路径（默认 `$HOME/ibcs-deps/host`，本次记录 `/home/tangyp/ibcs-deps/host`；源码在 `/home/tangyp/ibcs-deps/src`，构建在 `/home/tangyp/ibcs-deps/build`）。源码按固定标签从上游 GitHub 克隆到独立目录，提交与 `refs/` 固定版本一致但不复用 `refs/`；实际安装文件的 SHA-256 记录于 `evidence/V-03/2026-12-23-dev/T001/01/environment.txt`。
 - 项目配置 `CMakeLists.txt` 只从 `CMAKE_PREFIX_PATH` 给出的前缀查找 `ZeroMQ 4.3.5 EXACT CONFIG`、`cppzmq 4.10.0 EXACT CONFIG` 与主机测试用 `GTest 1.14.0 EXACT CONFIG`（`PATHS ... NO_DEFAULT_PATH`）；并核对包目录、头文件、共享库均在前缀内，libzmq SONAME 为 `libzmq.so.5`、ELF 架构与 `CMAKE_SYSTEM_PROCESSOR` 一致、cppzmq 传递链接 `libzmq`。系统 GTest 1.11.0-3 与其他系统包不会被选用。
-- 编译期配置覆盖（[06 §3.4](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）：CMake 缓存变量 `IBCS_MAX_MESSAGE_BYTES`、`IBCS_SNDHWM`、`IBCS_RCVHWM`、`IBCS_DEFAULT_TIMEOUT_MS`、`IBCS_RESULT_PREFER_LATEST` 默认空串（使用 `ibcs_config.h` 默认值）；非空字符串按原值收集为 `IBCS_CONFIG_DEFINITIONS`，显式 `0` 不算空值。T002 的覆盖编译单元目标使用该定义；T003 起 `ibcs_core` 以 PRIVATE 接收该定义，直接链接 core 的内部单测使用一致定义，后续 `ibcs`（PUBLIC）由 T007 接入。非法值由 `ibcs_config.h` 的预处理与静态断言拒绝构建。
+- 编译期配置覆盖（[06 §3.4](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）：CMake 缓存变量 `IBCS_MAX_MESSAGE_BYTES`、`IBCS_SNDHWM`、`IBCS_RCVHWM`、`IBCS_DEFAULT_TIMEOUT_MS`、`IBCS_RESULT_PREFER_LATEST` 默认空串（使用 `ibcs_config.h` 默认值）；非空字符串按原值收集为 `IBCS_CONFIG_DEFINITIONS`，显式 `0` 不算空值。T002 的覆盖编译单元目标使用该定义；T003 起 `ibcs_core` 以 PRIVATE 接收该定义；T007 起共享库 `ibcs` 以 PUBLIC 接收该定义并向消费方传播，直接链接 core 的内部单测使用一致定义。非法值由 `ibcs_config.h` 的预处理与静态断言拒绝构建。
 - clang-format（强制格式检查工具，本环境版本 14.0.6 安装于 `~/.local/bin/clang-format`）：`verify.sh` 依次取 `CLANG_FORMAT` 环境变量指定的可执行文件、PATH 中的 `clang-format`、`$HOME/.local/bin/clang-format`，均不可用时输出 `TOOL-MISSING` 并以退出码 2 结束。仓库根 `.clang-format` 按《辰至半导体嵌入式软件编程规范 V0.3》配置（4 空格缩进、80 列、Allman 大括号、禁止 TAB），是自写 C/C++ 源文件与设计文档 C/C++ 代码块的唯一风格来源；源码不合规输出 `FAIL: 源码格式不符合 .clang-format`，用 `clang-format -i <file>` 修正。`scripts/check_coding_standard.py` 对自写源码检查行宽不超过 80、禁止直接调用 `printf`/`assert`、禁止 `union`、C 文件禁止 `//` 注释；`scripts/check_doc_code_format.py` 对设计文档代码块执行同样的格式与机检规则。公开头 `ibcs.h`、`ibcs_config.h` 须与设计文档对应代码块逐字一致，调整格式时同步更新。
 
 ## 主机依赖准备
@@ -89,7 +89,7 @@ regress_host() (
 regress_host
 ~~~
 
-当前注册的主机测试为 `T001`、`T002`、`T003`、`T004`、`T005`、`T006`：
+当前注册的主机测试为 `T001`、`T002`、`T003`、`T004`、`T005`、`T006`、`T007`：
 
 - `T001`：`tests/contract/deps.py` 正反配置检查加 `ibcs_peer` 探针（`tests/tools/deps.cpp` 经 cppzmq PUSH/PULL 在本地 TCP 传送 `41 00 42`）。
 - `T002`：`tests/contract/config.py` 驱动 C11/C++17 默认值、边界覆盖矩阵（首次包含前定义与命令行 `-D`）、合法表达式、非法域与特殊输入拒绝、缺失头文件负例，并以覆盖缓存变量配置独立构建运行专用编译单元 `tests/unit/config.cpp` 的 `Config.ZeroOverride` GTest（`ibcs_config_override_tests` 仅在 `-DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_DEFAULT_TIMEOUT_MS=0` 的覆盖构建中定义）。
@@ -97,8 +97,9 @@ regress_host
 - `T004`：`ibcs_unit_tests`（`tests/unit/deadline.cpp`）运行 `IBCS_DEADLINE_T.*` GTest：固定起点下 1 ns 余量向上取整为 1 ms、恰好到期为 0，多次分片与中断共享同一截止点，显式 0 预算与正预算已耗尽的区分，`UINT64_MAX−5` 起点的饱和加法、`INT32_MAX` 截断与 `steady_clock` 纳秒换算。
 - `T005`：`ibcs_unit_tests`（`tests/unit/context.cpp`）运行 `Context.*` GTest：独立进程内两线程经屏障并发首次调用 `getContext` 返回同一稳定引用（`Context.FirstUse`）；不同线程各自打开测试 socket、关闭其一后引用仍稳定且两个 socket 句柄不同（`Context.IndependentSockets`）。
 - `T006`：`ibcs_unit_tests`（`tests/unit/socket_open.cpp`、`tests/support/ports.hpp`/`ports.cpp`）运行 `SocketOpen.*` GTest：RPC_SERVER/STREAM_TX 绑定且同地址有意重复绑定返回 `IO`、输出为空、首个 socket 可关闭并在释放后重绑（`SocketOpen.Rollback`、`SocketOpen.BindRoles`）；RPC_CLIENT/STREAM_RX 无对端离线打开且不占用端口（`SocketOpen.ConnectRoles`）；互补角色同端点配对（`SocketOpen.RolePairs`）；原始 socket 占用端口导致绑定失败后无残留（`SocketOpen.FailureRollback`）；析构、`closeFailure`、`closeNormal` 释放端点（`SocketOpen.CloseCleanup`）；无效角色拒绝（`SocketOpen.InvalidRole`）；端口辅助由 OS 分配回环空闲端口，竞争 `IO` 时有限重选并在 `NOMEM` 停止（`SocketOpen.PortReselect`）。
+- `T007`：`ibcs_contract_tests`（`tests/contract/lifetime.cpp`，仅经 `ibcs` 的 PUBLIC include 使用公开头 `ibcs.h` 并链接共享库 `libibcs.so`，不暴露 `src/` 与 `ibcs_core`）运行 `Lifetime.*` GTest：四角色合法打开与关闭；已占用槽返回 `INVALID`、原句柄不变且随后可关闭置空（`Lifetime.Occupied`）；外层空指针 `INVALID`；空槽重复关闭 `OK`；非法角色、空端点与错误前缀返回 `INVALID` 且不改槽；绑定冲突返回 `IO`、空槽不变、原通道在关闭前保持绑定并可在关闭后重绑（`Lifetime.BindConflict`）。
 
-`ibcs_peer` 仅在 `IBCS_BUILD_TESTS=ON` 时构建，供测试复用。`ibcs_core` 为默认隐藏符号的 PIC 静态库（T003 起含 `src/endpoint.cpp`，T004 起加入 `src/deadline.cpp`，T005 起加入 `src/context.cpp` 并以 PRIVATE 链接 `cppzmq`，T006 起加入 `src/transport.cpp`，以 PRIVATE 接收 `IBCS_CONFIG_DEFINITIONS`），由测试与后续共享库私有链接；`ibcs_unit_tests` 仅在 `IBCS_BUILD_TESTS=ON` 时构建（T006 起含 `tests/support/ports.cpp`），包含 `tests/` 头文件目录以引用 `tests/support/ports.hpp`，直接引用内部头时单独链接 `cppzmq`。
+`ibcs_peer` 仅在 `IBCS_BUILD_TESTS=ON` 时构建，供测试复用。`ibcs_core` 为默认隐藏符号的 PIC 静态库（T003 起含 `src/endpoint.cpp`，T004 起加入 `src/deadline.cpp`，T005 起加入 `src/context.cpp` 并以 PRIVATE 链接 `cppzmq`，T006 起加入 `src/transport.cpp`，T007 起加入 `src/channel.cpp`，以 PRIVATE 接收 `IBCS_CONFIG_DEFINITIONS`），由测试与共享库 `ibcs` 私有链接；`ibcs` 为 T007 建立的 `src/api.cpp` 共享库，默认隐藏与 `VISIBILITY_INLINES_HIDDEN`，PRIVATE include `src/`、PRIVATE 链接 `ibcs_core`，PUBLIC include 使用构建与安装接口并提供 `include/` 与 `IBCS_CONFIG_DEFINITIONS`，链接 `-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map` 限定仅五个公开名称可导出（当前仅实现并导出 `ibcsOpenChannel`、`ibcsCloseChannel`；安装与导出包留待 T011）。`ibcs_unit_tests` 仅在 `IBCS_BUILD_TESTS=ON` 时构建（T006 起含 `tests/support/ports.cpp`），包含 `tests/` 头文件目录以引用 `tests/support/ports.hpp`，直接引用内部头时单独链接 `cppzmq`；`ibcs_contract_tests` 仅在 `IBCS_BUILD_TESTS=ON` 时构建，仅链接 `ibcs` 与 `GTest::gtest_main`。
 
 ## 测试环境
 

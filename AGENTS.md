@@ -4,7 +4,7 @@
 
 ## 当前阶段 · 实施计划已批准 / 实现与验证（2026-12-23）
 
-**方案 A 已确认；六份设计文档（01–06，含[详细设计说明书](docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）经用户 2026-12-23 批准（`status: approved`）；[IBCS 实施计划 v1.0](docs/superpowers/plans/2026-12-23-ibcs-implementation.md)（T001–T036）经 P2 复核后由用户 2026-12-23 批准，按 [NEXT.md 单步约定](docs/superpowers/handoffs/NEXT.md#step) 从 T001 逐项进入实现。** 见 [D01 设计文档地图](docs/superpowers/README.md)。独立评审 [D01 评审问题单](docs/superpowers/reviews/2026-12-22-d01-design-review.md) DR-01 至 DR-11 已于 2026-12-22 关闭，[06 详细设计评审](docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md) 21 项全部关闭（DR-30 随批准 06 当前版本关闭）。B01 五项[审核意见](docs/requirements/audit-B01.md)已完成勘误复核。T001 已建立主机依赖前缀、CMake 构建与主机测试入口（主机探针通过；V-03、V-18 仅完成主机预验证，尚未通过）；T002 已创建公开头 `ibcs.h`、`ibcs_config.h`、M7 配置常量视图及配置矩阵主机测试（主机预验证通过；V-12、V-17、V-21 尚未通过）；T003 已实现 M4 端点解析与复制、隐藏 PIC 的 `ibcs_core` 静态库及单元测试（主机预验证通过；V-02、V-12、V-18 尚未通过）；T004 已实现 M5 单调等待预算 `IBCS_DEADLINE_T` 及单元测试（主机预验证通过；V-09、V-21 尚未通过）；T005 已实现 M6 共享 context `getContext` 及并发首用/独立 socket 单元测试（主机预验证通过；V-08、V-12、V-18 尚未通过）；T006 已实现 M3 四角色 socket 创建与回滚 `IBCS_SOCKET_T::open`/`closeNormal`/`closeFailure`/析构、端口辅助与 `SocketOpen.*` 单元测试（主机预验证通过；V-08、V-12、V-18、V-21 尚未通过）；通信库其余单元实现与其余产品测试尚未创建；仅 V-15、V-16 文档核对通过，尚未验证通信功能、性能或双板运行。
+**方案 A 已确认；六份设计文档（01–06，含[详细设计说明书](docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）经用户 2026-12-23 批准（`status: approved`）；[IBCS 实施计划 v1.0](docs/superpowers/plans/2026-12-23-ibcs-implementation.md)（T001–T036）经 P2 复核后由用户 2026-12-23 批准，按 [NEXT.md 单步约定](docs/superpowers/handoffs/NEXT.md#step) 从 T001 逐项进入实现。** 见 [D01 设计文档地图](docs/superpowers/README.md)。独立评审 [D01 评审问题单](docs/superpowers/reviews/2026-12-22-d01-design-review.md) DR-01 至 DR-11 已于 2026-12-22 关闭，[06 详细设计评审](docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md) 21 项全部关闭（DR-30 随批准 06 当前版本关闭）。B01 五项[审核意见](docs/requirements/audit-B01.md)已完成勘误复核。T001 已建立主机依赖前缀、CMake 构建与主机测试入口（主机探针通过；V-03、V-18 仅完成主机预验证，尚未通过）；T002 已创建公开头 `ibcs.h`、`ibcs_config.h`、M7 配置常量视图及配置矩阵主机测试（主机预验证通过；V-12、V-17、V-21 尚未通过）；T003 已实现 M4 端点解析与复制、隐藏 PIC 的 `ibcs_core` 静态库及单元测试（主机预验证通过；V-02、V-12、V-18 尚未通过）；T004 已实现 M5 单调等待预算 `IBCS_DEADLINE_T` 及单元测试（主机预验证通过；V-09、V-21 尚未通过）；T005 已实现 M6 共享 context `getContext` 及并发首用/独立 socket 单元测试（主机预验证通过；V-08、V-12、V-18 尚未通过）；T006 已实现 M3 四角色 socket 创建与回滚 `IBCS_SOCKET_T::open`/`closeNormal`/`closeFailure`/析构、端口辅助与 `SocketOpen.*` 单元测试（主机预验证通过；V-08、V-12、V-18、V-21 尚未通过）；T007 已实现 M2 句柄开关 `src/channel.hpp`/`src/channel.cpp`、M1 C ABI 保护 `src/api.cpp`、共享库 `ibcs`（`src/ibcs.map` 五名导出白名单）与 `Lifetime.*` 契约测试 `tests/contract/lifetime.cpp`（主机预验证通过；V-08、V-12、V-17 尚未通过）；其余通信入口与产品测试尚未创建；仅 V-15、V-16 文档核对通过，尚未验证通信功能、性能或双板运行。
 
 **P0（R-01 至 R-03）** 先满足功能，杜绝过度设计，公开 API 尽量精简。增加接口、线程或配置前，先说明删掉它会导致哪项已确认业务无法完成，或哪个具体错误无法避免。
 
@@ -23,7 +23,7 @@
 ## 需求交接
 
 - 需求基线入口：[docs/requirements/README.md](docs/requirements/README.md)。原话只追加，编号稳定；变更沿 U ↔ IN ↔ R ↔ V 核对影响后按流程重建矩阵。
-- 六份设计文档已获用户批准（`status: approved`，2026-12-23）；[IBCS 实施计划 v1.0](docs/superpowers/plans/2026-12-23-ibcs-implementation.md) 经 P2 复核后由用户 2026-12-23 批准（范围 T001–T036），按 [NEXT.md 单步约定](docs/superpowers/handoffs/NEXT.md#step) 逐项执行（T001–T006 已完成，下次 T007）；每项只做获批任务范围。
+- 六份设计文档已获用户批准（`status: approved`，2026-12-23）；[IBCS 实施计划 v1.0](docs/superpowers/plans/2026-12-23-ibcs-implementation.md) 经 P2 复核后由用户 2026-12-23 批准（范围 T001–T036），按 [NEXT.md 单步约定](docs/superpowers/handoffs/NEXT.md#step) 逐项执行（T001–T007 已完成，下次 T008）；每项只做获批任务范围。
 - R-30 为定位取帧建议。不得把示例宏值和产品预算混同。
 
 ## 需求参考必读
