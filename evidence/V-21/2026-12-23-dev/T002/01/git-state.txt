@@ -1,0 +1,25 @@
+task: T002 公开头与预处理配置
+timestamp_utc: 2026-12-23T06:16:51Z
+command: git rev-parse HEAD
+abebeb7a586e7979eaec6ca6839db07008d23223
+command: git status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-12/
+?? evidence/V-17/
+?? evidence/V-21/
+?? include/
+?? src/
+?? tests/contract/config.py
+?? tests/unit/
+command: git diff --stat
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 40 +++++++++++++++++++++++++++++++++++++
+ docs/build.md                       | 10 ++++++++--
+ docs/superpowers/handoffs/STATUS.md | 23 ++++++++++++++-------
+ docs/testing.md                     | 11 +++++-----
+ 5 files changed, 72 insertions(+), 16 deletions(-)
+note: working tree uncommitted; base commit abebeb7a586e7979eaec6ca6839db07008d23223

@@ -1,0 +1,21 @@
+command: compare public headers with approved design text
+VERBATIM include/ibcs.h: MATCH (03 design text)
+VERBATIM include/ibcs_config.h: MATCH (03 design text)
+command: clang-format --dry-run --Werror src/config.hpp tests/unit/config.cpp tests/tools/deps.cpp
+clang_format_exit=0
+note: include/ibcs.h and include/ibcs_config.h stay byte-identical to approved 03 design text; clang-format is not applied to the verbatim public headers
+command: tabs check
+tabs_found=no
+command: line ending check (CRLF count)
+include/ibcs.h: LF
+include/ibcs_config.h: LF
+src/config.hpp: LF
+tests/unit/config.cpp: LF
+tests/contract/config.py: LF
+CMakeLists.txt: LF
+command: sha256 of new files
+88f4314327a2682e949880aca705c1125459bcc84ecc9d6b29ab46289a64e5a6  include/ibcs.h
+f0fbf79bbeb21f033d544a5af71a3298ff89670de1feef361736287d44177fcf  include/ibcs_config.h
+077a7e8ce1cb1f2075923d9c06e6522381ec34f66969c629964a37243608d26a  src/config.hpp
+e911c75fdb3518d7075a080a16301876eca706649a4268d8c53c2132cdad8bea  tests/unit/config.cpp
+eea2b53918312ef68d43fd3630fff7af1ad5b04650672e71bebaef4322619527  tests/contract/config.py

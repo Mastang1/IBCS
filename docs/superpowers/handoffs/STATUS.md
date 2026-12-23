@@ -9,18 +9,18 @@
 | B05 需求基线 | 已记录 | [需求基线](../../requirements/README.md) 共 11 轮、46 输入、30 规格、23 验证。V-15、V-16 文档核对通过 |
 | [D01 设计评审](NEXT.md#d01) | 已批准 | 六份设计文档（01–06，见[设计入口](../README.md)）经用户 2026-12-23 批准并标记 `status: approved`，均标“已评审”；[评审问题单](../reviews/2026-12-22-d01-design-review.md) DR-01 至 DR-11 已于 2026-12-22 关闭（保留为历史评审记录）；[06 详细评审](../reviews/2026-12-23-06-detailed-design-review.md) 21 项全部关闭（DR-30 随用户批准 06 当前版本关闭）；审核单 A-01 至 A-05 已关闭 |
 | [实施计划](NEXT.md#plan) | 已批准 | [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md) 经 P2 复核（2026-12-23，无阻塞遗漏，6 项非阻塞建议见交接历史）后由用户 2026-12-23 批准，范围 T001–T036 |
-| [实现与验证](NEXT.md#implement) | **当前** | T001 已完成（主机依赖前缀、CMake 构建与 T001 CTest/探针；证据见 `evidence/V-03`、`evidence/V-18` 的 `2026-12-23-dev/T001/01/`）；已按用户 2026-12-23 授权启用每步提交并 push 的 Stop hook；通信库源码与产品测试尚未创建；下次从 T002 开始 |
+| [实现与验证](NEXT.md#implement) | **当前** | T001 已完成（主机依赖前缀、CMake 构建与 T001 CTest/探针；证据见 `evidence/V-03`、`evidence/V-18` 的 `2026-12-23-dev/T001/01/`）；T002 已完成（公开头 `ibcs.h`/`ibcs_config.h`、M7 配置常量与配置矩阵 CTest；证据见 `evidence/V-21` 的 `2026-12-23-dev/T002/01/`，V-12/V-17 同目录索引）；已按用户 2026-12-23 授权启用每步提交并 push 的 Stop hook；通信库实现与其余产品测试尚未创建；下次从 T003 开始 |
 | [收尾](NEXT.md#close) | 等待 | 全部验证项有证据后改为“已结束” |
 
 ## 当前断点
 
 - 更新日期：2026-12-23 · 负责人：用户（决策与批准）、当前 Agent 会话（文档与验证维护）
-- 当前阶段：实现与验证（六份设计文档与 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md) 均已获用户 2026-12-23 批准；按计划完成 **T001** 主机依赖与测试入口，主机验证通过并留证；用户 2026-12-23 授权每步完成后提交并 push，已实现 Stop hook（`.claude/settings.json` + `.claude/hooks/step_commit.py`）；通信库产品源码与产品测试尚未创建，下次从 T002 开始）。方案 A 与六份设计文档（01–06）均已批准并标记 `status: approved`，均标“已评审”（2026-12-23）；首轮 DR-01 至 DR-11 与 06 详细评审 21 项（含 DR-30，随批准 06 当前版本按 §5.9 最小日志方案关闭）均已关闭；详细设计给出工具链、依赖组织、单元设计与函数签名、资源生命周期基线、配置、测试工程框架及代码分层与设计模式指导；函数流程图、结构体、存储结构等实现级细节不在详细设计阶段单列，后续开发中直接实现。
+- 当前阶段：实现与验证（六份设计文档与 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md) 均已获用户 2026-12-23 批准；按计划完成 **T001** 主机依赖与测试入口及 **T002** 公开头与预处理配置，主机验证通过并留证；用户 2026-12-23 授权每步完成后提交并 push，已实现 Stop hook（`.claude/settings.json` + `.claude/hooks/step_commit.py`）；通信库实现与其余产品测试尚未创建，下次从 T003 开始）。方案 A 与六份设计文档（01–06）均已批准并标记 `status: approved`，均标“已评审”（2026-12-23）；首轮 DR-01 至 DR-11 与 06 详细评审 21 项（含 DR-30，随批准 06 当前版本按 §5.9 最小日志方案关闭）均已关闭；详细设计给出工具链、依赖组织、单元设计与函数签名、资源生命周期基线、配置、测试工程框架及代码分层与设计模式指导；函数流程图、结构体、存储结构等实现级细节不在详细设计阶段单列，后续开发中直接实现。
 
-- **逐步执行**　收到「下一步」时按 [NEXT.md 单步约定](NEXT.md#step) 只执行一项。设计已批准（2026-12-23），**D1** 已完成 [01–06 P0 复核](../reviews/2026-12-23-d01-p0-review.md)；**P1** 已生成 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md)（T001–T036）；**P2** 已完成计划复核（无阻塞性遗漏，6 项非阻塞建议见交接历史）；用户 2026-12-23 批准实施计划 v1.0（范围 T001–T036）。**T001** 已完成（主机依赖前缀、CMake 构建与 T001 CTest/探针；`verify.sh` 已接入主机构建与用例计数），证据见下；下次收到「下一步」时按计划执行 **T002**（公开头与预处理配置），每次只执行一个获批编号。R-30 / V-23 与板端实测参数作为未决分支保留。
+- **逐步执行**　收到「下一步」时按 [NEXT.md 单步约定](NEXT.md#step) 只执行一项。设计已批准（2026-12-23），**D1** 已完成 [01–06 P0 复核](../reviews/2026-12-23-d01-p0-review.md)；**P1** 已生成 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md)（T001–T036）；**P2** 已完成计划复核（无阻塞性遗漏，6 项非阻塞建议见交接历史）；用户 2026-12-23 批准实施计划 v1.0（范围 T001–T036）。**T001** 已完成（主机依赖前缀、CMake 构建与 T001 CTest/探针；`verify.sh` 已接入主机构建与用例计数）；**T002** 已完成（公开头与预处理配置、配置矩阵 CTest），证据见下；下次收到「下一步」时按计划执行 **T003**（端点解析与复制），每次只执行一个获批编号。R-30 / V-23 与板端实测参数作为未决分支保留。
 
 **已完成**
-- [x] 2026-12-23 按用户指示启用每步提交与推送：用户 2026-12-23 授权每步验证通过后提交并 push；新增 `.claude/settings.json`（Stop hook）与 `.claude/hooks/step_commit.py`（读取 `<git-dir>/ibcs-step.json`，检查 STATUS 更新并运行 `verify.sh`/条件 `--self-test`，提交信息含 `功能:` 与自动生成的 `基线:`，`git push origin HEAD`，失败退出 2 反馈）；更新 `AGENTS.md`、`docs/conventions.md`、`docs/superpowers/handoffs/NEXT.md`；前序设计与计划文档及 T001 改动已作为基线提交 `0fcdd78` 推送至 `origin/main`。
+- [x] 2026-12-23 完成 T002 公开头与预处理配置：按 03 §1/§6 逐字创建 `include/ibcs.h`、`include/ibcs_config.h`（五个宏、预处理与 C11/C++17 静态断言），`src/config.hpp` 提供 M7 `kMaxMessageBytes`/`kSndHwm`/`kRcvHwm`；`CMakeLists.txt` 增加五个配置缓存变量与 `IBCS_CONFIG_DEFINITIONS` 按非空字符串传播（显式 0 保留），仅在显式 0 覆盖构建中定义 `ibcs_config_override_tests`（`tests/unit/config.cpp` GTest `Config.ZeroOverride`）；新增 `tests/contract/config.py` 并注册 CTest `T002`（C11/C++17 默认值、边界矩阵 36 组、合法表达式、特殊拒绝、缺失头文件负例、显式 0 与 CMake 传播）。证据：`evidence/V-21/2026-12-23-dev/T002/01/` 及 V-12、V-17 索引；V-12、V-17、V-21 仅主机预验证，状态仍“未执行”。- [x] 2026-12-23 按用户指示启用每步提交与推送：用户 2026-12-23 授权每步验证通过后提交并 push；新增 `.claude/settings.json`（Stop hook）与 `.claude/hooks/step_commit.py`（读取 `<git-dir>/ibcs-step.json`，检查 STATUS 更新并运行 `verify.sh`/条件 `--self-test`，提交信息含 `功能:` 与自动生成的 `基线:`，`git push origin HEAD`，失败退出 2 反馈）；更新 `AGENTS.md`、`docs/conventions.md`、`docs/superpowers/handoffs/NEXT.md`；前序设计与计划文档及 T001 改动已作为基线提交 `0fcdd78` 推送至 `origin/main`。
 - [x] 2026-12-23 完成 T001 主机依赖与测试入口：在 `/home/tangyp/ibcs-deps/host` 准备固定版本 libzmq 4.3.5、cppzmq 4.10.0、GTest 1.14.0（独立从上游标签克隆，未用 `refs/`）与 clang-format 14.0.6；新增 `CMakeLists.txt`（`CONFIG EXACT` + `NO_DEFAULT_PATH`，核对路径/版本/SONAME/ELF 架构/传递链接，项目警告）、`.clang-format`、`tests/contract/deps.py`、`tests/tools/deps.cpp`（`ibcs_peer` 探针）；`verify.sh` 接入主机构建、CTest 注册/执行计数与跳过/禁用检测，自测扩至 40 项；更新 `AGENTS.md`、`docs/build.md`、`docs/testing.md` 与 `.gitignore`。证据：`evidence/V-03/2026-12-23-dev/T001/01/`、`evidence/V-18/2026-12-23-dev/T001/01/`；V-03、V-18 仅主机预验证，状态仍“未执行”。
 - [x] 2026-12-23 用户明确批准 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md)（范围 T001–T036，正文未修订；P2 6 项建议保留为执行期说明）；同步计划头部、plans/README、architecture、docs/superpowers/README、AGENTS.md、build.md、testing.md 与本页，阶段转入实现与验证。批准前未创建产品源码、构建配置或测试。
 - [x] 2026-12-23 完成 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md) P2 复核：36 个任务锚点与明细一致，依赖顺序无环，R-01 至 R-30、S01 至 S08、V-01 至 V-23 在总表全覆盖，接口索引与 03 §1、06 §6.3 一致；未发现阻塞性遗漏，提出 6 项非阻塞建议（见交接历史）。未修改计划正文、设计、需求或 V 项状态。
@@ -48,7 +48,7 @@
 
 **下一步**
 
-1. 收到「下一步」时按 [NEXT.md 单步约定](NEXT.md#step) 执行获批的 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md)（2026-12-23 批准，范围 T001–T036）中的 **T002**（公开头与预处理配置），每次只执行一个编号；完成一项写回结果、证据与断点。P2 的 6 项非阻塞建议在对应任务执行时落实：第 1、3 项已在 T001 落实（`HOST_DEPS` 缺依赖退出码 2；独立来源克隆与校验值留证），第 2、4、5、6 项留待对应任务；如需修改计划正文须另行确认。
+1. 收到「下一步」时按 [NEXT.md 单步约定](NEXT.md#step) 执行获批的 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md)（2026-12-23 批准，范围 T001–T036）中的 **T003**（端点解析与复制），每次只执行一个编号；完成一项写回结果、证据与断点。P2 的 6 项非阻塞建议在对应任务执行时落实：第 1、3 项已在 T001 落实（`HOST_DEPS` 缺依赖退出码 2；独立来源克隆与校验值留证），第 2、4、5、6 项留待对应任务；如需修改计划正文须另行确认。
 2. 计划中保留未决分支：R-30 定位采集边界与 V-23 待评审；板端实测参数（单次输入与输出最大字节数、结果峰值频率、最长消费暂停、允许帧龄、控制响应预算），业务给允许值、双板测实测值。DR-30 已随批准采用 06 §5.9 最小日志方案。
 3. 板端前置：T026 前需 BSP 工具链、sysroot、独立目标依赖前缀与真实双板就绪；T027 起需业务提供负载量级与允许值。未就绪时按计划记录阻塞、保留已完成主机结果。
 
@@ -56,11 +56,20 @@
 
 - V-01 至 V-14 未执行。
 - R-18、R-19 已决，实际输出节奏、内存预算、允许帧龄与测试量级依据待补。
-- 双板与真实算法条件未就绪；无通信库源码或产品测试；已有 CMake 构建配置、T001 主机测试入口与 `ibcs_peer` 探针。
+- 双板与真实算法条件未就绪；通信库实现与其余产品测试尚未创建；已有公开头 `ibcs.h`/`ibcs_config.h`、M7 配置常量 `src/config.hpp`、CMake 构建配置、T001/T002 主机测试与 `ibcs_peer` 探针。
 - 测试环境为 WSL2 Ubuntu-22.04（本地网络 IP 通信）；主机依赖前缀 `/home/tangyp/ibcs-deps/host` 已按 T001 准备 libzmq 4.3.5、cppzmq 4.10.0、GTest 1.14.0，clang-format 14.0.6 安装于 `~/.local/bin`；系统 `libzmq3-dev`、`cppzmq-dev` 仍缺且系统 GTest 1.11.0-3 不满足 1.14.0 EXACT，项目配置限定前缀并拒绝回退；WSL 模拟测试不替代 V-19 真实双板门禁。
-- V-17 至 V-22 未执行，V-23 待评审，V-19 门禁未通过。C ABI 与 C++ 实现已确定；详细设计已获批（GCC ≥ 9 / C++17 / CMake ≥ 3.16、cppzmq v4.10.0、libzmq v4.3.5，2026-12-23），BSP 兼容性待双板核对。T001 主机证据仅覆盖依赖解析与探针预验证，V-03、V-18 仍未通过。Harness 检查通过不代表产品通过；设计获批不代表已验证通信功能、性能或双板运行。
+- V-17 至 V-22 未执行，V-23 待评审，V-19 门禁未通过。C ABI 与 C++ 实现已确定；详细设计已获批（GCC ≥ 9 / C++17 / CMake ≥ 3.16、cppzmq v4.10.0、libzmq v4.3.5，2026-12-23），BSP 兼容性待双板核对。T001 主机证据仅覆盖依赖解析与探针预验证，V-03、V-18 仍未通过；T002 主机证据仅覆盖公开头与预处理配置预验证，V-12、V-17、V-21 仍未通过。Harness 检查通过不代表产品通过；设计获批不代表已验证通信功能、性能或双板运行。
 
 ## 交接历史（最新在顶部）
+
+### 2026-12-23 · T002 公开头与预处理配置
+
+- **现场**　main 分支，基准提交 `abebeb7a586e7979eaec6ca6839db07008d23223`；工作区含本项新增与修改，未提交、未推送。
+- **处理**　按获批计划 T002：按 03 §1/§6 逐字创建 `include/ibcs.h`、`include/ibcs_config.h`（五个宏、预处理与 C11/C++17 静态断言；与设计正文逐字一致，未对其运行 clang-format）；新增 `src/config.hpp` 提供 M7 `kMaxMessageBytes`/`kSndHwm`/`kRcvHwm`；`CMakeLists.txt` 增加五个配置缓存变量、按非空字符串收集的 `IBCS_CONFIG_DEFINITIONS`（显式 `"0"` 保留），仅在 `-DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_DEFAULT_TIMEOUT_MS=0` 覆盖构建中定义 `ibcs_config_override_tests`（`tests/unit/config.cpp` 的 GTest `Config.ZeroOverride`）；新增 `tests/contract/config.py` 并注册 CTest `T002`：C11/C++17 默认值（含 M7 常量）、边界矩阵 36 组（M 37/38/2147483647/2147483648，SNDHWM/RCVHWM 各 0/1/2147483646/2147483647，超时 0/4294967295/4294967296，策略 0/1/2；首次包含前定义与命令行 `-D` 两种方式）、合法表达式、未定义标识符与 `2 & 1` 拒绝、缺失头文件负例、显式 0 直接编译运行、独立覆盖构建核对编译定义与 `Config.ZeroOverride`。同步 `AGENTS.md`、`docs/build.md`、`docs/testing.md`。
+- **Ruling**　① 显式 0 静态断言无法在默认配置目标中编译，新增仅测试用的覆盖编译目标 `ibcs_config_override_tests`（不在默认构建定义、不安装），由 `config.py` 以覆盖缓存变量配置独立构建运行；若改回并入通用单测目标，需处理未来单测在极值覆盖下编译的耦合。② 公开头保持与获批 03 正文逐字一致，不套用 clang-format（内部 `src/config.hpp`、`tests/unit/config.cpp` 已格式化并通过 `clang-format --dry-run --Werror`）。
+- **红灯与复测**　实现前 `check_case T002` 失败（exit 8，默认配置编译因缺少 `include/ibcs.h`）；实现后 `configure_host build/host && check_case T002` 退出 0（`PASS: T002 公开头与预处理配置`，矩阵 36 组、覆盖构建与 GTest 通过），`regress_host` 2/2 通过。`./scripts/verify.sh` 退出码 0（C/C++ 源码静态规则 5 个文件通过；主机构建与 CTest 2 个用例全部执行）；`./scripts/verify.sh --self-test` 退出码 0（40 / 40）。未修改验证逻辑与追溯来源。
+- **证据**　`evidence/V-21/2026-12-23-dev/T002/01/`（`summary.md`、`environment.txt`、`red.log`、`green.log`、`override-detail.log`、`headers-inspect.log`、`verify.log`、`self-test.log`、`git-state.txt`），`evidence/V-12/2026-12-23-dev/T002/01/summary.md` 与 `evidence/V-17/2026-12-23-dev/T002/01/summary.md` 为共享原件索引。V-12、V-17、V-21 仍为“未执行”（仅主机预验证）。
+- **下一步**　按 NEXT.md 单步约定执行 T003（端点解析与复制）；每次只执行一个获批编号。
 
 ### 2026-12-23 · 每步提交与推送 Stop hook
 

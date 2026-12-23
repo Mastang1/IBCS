@@ -1,0 +1,58 @@
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T002
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 2
+    Start 2: T002
+
+2: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/config.py" "--source" "/mnt/c/tangyapeng/wsl_workspace/ibcs" "--prefix" "/home/tangyp/ibcs-deps/host" "--cc" "/usr/bin/cc" "--cxx" "/usr/bin/c++"
+2: Test timeout computed to be: 300
+2: CASE Config.Defaults: C11/C++17 默认值一致 4194304 4 4 1000 1（M7 常量一致）
+2: CASE Config.Matrix: 边界矩阵 36 组（M 37/38/2147483647/2147483648，收发 HWM 0/1/2147483646/2147483647，超时 0/4294967295/4294967296，策略 0/1/2；两种覆盖方式，C11/C++17 一致）
+2: CASE Config.Expressions: 合法覆盖表达式在 C11/C++17 与两种覆盖方式下编译通过
+2: CASE Config.Reject: 未定义标识符及 HWM 表达式 2 & 1 按配置诊断被拒绝（C11/C++17 一致）
+2: CASE Config.MissingHeader: 缺失头文件编译失败且不计为配置负例
+2: CASE Config.ZeroOverride: 显式 0 覆盖在 C11/C++17 与两种覆盖方式下静态断言与运行值一致
+2: CASE Config.CMakeOverride: 缓存变量含显式 0 传播为编译定义，Config.ZeroOverride GTest 通过
+2: PASS: T002 公开头与预处理配置
+1/1 Test #2: T002 .............................   Passed   17.79 sec
+
+The following tests passed:
+	T002
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  17.83 sec
+check_case_exit=0
+command: regress_host
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test #1: T001
+  Test #2: T002
+
+Total Tests: 2
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 1: T001
+1/2 Test #1: T001 .............................   Passed    4.81 sec
+    Start 2: T002
+2/2 Test #2: T002 .............................   Passed   17.18 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =  22.02 sec
+regress_host_exit=0

@@ -1,6 +1,6 @@
 # IBCS · 验证与构建
 
-2026-12-23 · 当前阶段：实现与验证（六份设计与 [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已获批，范围 T001–T036）。T001 已建立主机依赖前缀、CMake 构建与 CTest 入口；通信库产品源码尚未创建。本页记录验证命令、依赖、测试环境与退出码。
+2026-12-23 · 当前阶段：实现与验证（六份设计与 [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已获批，范围 T001–T036）。T001 已建立主机依赖前缀、CMake 构建与 CTest 入口；T002 已创建公开头 `include/ibcs.h`、`include/ibcs_config.h`、内部 M7 配置常量 `src/config.hpp` 与配置矩阵主机测试；通信库实现与其余产品源码尚未创建。本页记录验证命令、依赖、测试环境与退出码。
 
 ## 验证入口
 
@@ -29,6 +29,7 @@
   - GoogleTest v1.14.0，提交 `f8d7d77c06936315286eb55f8de22cd23c188571`（仅主机测试）。
 - 主机依赖前缀为隔离的绝对路径（默认 `$HOME/ibcs-deps/host`，本次记录 `/home/tangyp/ibcs-deps/host`；源码在 `/home/tangyp/ibcs-deps/src`，构建在 `/home/tangyp/ibcs-deps/build`）。源码按固定标签从上游 GitHub 克隆到独立目录，提交与 `refs/` 固定版本一致但不复用 `refs/`；实际安装文件的 SHA-256 记录于 `evidence/V-03/2026-12-23-dev/T001/01/environment.txt`。
 - 项目配置 `CMakeLists.txt` 只从 `CMAKE_PREFIX_PATH` 给出的前缀查找 `ZeroMQ 4.3.5 EXACT CONFIG`、`cppzmq 4.10.0 EXACT CONFIG` 与主机测试用 `GTest 1.14.0 EXACT CONFIG`（`PATHS ... NO_DEFAULT_PATH`）；并核对包目录、头文件、共享库均在前缀内，libzmq SONAME 为 `libzmq.so.5`、ELF 架构与 `CMAKE_SYSTEM_PROCESSOR` 一致、cppzmq 传递链接 `libzmq`。系统 GTest 1.11.0-3 与其他系统包不会被选用。
+- 编译期配置覆盖（[06 §3.4](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）：CMake 缓存变量 `IBCS_MAX_MESSAGE_BYTES`、`IBCS_SNDHWM`、`IBCS_RCVHWM`、`IBCS_DEFAULT_TIMEOUT_MS`、`IBCS_RESULT_PREFER_LATEST` 默认空串（使用 `ibcs_config.h` 默认值）；非空字符串按原值收集为 `IBCS_CONFIG_DEFINITIONS`，显式 `0` 不算空值。T002 的覆盖编译单元目标使用该定义，后续任务将其用于 `ibcs_core`（PRIVATE）与 `ibcs`（PUBLIC）。非法值由 `ibcs_config.h` 的预处理与静态断言拒绝构建。
 - clang-format 14.0.6 安装于用户前缀 `~/.local/bin/clang-format`；源码格式化以仓库根 `.clang-format` 为准。
 
 ## 主机依赖准备
@@ -88,7 +89,12 @@ regress_host() (
 regress_host
 ~~~
 
-当前注册的主机测试为 `T001`：`tests/contract/deps.py` 正反配置检查加 `ibcs_peer` 探针（`tests/tools/deps.cpp` 经 cppzmq PUSH/PULL 在本地 TCP 传送 `41 00 42`）。`ibcs_peer` 仅在 `IBCS_BUILD_TESTS=ON` 时构建，供测试复用。
+当前注册的主机测试为 `T001`、`T002`：
+
+- `T001`：`tests/contract/deps.py` 正反配置检查加 `ibcs_peer` 探针（`tests/tools/deps.cpp` 经 cppzmq PUSH/PULL 在本地 TCP 传送 `41 00 42`）。
+- `T002`：`tests/contract/config.py` 驱动 C11/C++17 默认值、边界覆盖矩阵（首次包含前定义与命令行 `-D`）、合法表达式、非法域与特殊输入拒绝、缺失头文件负例，并以覆盖缓存变量配置独立构建运行专用编译单元 `tests/unit/config.cpp` 的 `Config.ZeroOverride` GTest（`ibcs_config_override_tests` 仅在 `-DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_DEFAULT_TIMEOUT_MS=0` 的覆盖构建中定义）。
+
+`ibcs_peer` 仅在 `IBCS_BUILD_TESTS=ON` 时构建，供测试复用。
 
 ## 测试环境
 

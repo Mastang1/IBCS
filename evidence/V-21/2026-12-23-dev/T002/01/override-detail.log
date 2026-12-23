@@ -1,0 +1,49 @@
+command: configure override build/t002-override
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /usr/bin/python3.10 (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t002-override
+configure_exit=0
+command: cmake --build build/t002-override --target ibcs_config_override_tests
+[1/2] Building CXX object CMakeFiles/ibcs_config_override_tests.dir/tests/unit/config.cpp.o
+[2/2] Linking CXX executable ibcs_config_override_tests
+build_exit=0
+command: inspect compile command for tests/unit/config.cpp
+/usr/bin/c++ -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=38 -DIBCS_RCVHWM=2147483646 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=1 -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -I/mnt/c/tangyapeng/wsl_workspace/ibcs/src -isystem /home/tangyp/ibcs-deps/host/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -o CMakeFiles/ibcs_config_override_tests.dir/tests/unit/config.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/config.cpp
+command: build/t002-override/ibcs_config_override_tests --gtest_filter=Config.ZeroOverride
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Config.ZeroOverride
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Config
+[ RUN      ] Config.ZeroOverride
+[       OK ] Config.ZeroOverride (0 ms)
+[----------] 1 test from Config (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 1 test.
+gtest_exit=0
+command: default build target presence
+ninja: error: unknown target 'ibcs_config_override_tests'
+default_target_exit=0

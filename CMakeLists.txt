@@ -10,6 +10,23 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(IBCS_BUILD_TESTS "Build host tests" ON)
 
+# 编译期配置覆盖（06 §3.4）：空串使用 ibcs_config.h 默认值；非空字符串（含显式 "0"）
+# 作为编译定义传播，不能按 CMake 真假值判断，否则显式 0 会被当作空值丢弃。
+foreach(_ibcs_config_name IN ITEMS
+        IBCS_MAX_MESSAGE_BYTES IBCS_SNDHWM IBCS_RCVHWM
+        IBCS_DEFAULT_TIMEOUT_MS IBCS_RESULT_PREFER_LATEST)
+  set(${_ibcs_config_name} "" CACHE STRING
+      "Compile-time ${_ibcs_config_name} override (empty uses ibcs_config.h default)")
+endforeach()
+set(IBCS_CONFIG_DEFINITIONS "")
+foreach(_ibcs_config_name IN ITEMS
+        IBCS_MAX_MESSAGE_BYTES IBCS_SNDHWM IBCS_RCVHWM
+        IBCS_DEFAULT_TIMEOUT_MS IBCS_RESULT_PREFER_LATEST)
+  if(NOT "${${_ibcs_config_name}}" STREQUAL "")
+    list(APPEND IBCS_CONFIG_DEFINITIONS "${_ibcs_config_name}=${${_ibcs_config_name}}")
+  endif()
+endforeach()
+
 # 依赖只允许来自 CMAKE_PREFIX_PATH 指向的隔离前缀，禁止回退系统包。
 set(IBCS_DEPS_PATHS ${CMAKE_PREFIX_PATH})
 
@@ -161,4 +178,27 @@ if(IBCS_BUILD_TESTS)
             --prefix "${CMAKE_PREFIX_PATH}"
             --probe $<TARGET_FILE:ibcs_peer>)
   set_tests_properties(T001 PROPERTIES TIMEOUT 180)
+
+  # T002：显式 0 覆盖的专用编译单元。仅当两个宏被显式覆盖为 0 时定义，其静态断言要求
+  # 两者为 0；config.py 以覆盖缓存变量配置独立构建并运行 Config.ZeroOverride。
+  if("${IBCS_RESULT_PREFER_LATEST}" STREQUAL "0"
+     AND "${IBCS_DEFAULT_TIMEOUT_MS}" STREQUAL "0")
+    add_executable(ibcs_config_override_tests tests/unit/config.cpp)
+    target_include_directories(ibcs_config_override_tests PRIVATE
+                               ${CMAKE_CURRENT_SOURCE_DIR}/include
+                               ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(ibcs_config_override_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(ibcs_config_override_tests PRIVATE
+                               ${IBCS_CONFIG_DEFINITIONS})
+    ibcs_enable_project_warnings(ibcs_config_override_tests)
+  endif()
+
+  add_test(
+    NAME T002
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/config.py
+            --source "${CMAKE_CURRENT_SOURCE_DIR}"
+            --prefix "${CMAKE_PREFIX_PATH}"
+            --cc "${CMAKE_C_COMPILER}"
+            --cxx "${CMAKE_CXX_COMPILER}")
+  set_tests_properties(T002 PROPERTIES TIMEOUT 300)
 endif()

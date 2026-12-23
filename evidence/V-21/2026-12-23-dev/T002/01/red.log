@@ -1,0 +1,49 @@
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T002
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 2
+    Start 2: T002
+
+2: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/config.py" "--source" "/mnt/c/tangyapeng/wsl_workspace/ibcs" "--prefix" "/home/tangyp/ibcs-deps/host" "--cc" "/usr/bin/cc" "--cxx" "/usr/bin/c++"
+2: Test timeout computed to be: 300
+2: FAIL: 默认配置编译失败（c）
+2: /tmp/ibcs-config-veeljfzk/default-c.c:1:10: fatal error: ibcs.h: No such file or directory
+2:     1 | #include "ibcs.h"
+2:       |          ^~~~~~~~
+2: compilation terminated.
+2: 
+2: FAIL: T002 公开头与预处理配置未通过
+1/1 Test #2: T002 .............................***Failed    0.21 sec
+FAIL: 默认配置编译失败（c）
+/tmp/ibcs-config-veeljfzk/default-c.c:1:10: fatal error: ibcs.h: No such file or directory
+    1 | #include "ibcs.h"
+      |          ^~~~~~~~
+compilation terminated.
+
+FAIL: T002 公开头与预处理配置未通过
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.24 sec
+
+The following tests FAILED:
+	  2 - T002 (Failed)
+Errors while running CTest
+check_case_exit=8
