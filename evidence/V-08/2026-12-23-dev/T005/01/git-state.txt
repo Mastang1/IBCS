@@ -1,0 +1,24 @@
+task: T005 共享 context
+timestamp_utc: 2026-12-23T08:14:33Z
+command: git rev-parse HEAD
+72e6e335865ccf5ba3091bbe3cd180c622ab211e
+command: git status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-08/
+?? evidence/V-12/2026-12-23-dev/T005/
+?? evidence/V-18/2026-12-23-dev/T005/
+?? src/context.cpp
+?? src/context.hpp
+?? tests/unit/context.cpp
+command: git diff --stat
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 16 +++++++++++++---
+ docs/build.md                       |  7 ++++---
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 40 insertions(+), 19 deletions(-)
+note: working tree uncommitted; base commit 72e6e335865ccf5ba3091bbe3cd180c622ab211e

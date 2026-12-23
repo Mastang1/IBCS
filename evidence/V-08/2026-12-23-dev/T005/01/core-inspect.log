@@ -1,0 +1,12 @@
+command: nm -C build/host/libibcs_core.a | grep -E 'getContext|mutex|socket'
+0000000000000008 b guard variable for ibcs::internal::getContext()::pContext
+0000000000000000 T ibcs::internal::getContext()
+0000000000000000 b ibcs::internal::getContext()::pContext
+
+command: readelf -sW build/host/CMakeFiles/ibcs_core.dir/src/context.cpp.o | grep getContext
+    16: 0000000000000000     8 OBJECT  LOCAL  DEFAULT   13 _ZZN4ibcs8internal10getContextEvE8pContext
+    17: 0000000000000008     8 OBJECT  LOCAL  DEFAULT   13 _ZGVZN4ibcs8internal10getContextEvE8pContext
+    50: 0000000000000000   189 FUNC    GLOBAL HIDDEN    10 _ZN4ibcs8internal10getContextEv
+
+command: grep -nE 'mutex|socket' src/context.hpp src/context.cpp
+no mutex or socket references in M6 context source

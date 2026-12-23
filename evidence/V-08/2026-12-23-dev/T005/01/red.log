@@ -1,0 +1,137 @@
+task: T005 共享 context
+timestamp_utc: 2026-12-23T08:09:48Z
+base_commit: 72e6e335865ccf5ba3091bbe3cd180c622ab211e
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T005
+[1/6] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/6] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/6] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[4/6] Linking CXX static library libibcs_core.a
+[5/6] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/context.cpp.o
+[6/6] Linking CXX executable ibcs_unit_tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 5
+    Start 5: T005
+
+5: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_unit_tests "--gtest_filter=Context.*"
+5: Test timeout computed to be: 120
+5: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+5: Note: Google Test filter = Context.*
+5: [==========] Running 2 tests from 1 test suite.
+5: [----------] Global test environment set-up.
+5: [----------] 2 tests from Context
+5: [ RUN      ] Context.FirstUse
+5: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/context.cpp:107: Failure
+5: Expected equality of these values:
+5:   addressA.load()
+5:     Which is: 0x78a3ba7ff630
+5:   addressB.load()
+5:     Which is: 0x78a3b9ffe630
+5: 
+5: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/context.cpp:108: Failure
+5: Expected equality of these values:
+5:   addressA.load()
+5:     Which is: 0x78a3ba7ff630
+5:   &getContext()
+5:     Which is: 0x78a3bae62730
+5: 
+5: [  FAILED  ] Context.FirstUse (1 ms)
+5: [ RUN      ] Context.IndependentSockets
+5: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/context.cpp:153: Failure
+5: Expected equality of these values:
+5:   addressAfterCloseA.load()
+5:     Which is: 0x78a3b9ffe630
+5:   pOriginal
+5:     Which is: 0x78a3bae62730
+5: 
+5: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/context.cpp:154: Failure
+5: Expected equality of these values:
+5:   addressWithSocketB.load()
+5:     Which is: 0x78a3ba7ff630
+5:   pOriginal
+5:     Which is: 0x78a3bae62730
+5: 
+5: [  FAILED  ] Context.IndependentSockets (0 ms)
+5: [----------] 2 tests from Context (2 ms total)
+5: 
+5: [----------] Global test environment tear-down
+5: [==========] 2 tests from 1 test suite ran. (2 ms total)
+5: [  PASSED  ] 0 tests.
+5: [  FAILED  ] 2 tests, listed below:
+5: [  FAILED  ] Context.FirstUse
+5: [  FAILED  ] Context.IndependentSockets
+5: 
+5:  2 FAILED TESTS
+1/1 Test #5: T005 .............................***Failed    0.01 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Context.*
+[==========] Running 2 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 2 tests from Context
+[ RUN      ] Context.FirstUse
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/context.cpp:107: Failure
+Expected equality of these values:
+  addressA.load()
+    Which is: 0x78a3ba7ff630
+  addressB.load()
+    Which is: 0x78a3b9ffe630
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/context.cpp:108: Failure
+Expected equality of these values:
+  addressA.load()
+    Which is: 0x78a3ba7ff630
+  &getContext()
+    Which is: 0x78a3bae62730
+
+[  FAILED  ] Context.FirstUse (1 ms)
+[ RUN      ] Context.IndependentSockets
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/context.cpp:153: Failure
+Expected equality of these values:
+  addressAfterCloseA.load()
+    Which is: 0x78a3b9ffe630
+  pOriginal
+    Which is: 0x78a3bae62730
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/context.cpp:154: Failure
+Expected equality of these values:
+  addressWithSocketB.load()
+    Which is: 0x78a3ba7ff630
+  pOriginal
+    Which is: 0x78a3bae62730
+
+[  FAILED  ] Context.IndependentSockets (0 ms)
+[----------] 2 tests from Context (2 ms total)
+
+[----------] Global test environment tear-down
+[==========] 2 tests from 1 test suite ran. (2 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] Context.FirstUse
+[  FAILED  ] Context.IndependentSockets
+
+ 2 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.03 sec
+
+The following tests FAILED:
+	  5 - T005 (Failed)
+Errors while running CTest
+check_case_exit=8

@@ -165,7 +165,8 @@ function(ibcs_enable_project_warnings target)
 endfunction()
 
 # M2-M6 内部实现静态库：PIC、默认隐藏符号，仅由测试与共享库私有链接。
-add_library(ibcs_core STATIC src/endpoint.cpp src/deadline.cpp)
+add_library(ibcs_core STATIC src/endpoint.cpp src/deadline.cpp
+                             src/context.cpp)
 set_target_properties(ibcs_core PROPERTIES
                       POSITION_INDEPENDENT_CODE ON
                       CXX_VISIBILITY_PRESET hidden
@@ -174,6 +175,7 @@ target_include_directories(ibcs_core PRIVATE
                            ${CMAKE_CURRENT_SOURCE_DIR}/src
                            ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_definitions(ibcs_core PRIVATE ${IBCS_CONFIG_DEFINITIONS})
+target_link_libraries(ibcs_core PRIVATE cppzmq)
 ibcs_enable_project_warnings(ibcs_core)
 
 if(IBCS_BUILD_TESTS)
@@ -184,11 +186,13 @@ if(IBCS_BUILD_TESTS)
   ibcs_enable_project_warnings(ibcs_peer)
 
   add_executable(ibcs_unit_tests tests/unit/endpoint.cpp
-                                 tests/unit/deadline.cpp)
+                                 tests/unit/deadline.cpp
+                                 tests/unit/context.cpp)
   target_include_directories(ibcs_unit_tests PRIVATE
                              ${CMAKE_CURRENT_SOURCE_DIR}/src
                              ${CMAKE_CURRENT_SOURCE_DIR}/include)
-  target_link_libraries(ibcs_unit_tests PRIVATE ibcs_core GTest::gtest_main)
+  target_link_libraries(ibcs_unit_tests PRIVATE ibcs_core GTest::gtest_main
+                                               cppzmq)
   target_compile_definitions(ibcs_unit_tests PRIVATE ${IBCS_CONFIG_DEFINITIONS})
   ibcs_enable_project_warnings(ibcs_unit_tests)
 
@@ -234,4 +238,10 @@ if(IBCS_BUILD_TESTS)
     COMMAND $<TARGET_FILE:ibcs_unit_tests>
             --gtest_filter=IBCS_DEADLINE_T.*)
   set_tests_properties(T004 PROPERTIES TIMEOUT 120)
+
+  add_test(
+    NAME T005
+    COMMAND $<TARGET_FILE:ibcs_unit_tests>
+            --gtest_filter=Context.*)
+  set_tests_properties(T005 PROPERTIES TIMEOUT 120)
 endif()
