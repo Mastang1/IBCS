@@ -467,6 +467,16 @@ if(IBCS_BUILD_TESTS)
               --case S03
               --case S06)
     set_tests_properties(T020 PROPERTIES TIMEOUT 120)
+
+    # T021：连续观测与有效空结果（S02 与 S05 子例）；CTest 直接调用驱动
+    # 脚本，外层在运行场景前显式构建两个场景目标（verify.sh 已包含）。
+    add_test(
+      NAME T021
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/support/run_pair.py
+              --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --case S02
+              --case S05)
+    set_tests_properties(T021 PROPERTIES TIMEOUT 120)
   endif()
 
   add_test(
@@ -485,6 +495,7 @@ if(NOT IBCS_SMALL_LIMIT_TREE)
                  tests/scenarios/host.cpp
                  tests/scenarios/locate.cpp
                  tests/scenarios/control.cpp
+                 tests/scenarios/result.cpp
                  tests/scenarios/wire.cpp
                  tests/support/delay_peer.cpp)
   target_include_directories(ibcs_scenario_host PRIVATE
@@ -496,6 +507,7 @@ if(NOT IBCS_SMALL_LIMIT_TREE)
                  tests/scenarios/card.cpp
                  tests/scenarios/locate.cpp
                  tests/scenarios/control.cpp
+                 tests/scenarios/result.cpp
                  tests/scenarios/wire.cpp
                  tests/support/delay_peer.cpp)
   target_include_directories(ibcs_scenario_card PRIVATE

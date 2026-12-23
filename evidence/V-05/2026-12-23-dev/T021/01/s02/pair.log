@@ -1,0 +1,9 @@
+CASE T021.Ports: case=S02 ctrl=tcp://127.0.0.1:43607 job=tcp://127.0.0.1:58703 result=tcp://127.0.0.1:42533 attempts=1
+CASE T021.Processes: case=S02 card_pid=317325 card_exit=0 host_pid=317328 host_exit=0 ready_before_host=true
+CASE T021.Result.Empty: counts=[2, 0, 0, 3] seq=[100, 101, 102, 103] seq[1]!=seq[2]=true stale_deliveries=0 failure_rejected=1 timeout_status=-3 empty_adopted=2
+CASE T021.S02.Observers: observers=2 adopt=6 observe_a=6 observe_b=6 observer_deliveries=6/6
+CASE T021.S02.Injections: failure_seq=104 wrong_source_seq=105 stale_seqs=[106, 107] timeout_seq=-3 pre_start_seq=99 batch1_empty_seqs=[101, 102]
+CASE T021.S02.Ordering: open_result_before_ctrl=true pre_start_before_start=true revoke_before_stop=true timeout_before_stop=true card_stale_after_reply=true batch2_adopted=2 stale_deliveries=0
+CASE T021.S02.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s02/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s02/profile.txt.card.events
+CASE T021.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s02
+PASS: T021 case=S02 pair completed and verified

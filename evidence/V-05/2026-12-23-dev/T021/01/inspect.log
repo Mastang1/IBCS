@@ -1,0 +1,87 @@
+=== libibcs.so exported symbols (nm -D --defined-only) ===
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+=== readelf -d ibcs_scenario_host NEEDED ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+=== ldd ibcs_scenario_host ===
+linux-vdso.so.1 (0x0000775a7e71f000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x0000775a7e6b5000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000775a7e400000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000775a7e67b000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000775a7e000000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x0000775a7e318000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x0000775a7e231000)
+	/lib64/ld-linux-x86-64.so.2 (0x0000775a7e721000)
+=== readelf -d ibcs_scenario_card NEEDED ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+=== ldd ibcs_scenario_card ===
+linux-vdso.so.1 (0x00007cadef147000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007cadef0dd000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007cadeee00000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007cadef0a3000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007cadeea00000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007cadeed18000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007cadeec31000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007cadef149000)
+=== scenario source forbidden reference scan ===
+forbidden_reference_count=0
+=== scenario source includes ===
+  tests/scenarios/card.cpp: ['#include <cstdint>', '#include <fstream>', '#include <iostream>', '#include <string>', '#include "control.hpp"', '#include "ibcs.h"', '#include "locate.hpp"', '#include "result.hpp"', '#include "wire.hpp"']
+  tests/scenarios/control.cpp: ['#include "control.hpp"', '#include <chrono>', '#include <cstddef>', '#include <cstdint>', '#include <fstream>', '#include <iostream>', '#include <mutex>', '#include <string>', '#include <thread>', '#include <utility>', '#include <vector>', '#include "ibcs.h"', '#include "support/delay_peer.hpp"']
+  tests/scenarios/control.hpp: ['#include <cstdint>', '#include <string>', '#include <vector>', '#include "wire.hpp"']
+  tests/scenarios/host.cpp: ['#include <cstdint>', '#include <iostream>', '#include <string>', '#include "control.hpp"', '#include "ibcs.h"', '#include "locate.hpp"', '#include "result.hpp"', '#include "wire.hpp"']
+  tests/scenarios/locate.cpp: ['#include "locate.hpp"', '#include <cstddef>', '#include <cstdint>', '#include <fstream>', '#include <iostream>', '#include <string>', '#include <utility>', '#include <vector>', '#include "ibcs.h"']
+  tests/scenarios/locate.hpp: ['#include <cstdint>', '#include <string>', '#include <vector>', '#include "wire.hpp"']
+  tests/scenarios/result.cpp: ['#include "result.hpp"', '#include <chrono>', '#include <condition_variable>', '#include <cstddef>', '#include <cstdint>', '#include <fstream>', '#include <functional>', '#include <iostream>', '#include <mutex>', '#include <string>', '#include <thread>', '#include <utility>', '#include <vector>', '#include "ibcs.h"']
+  tests/scenarios/result.hpp: ['#include <cstdint>', '#include <string>', '#include <vector>', '#include "wire.hpp"']
+  tests/scenarios/wire.cpp: ['#include "wire.hpp"', '#include <unistd.h>', '#include <chrono>', '#include <cstddef>', '#include <cstdint>', '#include <fstream>', '#include <limits>', '#include <string>', '#include <utility>']
+  tests/scenarios/wire.hpp: ['#include <cstdint>', '#include <fstream>', '#include <string>', '#include <vector>', '#include "ibcs_config.h"']
+=== default tree ctest -N ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T013
+
+Total Tests: 21
+=== m38 tree ctest -N ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+m38_scenario_target_refs=0
+=== evidence artifacts ===
+  s02: ['card.stderr.log', 'card.stdout.log', 'host.stderr.log', 'host.stdout.log', 'pair.log', 'payloads.card.txt', 'payloads.host.txt', 'profile.txt', 'profile.txt.card.events', 'profile.txt.card.ready', 'profile.txt.host.events', 'timeline.card.txt', 'timeline.host.txt']
+    profile.txt.host.events lines=60 ops={'decode': 6, 'open_result': 1, 'open_ctrl': 1, 'recv': 15, 'reject_pre_start': 1, 'send': 4, 'activate': 2, 'adopt': 6, 'observe_a': 6, 'observe_b': 6, 'reject_failure': 1, 'reject_source': 1, 'timeout': 1, 'revoke': 2, 'deactivate': 2, 'reject_stale': 2, 'close_ctrl': 1, 'close_result': 1, 'summary': 1}
+    profile.txt.card.events lines=41 ops={'decode': 6, 'open_ctrl': 1, 'open_result': 1, 'ready': 1, 'generate': 11, 'send': 11, 'recv': 4, 'reply': 4, 'close_result': 1, 'close_ctrl': 1}
+  s05: ['card.stderr.log', 'card.stdout.log', 'host.stderr.log', 'host.stdout.log', 'pair.log', 'payloads.card.txt', 'payloads.host.txt', 'profile.txt', 'profile.txt.card.events', 'profile.txt.card.ready', 'profile.txt.host.events', 'profile.txt.s05.batch6.started', 'profile.txt.s05.started', 'timeline.card.txt', 'timeline.host.txt']
+    profile.txt.host.events lines=150 ops={'decode': 6, 'open_result': 2, 'open_ctrl': 1, 'send': 32, 'recv': 46, 'query': 28, 'activate': 2, 'adopt': 6, 'observe_a': 6, 'observe_b': 6, 'close_result': 2, 'revoke': 2, 'deactivate': 2, 'reject_stale': 7, 'close_ctrl': 1, 'summary': 1}
+    profile.txt.card.events lines=101 ops={'decode': 6, 'open_result': 1, 'open_ctrl': 1, 'ready': 1, 'recv': 32, 'reply': 32, 'generate': 13, 'send': 13, 'close_result': 1, 'close_ctrl': 1}

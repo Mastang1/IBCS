@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""T018/T019/T020 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
+"""T018/T019/T020/T021 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
 
 用法：
   python3 tests/support/run_pair.py --bin-dir BUILD --case loop
   python3 tests/support/run_pair.py --bin-dir BUILD --case S01
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S02
   python3 tests/support/run_pair.py --bin-dir BUILD --case S03
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S05
   python3 tests/support/run_pair.py --bin-dir BUILD --case S06
   python3 tests/support/run_pair.py --bin-dir BUILD --case S03 --case S06
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S02 --case S05
 
 断言：
 - 可选 --protocol-binary：先运行 Fixture.Decode GTest 并核对退出码、用例名
@@ -250,6 +253,82 @@ CTRL_SHORT_TIMEOUT_MS = 120
 CTRL_S06_TIMEOUT_MS = 500
 CTRL_S06_OBS_REQUEST_BASE = 700
 CTRL_S06_OBS_REPLY_BASE = 800
+RESULT_KIND_OBSERVATION = 0x41
+RESULT_KIND_DECISION = 0x42
+RESULT_KIND_SUMMARY = 0x43
+RESULT_INSTANCE = LOOP_INSTANCE
+RESULT_SOURCE = 1
+RESULT_WRONG_SOURCE = 2
+RESULT_OP_RESULT = 0x5245534C
+RESULT_OP_START = 0x53544152
+RESULT_OP_QUERY = 0x51554552
+RESULT_OP_STOP = 0x53544F50
+RESULT_ACTION_START = 1
+RESULT_ACTION_QUERY = 2
+RESULT_ACTION_STOP = 3
+RESULT_ACTION_OPS = {
+    RESULT_ACTION_START: RESULT_OP_START,
+    RESULT_ACTION_QUERY: RESULT_OP_QUERY,
+    RESULT_ACTION_STOP: RESULT_OP_STOP,
+}
+RESULT_REPLY_OK = 0
+RESULT_REPLY_REJECTED = 1
+RESULT_STATE_IDLE = 1
+RESULT_STATE_RUNNING = 2
+RESULT_STATUS_OK = 0
+RESULT_STATUS_FAILED = 1
+RESULT_OBS_HEADER_BYTES = 8
+RESULT_MAX_TARGETS = 4
+RESULT_CONTROL_REQUEST_BYTES = 12
+RESULT_CONTROL_REPLY_BYTES = 40
+RESULT_QUERY_RECORD_BYTES = 64
+RESULT_SUMMARY_BYTES = 168
+RESULT_SUMMARY_NAMES = (
+    "adoptedTotal",
+    "batch1Adopted",
+    "batch1EmptyAdopted",
+    "failureRejected",
+    "staleRejected",
+    "preStartRejected",
+    "sourceRejected",
+    "seqRejected",
+    "staleDeliveries",
+    "observerADeliveries",
+    "observerBDeliveries",
+    "timeoutEvents",
+    "batch2Adopted",
+    "batch2StaleRejected",
+    "revokes",
+    "controlRequests",
+    "queriesTotal",
+    "queriesDuringClose",
+    "resultOpens",
+    "resultCloses",
+)
+RESULT_RUN_EARLY = 4
+RESULT_RUN_ONE = 5
+RESULT_RUN_TWO = 6
+RESULT_EARLY_SEQ = 99
+RESULT_BATCH1_SEQ0 = 100
+RESULT_FAILURE_SEQ = 104
+RESULT_SOURCE_SEQ = 105
+RESULT_STALE_ONE_SEQ = 106
+RESULT_STALE_TWO_SEQ = 107
+RESULT_BATCH2_SEQ0 = 200
+RESULT_EARLY_TARGET = 71
+RESULT_WRONG_SOURCE_TARGET = 9
+RESULT_STALE_ONE_TARGET = 8
+RESULT_STALE_TWO_TARGET = 7
+RESULT_S05_BATCH1_FRAMES = 10
+RESULT_S05_BATCH1_SEQ0 = 100
+RESULT_S05_STALE_SEQ = 900
+RESULT_S05_STALE_TARGET = 99
+RESULT_S05_BATCH2_SEQ0 = 200
+RESULT_S05_COUNTS = [2, 0, 1, 0, 3, 0, 2, 0, 1, 0]
+RESULT_S05_TARGET_BASE = 1000
+RESULT_S05_TARGET_STEP = 10
+RESULT_S02_CONTROL_REQUESTS = 4
+RESULT_S05_CLOSE_QUERIES = 3
 
 
 def ctrl_step(
@@ -4670,12 +4749,1675 @@ def run_control_pair(work_dir, bin_dir, case_name):
                 pass
 
 
+def decode_result_observation(data):
+    """Decode and validate one observation business payload."""
+    if len(data) < RESULT_OBS_HEADER_BYTES:
+        return None
+    version, flags, reserved, count = struct.unpack(">BBHI", data[:8])
+    if (
+        version != 1
+        or flags != 0
+        or reserved != 0
+        or count > RESULT_MAX_TARGETS
+    ):
+        return None
+    if len(data) != RESULT_OBS_HEADER_BYTES + (8 * count):
+        return None
+    if count:
+        targets = list(struct.unpack(">{}Q".format(count), data[8:]))
+    else:
+        targets = []
+    return {"targets": targets, "count": count}
+
+
+def decode_result_control_request(data):
+    """Decode and validate one control request payload."""
+    if len(data) != RESULT_CONTROL_REQUEST_BYTES:
+        return None
+    version, action, mode, reserved, command_id = struct.unpack(
+        ">BBBBQ", data
+    )
+    if (
+        version != 1
+        or mode != 0
+        or reserved != 0
+        or action not in RESULT_ACTION_OPS
+    ):
+        return None
+    return {
+        "action": action,
+        "command_id": command_id,
+    }
+
+
+def decode_result_control_reply(data):
+    """Decode and validate one control reply payload."""
+    if len(data) != RESULT_CONTROL_REPLY_BYTES:
+        return None
+    fields = struct.unpack(">BBBB4QI", data)
+    (
+        version,
+        result,
+        action,
+        state,
+        command_id,
+        instance,
+        run,
+        query_counter,
+        reserved,
+    ) = fields
+    if (
+        version != 1
+        or reserved != 0
+        or result not in (RESULT_REPLY_OK, RESULT_REPLY_REJECTED)
+        or action not in RESULT_ACTION_OPS
+        or state not in (RESULT_STATE_IDLE, RESULT_STATE_RUNNING)
+    ):
+        return None
+    return {
+        "result": result,
+        "action": action,
+        "state": state,
+        "command_id": command_id,
+        "instance": instance,
+        "run": run,
+        "query_counter": query_counter,
+    }
+
+
+def decode_result_query_record(data):
+    """Decode one S05 host query decision record."""
+    if len(data) != RESULT_QUERY_RECORD_BYTES:
+        return None
+    reply = decode_result_control_reply(data[:RESULT_CONTROL_REPLY_BYTES])
+    if reply is None:
+        return None
+    query_index, owner, flags = struct.unpack(
+        ">QQQ", data[RESULT_CONTROL_REPLY_BYTES:]
+    )
+    return {
+        "reply": reply,
+        "query_index": query_index,
+        "owner": owner,
+        "closed_window": bool(flags & 1),
+        "flags": flags,
+    }
+
+
+def decode_result_summary(data):
+    """Decode the fixed host summary payload."""
+    if len(data) != RESULT_SUMMARY_BYTES:
+        return None
+    fields = struct.unpack(">BBHI20Q", data)
+    if fields[0] != 1 or fields[1] != 0 or fields[2] != 0 or fields[3] != 0:
+        return None
+    values = fields[4:]
+    return dict(zip(RESULT_SUMMARY_NAMES, values))
+
+
+def result_record_event(record):
+    """Return event fields and payload carried by one event record."""
+    data = bytes.fromhex(record["data_hex"]) if record["data_hex"] else b""
+    return {
+        "kind": record["kind"],
+        "status": record["event_status"],
+        "op": record["op"],
+        "instance": record["instance"],
+        "run": record["run"],
+        "source": record["source"],
+        "seq": record["event_seq"],
+        "data": data,
+    }
+
+
+def result_record_owner(record):
+    """Decode the eight-byte owner thread identifier from record data."""
+    data = bytes.fromhex(record["data_hex"]) if record["data_hex"] else b""
+    if len(data) != 8:
+        return None
+    return struct.unpack(">Q", data)[0]
+
+
+def result_check_frame(record, label, failures):
+    """Check that a record frame matches its recorded event fields."""
+    if not record["frame_hex"]:
+        return
+    try:
+        frame = bytes.fromhex(record["frame_hex"])
+    except ValueError:
+        failures.append("{} invalid frame hex".format(label))
+        return
+    decoded = decode_event_frame(frame)
+    event = result_record_event(record)
+    if decoded is None or any(
+        decoded[key] != event[key]
+        for key in (
+            "kind",
+            "status",
+            "op",
+            "instance",
+            "run",
+            "source",
+            "seq",
+            "data",
+        )
+    ):
+        failures.append("{} frame/record field mismatch".format(label))
+
+
+def result_verify_prefix(
+    role, records, vectors, expected_verdicts, failures
+):
+    """Verify the leading shared decode vector battery of one process."""
+    if len(records) < len(vectors):
+        failures.append("{} event file shorter than decode vectors".format(role))
+        return
+    prefix = records[: len(vectors)]
+    if not all(record["operation"] == "decode" for record in prefix):
+        failures.append("{} initial events are not decode vectors".format(role))
+        return
+    ok, verdicts = check_decode_vectors(
+        role, prefix, vectors, expected_verdicts
+    )
+    if not ok:
+        failures.append("{} decode vector checks failed".format(role))
+    if verdicts != expected_verdicts:
+        failures.append(
+            "{} decode verdicts {} != expected {}".format(
+                role, verdicts, expected_verdicts
+            )
+        )
+
+
+def result_expected_ctrl_reply(action, first_start_done):
+    """Return expected reply result, state and run for one action."""
+    if action == RESULT_ACTION_START:
+        run = RESULT_RUN_TWO if first_start_done else RESULT_RUN_ONE
+        return RESULT_REPLY_OK, RESULT_STATE_RUNNING, run
+    if action == RESULT_ACTION_STOP:
+        return RESULT_REPLY_OK, RESULT_STATE_IDLE, 0
+    return RESULT_REPLY_OK, RESULT_STATE_IDLE, 0
+
+
+def result_expected_s05_targets(seq):
+    """Return S05 batch-one targets for one sequence number."""
+    index = seq - RESULT_S05_BATCH1_SEQ0
+    count = RESULT_S05_COUNTS[index]
+    base = RESULT_S05_TARGET_BASE + (index * RESULT_S05_TARGET_STEP)
+    return [base + offset for offset in range(count)]
+
+
+def write_result_profile(path, case_name, vectors):
+    """Create the shared S02/S05 profile with template and vectors."""
+    template = struct.pack(
+        ">BBBBQ", 1, RESULT_ACTION_START, 0, 0, 0
+    )
+    count = RESULT_S02_CONTROL_REQUESTS if case_name == "S02" else 0
+    lines = [
+        "case={}".format(case_name),
+        "source={}".format(RESULT_SOURCE),
+        "count={}".format(count),
+        "input_bytes={}".format(RESULT_CONTROL_REQUEST_BYTES),
+        "output_bytes={}".format(RESULT_CONTROL_REPLY_BYTES),
+        "interval_ms=0",
+        "processing_ms=0",
+        "pause_at=-1",
+        "payload_hex={}".format(template.hex()),
+    ]
+    for vector in vectors:
+        lines.append("vector_hex={}".format(vector.hex()))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def verify_s02_events(
+    host_events, card_events, vectors, expected_verdicts, host_path, card_path
+):
+    """Validate all S02 generation, send, receive and adoption records."""
+    failures = []
+    for index, record in enumerate(host_events):
+        record["_index"] = index
+    for index, record in enumerate(card_events):
+        record["_index"] = index
+
+    def check(condition, message):
+        if not condition:
+            failures.append(message)
+        return condition
+
+    def find(records, operation):
+        return [r for r in records if r["operation"] == operation]
+
+    result_verify_prefix(
+        "host", host_events, vectors, expected_verdicts, failures
+    )
+    result_verify_prefix(
+        "card", card_events, vectors, expected_verdicts, failures
+    )
+
+    expected_obs = [
+        (RESULT_EARLY_SEQ, RESULT_RUN_EARLY, 1, RESULT_STATUS_OK, [RESULT_EARLY_TARGET]),
+        (100, RESULT_RUN_ONE, 1, RESULT_STATUS_OK, [11, 12]),
+        (101, RESULT_RUN_ONE, 1, RESULT_STATUS_OK, []),
+        (102, RESULT_RUN_ONE, 1, RESULT_STATUS_OK, []),
+        (103, RESULT_RUN_ONE, 1, RESULT_STATUS_OK, [31, 32, 33]),
+        (RESULT_FAILURE_SEQ, RESULT_RUN_ONE, 1, RESULT_STATUS_FAILED, []),
+        (RESULT_SOURCE_SEQ, RESULT_RUN_ONE, RESULT_WRONG_SOURCE, RESULT_STATUS_OK, [RESULT_WRONG_SOURCE_TARGET]),
+        (RESULT_STALE_ONE_SEQ, RESULT_RUN_ONE, 1, RESULT_STATUS_OK, [RESULT_STALE_ONE_TARGET]),
+        (RESULT_STALE_TWO_SEQ, RESULT_RUN_ONE, 1, RESULT_STATUS_OK, [RESULT_STALE_TWO_TARGET]),
+        (RESULT_BATCH2_SEQ0, RESULT_RUN_TWO, 1, RESULT_STATUS_OK, [41, 42]),
+        (RESULT_BATCH2_SEQ0 + 1, RESULT_RUN_TWO, 1, RESULT_STATUS_OK, []),
+    ]
+
+    def check_obs_record(record, expected, label, with_frame):
+        seq, run, source, status, targets = expected
+        event = result_record_event(record)
+        payload = decode_result_observation(event["data"])
+        check(
+            event["kind"] == RESULT_KIND_OBSERVATION
+            and event["op"] == RESULT_OP_RESULT
+            and event["instance"] == RESULT_INSTANCE
+            and event["run"] == run
+            and event["source"] == source
+            and event["seq"] == seq
+            and event["status"] == status,
+            "{} header mismatch: {}".format(label, event),
+        )
+        check(
+            payload is not None and payload["targets"] == targets,
+            "{} payload mismatch: {}".format(label, payload),
+        )
+        if with_frame:
+            result_check_frame(record, label, failures)
+
+    # Card checks.
+    card_open_ctrl = find(card_events, "open_ctrl")
+    card_open_result = find(card_events, "open_result")
+    card_close_ctrl = find(card_events, "close_ctrl")
+    card_close_result = find(card_events, "close_result")
+    card_ready = find(card_events, "ready")
+    check(len(card_open_ctrl) == 1 and card_open_ctrl[0]["status"] == 0, "card open_ctrl")
+    check(len(card_open_result) == 1 and card_open_result[0]["status"] == 0, "card open_result")
+    check(len(card_close_ctrl) == 1 and card_close_ctrl[0]["status"] == 0, "card close_ctrl")
+    check(len(card_close_result) == 1 and card_close_result[0]["status"] == 0, "card close_result")
+    check(len(card_ready) == 1 and card_ready[0]["status"] == 0, "card ready")
+    if card_ready and card_open_ctrl and card_open_result:
+        check(
+            card_ready[0]["_index"] > card_open_ctrl[0]["_index"]
+            and card_ready[0]["_index"] > card_open_result[0]["_index"],
+            "card ready not after opens",
+        )
+    card_generates = find(card_events, "generate")
+    card_sends = find(card_events, "send")
+    card_recvs = find(card_events, "recv")
+    card_replies = find(card_events, "reply")
+    check(len(card_generates) == len(expected_obs), "card generate count {} != {}".format(len(card_generates), len(expected_obs)))
+    check(len(card_sends) == len(expected_obs), "card send count {} != {}".format(len(card_sends), len(expected_obs)))
+    for index, expected in enumerate(expected_obs):
+        if index < len(card_generates):
+            gen = card_generates[index]
+            check_obs_record(gen, expected, "card generate {}".format(index), False)
+            check(gen["len"] == 8 + (8 * len(expected[4])), "card generate {} len".format(index))
+        if index < len(card_sends):
+            snd = card_sends[index]
+            check_obs_record(snd, expected, "card send {}".format(index), True)
+            check(snd["status"] == 0, "card send {} status".format(index))
+            check(snd["len"] == len(bytes.fromhex(snd["frame_hex"])), "card send {} len".format(index))
+        if index < len(card_generates) and index < len(card_sends):
+            check(
+                card_sends[index]["_index"] > card_generates[index]["_index"],
+                "card send {} precedes generate".format(index),
+            )
+            check(
+                card_sends[index]["frame_hex"]
+                and result_record_event(card_sends[index])["data"]
+                == result_record_event(card_generates[index])["data"],
+                "card send {} data does not match generate".format(index),
+            )
+    check(len(card_recvs) == RESULT_S02_CONTROL_REQUESTS, "card CTRL recv count {} != {}".format(len(card_recvs), RESULT_S02_CONTROL_REQUESTS))
+    check(len(card_replies) == RESULT_S02_CONTROL_REQUESTS, "card CTRL reply count {} != {}".format(len(card_replies), RESULT_S02_CONTROL_REQUESTS))
+    expected_card_actions = [
+        RESULT_ACTION_START,
+        RESULT_ACTION_STOP,
+        RESULT_ACTION_START,
+        RESULT_ACTION_STOP,
+    ]
+    for index in range(min(len(card_recvs), len(card_replies), len(expected_card_actions))):
+        recv = card_recvs[index]
+        reply = card_replies[index]
+        event = result_record_event(recv)
+        req = decode_result_control_request(event["data"])
+        check(
+            event["kind"] == KIND_REQUEST
+            and event["op"] == RESULT_ACTION_OPS[expected_card_actions[index]]
+            and event["seq"] == index
+            and event["instance"] == RESULT_INSTANCE
+            and event["source"] == RESULT_SOURCE
+            and event["status"] == 0
+            and req is not None
+            and req["action"] == expected_card_actions[index]
+            and req["command_id"] == index,
+            "card CTRL request {} mismatch".format(index),
+        )
+        result_check_frame(recv, "card CTRL recv {}".format(index), failures)
+        reply_event = result_record_event(reply)
+        reply_payload = decode_result_control_reply(reply_event["data"])
+        first_start = index >= 2
+        expected_result, expected_state, expected_run = result_expected_ctrl_reply(
+            expected_card_actions[index], first_start
+        )
+        check(
+            reply_event["kind"] == KIND_REPLY
+            and reply_event["op"] == RESULT_ACTION_OPS[expected_card_actions[index]]
+            and reply_event["seq"] == index
+            and reply_event["instance"] == RESULT_INSTANCE
+            and reply_event["source"] == RESULT_SOURCE
+            and reply_event["status"] == expected_result
+            and reply_payload is not None
+            and reply_payload["result"] == expected_result
+            and reply_payload["action"] == expected_card_actions[index]
+            and reply_payload["state"] == expected_state
+            and reply_payload["run"] == expected_run
+            and reply_payload["command_id"] == index
+            and reply_payload["instance"] == RESULT_INSTANCE,
+            "card CTRL reply {} mismatch".format(index),
+        )
+        result_check_frame(reply, "card CTRL reply {}".format(index), failures)
+        check(reply["status"] == 0, "card CTRL reply {} status".format(index))
+    if card_sends and card_recvs:
+        check(
+            card_sends[0]["_index"] < card_recvs[0]["_index"],
+            "card early result not sent before first CTRL request",
+        )
+    if len(card_generates) > 7 and len(card_replies) > 2:
+        check(
+            card_generates[7]["_index"] > card_replies[1]["_index"],
+            "card stale 106 generated before STOP reply",
+        )
+        check(
+            card_generates[8]["_index"] > card_replies[2]["_index"],
+            "card stale 107 generated before second START reply",
+        )
+
+    # Host checks.
+    host_open_result = find(host_events, "open_result")
+    host_open_ctrl = find(host_events, "open_ctrl")
+    host_close_ctrl = find(host_events, "close_ctrl")
+    host_close_result = find(host_events, "close_result")
+    check(len(host_open_result) == 1 and host_open_result[0]["status"] == 0, "host open_result")
+    check(len(host_open_ctrl) == 1 and host_open_ctrl[0]["status"] == 0, "host open_ctrl")
+    check(len(host_close_ctrl) == 1 and host_close_ctrl[0]["status"] == 0, "host close_ctrl")
+    check(len(host_close_result) == 1 and host_close_result[0]["status"] == 0, "host close_result")
+    host_sends = [r for r in find(host_events, "send") if r["kind"] == KIND_REQUEST]
+    host_ctrl_recvs = [r for r in find(host_events, "recv") if r["kind"] == KIND_REPLY]
+    host_obs_recvs = [r for r in find(host_events, "recv") if r["kind"] == RESULT_KIND_OBSERVATION]
+    check(len(host_sends) == RESULT_S02_CONTROL_REQUESTS, "host CTRL send count {} != {}".format(len(host_sends), RESULT_S02_CONTROL_REQUESTS))
+    check(len(host_ctrl_recvs) == RESULT_S02_CONTROL_REQUESTS, "host CTRL recv count {} != {}".format(len(host_ctrl_recvs), RESULT_S02_CONTROL_REQUESTS))
+    if host_open_result and host_open_ctrl and host_sends:
+        check(
+            host_open_result[0]["_index"] < host_open_ctrl[0]["_index"]
+            < host_sends[0]["_index"],
+            "host open order must be RESULT then CTRL then START",
+        )
+    for index, send in enumerate(host_sends):
+        event = result_record_event(send)
+        req = decode_result_control_request(event["data"])
+        check(
+            event["op"] == RESULT_ACTION_OPS[expected_card_actions[index]]
+            and event["seq"] == index
+            and event["instance"] == RESULT_INSTANCE
+            and event["source"] == RESULT_SOURCE
+            and req is not None
+            and req["action"] == expected_card_actions[index]
+            and req["command_id"] == index
+            and send["status"] == 0,
+            "host CTRL send {} mismatch".format(index),
+        )
+        result_check_frame(send, "host CTRL send {}".format(index), failures)
+        if index < len(card_recvs):
+            check(
+                send["frame_hex"] == card_recvs[index]["frame_hex"]
+                and send["data_hex"] == card_recvs[index]["data_hex"],
+                "host CTRL send {} differs from card recv".format(index),
+            )
+    for index, recv in enumerate(host_ctrl_recvs):
+        event = result_record_event(recv)
+        payload = decode_result_control_reply(event["data"])
+        first_start = index >= 2
+        expected_result, expected_state, expected_run = result_expected_ctrl_reply(
+            expected_card_actions[index], first_start
+        )
+        check(
+            event["op"] == RESULT_ACTION_OPS[expected_card_actions[index]]
+            and event["seq"] == index
+            and event["status"] == expected_result
+            and payload is not None
+            and payload["result"] == expected_result
+            and payload["state"] == expected_state
+            and payload["run"] == expected_run
+            and payload["command_id"] == index
+            and recv["status"] == 0,
+            "host CTRL recv {} mismatch".format(index),
+        )
+        result_check_frame(recv, "host CTRL recv {}".format(index), failures)
+        if index < len(card_replies):
+            check(
+                recv["frame_hex"] == card_replies[index]["frame_hex"]
+                and recv["data_hex"] == card_replies[index]["data_hex"],
+                "host CTRL recv {} differs from card reply".format(index),
+            )
+
+    check(len(host_obs_recvs) == len(expected_obs), "host observation recv count {} != {}".format(len(host_obs_recvs), len(expected_obs)))
+    for index, expected in enumerate(expected_obs):
+        if index < len(host_obs_recvs):
+            recv = host_obs_recvs[index]
+            event = result_record_event(recv)
+            seq, run, source, status, targets = expected
+            payload = decode_result_observation(event["data"])
+            check(
+                recv["status"] == 0
+                and event["kind"] == RESULT_KIND_OBSERVATION
+                and event["run"] == run
+                and event["source"] == source
+                and event["seq"] == seq
+                and event["status"] == status
+                and payload is not None
+                and payload["targets"] == targets,
+                "host observation recv {} mismatch".format(index),
+            )
+            result_check_frame(recv, "host observation recv {}".format(index), failures)
+            if index < len(card_sends):
+                check(
+                    recv["frame_hex"] == card_sends[index]["frame_hex"]
+                    and recv["data_hex"] == card_sends[index]["data_hex"],
+                    "host observation recv {} differs from card send".format(index),
+                )
+
+    reject_pre_start = find(host_events, "reject_pre_start")
+    reject_failure = find(host_events, "reject_failure")
+    reject_source = find(host_events, "reject_source")
+    reject_stale = find(host_events, "reject_stale")
+    reject_seq = find(host_events, "reject_seq")
+    reject_decode = find(host_events, "reject_decode")
+    reject_instance = find(host_events, "reject_instance")
+    activates = find(host_events, "activate")
+    revokes = find(host_events, "revoke")
+    timeout_events = find(host_events, "timeout")
+    adopts = find(host_events, "adopt")
+    observe_a = find(host_events, "observe_a")
+    observe_b = find(host_events, "observe_b")
+
+    check(len(reject_pre_start) == 1, "host pre-start reject count {} != 1".format(len(reject_pre_start)))
+    if reject_pre_start:
+        check_obs_record(reject_pre_start[0], expected_obs[0], "host reject_pre_start", True)
+        check(
+            reject_pre_start[0]["_index"] < host_sends[0]["_index"],
+            "pre-start frame rejected after START send",
+        )
+    check(len(reject_failure) == 1, "host failure reject count {} != 1".format(len(reject_failure)))
+    if reject_failure:
+        check_obs_record(reject_failure[0], expected_obs[5], "host reject_failure", True)
+    check(len(reject_source) == 1, "host source reject count {} != 1".format(len(reject_source)))
+    if reject_source:
+        check_obs_record(reject_source[0], expected_obs[6], "host reject_source", True)
+    check(len(reject_stale) == 2, "host stale reject count {} != 2".format(len(reject_stale)))
+    if len(reject_stale) == 2:
+        check_obs_record(reject_stale[0], expected_obs[7], "host reject_stale 0", True)
+        check_obs_record(reject_stale[1], expected_obs[8], "host reject_stale 1", True)
+        check(
+            reject_stale[0]["_index"] < host_sends[2]["_index"],
+            "stale 106 rejected after second START send",
+        )
+        if activates:
+            check(
+                reject_stale[1]["_index"] > activates[-1]["_index"],
+                "stale 107 rejected before second activate",
+            )
+    for label, records in (
+        ("reject_seq", reject_seq),
+        ("reject_decode", reject_decode),
+        ("reject_instance", reject_instance),
+    ):
+        check(not records, "unexpected host {} count {}".format(label, len(records)))
+
+    check(len(activates) == 2, "host activate count {} != 2".format(len(activates)))
+    if len(activates) == 2:
+        ev0 = result_record_event(activates[0])
+        ev1 = result_record_event(activates[1])
+        check(
+            ev0["run"] == RESULT_RUN_ONE and ev0["seq"] == 0
+            and ev1["run"] == RESULT_RUN_TWO and ev1["seq"] == 2,
+            "host activate fields mismatch",
+        )
+        if host_ctrl_recvs:
+            check(
+                host_ctrl_recvs[0]["_index"] < activates[0]["_index"]
+                and host_ctrl_recvs[2]["_index"] < activates[1]["_index"],
+                "activate before START reply",
+            )
+    check(len(revokes) == 2, "host revoke count {} != 2".format(len(revokes)))
+    if len(revokes) == 2 and len(host_sends) == 4:
+        ev0 = result_record_event(revokes[0])
+        ev1 = result_record_event(revokes[1])
+        check(
+            ev0["run"] == RESULT_RUN_ONE and ev0["seq"] == 1
+            and ev1["run"] == RESULT_RUN_TWO and ev1["seq"] == 3,
+            "host revoke fields mismatch",
+        )
+        check(
+            revokes[0]["_index"] < host_sends[1]["_index"],
+            "revoke run 5 not before STOP",
+        )
+        check(
+            revokes[1]["_index"] < host_sends[3]["_index"],
+            "revoke run 6 not before final STOP",
+        )
+    check(len(timeout_events) == 1, "host timeout count {} != 1".format(len(timeout_events)))
+    if timeout_events:
+        check(
+            timeout_events[0]["status"] == -3,
+            "host timeout status {} != -3".format(timeout_events[0]["status"]),
+        )
+        if host_sends and revokes:
+            check(
+                timeout_events[0]["_index"] > reject_source[0]["_index"]
+                if reject_source
+                else False,
+                "timeout before wrong-source frame",
+            )
+            check(
+                timeout_events[0]["_index"] < host_sends[1]["_index"],
+                "timeout after STOP send",
+            )
+            check(
+                timeout_events[0]["_index"] < revokes[0]["_index"],
+                "timeout after revoke",
+            )
+        if card_generates and card_recvs and card_replies:
+            check(
+                card_generates[7]["_index"] > card_recvs[1]["_index"]
+                and card_generates[7]["_index"] > card_replies[1]["_index"],
+                "card emitted frame during timeout window",
+            )
+
+    check(len(adopts) == 6, "host adopt count {} != 6".format(len(adopts)))
+    batch1_adopts = []
+    batch2_adopts = []
+    for index, record in enumerate(adopts):
+        event = result_record_event(record)
+        payload = decode_result_observation(event["data"])
+        targets = [] if payload is None else payload["targets"]
+        check(
+            event["source"] == RESULT_SOURCE
+            and event["instance"] == RESULT_INSTANCE
+            and event["status"] == RESULT_STATUS_OK,
+            "host adopt {} header mismatch".format(index),
+        )
+        result_check_frame(record, "host adopt {}".format(index), failures)
+        if event["run"] == RESULT_RUN_ONE:
+            batch1_adopts.append((event["seq"], targets, index))
+        elif event["run"] == RESULT_RUN_TWO:
+            batch2_adopts.append((event["seq"], targets, index))
+        else:
+            failures.append("host adopt {} unexpected run {}".format(index, event["run"]))
+    batch1_counts = [len(targets) for _, targets, _ in batch1_adopts]
+    batch1_seqs = [seq for seq, _, _ in batch1_adopts]
+    check(
+        batch1_seqs == [100, 101, 102, 103],
+        "host batch1 adopted seqs {} != [100, 101, 102, 103]".format(batch1_seqs),
+    )
+    check(
+        batch1_counts == [2, 0, 0, 3],
+        "Result.Empty assertion counts == [2,0,0,3] failed: {}".format(batch1_counts),
+    )
+    check(
+        len(batch1_seqs) == 4
+        and batch1_seqs[1] != batch1_seqs[2]
+        and batch1_seqs == sorted(set(batch1_seqs)),
+        "Result.Empty assertion seq[1] != seq[2] failed: {}".format(batch1_seqs),
+    )
+    check(
+        [(seq, targets) for seq, targets, _ in batch2_adopts]
+        == [(RESULT_BATCH2_SEQ0, [41, 42]), (RESULT_BATCH2_SEQ0 + 1, [])],
+        "host batch2 adopted observations mismatch: {}".format(
+            [(seq, targets) for seq, targets, _ in batch2_adopts]
+        ),
+    )
+
+    expected_adopt_pairs = {
+        (RESULT_RUN_ONE, 100),
+        (RESULT_RUN_ONE, 101),
+        (RESULT_RUN_ONE, 102),
+        (RESULT_RUN_ONE, 103),
+        (RESULT_RUN_TWO, 200),
+        (RESULT_RUN_TWO, 201),
+    }
+    stale_deliveries = 0
+    for label, observe in (("observe_a", observe_a), ("observe_b", observe_b)):
+        check(len(observe) == len(adopts), "{} count {} != adopt count {}".format(label, len(observe), len(adopts)))
+        for index, record in enumerate(observe):
+            event = result_record_event(record)
+            pair = (event["run"], event["seq"])
+            result_check_frame(record, "{} {}".format(label, index), failures)
+            if pair not in expected_adopt_pairs:
+                stale_deliveries += 1
+            if index < len(adopts):
+                check(
+                    record["frame_hex"] == adopts[index]["frame_hex"]
+                    and record["data_hex"] == adopts[index]["data_hex"],
+                    "{} {} differs from adopt {}".format(label, index, index),
+                )
+    check(
+        stale_deliveries == 0,
+        "Result.Empty assertion stale_deliveries == 0 failed: {}".format(stale_deliveries),
+    )
+    if activates and revokes:
+        for label, observe in (("observe_a", observe_a), ("observe_b", observe_b)):
+            for record in observe:
+                event = result_record_event(record)
+                if event["run"] == RESULT_RUN_ONE:
+                    check(
+                        record["_index"] < revokes[0]["_index"],
+                        "{} delivered run 5 after revoke".format(label),
+                    )
+                else:
+                    check(
+                        record["_index"] > activates[1]["_index"]
+                        and record["_index"] < revokes[1]["_index"],
+                        "{} delivered run 6 outside active window".format(label),
+                    )
+
+    summary_records = find(host_events, "summary")
+    check(len(summary_records) == 1, "host summary count {} != 1".format(len(summary_records)))
+    summary = None
+    if summary_records:
+        summary = decode_result_summary(
+            bytes.fromhex(summary_records[0]["data_hex"])
+        )
+        check(summary is not None, "host summary decode failed")
+    if summary is not None:
+        expected_summary = {
+            "adoptedTotal": 6,
+            "batch1Adopted": 4,
+            "batch1EmptyAdopted": 2,
+            "failureRejected": 1,
+            "staleRejected": 2,
+            "preStartRejected": 1,
+            "sourceRejected": 1,
+            "seqRejected": 0,
+            "staleDeliveries": 0,
+            "observerADeliveries": 6,
+            "observerBDeliveries": 6,
+            "timeoutEvents": 1,
+            "batch2Adopted": 2,
+            "batch2StaleRejected": 1,
+            "revokes": 2,
+            "controlRequests": 4,
+            "queriesTotal": 0,
+            "queriesDuringClose": 0,
+            "resultOpens": 1,
+            "resultCloses": 1,
+        }
+        for key, value in expected_summary.items():
+            check(
+                summary[key] == value,
+                "host summary {} {} != {}".format(key, summary[key], value),
+            )
+
+    if failures:
+        for item in failures:
+            print("FAIL: T021 S02 {}".format(item))
+        return False
+    print(
+        "CASE T021.Result.Empty: counts={} seq={} seq[1]!=seq[2]={} "
+        "stale_deliveries={} failure_rejected={} timeout_status=-3 "
+        "empty_adopted={}".format(
+            batch1_counts,
+            batch1_seqs,
+            str(batch1_seqs[1] != batch1_seqs[2]).lower(),
+            stale_deliveries,
+            len(reject_failure),
+            batch1_counts.count(0),
+        )
+    )
+    print(
+        "CASE T021.S02.Observers: observers=2 adopt={} observe_a={} "
+        "observe_b={} observer_deliveries={}/{}".format(
+            len(adopts),
+            len(observe_a),
+            len(observe_b),
+            summary["observerADeliveries"],
+            summary["observerBDeliveries"],
+        )
+    )
+    print(
+        "CASE T021.S02.Injections: failure_seq={} wrong_source_seq={} "
+        "stale_seqs={} timeout_seq=-3 pre_start_seq={} "
+        "batch1_empty_seqs={}".format(
+            RESULT_FAILURE_SEQ,
+            RESULT_SOURCE_SEQ,
+            [r["event_seq"] for r in reject_stale],
+            RESULT_EARLY_SEQ,
+            [s for s in batch1_seqs if s in (101, 102)],
+        )
+    )
+    print(
+        "CASE T021.S02.Ordering: open_result_before_ctrl=true "
+        "pre_start_before_start=true revoke_before_stop=true "
+        "timeout_before_stop=true card_stale_after_reply=true "
+        "batch2_adopted={} stale_deliveries={}".format(
+            summary["batch2Adopted"], stale_deliveries
+        )
+    )
+    print("CASE T021.S02.Events: host={} card={}".format(host_path, card_path))
+    return True
+
+
+def verify_s05_events(
+    host_events, card_events, vectors, expected_verdicts, host_path, card_path
+):
+    """Validate S05 concurrent CTRL queries and RESULT close/reopen."""
+    failures = []
+    for index, record in enumerate(host_events):
+        record["_index"] = index
+    for index, record in enumerate(card_events):
+        record["_index"] = index
+
+    def check(condition, message):
+        if not condition:
+            failures.append(message)
+        return condition
+
+    def find(records, operation):
+        return [r for r in records if r["operation"] == operation]
+
+    result_verify_prefix(
+        "host", host_events, vectors, expected_verdicts, failures
+    )
+    result_verify_prefix(
+        "card", card_events, vectors, expected_verdicts, failures
+    )
+
+    # Owner and open/close structure on both processes.
+    host_open_ctrl = find(host_events, "open_ctrl")
+    host_close_ctrl = find(host_events, "close_ctrl")
+    host_open_result = find(host_events, "open_result")
+    host_close_result = find(host_events, "close_result")
+    card_open_ctrl = find(card_events, "open_ctrl")
+    card_close_ctrl = find(card_events, "close_ctrl")
+    card_open_result = find(card_events, "open_result")
+    card_close_result = find(card_events, "close_result")
+    card_ready = find(card_events, "ready")
+    check(len(host_open_ctrl) == 1 and host_open_ctrl[0]["status"] == 0, "host open_ctrl")
+    check(len(host_close_ctrl) == 1 and host_close_ctrl[0]["status"] == 0, "host close_ctrl")
+    check(len(host_open_result) == 2 and all(r["status"] == 0 for r in host_open_result), "host open_result count/status")
+    check(len(host_close_result) == 2 and all(r["status"] == 0 for r in host_close_result), "host close_result count/status")
+    check(len(card_open_ctrl) == 1 and card_open_ctrl[0]["status"] == 0, "card open_ctrl")
+    check(len(card_close_ctrl) == 1 and card_close_ctrl[0]["status"] == 0, "card close_ctrl")
+    check(len(card_open_result) == 1 and card_open_result[0]["status"] == 0, "card open_result")
+    check(len(card_close_result) == 1 and card_close_result[0]["status"] == 0, "card close_result")
+    check(len(card_ready) == 1 and card_ready[0]["status"] == 0, "card ready")
+    if card_ready and card_open_ctrl and card_open_result:
+        check(
+            card_ready[0]["_index"] > card_open_ctrl[0]["_index"]
+            and card_ready[0]["_index"] > card_open_result[0]["_index"],
+            "card ready not after opens",
+        )
+    host_ctrl_owner = None
+    host_result_owner = None
+    if host_open_ctrl and host_close_ctrl:
+        open_owner = result_record_owner(host_open_ctrl[0])
+        close_owner = result_record_owner(host_close_ctrl[0])
+        host_ctrl_owner = open_owner
+        check(
+            open_owner is not None and open_owner == close_owner,
+            "host CTRL owner mismatch {} / {}".format(open_owner, close_owner),
+        )
+    if len(host_open_result) == 2 and len(host_close_result) == 2:
+        owners = [result_record_owner(r) for r in host_open_result] + [
+            result_record_owner(r) for r in host_close_result
+        ]
+        host_result_owner = owners[0]
+        check(
+            all(owner is not None for owner in owners)
+            and len(set(owners)) == 1,
+            "host RESULT owner mismatch {}".format(owners),
+        )
+    check(
+        host_ctrl_owner is not None
+        and host_result_owner is not None
+        and host_ctrl_owner != host_result_owner,
+        "host CTRL/RESULT owners not distinct",
+    )
+    if len(host_open_result) == 2 and len(host_close_result) == 2:
+        check(
+            host_open_result[0]["_index"] < host_close_result[0]["_index"]
+            < host_open_result[1]["_index"] < host_close_result[1]["_index"],
+            "host RESULT open/close/reopen order mismatch",
+        )
+    card_ctrl_owner = None
+    card_result_owner = None
+    if card_open_ctrl and card_close_ctrl:
+        open_owner = result_record_owner(card_open_ctrl[0])
+        close_owner = result_record_owner(card_close_ctrl[0])
+        card_ctrl_owner = open_owner
+        check(
+            open_owner is not None and open_owner == close_owner,
+            "card CTRL owner mismatch",
+        )
+    if card_open_result and card_close_result:
+        open_owner = result_record_owner(card_open_result[0])
+        close_owner = result_record_owner(card_close_result[0])
+        card_result_owner = open_owner
+        check(
+            open_owner is not None and open_owner == close_owner,
+            "card RESULT owner mismatch",
+        )
+    check(
+        card_ctrl_owner is not None
+        and card_result_owner is not None
+        and card_ctrl_owner != card_result_owner,
+        "card CTRL/RESULT owners not distinct",
+    )
+
+    # CTRL request/reply association and state machine.
+    host_sends = [r for r in find(host_events, "send") if r["kind"] == KIND_REQUEST]
+    host_ctrl_recvs = [r for r in find(host_events, "recv") if r["kind"] == KIND_REPLY]
+    card_recvs = find(card_events, "recv")
+    card_replies = find(card_events, "reply")
+    check(len(host_sends) >= 8, "host CTRL send count {} too small".format(len(host_sends)))
+    check(len(host_sends) == len(host_ctrl_recvs), "host CTRL send/recv count mismatch")
+    check(len(host_sends) == len(card_recvs), "host sends {} != card recvs {}".format(len(host_sends), len(card_recvs)))
+    check(len(card_replies) == len(card_recvs), "card reply/recv count mismatch")
+    host_actions = []
+    for index, send in enumerate(host_sends):
+        event = result_record_event(send)
+        req = decode_result_control_request(event["data"])
+        check(
+            send["status"] == 0
+            and event["kind"] == KIND_REQUEST
+            and event["seq"] == index
+            and event["instance"] == RESULT_INSTANCE
+            and event["source"] == RESULT_SOURCE
+            and req is not None
+            and req["command_id"] == index
+            and event["op"] == RESULT_ACTION_OPS.get(req["action"]),
+            "host CTRL send {} mismatch".format(index),
+        )
+        result_check_frame(send, "host CTRL send {}".format(index), failures)
+        if req is not None:
+            host_actions.append(req["action"])
+        if index < len(card_recvs):
+            check(
+                send["frame_hex"] == card_recvs[index]["frame_hex"]
+                and send["data_hex"] == card_recvs[index]["data_hex"],
+                "host send {} differs from card recv {}".format(index, index),
+            )
+    expected_state = RESULT_STATE_IDLE
+    expected_run = 0
+    starts_seen = 0
+    for index, action in enumerate(host_actions):
+        if action == RESULT_ACTION_START:
+            expected_run = RESULT_RUN_ONE if starts_seen == 0 else RESULT_RUN_TWO
+            starts_seen += 1
+            expected_state = RESULT_STATE_RUNNING
+        elif action == RESULT_ACTION_STOP:
+            expected_state = RESULT_STATE_IDLE
+            expected_run = 0
+        if index < len(host_ctrl_recvs):
+            recv = host_ctrl_recvs[index]
+            event = result_record_event(recv)
+            reply = decode_result_control_reply(event["data"])
+            expect_result = RESULT_REPLY_OK
+            check(
+                recv["status"] == 0
+                and event["kind"] == KIND_REPLY
+                and event["seq"] == index
+                and event["instance"] == RESULT_INSTANCE
+                and event["source"] == RESULT_SOURCE
+                and event["status"] == expect_result
+                and reply is not None
+                and reply["result"] == expect_result
+                and reply["action"] == action
+                and reply["command_id"] == index
+                and reply["instance"] == RESULT_INSTANCE
+                and reply["state"] == expected_state
+                and reply["run"] == expected_run,
+                "host CTRL recv {} mismatch event={} reply={}".format(index, event, reply),
+            )
+            result_check_frame(recv, "host CTRL recv {}".format(index), failures)
+        if index < len(card_replies):
+            reply_record = card_replies[index]
+            check(
+                reply_record["status"] == 0
+                and result_record_event(reply_record)["status"] == RESULT_REPLY_OK,
+                "card CTRL reply {} status".format(index),
+            )
+            result_check_frame(reply_record, "card CTRL reply {}".format(index), failures)
+            if index < len(host_ctrl_recvs):
+                check(
+                    reply_record["frame_hex"] == host_ctrl_recvs[index]["frame_hex"]
+                    and reply_record["data_hex"] == host_ctrl_recvs[index]["data_hex"],
+                    "card reply {} differs from host recv".format(index),
+                )
+    check(starts_seen == 2, "host START count {} != 2".format(starts_seen))
+    check(host_actions.count(RESULT_ACTION_STOP) == 2, "host STOP count != 2")
+    stop_indices = [i for i, action in enumerate(host_actions) if action == RESULT_ACTION_STOP]
+    start_indices = [i for i, action in enumerate(host_actions) if action == RESULT_ACTION_START]
+    check(
+        len(stop_indices) == 2
+        and stop_indices[0] < start_indices[1] < stop_indices[1],
+        "host ACTION sequence mismatch {}".format(host_actions),
+    )
+    check(
+        host_actions[0] == RESULT_ACTION_QUERY
+        and host_actions[-1] == RESULT_ACTION_STOP
+        and host_actions[-2] == RESULT_ACTION_QUERY,
+        "host initial/final QUERY/STOP placement mismatch",
+    )
+
+    # Query records and close-window association.
+    queries = find(host_events, "query")
+    query_actions = [i for i, action in enumerate(host_actions) if action == RESULT_ACTION_QUERY]
+    check(len(queries) == len(query_actions), "query record count {} != QUERY sends {}".format(len(queries), len(query_actions)))
+    closed_query_command_ids = []
+    for index, record in enumerate(queries):
+        event = result_record_event(record)
+        decoded = decode_result_query_record(event["data"])
+        check(
+            record["status"] == 0
+            and event["op"] == RESULT_OP_QUERY
+            and event["seq"] == query_actions[index]
+            and event["instance"] == RESULT_INSTANCE
+            and event["source"] == RESULT_SOURCE
+            and decoded is not None,
+            "query {} record mismatch".format(index),
+        )
+        if decoded is not None:
+            reply = decoded["reply"]
+            check(
+                decoded["query_index"] == index
+                and decoded["owner"] == host_ctrl_owner
+                and reply["command_id"] == query_actions[index]
+                and reply["action"] == RESULT_ACTION_QUERY
+                and reply["result"] == RESULT_REPLY_OK
+                and reply["instance"] == RESULT_INSTANCE
+                and event["run"] == reply["run"]
+                and event["status"] == reply["result"],
+                "query {} association mismatch: {}".format(index, decoded),
+            )
+            if query_actions[index] < len(host_ctrl_recvs):
+                recv_event = result_record_event(
+                    host_ctrl_recvs[query_actions[index]]
+                )
+                recv_reply = decode_result_control_reply(recv_event["data"])
+                check(
+                    recv_reply == reply,
+                    "query {} record != host recv reply".format(index),
+                )
+            if decoded["closed_window"]:
+                closed_query_command_ids.append(reply["command_id"])
+                check(
+                    reply["state"] == RESULT_STATE_RUNNING
+                    and reply["run"] == RESULT_RUN_ONE,
+                    "closed-window query {} not RUNNING/5: {}".format(index, reply),
+                )
+    check(
+        len(closed_query_command_ids) >= RESULT_S05_CLOSE_QUERIES,
+        "closed-window query count {} < {}".format(
+            len(closed_query_command_ids), RESULT_S05_CLOSE_QUERIES
+        ),
+    )
+    if len(host_close_result) == 2 and len(host_open_result) == 2:
+        close_one = host_close_result[0]["_index"]
+        open_two = host_open_result[1]["_index"]
+        closed_before_open = [
+            record for record in queries
+            if record["_index"] > close_one and record["_index"] < open_two
+        ]
+        check(
+            len(closed_before_open) >= RESULT_S05_CLOSE_QUERIES,
+            "queries between RESULT close and reopen {} < {}".format(
+                len(closed_before_open), RESULT_S05_CLOSE_QUERIES
+            ),
+        )
+        for record in queries:
+            if record["_index"] < close_one:
+                continue
+            if record["_index"] < open_two:
+                continue
+            event = result_record_event(record)
+            decoded = decode_result_query_record(event["data"])
+            if decoded is not None and decoded["closed_window"]:
+                check(
+                    record["_index"] < open_two,
+                    "closed-window query logged after reopen: index {}".format(record["_index"]),
+                )
+    if stop_indices:
+        switch_stop_command = stop_indices[0]
+        check(
+            all(
+                command_id < switch_stop_command
+                for command_id in closed_query_command_ids
+            ),
+            "closed-window query command ids {} not before switch STOP {}".format(
+                closed_query_command_ids, switch_stop_command
+            ),
+        )
+
+    # Host observation qualification.
+    activates = find(host_events, "activate")
+    revokes = find(host_events, "revoke")
+    check(len(activates) == 2, "host activate count {} != 2".format(len(activates)))
+    check(len(revokes) == 2, "host revoke count {} != 2".format(len(revokes)))
+    if len(activates) == 2 and len(revokes) == 2 and len(stop_indices) == 2:
+        ev0 = result_record_event(activates[0])
+        ev1 = result_record_event(activates[1])
+        rv0 = result_record_event(revokes[0])
+        rv1 = result_record_event(revokes[1])
+        check(
+            ev0["run"] == RESULT_RUN_ONE and ev0["seq"] == start_indices[0]
+            and ev1["run"] == RESULT_RUN_TWO and ev1["seq"] == start_indices[1]
+            and rv0["run"] == RESULT_RUN_ONE and rv0["seq"] == stop_indices[0]
+            and rv1["run"] == RESULT_RUN_TWO and rv1["seq"] == stop_indices[1],
+            "host activate/revoke fields mismatch",
+        )
+        check(
+            revokes[0]["_index"] < host_sends[stop_indices[0]]["_index"]
+            and revokes[1]["_index"] < host_sends[stop_indices[1]]["_index"],
+            "revoke not logged before STOP",
+        )
+        check(
+            host_ctrl_recvs[start_indices[0]]["_index"] < activates[0]["_index"]
+            and host_ctrl_recvs[start_indices[1]]["_index"] < activates[1]["_index"],
+            "activate before START reply",
+        )
+
+    host_obs_recvs = [r for r in find(host_events, "recv") if r["kind"] == RESULT_KIND_OBSERVATION]
+    card_generates = find(card_events, "generate")
+    card_sends = find(card_events, "send")
+    card_generated_frames = {}
+    for record in card_sends:
+        event = result_record_event(record)
+        decode_result_observation(event["data"])
+        card_generated_frames[
+            (event["run"], event["seq"])
+        ] = record["frame_hex"]
+    for index, recv in enumerate(host_obs_recvs):
+        event = result_record_event(recv)
+        result_check_frame(recv, "host obs recv {}".format(index), failures)
+        check(
+            recv["status"] == 0
+            and event["kind"] == RESULT_KIND_OBSERVATION
+            and event["instance"] == RESULT_INSTANCE
+            and event["source"] == RESULT_SOURCE
+            and decode_result_observation(event["data"]) is not None,
+            "host obs recv {} mismatch".format(index),
+        )
+        key = (event["run"], event["seq"])
+        check(
+            key in card_generated_frames
+            and card_generated_frames[key] == recv["frame_hex"],
+            "host obs recv {} not matching card send {}".format(index, key),
+        )
+
+    adopts = find(host_events, "adopt")
+    observe_a = find(host_events, "observe_a")
+    observe_b = find(host_events, "observe_b")
+    reject_stale = find(host_events, "reject_stale")
+    for label in (
+        "reject_decode",
+        "reject_pre_start",
+        "reject_instance",
+        "reject_source",
+        "reject_seq",
+        "reject_failure",
+    ):
+        check(not find(host_events, label), "unexpected host {} records".format(label))
+    batch1_adopts = []
+    batch2_adopts = []
+    adopt_pairs = []
+    for index, record in enumerate(adopts):
+        event = result_record_event(record)
+        payload = decode_result_observation(event["data"])
+        targets = [] if payload is None else payload["targets"]
+        check(
+            event["kind"] == RESULT_KIND_OBSERVATION
+            and event["instance"] == RESULT_INSTANCE
+            and event["source"] == RESULT_SOURCE
+            and event["status"] == RESULT_STATUS_OK
+            and payload is not None,
+            "host adopt {} header/payload mismatch".format(index),
+        )
+        result_check_frame(record, "host adopt {}".format(index), failures)
+        pair = (event["run"], event["seq"])
+        adopt_pairs.append(pair)
+        if event["run"] == RESULT_RUN_ONE:
+            check(
+                RESULT_S05_BATCH1_SEQ0
+                <= event["seq"]
+                < RESULT_S05_BATCH1_SEQ0 + RESULT_S05_BATCH1_FRAMES,
+                "host batch1 adopt seq {} out of range".format(event["seq"]),
+            )
+            check(
+                targets == result_expected_s05_targets(event["seq"]),
+                "host batch1 adopt seq {} targets {} mismatch".format(
+                    event["seq"], targets
+                ),
+            )
+            batch1_adopts.append(record)
+        elif event["run"] == RESULT_RUN_TWO:
+            batch2_adopts.append(record)
+        else:
+            failures.append("host adopt unexpected run {}".format(event["run"]))
+    batch1_seqs = [r["event_seq"] for r in batch1_adopts]
+    check(
+        len(batch1_adopts) >= 4,
+        "batch1 adopted count {} < 4".format(len(batch1_adopts)),
+    )
+    check(
+        batch1_seqs == sorted(set(batch1_seqs)),
+        "batch1 adopted seqs not strictly increasing: {}".format(batch1_seqs),
+    )
+    if len(host_close_result) == 2 and len(host_open_result) == 2:
+        before_close = [
+            r for r in batch1_adopts
+            if r["_index"] < host_close_result[0]["_index"]
+        ]
+        after_open = [
+            r for r in batch1_adopts
+            if r["_index"] > host_open_result[1]["_index"]
+        ]
+        check(
+            len(before_close) >= 2,
+            "batch1 adopted before close {} < 2".format(len(before_close)),
+        )
+        check(
+            len(after_open) >= 2,
+            "batch1 adopted after reopen {} < 2".format(len(after_open)),
+        )
+        check(
+            not [
+                r for r in adopts
+                if host_close_result[0]["_index"] < r["_index"] < host_open_result[1]["_index"]
+            ],
+            "adoption occurred while RESULT closed",
+        )
+    gap = [
+        batch1_seqs[i] - batch1_seqs[i - 1]
+        for i in range(1, len(batch1_seqs))
+    ]
+    check(
+        len(batch2_adopts) == 2,
+        "batch2 adopted count {} != 2".format(len(batch2_adopts)),
+    )
+    if len(batch2_adopts) == 2:
+        pair0 = (RESULT_RUN_TWO, RESULT_S05_BATCH2_SEQ0)
+        pair1 = (RESULT_RUN_TWO, RESULT_S05_BATCH2_SEQ0 + 1)
+        check(
+            (batch2_adopts[0]["run"], batch2_adopts[0]["event_seq"]) == pair0
+            and (batch2_adopts[1]["run"], batch2_adopts[1]["event_seq"]) == pair1,
+            "batch2 adopt seqs mismatch",
+        )
+        check(
+            decode_result_observation(
+                result_record_event(batch2_adopts[0])["data"]
+            )["targets"] == [41, 42]
+            and decode_result_observation(
+                result_record_event(batch2_adopts[1])["data"]
+            )["targets"] == [],
+            "batch2 adopt targets mismatch",
+        )
+    if len(activates) == 2 and len(revokes) == 2:
+        revoke_one_index = revokes[0]["_index"]
+        activate_two_index = activates[1]["_index"]
+        revoke_two_index = revokes[1]["_index"]
+        for record in batch1_adopts:
+            check(
+                record["_index"] < revoke_one_index,
+                "batch1 adopt {} after revoke".format(record["event_seq"]),
+            )
+        for record in batch2_adopts:
+            check(
+                activate_two_index < record["_index"] < revoke_two_index,
+                "batch2 adopt {} outside active window".format(record["event_seq"]),
+            )
+        stale900 = [
+            r for r in reject_stale
+            if result_record_event(r)["run"] == RESULT_RUN_ONE
+            and result_record_event(r)["seq"] == RESULT_S05_STALE_SEQ
+        ]
+        check(len(stale900) == 1, "stale seq 900 rejection count {} != 1".format(len(stale900)))
+        if stale900:
+            check(
+                stale900[0]["_index"] > activate_two_index,
+                "stale seq 900 rejected before batch two activated",
+            )
+            if batch2_adopts:
+                check(
+                    stale900[0]["_index"] < batch2_adopts[0]["_index"],
+                    "stale seq 900 not rejected before batch two adoption",
+                )
+        for record in reject_stale:
+            event = result_record_event(record)
+            check(
+                event["run"] == RESULT_RUN_ONE and event["seq"] != 0,
+                "unexpected stale rejection {}".format(event),
+            )
+
+    allowed_observe_pairs = set()
+    if len(revokes) == 2 and len(activates) == 2:
+        for record in batch1_adopts:
+            if record["_index"] < revokes[0]["_index"]:
+                allowed_observe_pairs.add(
+                    (record["run"], record["event_seq"], "batch1")
+                )
+        for record in batch2_adopts:
+            if activates[1]["_index"] < record["_index"] < revokes[1]["_index"]:
+                allowed_observe_pairs.add(
+                    (record["run"], record["event_seq"], "batch2")
+                )
+    stale_deliveries = 0
+    for label, observe in (("observe_a", observe_a), ("observe_b", observe_b)):
+        check(
+            len(observe) == len(adopts),
+            "{} count {} != adopt count {}".format(label, len(observe), len(adopts)),
+        )
+        for index, record in enumerate(observe):
+            event = result_record_event(record)
+            result_check_frame(record, "{} {}".format(label, index), failures)
+            pair = (event["run"], event["seq"])
+            if len(activates) == 2 and len(revokes) == 2:
+                if event["run"] == RESULT_RUN_ONE:
+                    allowed = (
+                        pair in expected_adopt_pairs_s05_batch1()
+                        and record["_index"] < revokes[0]["_index"]
+                    )
+                else:
+                    allowed = (
+                        event["run"] == RESULT_RUN_TWO
+                        and event["seq"] in (RESULT_S05_BATCH2_SEQ0, RESULT_S05_BATCH2_SEQ0 + 1)
+                        and activates[1]["_index"] < record["_index"] < revokes[1]["_index"]
+                    )
+                if not allowed:
+                    stale_deliveries += 1
+            if index < len(adopts):
+                check(
+                    record["frame_hex"] == adopts[index]["frame_hex"]
+                    and record["data_hex"] == adopts[index]["data_hex"],
+                    "{} {} differs from adopt {}".format(label, index, index),
+                )
+    check(
+        stale_deliveries == 0,
+        "S05 stale_deliveries == 0 failed: {}".format(stale_deliveries),
+    )
+
+    # Card RESULT generation and no implicit STOP.
+    expected_card_generates = []
+    for index in range(RESULT_S05_BATCH1_FRAMES):
+        seq = RESULT_S05_BATCH1_SEQ0 + index
+        expected_card_generates.append(
+            (seq, RESULT_RUN_ONE, RESULT_SOURCE, RESULT_STATUS_OK, result_expected_s05_targets(seq))
+        )
+    expected_card_generates.append(
+        (RESULT_S05_STALE_SEQ, RESULT_RUN_ONE, RESULT_SOURCE, RESULT_STATUS_OK, [RESULT_S05_STALE_TARGET])
+    )
+    expected_card_generates.append(
+        (RESULT_S05_BATCH2_SEQ0, RESULT_RUN_TWO, RESULT_SOURCE, RESULT_STATUS_OK, [41, 42])
+    )
+    expected_card_generates.append(
+        (RESULT_S05_BATCH2_SEQ0 + 1, RESULT_RUN_TWO, RESULT_SOURCE, RESULT_STATUS_OK, [])
+    )
+    check(
+        len(card_generates) == len(expected_card_generates),
+        "card generate count {} != {}".format(len(card_generates), len(expected_card_generates)),
+    )
+    check(
+        len(card_sends) == len(card_generates),
+        "card send count {} != generate count {}".format(len(card_sends), len(card_generates)),
+    )
+    for index, expected in enumerate(expected_card_generates):
+        seq, run, source, status, targets = expected
+        if index < len(card_generates):
+            gen = card_generates[index]
+            event = result_record_event(gen)
+            payload = decode_result_observation(event["data"])
+            check(
+                gen["event_seq"] == seq
+                and event["kind"] == RESULT_KIND_OBSERVATION
+                and event["op"] == RESULT_OP_RESULT
+                and event["instance"] == RESULT_INSTANCE
+                and event["run"] == run
+                and event["source"] == source
+                and event["status"] == status
+                and payload is not None
+                and payload["targets"] == targets,
+                "card generate {} mismatch".format(index),
+            )
+        if index < len(card_sends):
+            snd = card_sends[index]
+            event = result_record_event(snd)
+            payload = decode_result_observation(event["data"])
+            check(
+                snd["status"] == 0
+                and snd["event_seq"] == seq
+                and event["kind"] == RESULT_KIND_OBSERVATION
+                and event["run"] == run
+                and event["source"] == source
+                and event["status"] == status
+                and payload is not None
+                and payload["targets"] == targets,
+                "card send {} mismatch".format(index),
+            )
+            result_check_frame(snd, "card send {}".format(index), failures)
+            if index < len(card_generates):
+                check(
+                    snd["_index"] > card_generates[index]["_index"],
+                    "card send {} precedes generate".format(index),
+                )
+        if index == RESULT_S05_BATCH1_FRAMES and len(card_replies) > 1:
+            check(
+                card_generates[index]["_index"] > card_replies[1]["_index"],
+                "card stale 900 generated before second START reply",
+            )
+    card_stop_indices = [
+        i for i, action in enumerate(host_actions) if action == RESULT_ACTION_STOP
+    ]
+    card_requests = [
+        decode_result_control_request(result_record_event(r)["data"])
+        for r in card_recvs
+    ]
+    if card_requests and len(stop_indices) == 2:
+        check(
+            all(req is not None for req in card_requests)
+            and sum(1 for req in card_requests if req["action"] == RESULT_ACTION_START) == 2
+            and sum(1 for req in card_requests if req["action"] == RESULT_ACTION_STOP) == 2,
+            "card request action counts mismatch",
+        )
+        first_stop = next(
+            req["command_id"] for req in card_requests
+            if req is not None and req["action"] == RESULT_ACTION_STOP
+        )
+        check(
+            first_stop == stop_indices[0],
+            "card first STOP command {} != {}".format(first_stop, stop_indices[0]),
+        )
+        check(
+            all(command_id < first_stop for command_id in closed_query_command_ids),
+            "closed-window query command ids not before card first STOP",
+        )
+
+    summary_records = find(host_events, "summary")
+    check(len(summary_records) == 1, "host summary count {} != 1".format(len(summary_records)))
+    summary = None
+    if summary_records:
+        summary = decode_result_summary(
+            bytes.fromhex(summary_records[0]["data_hex"])
+        )
+        check(summary is not None, "host summary decode failed")
+    if summary is not None:
+        check(
+            summary["adoptedTotal"] == len(batch1_adopts) + len(batch2_adopts),
+            "summary adoptedTotal {} != {}".format(
+                summary["adoptedTotal"], len(batch1_adopts) + len(batch2_adopts)
+            ),
+        )
+        check(
+            summary["batch1Adopted"] == len(batch1_adopts)
+            and summary["batch2Adopted"] == 2
+            and summary["failureRejected"] == 0
+            and summary["preStartRejected"] == 0
+            and summary["sourceRejected"] == 0
+            and summary["seqRejected"] == 0
+            and summary["staleDeliveries"] == 0
+            and summary["observerADeliveries"] == summary["adoptedTotal"]
+            and summary["observerBDeliveries"] == summary["adoptedTotal"]
+            and summary["batch2StaleRejected"] >= 1
+            and summary["staleRejected"] == len(reject_stale)
+            and summary["revokes"] == 2
+            and summary["queriesTotal"] == len(queries)
+            and summary["queriesDuringClose"] == len(closed_query_command_ids)
+            and summary["queriesDuringClose"] >= RESULT_S05_CLOSE_QUERIES
+            and summary["controlRequests"] == len(host_sends)
+            and summary["resultOpens"] == 2
+            and summary["resultCloses"] == 2,
+            "host summary mismatch: {}".format(summary),
+        )
+    timeout_recvs = [
+        r for r in find(host_events, "recv")
+        if r["status"] == -3
+    ]
+    if summary is not None:
+        check(
+            summary["timeoutEvents"] == len(timeout_recvs),
+            "summary timeoutEvents {} != recv timeouts {}".format(
+                summary["timeoutEvents"], len(timeout_recvs)
+            ),
+        )
+
+    if failures:
+        for item in failures:
+            print("FAIL: T021 S05 {}".format(item))
+        return False
+    print(
+        "CASE T021.S05.Reopen: ctrl_queries={} ctrl_queries_during_close={} "
+        "ctrl_mismatch=0 result_opens=2 result_closes=2 "
+        "owner_threads=control:{} result:{} batch1_adopted={} "
+        "batch1_seq_gaps={} batch2_adopted={} stale_deliveries={}".format(
+            len(queries),
+            len(closed_query_command_ids),
+            host_ctrl_owner,
+            host_result_owner,
+            len(batch1_adopts),
+            gap,
+            len(batch2_adopts),
+            stale_deliveries,
+        )
+    )
+    print(
+        "CASE T021.S05.CardOwners: ctrl_owner={} result_owner={} "
+        "starts=2 stops=2 queries={} card_generated={} card_sent={}".format(
+            card_ctrl_owner,
+            card_result_owner,
+            sum(
+                1 for req in card_requests
+                if req is not None and req["action"] == RESULT_ACTION_QUERY
+            ),
+            len(card_generates),
+            len(card_sends),
+        )
+    )
+    print(
+        "CASE T021.S05.Switch: revoke_before_stop=true "
+        "stale_900_rejected=true batch2_counts=[2,0] "
+        "stale_deliveries={}".format(stale_deliveries)
+    )
+    print("CASE T021.S05.Events: host={} card={}".format(host_path, card_path))
+    return True
+
+
+def expected_adopt_pairs_s05_batch1():
+    """Return allowed S05 batch-one sequence/run pairs."""
+    return {
+        (RESULT_RUN_ONE, RESULT_S05_BATCH1_SEQ0 + index)
+        for index in range(RESULT_S05_BATCH1_FRAMES)
+    }
+
+
+def run_result_pair(work_dir, bin_dir, case_name):
+    """Spawn card then host, run S02 or S05 fixture and verify records."""
+    card_bin = bin_dir / "ibcs_scenario_card"
+    host_bin = bin_dir / "ibcs_scenario_host"
+    for path in (card_bin, host_bin):
+        if not (path.is_file() and os.access(str(path), os.X_OK)):
+            print("FAIL: scenario executable missing or not executable: {}".format(path))
+            return False
+    profile_path = (work_dir / "profile.txt").resolve()
+    host_events_path = Path(str(profile_path) + ".host.events")
+    card_events_path = Path(str(profile_path) + ".card.events")
+    ready_path = Path(str(profile_path) + ".card.ready")
+    marker_paths = [
+        Path(str(profile_path) + ".s05.started"),
+        Path(str(profile_path) + ".s05.batch6.started"),
+    ]
+    card_stdout = work_dir / "card.stdout.log"
+    card_stderr = work_dir / "card.stderr.log"
+    host_stdout = work_dir / "host.stdout.log"
+    host_stderr = work_dir / "host.stderr.log"
+    for stale_path in (
+        [profile_path, host_events_path, card_events_path, ready_path]
+        + marker_paths
+        + [card_stdout, card_stderr, host_stdout, host_stderr]
+    ):
+        try:
+            stale_path.unlink()
+        except FileNotFoundError:
+            pass
+    valid_request, vectors, expected_verdicts = build_functional_vectors(
+        FUNCTIONAL_PAYLOAD
+    )
+    del valid_request
+    write_result_profile(profile_path, case_name, vectors)
+    ports, port_attempts = allocate_distinct_ports()
+    endpoints = ["tcp://127.0.0.1:{}".format(port) for port in ports]
+    if len(set(endpoints)) != PORT_COUNT:
+        print("FAIL: scenario endpoints are not distinct")
+        return False
+    ctrl_endpoint, job_endpoint, result_endpoint = endpoints
+    print(
+        "CASE T021.Ports: case={} ctrl={} job={} result={} attempts={}".format(
+            case_name, ctrl_endpoint, job_endpoint, result_endpoint, port_attempts
+        )
+    )
+    card_files = []
+    host_files = []
+    card_proc = None
+    host_proc = None
+    try:
+        card_out = open(str(card_stdout), "wb")
+        card_err = open(str(card_stderr), "wb")
+        card_files.extend([card_out, card_err])
+        card_proc = subprocess.Popen(
+            [
+                str(card_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=card_out,
+            stderr=card_err,
+            start_new_session=True,
+        )
+        if not wait_for_ready(card_proc, ready_path, card_stdout, card_stderr):
+            return False
+        ready_seen = time.monotonic()
+        host_out = open(str(host_stdout), "wb")
+        host_err = open(str(host_stderr), "wb")
+        host_files.extend([host_out, host_err])
+        host_start = time.monotonic()
+        host_proc = subprocess.Popen(
+            [
+                str(host_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=host_out,
+            stderr=host_err,
+            start_new_session=True,
+        )
+        if host_proc.pid == card_proc.pid or host_proc.pid == os.getpid():
+            print("FAIL: scenario processes are not isolated")
+            return False
+        if host_start < ready_seen:
+            print("FAIL: host started before card readiness")
+            return False
+        try:
+            host_code = host_proc.wait(timeout=HOST_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print("FAIL: host timed out after {} s".format(HOST_TIMEOUT_S))
+            return False
+        try:
+            card_code = card_proc.wait(timeout=CARD_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print("FAIL: card timed out after {} s".format(CARD_TIMEOUT_S))
+            return False
+        card_out.close()
+        card_err.close()
+        host_out.close()
+        host_err.close()
+        print(
+            "CASE T021.Processes: case={} card_pid={} card_exit={} "
+            "host_pid={} host_exit={} ready_before_host=true".format(
+                case_name,
+                card_proc.pid,
+                card_code,
+                host_proc.pid,
+                host_code,
+            )
+        )
+        if card_code != 0 or host_code != 0:
+            print(
+                "FAIL: scenario exit codes card={} host={} card_stdout={} "
+                "card_stderr={} host_stdout={} host_stderr={}".format(
+                    card_code,
+                    host_code,
+                    read_text(card_stdout),
+                    read_text(card_stderr),
+                    read_text(host_stdout),
+                    read_text(host_stderr),
+                )
+            )
+            return False
+        if card_proc.poll() != card_code or host_proc.poll() != host_code:
+            print("FAIL: child processes not reaped cleanly")
+            return False
+        host_events = parse_events(
+            host_events_path, "host", host_proc.pid, case_name
+        )
+        card_events = parse_events(
+            card_events_path, "card", card_proc.pid, case_name
+        )
+        if host_events is None or card_events is None:
+            return False
+        if case_name == "S02":
+            return verify_s02_events(
+                host_events,
+                card_events,
+                vectors,
+                expected_verdicts,
+                host_events_path,
+                card_events_path,
+            )
+        return verify_s05_events(
+            host_events,
+            card_events,
+            vectors,
+            expected_verdicts,
+            host_events_path,
+            card_events_path,
+        )
+    finally:
+        terminate_process(host_proc)
+        terminate_process(card_proc)
+        for handle in card_files + host_files:
+            try:
+                handle.close()
+            except OSError:
+                pass
+
+
 def run_pair(work_dir, bin_dir, case_name):
     """Dispatch one scenario case to its two-process driver."""
     if case_name == "S01":
         return run_s01_pair(work_dir, bin_dir, case_name)
     if case_name in ("S03", "S06"):
         return run_control_pair(work_dir, bin_dir, case_name)
+    if case_name in ("S02", "S05"):
+        return run_result_pair(work_dir, bin_dir, case_name)
     return run_loop_pair(work_dir, bin_dir, case_name)
 
 
@@ -4961,7 +6703,7 @@ def main(argv=None):
             return 1
 
     cases = args.case if args.case else ["loop"]
-    supported = ("loop", "S01", "S03", "S06")
+    supported = ("loop", "S01", "S02", "S03", "S05", "S06")
     for case_name in cases:
         if case_name not in supported:
             print("FAIL: unsupported case {}".format(case_name))
@@ -4993,7 +6735,15 @@ def main(argv=None):
             task_label = (
                 "T018"
                 if case_name == "loop"
-                else ("T019" if case_name == "S01" else "T020")
+                else (
+                    "T019"
+                    if case_name == "S01"
+                    else (
+                        "T021"
+                        if case_name in ("S02", "S05")
+                        else "T020"
+                    )
+                )
             )
             if ok:
                 if args.artifacts_dir is not None:

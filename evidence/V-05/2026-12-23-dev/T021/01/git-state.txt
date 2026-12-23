@@ -1,0 +1,31 @@
+branch: main
+head: 2f49341127c7113995c67a79ddad4dd1b5d460e7
+head_subject: T020 启停、查询和未决操作
+--- git status --short ---
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/scenarios/card.cpp
+ M tests/scenarios/host.cpp
+ M tests/support/run_pair.py
+?? evidence/V-05/2026-12-23-dev/T021/
+?? evidence/V-08/2026-12-23-dev/T021/
+?? evidence/V-14/
+?? evidence/V-20/2026-12-23-dev/T021/
+?? tests/scenarios/result.cpp
+?? tests/scenarios/result.hpp
+--- git diff --stat (tracked) ---
+ AGENTS.md                           |    4 +-
+ CMakeLists.txt                      |   12 +
+ docs/build.md                       |   15 +-
+ docs/superpowers/handoffs/STATUS.md |    9 +-
+ docs/testing.md                     |   11 +-
+ tests/scenarios/card.cpp            |   18 +-
+ tests/scenarios/host.cpp            |   18 +-
+ tests/support/run_pair.py           | 2106 ++++++++++++++++++++++++++++++++---
+ 8 files changed, 1992 insertions(+), 201 deletions(-)
+--- protected paths diff (include src cmake scripts docs/requirements docs/superpowers/specs docs/superpowers/plans) ---
+protected_diff_exit=0
+--- protected diff name-only ---

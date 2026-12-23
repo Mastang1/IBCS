@@ -1,0 +1,168 @@
+=== build_pair_build_host rc=0 cmd=cmake --build build/host --target ibcs_scenario_host ibcs_scenario_card ===
+[1/6] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/host.cpp.o
+[2/6] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/card.cpp.o
+[3/6] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/result.cpp.o
+[4/6] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/result.cpp.o
+[5/6] Linking CXX executable ibcs_scenario_card
+[6/6] Linking CXX executable ibcs_scenario_host
+=== check_case_T021 build_rc=0 list_ok=True ctest_rc=0 ===
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 20
+    Start 20: T021
+
+20: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "S02" "--case" "S05"
+20: Test timeout computed to be: 120
+20: CASE T021.Ports: case=S02 ctrl=tcp://127.0.0.1:55475 job=tcp://127.0.0.1:59021 result=tcp://127.0.0.1:46879 attempts=1
+20: CASE T021.Processes: case=S02 card_pid=317150 card_exit=0 host_pid=317153 host_exit=0 ready_before_host=true
+20: CASE T021.Result.Empty: counts=[2, 0, 0, 3] seq=[100, 101, 102, 103] seq[1]!=seq[2]=true stale_deliveries=0 failure_rejected=1 timeout_status=-3 empty_adopted=2
+20: CASE T021.S02.Observers: observers=2 adopt=6 observe_a=6 observe_b=6 observer_deliveries=6/6
+20: CASE T021.S02.Injections: failure_seq=104 wrong_source_seq=105 stale_seqs=[106, 107] timeout_seq=-3 pre_start_seq=99 batch1_empty_seqs=[101, 102]
+20: CASE T021.S02.Ordering: open_result_before_ctrl=true pre_start_before_start=true revoke_before_stop=true timeout_before_stop=true card_stale_after_reply=true batch2_adopted=2 stale_deliveries=0
+20: CASE T021.S02.Events: host=/tmp/ibcs-pair-S02-S05-0yqzwl6x/S02/profile.txt.host.events card=/tmp/ibcs-pair-S02-S05-0yqzwl6x/S02/profile.txt.card.events
+20: PASS: T021 case=S02 pair completed and verified
+20: CASE T021.Ports: case=S05 ctrl=tcp://127.0.0.1:33319 job=tcp://127.0.0.1:34015 result=tcp://127.0.0.1:39729 attempts=1
+20: CASE T021.Processes: case=S05 card_pid=317156 card_exit=0 host_pid=317161 host_exit=0 ready_before_host=true
+20: CASE T021.S05.Reopen: ctrl_queries=38 ctrl_queries_during_close=3 ctrl_mismatch=0 result_opens=2 result_closes=2 owner_threads=control:370873994344542163 result:3813118846215670926 batch1_adopted=4 batch1_seq_gaps=[1, 1, 1] batch2_adopted=2 stale_deliveries=0
+20: CASE T021.S05.CardOwners: ctrl_owner=8933902736384824264 result_owner=17008649950321970899 starts=2 stops=2 queries=38 card_generated=13 card_sent=13
+20: CASE T021.S05.Switch: revoke_before_stop=true stale_900_rejected=true batch2_counts=[2,0] stale_deliveries=0
+20: CASE T021.S05.Events: host=/tmp/ibcs-pair-S02-S05-0yqzwl6x/S05/profile.txt.host.events card=/tmp/ibcs-pair-S02-S05-0yqzwl6x/S05/profile.txt.card.events
+20: PASS: T021 case=S05 pair completed and verified
+1/1 Test #20: T021 .............................   Passed    0.63 sec
+
+The following tests passed:
+	T021
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.65 sec
+=== pair_S02 rc=0 cmd=python3 tests/support/run_pair.py --bin-dir build/host --case S02 ===
+CASE T021.Ports: case=S02 ctrl=tcp://127.0.0.1:56387 job=tcp://127.0.0.1:52173 result=tcp://127.0.0.1:42079 attempts=1
+CASE T021.Processes: case=S02 card_pid=317167 card_exit=0 host_pid=317170 host_exit=0 ready_before_host=true
+CASE T021.Result.Empty: counts=[2, 0, 0, 3] seq=[100, 101, 102, 103] seq[1]!=seq[2]=true stale_deliveries=0 failure_rejected=1 timeout_status=-3 empty_adopted=2
+CASE T021.S02.Observers: observers=2 adopt=6 observe_a=6 observe_b=6 observer_deliveries=6/6
+CASE T021.S02.Injections: failure_seq=104 wrong_source_seq=105 stale_seqs=[106, 107] timeout_seq=-3 pre_start_seq=99 batch1_empty_seqs=[101, 102]
+CASE T021.S02.Ordering: open_result_before_ctrl=true pre_start_before_start=true revoke_before_stop=true timeout_before_stop=true card_stale_after_reply=true batch2_adopted=2 stale_deliveries=0
+CASE T021.S02.Events: host=/tmp/ibcs-pair-S02-r9_nb93o/profile.txt.host.events card=/tmp/ibcs-pair-S02-r9_nb93o/profile.txt.card.events
+PASS: T021 case=S02 pair completed and verified
+=== pair_S05 rc=0 cmd=python3 tests/support/run_pair.py --bin-dir build/host --case S05 ===
+CASE T021.Ports: case=S05 ctrl=tcp://127.0.0.1:36967 job=tcp://127.0.0.1:55253 result=tcp://127.0.0.1:46545 attempts=1
+CASE T021.Processes: case=S05 card_pid=317174 card_exit=0 host_pid=317179 host_exit=0 ready_before_host=true
+CASE T021.S05.Reopen: ctrl_queries=38 ctrl_queries_during_close=3 ctrl_mismatch=0 result_opens=2 result_closes=2 owner_threads=control:535514977631260199 result:10940468553327711458 batch1_adopted=4 batch1_seq_gaps=[1, 1, 1] batch2_adopted=2 stale_deliveries=0
+CASE T021.S05.CardOwners: ctrl_owner=6137937486814436977 result_owner=2944074591934607352 starts=2 stops=2 queries=38 card_generated=13 card_sent=13
+CASE T021.S05.Switch: revoke_before_stop=true stale_900_rejected=true batch2_counts=[2,0] stale_deliveries=0
+CASE T021.S05.Events: host=/tmp/ibcs-pair-S05-lgz8qurj/profile.txt.host.events card=/tmp/ibcs-pair-S05-lgz8qurj/profile.txt.card.events
+PASS: T021 case=S05 pair completed and verified
+=== stability_pair_S02 rcs=[0, 0, 0] ===
+=== stability_pair_S05 rcs=[0, 0, 0] ===
+=== ctest_T021_repeat5 rc=0 cmd=ctest -R ^T021$ --repeat until-fail:5 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 20: T021
+    Test #20: T021 .............................   Passed    0.61 sec
+    Start 20: T021
+    Test #20: T021 .............................   Passed    0.61 sec
+    Start 20: T021
+    Test #20: T021 .............................   Passed    0.61 sec
+    Start 20: T021
+    Test #20: T021 .............................   Passed    0.61 sec
+    Start 20: T021
+1/1 Test #20: T021 .............................   Passed    0.61 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.10 sec
+=== artifacts_S02 rc=0 cmd=run_pair --case S02 --artifacts-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s02 ===
+CASE T021.Ports: case=S02 ctrl=tcp://127.0.0.1:43607 job=tcp://127.0.0.1:58703 result=tcp://127.0.0.1:42533 attempts=1
+CASE T021.Processes: case=S02 card_pid=317325 card_exit=0 host_pid=317328 host_exit=0 ready_before_host=true
+CASE T021.Result.Empty: counts=[2, 0, 0, 3] seq=[100, 101, 102, 103] seq[1]!=seq[2]=true stale_deliveries=0 failure_rejected=1 timeout_status=-3 empty_adopted=2
+CASE T021.S02.Observers: observers=2 adopt=6 observe_a=6 observe_b=6 observer_deliveries=6/6
+CASE T021.S02.Injections: failure_seq=104 wrong_source_seq=105 stale_seqs=[106, 107] timeout_seq=-3 pre_start_seq=99 batch1_empty_seqs=[101, 102]
+CASE T021.S02.Ordering: open_result_before_ctrl=true pre_start_before_start=true revoke_before_stop=true timeout_before_stop=true card_stale_after_reply=true batch2_adopted=2 stale_deliveries=0
+CASE T021.S02.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s02/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s02/profile.txt.card.events
+CASE T021.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s02
+PASS: T021 case=S02 pair completed and verified
+=== artifacts_S05 rc=0 cmd=run_pair --case S05 --artifacts-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s05 ===
+CASE T021.Ports: case=S05 ctrl=tcp://127.0.0.1:55781 job=tcp://127.0.0.1:36865 result=tcp://127.0.0.1:36659 attempts=1
+CASE T021.Processes: case=S05 card_pid=317332 card_exit=0 host_pid=317337 host_exit=0 ready_before_host=true
+CASE T021.S05.Reopen: ctrl_queries=28 ctrl_queries_during_close=3 ctrl_mismatch=0 result_opens=2 result_closes=2 owner_threads=control:16729385329660606041 result:17548061342247391625 batch1_adopted=4 batch1_seq_gaps=[1, 1, 1] batch2_adopted=2 stale_deliveries=0
+CASE T021.S05.CardOwners: ctrl_owner=17473966489177275545 result_owner=9039414986979663551 starts=2 stops=2 queries=28 card_generated=13 card_sent=13
+CASE T021.S05.Switch: revoke_before_stop=true stale_900_rejected=true batch2_counts=[2,0] stale_deliveries=0
+CASE T021.S05.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s05/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s05/profile.txt.card.events
+CASE T021.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s05
+PASS: T021 case=S05 pair completed and verified
+=== regress_host build_rc=0 list_rc=0 ctest_rc=0 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T013
+
+Total Tests: 21
+
+      Start  9: T009
+ 9/21 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/21 Test #10: T010 .............................   Passed    0.14 sec
+      Start 11: T011
+11/21 Test #11: T011 .............................   Passed   14.03 sec
+      Start 12: T012
+12/21 Test #12: T012 .............................   Passed    0.49 sec
+      Start 13: T014
+13/21 Test #13: T014 .............................   Passed    0.23 sec
+      Start 14: T015
+14/21 Test #14: T015 .............................   Passed    1.14 sec
+      Start 15: T016
+15/21 Test #15: T016 .............................   Passed    1.96 sec
+      Start 16: T017
+16/21 Test #16: T017 .............................   Passed    0.08 sec
+      Start 17: T018
+17/21 Test #17: T018 .............................   Passed    0.17 sec
+      Start 18: T019
+18/21 Test #18: T019 .............................   Passed    0.18 sec
+      Start 19: T020
+19/21 Test #19: T020 .............................   Passed    1.76 sec
+      Start 20: T021
+20/21 Test #20: T021 .............................   Passed    0.62 sec
+      Start 21: T013
+21/21 Test #21: T013 .............................   Passed    3.34 sec
+
+100% tests passed, 0 tests failed out of 21
+
+Total Test time (real) =  42.67 sec
+=== m38 cfg_rc=0 build_rc=0 list_rc=0 T013_rc=0 scenario_refs=0 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+    Start 1: T013
+1/1 Test #1: T013 .............................   Passed    3.48 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.50 sec

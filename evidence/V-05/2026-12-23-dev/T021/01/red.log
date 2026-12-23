@@ -1,0 +1,92 @@
+=== Initial TDD red (fixture before validation fix) ===
+Command: build_pair build/host && check_case T021
+Expected behavior missing: business failure observation adopted as successful empty; counts become [2,0,0,3,0].
+=== initial_red build_exit=0 ctest_list_ok=True check_exit=8 ===
+20: FAIL: T021 S02 host failure reject count 0 != 1
+20: FAIL: T021 S02 host adopt count 7 != 6
+20: FAIL: T021 S02 host adopt 4 header mismatch
+20: FAIL: T021 S02 host batch1 adopted seqs [100, 101, 102, 103, 104] != [100, 101, 102, 103]
+20: FAIL: T021 S02 Result.Empty assertion counts == [2,0,0,3] failed: [2, 0, 0, 3, 0]
+20: FAIL: T021 S02 Result.Empty assertion seq[1] != seq[2] failed: [100, 101, 102, 103, 104]
+20: FAIL: T021 S02 Result.Empty assertion stale_deliveries == 0 failed: 2
+20: FAIL: T021 S02 host summary adoptedTotal 7 != 6
+20: FAIL: T021 S02 host summary batch1Adopted 5 != 4
+20: FAIL: T021 S02 host summary batch1EmptyAdopted 3 != 2
+20: FAIL: T021 S02 host summary failureRejected 0 != 1
+20: FAIL: T021 S02 host summary observerADeliveries 7 != 6
+20: FAIL: T021 S02 host summary observerBDeliveries 7 != 6
+20: FAIL: T021 case=S02 pair verification failed
+FAIL: T021 S02 host failure reject count 0 != 1
+FAIL: T021 S02 host adopt count 7 != 6
+FAIL: T021 S02 host adopt 4 header mismatch
+FAIL: T021 S02 host batch1 adopted seqs [100, 101, 102, 103, 104] != [100, 101, 102, 103]
+FAIL: T021 S02 Result.Empty assertion counts == [2,0,0,3] failed: [2, 0, 0, 3, 0]
+FAIL: T021 S02 Result.Empty assertion seq[1] != seq[2] failed: [100, 101, 102, 103, 104]
+FAIL: T021 S02 Result.Empty assertion stale_deliveries == 0 failed: 2
+FAIL: T021 S02 host summary adoptedTotal 7 != 6
+FAIL: T021 S02 host summary batch1Adopted 5 != 4
+FAIL: T021 S02 host summary batch1EmptyAdopted 3 != 2
+FAIL: T021 S02 host summary failureRejected 0 != 1
+FAIL: T021 S02 host summary observerADeliveries 7 != 6
+FAIL: T021 S02 host summary observerBDeliveries 7 != 6
+FAIL: T021 case=S02 pair verification failed
+
+=== Negative controls on temporary copy /tmp/ibcs-t021-negctl ===
+Baseline expected exit 0; each mutation expected to build and check_case T021 exit 8 with corresponding assertion failures.
+=== baseline build_exit=0 rebuilt=True ctest_list_ok=True check_exit=0 fail_lines=0 ===
+=== forge_empty_failure build_exit=0 rebuilt=True ctest_list_ok=True check_exit=8 fail_lines=32 ===
+20: FAIL: T021 S02 card generate 5 header mismatch: {'kind': 65, 'status': 0, 'op': 1380275020, 'instance': 1229869908, 'run': 5, 'source': 1, 'seq': 104, 'data': b'\x01\x00\x00\x00\x00\x00\x00\x00'}
+20: FAIL: T021 S02 card send 5 header mismatch: {'kind': 65, 'status': 0, 'op': 1380275020, 'instance': 1229869908, 'run': 5, 'source': 1, 'seq': 104, 'data': b'\x01\x00\x00\x00\x00\x00\x00\x00'}
+20: FAIL: T021 S02 host observation recv 5 mismatch
+20: FAIL: T021 S02 host failure reject count 0 != 1
+20: FAIL: T021 S02 host adopt count 7 != 6
+20: FAIL: T021 S02 host batch1 adopted seqs [100, 101, 102, 103, 104] != [100, 101, 102, 103]
+=== reuse_seq build_exit=0 rebuilt=True ctest_list_ok=True check_exit=8 fail_lines=30 ===
+20: FAIL: T021 S02 card generate 3 header mismatch: {'kind': 65, 'status': 0, 'op': 1380275020, 'instance': 1229869908, 'run': 5, 'source': 1, 'seq': 101, 'data': b'\x01\x00\x00\x00\x00\x00\x00\x00'}
+20: FAIL: T021 S02 card send 3 header mismatch: {'kind': 65, 'status': 0, 'op': 1380275020, 'instance': 1229869908, 'run': 5, 'source': 1, 'seq': 101, 'data': b'\x01\x00\x00\x00\x00\x00\x00\x00'}
+20: FAIL: T021 S02 host observation recv 3 mismatch
+20: FAIL: T021 S02 unexpected host reject_seq count 1
+20: FAIL: T021 S02 host adopt count 5 != 6
+20: FAIL: T021 S02 host batch1 adopted seqs [100, 101, 103] != [100, 101, 102, 103]
+=== fabricate_timeout_empty build_exit=0 rebuilt=True ctest_list_ok=True check_exit=8 fail_lines=22 ===
+20: FAIL: T021 S02 host adopt count 7 != 6
+20: FAIL: T021 S02 host batch1 adopted seqs [100, 101, 102, 103, 108] != [100, 101, 102, 103]
+20: FAIL: T021 S02 Result.Empty assertion counts == [2,0,0,3] failed: [2, 0, 0, 3, 0]
+20: FAIL: T021 S02 Result.Empty assertion seq[1] != seq[2] failed: [100, 101, 102, 103, 108]
+20: FAIL: T021 S02 Result.Empty assertion stale_deliveries == 0 failed: 2
+20: FAIL: T021 S02 host summary adoptedTotal 7 != 6
+=== stale_distributed build_exit=0 rebuilt=True ctest_list_ok=True check_exit=8 fail_lines=30 ===
+20: FAIL: T021 S02 host stale reject count 1 != 2
+20: FAIL: T021 S02 host adopt count 7 != 6
+20: FAIL: T021 S02 host batch1 adopted seqs [100, 101, 102, 103, 106] != [100, 101, 102, 103]
+20: FAIL: T021 S02 Result.Empty assertion counts == [2,0,0,3] failed: [2, 0, 0, 3, 1]
+20: FAIL: T021 S02 Result.Empty assertion seq[1] != seq[2] failed: [100, 101, 102, 103, 106]
+20: FAIL: T021 S02 Result.Empty assertion stale_deliveries == 0 failed: 2
+=== adopt_pre_start build_exit=0 rebuilt=True ctest_list_ok=True check_exit=8 fail_lines=22 ===
+20: FAIL: T021 S02 host pre-start reject count 0 != 1
+20: FAIL: T021 S02 host adopt count 7 != 6
+20: FAIL: T021 S02 host adopt 0 unexpected run 4
+20: FAIL: T021 S02 Result.Empty assertion stale_deliveries == 0 failed: 2
+20: FAIL: T021 S02 observe_a delivered run 6 outside active window
+20: FAIL: T021 S02 observe_b delivered run 6 outside active window
+=== ignore_source build_exit=0 rebuilt=True ctest_list_ok=True check_exit=8 fail_lines=28 ===
+20: FAIL: T021 S02 host source reject count 0 != 1
+20: FAIL: T021 S02 timeout before wrong-source frame
+20: FAIL: T021 S02 host adopt count 7 != 6
+20: FAIL: T021 S02 host adopt 4 header mismatch
+20: FAIL: T021 S02 host batch1 adopted seqs [100, 101, 102, 103, 105] != [100, 101, 102, 103]
+20: FAIL: T021 S02 Result.Empty assertion counts == [2,0,0,3] failed: [2, 0, 0, 3, 1]
+=== open_ctrl_first build_exit=0 rebuilt=True ctest_list_ok=True check_exit=8 fail_lines=4 ===
+20: FAIL: T021 S02 host open order must be RESULT then CTRL then START
+20: FAIL: T021 case=S02 pair verification failed
+FAIL: T021 S02 host open order must be RESULT then CTRL then START
+FAIL: T021 case=S02 pair verification failed
+=== s05_no_close_queries build_exit=0 rebuilt=True ctest_list_ok=True check_exit=8 fail_lines=8 ===
+20: FAIL: T021 S05 closed-window query count 0 < 3
+20: FAIL: T021 S05 queries between RESULT close and reopen 1 < 3
+20: FAIL: T021 S05 host summary mismatch: {'adoptedTotal': 6, 'batch1Adopted': 4, 'batch1EmptyAdopted': 2, 'failureRejected': 0, 'staleRejected': 7, 'preStartRejected': 0, 'sourceRejected': 0, 'seqRejected': 0, 'staleDeliveries': 0, 'observerADeliveries': 6, 'observerBDeliveries': 6, 'timeoutEvents': 1, 'batch2Adopted': 2, 'batch2StaleRejected': 7, 'revokes': 2, 'controlRequests': 40, 'queriesTotal': 36, 'queriesDuringClose': 0, 'resultOpens': 2, 'resultCloses': 2}
+20: FAIL: T021 case=S05 pair verification failed
+FAIL: T021 S05 closed-window query count 0 < 3
+FAIL: T021 S05 queries between RESULT close and reopen 1 < 3
+
+Temporary copy /tmp/ibcs-t021-negctl restored original sources and was deleted after this run.

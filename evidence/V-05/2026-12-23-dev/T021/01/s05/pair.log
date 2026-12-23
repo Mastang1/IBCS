@@ -1,0 +1,8 @@
+CASE T021.Ports: case=S05 ctrl=tcp://127.0.0.1:55781 job=tcp://127.0.0.1:36865 result=tcp://127.0.0.1:36659 attempts=1
+CASE T021.Processes: case=S05 card_pid=317332 card_exit=0 host_pid=317337 host_exit=0 ready_before_host=true
+CASE T021.S05.Reopen: ctrl_queries=28 ctrl_queries_during_close=3 ctrl_mismatch=0 result_opens=2 result_closes=2 owner_threads=control:16729385329660606041 result:17548061342247391625 batch1_adopted=4 batch1_seq_gaps=[1, 1, 1] batch2_adopted=2 stale_deliveries=0
+CASE T021.S05.CardOwners: ctrl_owner=17473966489177275545 result_owner=9039414986979663551 starts=2 stops=2 queries=28 card_generated=13 card_sent=13
+CASE T021.S05.Switch: revoke_before_stop=true stale_900_rejected=true batch2_counts=[2,0] stale_deliveries=0
+CASE T021.S05.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s05/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s05/profile.txt.card.events
+CASE T021.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-05/2026-12-23-dev/T021/01/s05
+PASS: T021 case=S05 pair completed and verified

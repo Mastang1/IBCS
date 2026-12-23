@@ -1,0 +1,34 @@
+T021 environment snapshot (UTC)
+date: Wed Dec 23 14:32:16 UTC 2026
+uname: Linux DESKTOP-6Q9NPHI 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+os: Ubuntu 22.04.5 LTS
+gcc: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake: cmake version 3.22.1
+ninja: 1.10.1
+python3: Python 3.10.12
+git: git version 2.34.1
+clang-format: clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+HOST_DEPS: /home/tangyp/ibcs-deps/host
+dep lib/libzmq.so.5.2.5: sha256=2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957 size=1123192
+dep include/zmq.hpp: sha256=1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6 size=80168
+dep lib/cmake/ZeroMQ/ZeroMQConfigVersion.cmake: sha256=fb93af5298d866144416c88cc9fcbb82bc182d13274956ba745025381e69d469 size=1977
+dep share/cmake/cppzmq/cppzmqConfigVersion.cmake: sha256=4d51b7d9eab86f4a315579b05be6adecf84b6a4f9c83f8bff932ea04737d8ae1 size=1975
+dep lib/cmake/GTest/GTestConfigVersion.cmake: sha256=72fc008dfa88bbd4a077959cb67d9711bbe43acce526ffbc008caf71436553f0 size=1978
+
+Changed or new source files (SHA-256):
+  52d7710db7d5805e110592283cc57707acbfd9ccd9cbf7598787a0ff6192b127  CMakeLists.txt
+  8125712ee15d8bac5158a37238a54a006b394a81659cc12aad25ec8579efaac2  tests/scenarios/result.hpp
+  f8ed1c8ee3abcf86562fd0096e151dfcc26ee09800d0a998dbeee6f8bbd6173b  tests/scenarios/result.cpp
+  ac9d3cc90e141eb9196c45c002a3192d6cd810e3d6e5e6c6e774de111347098f  tests/scenarios/host.cpp
+  ab8eabfce3c3479d51ddde252606bf597c88df62ac73ad3bf68d86caf81a6fc9  tests/scenarios/card.cpp
+  de6739c03868c95b2838b374f3b570d91c63b397d971e25bda5ac78b06f68051  tests/support/run_pair.py
+  981c5cb8b840f21cbb0a77249157d5c94c22f08ba5714a43234c9ec882d9cf1e  AGENTS.md
+  2b83027624af84f29278bde35956b1984dd18d72055d9a5d20e0dd9126abcac5  docs/build.md
+  81a3a114c1a740d276786679520e2b24098fa032a2dd87330fd30e5772f12af3  docs/testing.md
+  9b139d3916ef18eaf508f341abf1d8e513edc47759741bb717b71be1465d627c  docs/superpowers/handoffs/STATUS.md
+
+Built artifacts (SHA-256):
+  cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so size=296328
+  ec7093ec242d5c235949402610b3ae1bbb6fde26b430e5b498d3f0ee682a5bc6  build/host/ibcs_scenario_host size=1658048
+  3bfcd8ca8bef28eaa88a6f915ac93ac4a5f05276eed855598eb6f03e5eeb85aa  build/host/ibcs_scenario_card size=1667976
