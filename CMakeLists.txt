@@ -27,6 +27,12 @@ foreach(_ibcs_config_name IN ITEMS
   endif()
 endforeach()
 
+# T013 最小限额树：M=38 的独立构建只定义并注册边界用例；默认树保留全部用例。
+set(IBCS_SMALL_LIMIT_TREE FALSE)
+if("${IBCS_MAX_MESSAGE_BYTES}" STREQUAL "38")
+  set(IBCS_SMALL_LIMIT_TREE TRUE)
+endif()
+
 # 依赖只允许来自 CMAKE_PREFIX_PATH 指向的隔离前缀，禁止回退系统包。
 set(IBCS_DEPS_PATHS ${CMAKE_PREFIX_PATH})
 
@@ -222,50 +228,6 @@ if(IBCS_BUILD_TESTS)
   target_link_libraries(ibcs_peer PRIVATE cppzmq)
   ibcs_enable_project_warnings(ibcs_peer)
 
-  add_executable(ibcs_unit_tests tests/unit/endpoint.cpp
-                                 tests/unit/deadline.cpp
-                                 tests/unit/context.cpp
-                                 tests/support/ports.cpp
-                                 tests/unit/socket_open.cpp)
-  target_include_directories(ibcs_unit_tests PRIVATE
-                             ${CMAKE_CURRENT_SOURCE_DIR}/src
-                             ${CMAKE_CURRENT_SOURCE_DIR}/include
-                             ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-  target_link_libraries(ibcs_unit_tests PRIVATE ibcs_core GTest::gtest_main
-                                               cppzmq)
-  target_compile_definitions(ibcs_unit_tests PRIVATE ${IBCS_CONFIG_DEFINITIONS})
-  ibcs_enable_project_warnings(ibcs_unit_tests)
-
-  # 契约测试只经 ibcs 的 PUBLIC include 获得公开头并链接共享库；
-  # 不向消费方暴露 src/ 或 ibcs_core。
-  add_executable(ibcs_contract_tests tests/contract/lifetime.cpp
-                                        tests/contract/stream.cpp
-                                        tests/contract/rpc.cpp
-                                        tests/contract/arguments.cpp)
-  target_link_libraries(ibcs_contract_tests PRIVATE ibcs GTest::gtest_main)
-  ibcs_enable_project_warnings(ibcs_contract_tests)
-
-  # 集成测试：IBCS 角色经公开头与共享库，对端为独立构建、不链接 ibcs
-  # 的 cppzmq 可执行文件 ibcs_peer。
-  add_executable(ibcs_integration_tests tests/integration/wire.cpp
-                                          tests/support/peer_process.cpp)
-  target_include_directories(ibcs_integration_tests PRIVATE
-                             ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-  target_link_libraries(ibcs_integration_tests PRIVATE ibcs GTest::gtest_main)
-  target_compile_definitions(
-    ibcs_integration_tests PRIVATE
-    "IBCS_PEER_PATH=\"$<TARGET_FILE:ibcs_peer>\"")
-  add_dependencies(ibcs_integration_tests ibcs_peer)
-  ibcs_enable_project_warnings(ibcs_integration_tests)
-
-  enable_testing()
-  add_test(
-    NAME T001
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/deps.py
-            --prefix "${CMAKE_PREFIX_PATH}"
-            --probe $<TARGET_FILE:ibcs_peer>)
-  set_tests_properties(T001 PROPERTIES TIMEOUT 180)
-
   # T002：显式 0 覆盖的专用编译单元。仅当两个宏被显式覆盖为 0 时定义，其静态断言要求
   # 两者为 0；config.py 以覆盖缓存变量配置独立构建并运行 Config.ZeroOverride。
   if("${IBCS_RESULT_PREFER_LATEST}" STREQUAL "0"
@@ -280,76 +242,139 @@ if(IBCS_BUILD_TESTS)
     ibcs_enable_project_warnings(ibcs_config_override_tests)
   endif()
 
-  add_test(
-    NAME T002
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/config.py
-            --source "${CMAKE_CURRENT_SOURCE_DIR}"
-            --prefix "${CMAKE_PREFIX_PATH}"
-            --cc "${CMAKE_C_COMPILER}"
-            --cxx "${CMAKE_CXX_COMPILER}")
-  set_tests_properties(T002 PROPERTIES TIMEOUT 300)
+  if(NOT IBCS_SMALL_LIMIT_TREE)
+    add_executable(ibcs_unit_tests tests/unit/endpoint.cpp
+                                   tests/unit/deadline.cpp
+                                   tests/unit/context.cpp
+                                   tests/support/ports.cpp
+                                   tests/unit/socket_open.cpp)
+    target_include_directories(ibcs_unit_tests PRIVATE
+                               ${CMAKE_CURRENT_SOURCE_DIR}/src
+                               ${CMAKE_CURRENT_SOURCE_DIR}/include
+                               ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(ibcs_unit_tests PRIVATE ibcs_core GTest::gtest_main
+                                                 cppzmq)
+    target_compile_definitions(ibcs_unit_tests PRIVATE ${IBCS_CONFIG_DEFINITIONS})
+    ibcs_enable_project_warnings(ibcs_unit_tests)
+
+    # 契约测试只经 ibcs 的 PUBLIC include 获得公开头并链接共享库；
+    # 不向消费方暴露 src/ 或 ibcs_core。
+    add_executable(ibcs_contract_tests tests/contract/lifetime.cpp
+                                          tests/contract/stream.cpp
+                                          tests/contract/rpc.cpp
+                                          tests/contract/arguments.cpp)
+    target_link_libraries(ibcs_contract_tests PRIVATE ibcs GTest::gtest_main)
+    ibcs_enable_project_warnings(ibcs_contract_tests)
+  endif()
+
+  # 集成测试：IBCS 角色经公开头与共享库，对端为独立构建、不链接 ibcs
+  # 的 cppzmq 可执行文件 ibcs_peer。最小限额树只构建 Frame 边界用例，不编译
+  # 依赖默认上限大载荷的 Wire 用例。
+  if(IBCS_SMALL_LIMIT_TREE)
+    add_executable(ibcs_integration_tests tests/integration/frame.cpp
+                                            tests/support/peer_process.cpp)
+  else()
+    add_executable(ibcs_integration_tests tests/integration/wire.cpp
+                                            tests/integration/frame.cpp
+                                            tests/support/peer_process.cpp)
+  endif()
+  target_include_directories(ibcs_integration_tests PRIVATE
+                             ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  target_link_libraries(ibcs_integration_tests PRIVATE ibcs GTest::gtest_main)
+  target_compile_definitions(
+    ibcs_integration_tests PRIVATE
+    "IBCS_PEER_PATH=\"$<TARGET_FILE:ibcs_peer>\"")
+  add_dependencies(ibcs_integration_tests ibcs_peer)
+  ibcs_enable_project_warnings(ibcs_integration_tests)
+
+  enable_testing()
+
+  if(NOT IBCS_SMALL_LIMIT_TREE)
+    add_test(
+      NAME T001
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/deps.py
+              --prefix "${CMAKE_PREFIX_PATH}"
+              --probe $<TARGET_FILE:ibcs_peer>)
+    set_tests_properties(T001 PROPERTIES TIMEOUT 180)
+
+    add_test(
+      NAME T002
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/config.py
+              --source "${CMAKE_CURRENT_SOURCE_DIR}"
+              --prefix "${CMAKE_PREFIX_PATH}"
+              --cc "${CMAKE_C_COMPILER}"
+              --cxx "${CMAKE_CXX_COMPILER}")
+    set_tests_properties(T002 PROPERTIES TIMEOUT 300)
+
+    add_test(
+      NAME T003
+      COMMAND $<TARGET_FILE:ibcs_unit_tests>
+              --gtest_filter=IBCS_ENDPOINT_T.*)
+    set_tests_properties(T003 PROPERTIES TIMEOUT 120)
+
+    add_test(
+      NAME T004
+      COMMAND $<TARGET_FILE:ibcs_unit_tests>
+              --gtest_filter=IBCS_DEADLINE_T.*)
+    set_tests_properties(T004 PROPERTIES TIMEOUT 120)
+
+    add_test(
+      NAME T005
+      COMMAND $<TARGET_FILE:ibcs_unit_tests>
+              --gtest_filter=Context.*)
+    set_tests_properties(T005 PROPERTIES TIMEOUT 120)
+
+    add_test(
+      NAME T006
+      COMMAND $<TARGET_FILE:ibcs_unit_tests>
+              --gtest_filter=SocketOpen.*)
+    set_tests_properties(T006 PROPERTIES TIMEOUT 120)
+
+    add_test(
+      NAME T007
+      COMMAND $<TARGET_FILE:ibcs_contract_tests>
+              --gtest_filter=Lifetime.*)
+    set_tests_properties(T007 PROPERTIES TIMEOUT 120)
+
+    add_test(
+      NAME T008
+      COMMAND $<TARGET_FILE:ibcs_contract_tests>
+              --gtest_filter=Stream.*)
+    set_tests_properties(T008 PROPERTIES TIMEOUT 120)
+
+    add_test(
+      NAME T009
+      COMMAND $<TARGET_FILE:ibcs_contract_tests>
+              --gtest_filter=Rpc.*)
+    set_tests_properties(T009 PROPERTIES TIMEOUT 120)
+
+    add_test(
+      NAME T010
+      COMMAND $<TARGET_FILE:ibcs_contract_tests>
+              --gtest_filter=Arguments.*)
+    set_tests_properties(T010 PROPERTIES TIMEOUT 120)
+
+    add_test(
+      NAME T011
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/install.py
+              --source "${CMAKE_CURRENT_SOURCE_DIR}"
+              --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --deps-prefix "${CMAKE_PREFIX_PATH}"
+              --cc "${CMAKE_C_COMPILER}"
+              --cxx "${CMAKE_CXX_COMPILER}")
+    set_tests_properties(T011 PROPERTIES TIMEOUT 300)
+
+    add_test(
+      NAME T012
+      COMMAND $<TARGET_FILE:ibcs_integration_tests>
+              --gtest_filter=Wire.*)
+    set_tests_properties(T012 PROPERTIES TIMEOUT 120)
+  endif()
 
   add_test(
-    NAME T003
-    COMMAND $<TARGET_FILE:ibcs_unit_tests>
-            --gtest_filter=IBCS_ENDPOINT_T.*)
-  set_tests_properties(T003 PROPERTIES TIMEOUT 120)
-
-  add_test(
-    NAME T004
-    COMMAND $<TARGET_FILE:ibcs_unit_tests>
-            --gtest_filter=IBCS_DEADLINE_T.*)
-  set_tests_properties(T004 PROPERTIES TIMEOUT 120)
-
-  add_test(
-    NAME T005
-    COMMAND $<TARGET_FILE:ibcs_unit_tests>
-            --gtest_filter=Context.*)
-  set_tests_properties(T005 PROPERTIES TIMEOUT 120)
-
-  add_test(
-    NAME T006
-    COMMAND $<TARGET_FILE:ibcs_unit_tests>
-            --gtest_filter=SocketOpen.*)
-  set_tests_properties(T006 PROPERTIES TIMEOUT 120)
-
-  add_test(
-    NAME T007
-    COMMAND $<TARGET_FILE:ibcs_contract_tests>
-            --gtest_filter=Lifetime.*)
-  set_tests_properties(T007 PROPERTIES TIMEOUT 120)
-
-  add_test(
-    NAME T008
-    COMMAND $<TARGET_FILE:ibcs_contract_tests>
-            --gtest_filter=Stream.*)
-  set_tests_properties(T008 PROPERTIES TIMEOUT 120)
-
-  add_test(
-    NAME T009
-    COMMAND $<TARGET_FILE:ibcs_contract_tests>
-            --gtest_filter=Rpc.*)
-  set_tests_properties(T009 PROPERTIES TIMEOUT 120)
-
-  add_test(
-    NAME T010
-    COMMAND $<TARGET_FILE:ibcs_contract_tests>
-            --gtest_filter=Arguments.*)
-  set_tests_properties(T010 PROPERTIES TIMEOUT 120)
-
-  add_test(
-    NAME T011
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/install.py
-            --source "${CMAKE_CURRENT_SOURCE_DIR}"
+    NAME T013
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/small_limit.py
             --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
-            --deps-prefix "${CMAKE_PREFIX_PATH}"
-            --cc "${CMAKE_C_COMPILER}"
-            --cxx "${CMAKE_CXX_COMPILER}")
-  set_tests_properties(T011 PROPERTIES TIMEOUT 300)
-
-  add_test(
-    NAME T012
-    COMMAND $<TARGET_FILE:ibcs_integration_tests>
-            --gtest_filter=Wire.*)
-  set_tests_properties(T012 PROPERTIES TIMEOUT 120)
+            --binary $<TARGET_FILE:ibcs_integration_tests>)
+  set_tests_properties(T013 PROPERTIES TIMEOUT 180)
 endif()

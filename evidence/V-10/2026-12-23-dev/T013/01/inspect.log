@@ -1,0 +1,161 @@
+T013 源码、构建定义、产物与 ctest 注册核对日志
+===== build/t013-inspect.log =====
+=== m38 cache limit ===
+224:IBCS_MAX_MESSAGE_BYTES:STRING=38
+=== m38 build targets (link/compile executables) ===
+110:build libibcs_core.a: CXX_STATIC_LIBRARY_LINKER__ibcs_core_Debug CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o CMakeFiles/ibcs_core.dir/src/deadline.cpp.o CMakeFiles/ibcs_core.dir/src/context.cpp.o CMakeFiles/ibcs_core.dir/src/transport.cpp.o CMakeFiles/ibcs_core.dir/src/channel.cpp.o || /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+146:build libibcs.so: CXX_SHARED_LIBRARY_LINKER__ibcs_Debug CMakeFiles/ibcs.dir/src/api.cpp.o | libibcs_core.a /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5 || libibcs_core.a
+185:build ibcs_peer: CXX_EXECUTABLE_LINKER__ibcs_peer_Debug CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o | /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+232:build ibcs_integration_tests: CXX_EXECUTABLE_LINKER__ibcs_integration_tests_Debug CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o | libibcs.so /home/tangyp/ibcs-deps/host/lib/libgtest_main.a /home/tangyp/ibcs-deps/host/lib/libgtest.a || ibcs_peer libibcs.so
+=== m38 product, frame and peer compile DEFINES ===
+CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+  DEFINES = -DIBCS_MAX_MESSAGE_BYTES=38
+CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+  DEFINES = -DIBCS_MAX_MESSAGE_BYTES=38
+CMakeFiles/ibcs.dir/src/api.cpp.o
+  DEFINES = -DIBCS_MAX_MESSAGE_BYTES=38 -Dibcs_EXPORTS
+CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+  DEFINES = -DIBCS_MAX_MESSAGE_BYTES=38 -DIBCS_PEER_PATH=\"/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_peer\"
+CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+  DEFINES = <none>
+=== m38 peer and library dynamic dependencies ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+=== m38 exported symbols ===
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+=== m38 ctest list ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+=== host ctest list ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T013
+
+Total Tests: 13
+=== peer mode and limit markers ===
+80:constexpr std::int64_t IBCS_PEER_MAX_MSGSIZE_BYTES = 67108864;
+430:    else if ("multipart" == text)
+435:    else if ("oversize" == text)
+684: * Function Name:    runRepMultipart
+692:bool runRepMultipart(zmq::socket_t &socket)
+776: * Function Name:    runReqMultipart
+785:bool runReqMultipart(zmq::socket_t &socket)
+859: * Function Name:    runPushMultipart
+868:bool runPushMultipart(zmq::socket_t &socket)
+965:    socket.set(zmq::sockopt::maxmsgsize, IBCS_PEER_MAX_MSGSIZE_BYTES);
+981:                ok = runReqMultipart(socket);
+1000:                ok = runRepMultipart(socket);
+1010:                ok = runPushMultipart(socket);
+=== frame test names and boundary markers ===
+47:constexpr std::uint32_t IBCS_FRAME_LIMIT =
+50:constexpr std::uint32_t IBCS_FRAME_LIMIT_PLUS_ONE = IBCS_FRAME_LIMIT + 1U;
+66:constexpr std::uint32_t IBCS_FRAME_SMALL_CAP = 3U;
+263:TEST(Frame, MoreFirst)
+290:            ibcsRecvMessage(rx, buffer.data(), IBCS_FRAME_SMALL_CAP, &actualLen,
+296:        EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_FRAME_SMALL_CAP,
+320:            ibcsRecvMessage(server, buffer.data(), IBCS_FRAME_SMALL_CAP,
+326:        EXPECT_EQ(ibcsRecvMessage(server, buffer.data(), IBCS_FRAME_SMALL_CAP,
+352:            client, request.data(), 1U, buffer.data(), IBCS_FRAME_SMALL_CAP,
+359:                                  IBCS_FRAME_SMALL_CAP, &replyLen, 0U),
+370:TEST(Frame, PartialFirstWait)
+445:TEST(Frame, StreamSizes)
+448:    const IBCS_FRAME_BYTES_T payloadM = makePattern(IBCS_FRAME_LIMIT);
+450:        makePattern(IBCS_FRAME_LIMIT_PLUS_ONE);
+472:            static_cast<std::size_t>(IBCS_FRAME_LIMIT_PLUS_ONE),
+475:        ASSERT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_FRAME_LIMIT,
+494:        ASSERT_EQ(ibcsSendMessage(tx, payloadM.data(), IBCS_FRAME_LIMIT,
+499:                            IBCS_FRAME_LIMIT_PLUS_ONE, IBCS_FRAME_TIMEOUT_MS),
+543:TEST(Frame, RpcClientSizes)
+546:    const IBCS_FRAME_BYTES_T payloadM = makePattern(IBCS_FRAME_LIMIT);
+548:        makePattern(IBCS_FRAME_LIMIT_PLUS_ONE);
+571:        static_cast<std::size_t>(IBCS_FRAME_LIMIT_PLUS_ONE),
+580:        client, payloadM.data(), IBCS_FRAME_LIMIT, buffer.data(),
+581:        IBCS_FRAME_LIMIT, &replyLen, IBCS_FRAME_TIMEOUT_MS);
+597:                              IBCS_FRAME_LIMIT_PLUS_ONE, smallBuffer.data(),
+620:TEST(Frame, RpcServerSizes)
+623:    const IBCS_FRAME_BYTES_T payloadM = makePattern(IBCS_FRAME_LIMIT);
+625:        makePattern(IBCS_FRAME_LIMIT_PLUS_ONE);
+649:        static_cast<std::size_t>(IBCS_FRAME_LIMIT_PLUS_ONE),
+652:    ASSERT_EQ(ibcsRecvMessage(server, buffer.data(), IBCS_FRAME_LIMIT,
+656:    ASSERT_EQ(ibcsSendMessage(server, payloadM.data(), IBCS_FRAME_LIMIT,
+675:                              IBCS_FRAME_LIMIT_PLUS_ONE, IBCS_FRAME_TIMEOUT_MS),
+701:TEST(Frame, TooSmallConsumes)
+703:    const IBCS_FRAME_BYTES_T payloadM = makePattern(IBCS_FRAME_LIMIT);
+707:    const std::uint32_t smallCap = IBCS_FRAME_LIMIT - 1U;
+723:            static_cast<std::size_t>(IBCS_FRAME_LIMIT), IBCS_FRAME_SENTINEL);
+728:        EXPECT_EQ(actualLen, IBCS_FRAME_LIMIT);
+757:            static_cast<std::size_t>(IBCS_FRAME_LIMIT), IBCS_FRAME_SENTINEL);
+762:        EXPECT_EQ(replyLen, IBCS_FRAME_LIMIT);
+795:            static_cast<std::size_t>(IBCS_FRAME_LIMIT), IBCS_FRAME_SENTINEL);
+800:        EXPECT_EQ(actualLen, IBCS_FRAME_LIMIT);
+828:#if (IBCS_MAX_MESSAGE_BYTES == 38)
+830:TEST(Frame, MinimumHandshake)
+832:    static_assert(IBCS_FRAME_LIMIT == 38U, "minimum limit build expected");
+833:    EXPECT_EQ(IBCS_FRAME_LIMIT_PLUS_ONE, 39U);
+834:    const IBCS_FRAME_BYTES_T payload = makePattern(IBCS_FRAME_LIMIT);
+847:            static_cast<std::size_t>(IBCS_FRAME_LIMIT_PLUS_ONE),
+850:        ASSERT_EQ(ibcsCallChannel(client, payload.data(), IBCS_FRAME_LIMIT,
+851:                                  buffer.data(), IBCS_FRAME_LIMIT, &replyLen,
+872:            static_cast<std::size_t>(IBCS_FRAME_LIMIT_PLUS_ONE),
+875:        ASSERT_EQ(ibcsRecvMessage(server, buffer.data(), IBCS_FRAME_LIMIT,
+879:        ASSERT_EQ(ibcsSendMessage(server, payload.data(), IBCS_FRAME_LIMIT,
+895:        ASSERT_EQ(ibcsSendMessage(tx, payload.data(), IBCS_FRAME_LIMIT,
+916:            static_cast<std::size_t>(IBCS_FRAME_LIMIT_PLUS_ONE),
+919:        ASSERT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_FRAME_LIMIT,
+=== small_limit.py driver commands ===
+48:def run_command(command, timeout=120, cwd=None):
+51:        return subprocess.run(
+197:    list_result = run_command(
+222:    run_result = run_command(
+note: only run_command invokes the test binary; no ctest or verify.sh subprocess call
+=== CMake small-limit tree switch ===
+31:set(IBCS_SMALL_LIMIT_TREE FALSE)
+33:  set(IBCS_SMALL_LIMIT_TREE TRUE)
+245:  if(NOT IBCS_SMALL_LIMIT_TREE)
+273:  if(IBCS_SMALL_LIMIT_TREE)
+274:    add_executable(ibcs_integration_tests tests/integration/frame.cpp
+278:                                            tests/integration/frame.cpp
+292:  if(NOT IBCS_SMALL_LIMIT_TREE)
+376:    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/small_limit.py
+=== peer source does not include ibcs ===
+peer_ibcs_include=0
+=== integration test public includes ===
+23:#include <arpa/inet.h>
+24:#include <gtest/gtest.h>
+25:#include <netinet/in.h>
+26:#include <sys/socket.h>
+27:#include <unistd.h>
+29:#include <algorithm>
+30:#include <array>
+31:#include <cstddef>
+32:#include <cstdint>
+33:#include <string>
+34:#include <thread>
+35:#include <vector>
+37:#include "ibcs.h"
+38:#include "support/peer_process.hpp"
+=== product and protected files unchanged ===
+protected_diff_exit=0

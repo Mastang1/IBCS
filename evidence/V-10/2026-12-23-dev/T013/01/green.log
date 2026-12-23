@@ -1,0 +1,237 @@
+T013 绿灯日志（默认树 build/host 与独立 build/m38 最小限额树，regress_host）
+命令：bash build/t013_green.sh；脚本退出 0，以下各步骤标记均为 0。
+===== build/t013-green.log =====
+=== configure_host build/host ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_default_exit=0
+=== check_case T013 (build/host) ===
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: T013
+
+13: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests"
+13: Test timeout computed to be: 180
+13: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=默认头值 已作用于产品、Frame 测试与独立 peer 边界
+13: CASE T013.TestNames: 6 个 Frame 用例名与数量匹配（默认树当前 M）
+13: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+13: Note: Google Test filter = Frame.*
+13: [==========] Running 6 tests from 1 test suite.
+13: [----------] Global test environment set-up.
+13: [----------] 6 tests from Frame
+13: [ RUN      ] Frame.MoreFirst
+13: [       OK ] Frame.MoreFirst (398 ms)
+13: [ RUN      ] Frame.PartialFirstWait
+13: [       OK ] Frame.PartialFirstWait (315 ms)
+13: [ RUN      ] Frame.StreamSizes
+13: [       OK ] Frame.StreamSizes (748 ms)
+13: [ RUN      ] Frame.RpcClientSizes
+13: [       OK ] Frame.RpcClientSizes (682 ms)
+13: [ RUN      ] Frame.RpcServerSizes
+13: [       OK ] Frame.RpcServerSizes (593 ms)
+13: [ RUN      ] Frame.TooSmallConsumes
+13: [       OK ] Frame.TooSmallConsumes (441 ms)
+13: [----------] 6 tests from Frame (3180 ms total)
+13: 
+13: [----------] Global test environment tear-down
+13: [==========] 6 tests from 1 test suite ran. (3180 ms total)
+13: [  PASSED  ] 6 tests.
+13: 
+13: CASE T013.Execution: exit=0，执行 6 个、通过 6 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #13: T013 .............................   Passed    3.29 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.31 sec
+check_case_default_exit=0
+=== repeat T013 in build/host ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 13: T013
+    Test #13: T013 .............................   Passed    3.37 sec
+    Start 13: T013
+    Test #13: T013 .............................   Passed    3.31 sec
+    Start 13: T013
+    Test #13: T013 .............................   Passed    3.33 sec
+    Start 13: T013
+    Test #13: T013 .............................   Passed    3.38 sec
+    Start 13: T013
+1/1 Test #13: T013 .............................   Passed    3.36 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  16.80 sec
+repeat_default_exit=0
+=== configure_host build/m38 ===
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /home/tangyp/bin/python (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+configure_m38_exit=0
+=== check_case T013 build/m38 ===
+[1/13] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/13] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/13] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[4/13] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[5/13] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[6/13] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[7/13] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[8/13] Linking CXX executable ibcs_peer
+[9/13] Linking CXX static library libibcs_core.a
+[10/13] Linking CXX shared library libibcs.so
+[11/13] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o
+[12/13] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+[13/13] Linking CXX executable ibcs_integration_tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (406 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (322 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (690 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (743 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (516 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (266 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (316 ms)
+1: [----------] 7 tests from Frame (3263 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3263 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.37 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.39 sec
+check_case_m38_exit=0
+=== repeat T013 in build/m38 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+    Start 1: T013
+    Test #1: T013 .............................   Passed    3.34 sec
+    Start 1: T013
+    Test #1: T013 .............................   Passed    3.27 sec
+    Start 1: T013
+    Test #1: T013 .............................   Passed    3.37 sec
+    Start 1: T013
+    Test #1: T013 .............................   Passed    3.47 sec
+    Start 1: T013
+1/1 Test #1: T013 .............................   Passed    3.34 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  16.84 sec
+repeat_m38_exit=0
+=== regress_host ===
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T013
+
+Total Tests: 13
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/13 Test  #1: T001 .............................   Passed    4.12 sec
+      Start  2: T002
+ 2/13 Test  #2: T002 .............................   Passed   13.77 sec
+      Start  3: T003
+ 3/13 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/13 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/13 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/13 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/13 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/13 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/13 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/13 Test #10: T010 .............................   Passed    0.13 sec
+      Start 11: T011
+11/13 Test #11: T011 .............................   Passed   13.85 sec
+      Start 12: T012
+12/13 Test #12: T012 .............................   Passed    0.50 sec
+      Start 13: T013
+13/13 Test #13: T013 .............................   Passed    3.36 sec
+
+100% tests passed, 0 tests failed out of 13
+
+Total Test time (real) =  36.23 sec
+regress_host_exit=0

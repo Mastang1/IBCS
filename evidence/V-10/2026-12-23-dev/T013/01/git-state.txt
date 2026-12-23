@@ -1,0 +1,34 @@
+task: T013 容量边界与多帧污染
+timestamp_utc: 2026-12-23T11:00:04Z
+command: git -c core.autocrlf=true rev-parse HEAD
+7cd4e1a6a114e94d9fcdbb8017f6b526374e1b92
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/tools/peer.cpp
+?? evidence/V-10/2026-12-23-dev/T013/01/environment.txt
+?? evidence/V-10/2026-12-23-dev/T013/01/git-state.txt
+?? evidence/V-10/2026-12-23-dev/T013/01/green.log
+?? evidence/V-10/2026-12-23-dev/T013/01/inspect.log
+?? evidence/V-10/2026-12-23-dev/T013/01/red.log
+?? evidence/V-10/2026-12-23-dev/T013/01/self-test.log
+?? evidence/V-10/2026-12-23-dev/T013/01/summary.md
+?? evidence/V-10/2026-12-23-dev/T013/01/verify.log
+?? evidence/V-21/2026-12-23-dev/T013/01/summary.md
+?? evidence/V-22/2026-12-23-dev/T013/01/summary.md
+?? tests/contract/small_limit.py
+?? tests/integration/frame.cpp
+command: git -c core.autocrlf=true diff --stat
+ AGENTS.md                           |   4 +-
+ CMakeLists.txt                      | 245 ++++++++++++++++++++----------------
+ docs/build.md                       |  16 ++-
+ docs/superpowers/handoffs/STATUS.md |  21 +++-
+ docs/testing.md                     |  11 +-
+ tests/tools/peer.cpp                | 243 ++++++++++++++++++++++++++++++++---
+ 6 files changed, 396 insertions(+), 144 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+note: working tree uncommitted; base commit 7cd4e1a6a114e94d9fcdbb8017f6b526374e1b92; public headers, product C++ sources, version script, requirements, specs, plans and verification scripts unchanged

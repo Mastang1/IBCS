@@ -12,6 +12,7 @@
  * Description: Host dependency probe and independent cppzmq test peer.
  * History:     2026-12-23  T001  initial cppzmq PUSH/PULL probe.
  *              2026-12-23  T012  independent peer roles and stdio records.
+ *              2026-12-23  T013  multipart and oversize boundary modes.
  **********************************************************************/
 /*
  * Without arguments this executable runs the T001 dependency probe: it
@@ -21,13 +22,20 @@
  * not link IBCS:
  *   ibcs_peer ROLE ENDPOINT MODE
  * ROLE is req/rep/push/pull; rep and push bind, req and pull connect.
- * MODE is echo/capture/inject. Supported combinations:
+ * MODE is echo/capture/inject/multipart/oversize. Supported combinations:
  *   rep echo    receive frame, observe it, send identical single frame
  *   rep inject  per stdin reply vector: receive request, observe, reply
  *   rep capture receive frames and observe them without replying
  *   req echo/inject  per stdin request: send it, receive and observe reply
  *   push echo/inject send every stdin vector as one single frame
  *   pull echo/capture receive frames and observe each one
+ *   multipart   stdin pairs are one two-frame message; the first frame
+ *               is sent with MORE and the second frame is final. A peer
+ *               sender blocks between the pair frames until the second
+ *               record arrives. Supported for rep, req, push and pull.
+ *   oversize    same single-frame records as inject/capture with a peer
+ *               maxmsgsize of 64 MiB, above the minimum IBCS M of 38, so
+ *               frames beyond the IBCS limit can be injected on the wire.
  * stdin test vectors are 4-byte big-endian length plus payload bytes.
  * stdout observations are 4-byte big-endian length, one MORE flag byte
  * and payload bytes. Only application frame bodies are recorded; libzmq
@@ -68,6 +76,8 @@ constexpr std::uint32_t IBCS_PEER_LENGTH_BYTES = 4U;
 constexpr std::uint32_t IBCS_PEER_OBS_HEADER_BYTES = 5U;
 /* Sanity upper bound for one peer vector record in bytes. */
 constexpr std::uint32_t IBCS_PEER_MAX_VECTOR_BYTES = 16777216U;
+/* Peer inbound limit above the minimum IBCS M of 38 bytes. */
+constexpr std::int64_t IBCS_PEER_MAX_MSGSIZE_BYTES = 67108864;
 /* Bit shift and mask constants for big-endian length fields. */
 constexpr std::uint32_t IBCS_PEER_SHIFT_24 = 24U;
 constexpr std::uint32_t IBCS_PEER_SHIFT_16 = 16U;
@@ -97,7 +107,9 @@ enum IBCS_PEER_MODE_E
 {
     IBCS_PEER_MODE_ECHO = 1,
     IBCS_PEER_MODE_CAPTURE = 2,
-    IBCS_PEER_MODE_INJECT = 3
+    IBCS_PEER_MODE_INJECT = 3,
+    IBCS_PEER_MODE_MULTIPART = 4,
+    IBCS_PEER_MODE_OVERSIZE = 5
 };
 
 /* Result of reading one stdin test vector record. */
@@ -285,6 +297,31 @@ bool writeObservation(const std::vector<std::uint8_t> &payload,
 }
 
 /*
+ * Function Name:    sendFrameWithMore
+ * Input:            socket - connected peer socket;
+ *                   payload - application bytes for one frame;
+ *                   more - true to set the MORE flag on this frame.
+ * Output:           none
+ * Returns:          True when the complete frame was submitted.
+ * Description:      Send one application frame with the requested MORE
+ *                   flag so single and multipart messages share a path.
+ */
+bool sendFrameWithMore(zmq::socket_t &socket,
+                       const std::vector<std::uint8_t> &payload, bool more)
+{
+    if (payload.size() > static_cast<std::size_t>(IBCS_PEER_MAX_VECTOR_BYTES))
+    {
+        return false;
+    }
+    const void *data = payload.empty() ? nullptr : payload.data();
+    const zmq::send_flags flags =
+        more ? zmq::send_flags::sndmore : zmq::send_flags::none;
+    const zmq::send_result_t sent =
+        socket.send(zmq::const_buffer(data, payload.size()), flags);
+    return sent.has_value() && (*sent == payload.size());
+}
+
+/*
  * Function Name:    sendFrame
  * Input:            socket - connected peer socket;
  *                   payload - application bytes for one single frame.
@@ -294,14 +331,7 @@ bool writeObservation(const std::vector<std::uint8_t> &payload,
  */
 bool sendFrame(zmq::socket_t &socket, const std::vector<std::uint8_t> &payload)
 {
-    if (payload.size() > static_cast<std::size_t>(IBCS_PEER_MAX_VECTOR_BYTES))
-    {
-        return false;
-    }
-    const void *data = payload.empty() ? nullptr : payload.data();
-    const zmq::send_result_t sent = socket.send(
-        zmq::const_buffer(data, payload.size()), zmq::send_flags::none);
-    return sent.has_value() && (*sent == payload.size());
+    return sendFrameWithMore(socket, payload, false);
 }
 
 /*
@@ -377,7 +407,7 @@ bool parseRole(const std::string &text, IBCS_PEER_ROLE_E &role) noexcept
  * Function Name:    parseMode
  * Input:            text - mode token from the command line.
  * Output:           mode - decoded mode value on success.
- * Returns:          True for echo, capture or inject.
+ * Returns:          True for echo, capture, inject, multipart or oversize.
  * Description:      Map command-line mode token to a peer mode value.
  */
 bool parseMode(const std::string &text, IBCS_PEER_MODE_E &mode) noexcept
@@ -395,6 +425,16 @@ bool parseMode(const std::string &text, IBCS_PEER_MODE_E &mode) noexcept
     else if ("inject" == text)
     {
         mode = IBCS_PEER_MODE_INJECT;
+        return true;
+    }
+    else if ("multipart" == text)
+    {
+        mode = IBCS_PEER_MODE_MULTIPART;
+        return true;
+    }
+    else if ("oversize" == text)
+    {
+        mode = IBCS_PEER_MODE_OVERSIZE;
         return true;
     }
     else
@@ -641,6 +681,58 @@ bool runRepInject(zmq::socket_t &socket)
 }
 
 /*
+ * Function Name:    runRepMultipart
+ * Input:            socket - bound REP socket.
+ * Output:           none
+ * Returns:          True after each stdin reply pair was served.
+ * Description:      Read one reply frame pair from stdin, receive one
+ *                   request, report it and send the first reply frame with
+ *                   MORE then the final frame.
+ */
+bool runRepMultipart(zmq::socket_t &socket)
+{
+    for (;;)
+    {
+        std::vector<std::uint8_t> first;
+        const IBCS_PEER_READ_E firstStatus =
+            readVectorRecord(STDIN_FILENO, first);
+        if (IBCS_PEER_READ_EOF == firstStatus)
+        {
+            return true;
+        }
+        if (IBCS_PEER_READ_ERROR == firstStatus)
+        {
+            return false;
+        }
+        std::vector<std::uint8_t> tail;
+        const IBCS_PEER_READ_E tailStatus =
+            readVectorRecord(STDIN_FILENO, tail);
+        if (IBCS_PEER_READ_OK != tailStatus)
+        {
+            return false;
+        }
+        std::vector<std::uint8_t> request;
+        bool more = false;
+        if (!receiveFrame(socket, request, more))
+        {
+            return false;
+        }
+        if (!writeObservation(request, more))
+        {
+            return false;
+        }
+        if (!sendFrameWithMore(socket, first, true))
+        {
+            return false;
+        }
+        if (!sendFrameWithMore(socket, tail, false))
+        {
+            return false;
+        }
+    }
+}
+
+/*
  * Function Name:    runReqRoundTrip
  * Input:            socket - connecting REQ socket.
  * Output:           none
@@ -664,6 +756,59 @@ bool runReqRoundTrip(zmq::socket_t &socket)
             return false;
         }
         if (!sendFrame(socket, request))
+        {
+            return false;
+        }
+        std::vector<std::uint8_t> reply;
+        bool more = false;
+        if (!receiveFrame(socket, reply, more))
+        {
+            return false;
+        }
+        if (!writeObservation(reply, more))
+        {
+            return false;
+        }
+    }
+}
+
+/*
+ * Function Name:    runReqMultipart
+ * Input:            socket - connecting REQ socket.
+ * Output:           none
+ * Returns:          True after each stdin request pair got a reply.
+ * Description:      Read one stdin frame pair as a two-frame request,
+ *                   send the first frame with MORE before reading the
+ *                   second frame, send the final frame, then observe
+ *                   the reply. EOF between pairs ends cleanly.
+ */
+bool runReqMultipart(zmq::socket_t &socket)
+{
+    for (;;)
+    {
+        std::vector<std::uint8_t> first;
+        const IBCS_PEER_READ_E firstStatus =
+            readVectorRecord(STDIN_FILENO, first);
+        if (IBCS_PEER_READ_EOF == firstStatus)
+        {
+            return true;
+        }
+        if (IBCS_PEER_READ_ERROR == firstStatus)
+        {
+            return false;
+        }
+        if (!sendFrameWithMore(socket, first, true))
+        {
+            return false;
+        }
+        std::vector<std::uint8_t> tail;
+        const IBCS_PEER_READ_E tailStatus =
+            readVectorRecord(STDIN_FILENO, tail);
+        if (IBCS_PEER_READ_OK != tailStatus)
+        {
+            return false;
+        }
+        if (!sendFrameWithMore(socket, tail, false))
         {
             return false;
         }
@@ -711,6 +856,49 @@ bool runPushInject(zmq::socket_t &socket)
 }
 
 /*
+ * Function Name:    runPushMultipart
+ * Input:            socket - bound PUSH socket.
+ * Output:           none
+ * Returns:          True after every stdin frame pair was sent.
+ * Description:      Read one stdin frame pair as one two-frame message,
+ *                   send the first frame with MORE before reading the
+ *                   second record, then send the final frame. EOF
+ *                   between pairs ends cleanly.
+ */
+bool runPushMultipart(zmq::socket_t &socket)
+{
+    for (;;)
+    {
+        std::vector<std::uint8_t> first;
+        const IBCS_PEER_READ_E firstStatus =
+            readVectorRecord(STDIN_FILENO, first);
+        if (IBCS_PEER_READ_EOF == firstStatus)
+        {
+            return true;
+        }
+        if (IBCS_PEER_READ_ERROR == firstStatus)
+        {
+            return false;
+        }
+        if (!sendFrameWithMore(socket, first, true))
+        {
+            return false;
+        }
+        std::vector<std::uint8_t> tail;
+        const IBCS_PEER_READ_E tailStatus =
+            readVectorRecord(STDIN_FILENO, tail);
+        if (IBCS_PEER_READ_OK != tailStatus)
+        {
+            return false;
+        }
+        if (!sendFrameWithMore(socket, tail, false))
+        {
+            return false;
+        }
+    }
+}
+
+/*
  * Function Name:    runPullCapture
  * Input:            socket - connecting PULL socket.
  * Output:           none
@@ -748,11 +936,12 @@ bool runPullCapture(zmq::socket_t &socket)
  * Function Name:    runPeer
  * Input:            roleText - req/rep/push/pull token;
  *                   endpoint - tcp://<IPv4>:<port> endpoint text;
- *                   modeText - echo/capture/inject token.
+ *                   modeText - echo/capture/inject/multipart/oversize.
  * Output:           none
  * Returns:          Process exit code for the finished peer operation.
  * Description:      Validate arguments, create and bind/connect one
- *                   independent cppzmq socket and run the selected mode.
+ *                   independent cppzmq socket with a limit above the
+ *                   minimum IBCS M and run the selected mode.
  */
 int runPeer(const std::string &roleText, const std::string &endpoint,
             const std::string &modeText)
@@ -764,7 +953,7 @@ int runPeer(const std::string &roleText, const std::string &endpoint,
     {
         std::cerr << "usage: ibcs_peer ROLE ENDPOINT MODE\n";
         std::cerr << "  ROLE: req | rep | push | pull\n";
-        std::cerr << "  MODE: echo | capture | inject\n";
+        std::cerr << "  MODE: echo | capture | inject | multipart | oversize\n";
         return IBCS_PEER_EXIT_USAGE;
     }
 
@@ -773,6 +962,7 @@ int runPeer(const std::string &roleText, const std::string &endpoint,
     socket.set(zmq::sockopt::linger, IBCS_PEER_LINGER_MS);
     socket.set(zmq::sockopt::sndtimeo, IBCS_PEER_TIMEOUT_MS);
     socket.set(zmq::sockopt::rcvtimeo, IBCS_PEER_TIMEOUT_MS);
+    socket.set(zmq::sockopt::maxmsgsize, IBCS_PEER_MAX_MSGSIZE_BYTES);
     if (bindsEndpoint(role))
     {
         socket.bind(endpoint);
@@ -786,16 +976,28 @@ int runPeer(const std::string &roleText, const std::string &endpoint,
     switch (role)
     {
         case IBCS_PEER_ROLE_REQ:
-            ok = runReqRoundTrip(socket);
+            if (IBCS_PEER_MODE_MULTIPART == mode)
+            {
+                ok = runReqMultipart(socket);
+            }
+            else
+            {
+                ok = runReqRoundTrip(socket);
+            }
             break;
         case IBCS_PEER_ROLE_REP:
             if (IBCS_PEER_MODE_ECHO == mode)
             {
                 ok = runRepEcho(socket);
             }
-            else if (IBCS_PEER_MODE_INJECT == mode)
+            else if ((IBCS_PEER_MODE_INJECT == mode) ||
+                     (IBCS_PEER_MODE_OVERSIZE == mode))
             {
                 ok = runRepInject(socket);
+            }
+            else if (IBCS_PEER_MODE_MULTIPART == mode)
+            {
+                ok = runRepMultipart(socket);
             }
             else
             {
@@ -803,7 +1005,14 @@ int runPeer(const std::string &roleText, const std::string &endpoint,
             }
             break;
         case IBCS_PEER_ROLE_PUSH:
-            ok = runPushInject(socket);
+            if (IBCS_PEER_MODE_MULTIPART == mode)
+            {
+                ok = runPushMultipart(socket);
+            }
+            else
+            {
+                ok = runPushInject(socket);
+            }
             break;
         case IBCS_PEER_ROLE_PULL:
             ok = runPullCapture(socket);
@@ -904,7 +1113,7 @@ int main(int argc, char **argv)
         }
         std::cerr << "usage: ibcs_peer ROLE ENDPOINT MODE\n";
         std::cerr << "  ROLE: req | rep | push | pull\n";
-        std::cerr << "  MODE: echo | capture | inject\n";
+        std::cerr << "  MODE: echo | capture | inject | multipart | oversize\n";
         return IBCS_PEER_EXIT_USAGE;
     }
     catch (const zmq::error_t &error)
