@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Unit tests for M3 socket creation, direction and rollback.
  * History:     2026-12-23  T006  initial socket open and close tests.
+ *              2026-12-23  T017  local internal endpoint allocation helper.
  **********************************************************************/
 /*
  * Tests validate four-role socket direction, duplicate bind rollback, offline
@@ -42,6 +43,26 @@ constexpr std::uint32_t IBCS_TEST_RELEASE_ATTEMPTS = 100U;
 constexpr std::int32_t IBCS_TEST_RELEASE_SLEEP_MS = 10;
 
 /*
+ * Function Name:    allocateLoopbackEndpoint
+ * Input:            none
+ * Output:           endpoint - validated fixed-buffer loopback endpoint.
+ * Returns:          True when a canonical endpoint was allocated.
+ * Description:      Allocate a free loopback port and parse its endpoint
+ *                   into the internal fixed-size representation.
+ */
+bool allocateLoopbackEndpoint(IBCS_ENDPOINT_T &endpoint) noexcept
+{
+    char text[ibcs::internal::IBCS_ENDPOINT_MAX_LEN] = {};
+    std::uint16_t port = 0U;
+    if (!ibcstest::allocateEndpointText(
+            text, ibcs::internal::IBCS_ENDPOINT_MAX_LEN, port))
+    {
+        return false;
+    }
+    return ibcs::internal::parseEndpoint(text, endpoint);
+}
+
+/*
  * Function Name:    openFreshEndpoint
  * Input:            openFunction - callable returning IBCS_STATUS_E for an
  *                                  endpoint;
@@ -59,7 +80,7 @@ IBCS_STATUS_E openFreshEndpoint(
     IBCS_STATUS_E status = IBCS_IO;
     for (std::uint32_t attempt = 0U; attempt < attempts; ++attempt)
     {
-        if (!ibcstest::allocateLoopbackEndpoint(endpoint))
+        if (!allocateLoopbackEndpoint(endpoint))
         {
             status = IBCS_IO;
             continue;
@@ -308,7 +329,7 @@ TEST(SocketOpen, RolePairs)
 TEST(SocketOpen, FailureRollback)
 {
     IBCS_ENDPOINT_T endpoint{};
-    ASSERT_TRUE(ibcstest::allocateLoopbackEndpoint(endpoint));
+    ASSERT_TRUE(allocateLoopbackEndpoint(endpoint));
     zmq::socket_t blockerSocket(getContext(), zmq::socket_type::rep);
     blockerSocket.set(zmq::sockopt::linger, 0);
     blockerSocket.bind(endpoint.sText);
@@ -356,7 +377,7 @@ TEST(SocketOpen, CloseCleanup)
 TEST(SocketOpen, InvalidRole)
 {
     IBCS_ENDPOINT_T endpoint{};
-    ASSERT_TRUE(ibcstest::allocateLoopbackEndpoint(endpoint));
+    ASSERT_TRUE(allocateLoopbackEndpoint(endpoint));
     std::unique_ptr<IBCS_SOCKET_T> socket{};
     const IBCS_ROLE_E invalidRole = static_cast<IBCS_ROLE_E>(0);
     EXPECT_EQ(IBCS_SOCKET_T::open(invalidRole, endpoint, socket), IBCS_IO);

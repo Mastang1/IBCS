@@ -1,0 +1,1652 @@
+# T017 red and negative control log
+# timestamp_utc: 2026-12-23T12:57:02Z
+# base_commit: d2e3d30276030cbc86de171c80531cd17c7882a8
+# temporary copy: /tmp/ibcs-t017-negctl (restored and deleted after runs)
+# note: product behavior is already implemented by T007-T016; baseline passes and
+#       the four temporary-copy mutations below verify the test detects the
+#       required cross-channel, ownership, implicit-STOP and batch-mix faults.
+
+===== temporary baseline =====
+temp_configure_tail:
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /home/tangyp/bin/python (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t017-negctl/build/host
+temp_build_tail:
+[29/33] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+[30/33] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/rebuild.cpp.o
+[31/33] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/budget.cpp.o
+[32/33] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/concurrency.cpp.o
+[33/33] Linking CXX executable ibcs_integration_tests
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t017-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: T017
+
+16: Test command: /tmp/ibcs-t017-negctl/build/host/ibcs_integration_tests "--gtest_filter=Concurrency.*"
+16: Test timeout computed to be: 120
+16: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+16: Note: Google Test filter = Concurrency.*
+16: [==========] Running 2 tests from 1 test suite.
+16: [----------] Global test environment set-up.
+16: [----------] 2 tests from Concurrency
+16: [ RUN      ] Concurrency.Reopen
+16: [concurrency] channels ctrl=tcp://127.0.0.1:44615 job=tcp://127.0.0.1:56451 result_initial=tcp://127.0.0.1:48375 result_final=tcp://127.0.0.1:48375 result_initial_port=48375 result_final_port=48375 generation=3
+16: [concurrency] ctrl queries=15 closed_window_queries=5 token=43540002 reply=43540002 implicit_stops=0
+16: [concurrency] query seq=2 token=43540002 reply=43540002 status=0 latency_us=155 job_blocked=true result_closed=true
+16: [concurrency] query seq=3 token=43540003 reply=43540003 status=0 latency_us=154 job_blocked=true result_closed=true
+16: [concurrency] query seq=8 token=43540008 reply=43540008 status=0 latency_us=150 job_blocked=true result_closed=true
+16: [concurrency] query seq=9 token=43540009 reply=43540009 status=0 latency_us=132 job_blocked=true result_closed=true
+16: [concurrency] query seq=10 token=4354000A reply=4354000A status=0 latency_us=177 job_blocked=true result_closed=true
+16: [concurrency] job token=4A4F4201 reply=4A4F4201 block_us=3197 call_us=3958 status=0
+16: [concurrency] result round=0 old_uri=tcp://127.0.0.1:48375 new_uri=tcp://127.0.0.1:48375 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=14 sender_rebind_us=115 receiver_uri=tcp://127.0.0.1:48375 receiver_attempts=1 receiver_io=0 receiver_close_us=14 receiver_reopen_us=21 generation=2 instance=494E5354
+16: [concurrency] result round=1 old_uri=tcp://127.0.0.1:48375 new_uri=tcp://127.0.0.1:48375 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=12 sender_rebind_us=205 receiver_uri=tcp://127.0.0.1:48375 receiver_attempts=1 receiver_io=0 receiver_close_us=11 receiver_reopen_us=59 generation=3 instance=494E5354
+16: [concurrency] batch=0 frames=3 elapsed_us=904 tokens=52530000,52530001,52530002
+16: [concurrency] batch=1 frames=3 elapsed_us=534 tokens=52530100,52530101,52530102
+16: [concurrency] batch=2 frames=3 elapsed_us=496 tokens=52530200,52530201,52530202
+16: [concurrency] owners ctrl_server=10453252413937227409 ctrl_client=8058436210557788370 job_server=10923829122767356876 job_client=4638308204911702642 result_sender=18218630181082981625 result_receiver=10040912303016139661 main=13609012369624739805
+16: [concurrency] result_token=52530200 ctrl_reply=43540002
+16: [       OK ] Concurrency.Reopen (56 ms)
+16: [ RUN      ] Concurrency.RebindBusy
+16: [concurrency] rebind_busy uri=tcp://127.0.0.1:59089 port=59089 blocker_attempts=1 busy_status=-6 retry_attempts=1 retry_io=0 retry_us=125
+16: [       OK ] Concurrency.RebindBusy (0 ms)
+16: [----------] 2 tests from Concurrency (56 ms total)
+16: 
+16: [----------] Global test environment tear-down
+16: [==========] 2 tests from 1 test suite ran. (56 ms total)
+16: [  PASSED  ] 2 tests.
+1/1 Test #16: T017 .............................   Passed    0.06 sec
+
+The following tests passed:
+	T017
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.06 sec
+
+===== mutation: context_shutdown_on_close =====
+description: closeChannel shuts down the shared context after a channel closes
+mutation_build_exit=0 mutation_check_case_exit=8
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t017-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: T017
+
+16: Test command: /tmp/ibcs-t017-negctl/build/host/ibcs_integration_tests "--gtest_filter=Concurrency.*"
+16: Test timeout computed to be: 120
+16: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+16: Note: Google Test filter = Concurrency.*
+16: [==========] Running 2 tests from 1 test suite.
+16: [----------] Global test environment set-up.
+16: [----------] 2 tests from Concurrency
+16: [ RUN      ] Concurrency.Reopen
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2140: Failure
+16: Expected equality of these values:
+16:   query.status
+16:     Which is: -6
+16:   IBCS_OK
+16:     Which is: 0
+16: sequence 0
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2141: Failure
+16: Expected equality of these values:
+16:   query.replyLen
+16:     Which is: 0
+16:   IBCS_CONCURRENCY_REPLY_BYTES
+16:     Which is: 16
+16: sequence 0
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2143: Failure
+16: Expected equality of these values:
+16:   query.replyToken
+16:     Which is: { '\0', '\0', '\0', '\0' }
+16:   query.token
+16:     Which is: { 'C' (67, 0x43), 'T' (84, 0x54), '\0', '\0' }
+16: sequence 0
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2145: Failure
+16: Expected equality of these values:
+16:   query.instance
+16:     Which is: { '\0', '\0', '\0', '\0' }
+16:   IBCS_CONCURRENCY_INSTANCE
+16:     Which is: { 'I' (73, 0x49), 'N' (78, 0x4E), 'S' (83, 0x53), 'T' (84, 0x54) }
+16: sequence 0
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2147: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 0
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2160: Failure
+16: Value of: selectedCtrl
+16:   Actual: false
+16: Expected: true
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2161: Failure
+16: Expected: (closedWindowQueries) >= (((IBCS_CONCURRENCY_ROUNDS - 1U) * IBCS_CONCURRENCY_CLOSED_QUERIES_PER_ROUND)), actual: 0 vs 4
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2192: Failure
+16: Value of: stateError
+16:   Actual: true
+16: Expected: false
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2193: Failure
+16: Value of: sequenced
+16:   Actual: false
+16: Expected: true
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2197: Failure
+16: Expected equality of these values:
+16:   ctrlServerResult.recvStatus
+16:     Which is: -6
+16:   IBCS_OK
+16:     Which is: 0
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2216: Failure
+16: Expected equality of these values:
+16:   jobClientResult.callStatus
+16:     Which is: -6
+16:   IBCS_OK
+16:     Which is: 0
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2218: Failure
+16: Expected equality of these values:
+16:   jobClientResult.replyLen
+16:     Which is: 0
+16:   IBCS_CONCURRENCY_REPLY_BYTES
+16:     Which is: 16
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2219: Failure
+16: Expected equality of these values:
+16:   jobClientResult.replyToken
+16:     Which is: { '\0', '\0', '\0', '\0' }
+16:   jobClientResult.token
+16:     Which is: { 'J' (74, 0x4A), 'O' (79, 0x4F), 'B' (66, 0x42), '\x1' (1) }
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2220: Failure
+16: Expected equality of these values:
+16:   jobClientResult.instance
+16:     Which is: { '\0', '\0', '\0', '\0' }
+16:   IBCS_CONCURRENCY_INSTANCE
+16:     Which is: { 'I' (73, 0x49), 'N' (78, 0x4E), 'S' (83, 0x53), 'T' (84, 0x54) }
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2221: Failure
+16: Value of: jobClientResult.replyParsed
+16:   Actual: false
+16: Expected: true
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2222: Failure
+16: Value of: jobClientResult.running
+16:   Actual: false
+16: Expected: true
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2229: Failure
+16: Expected equality of these values:
+16:   resultSenderResult.batches.size()
+16:     Which is: 1
+16:   IBCS_CONCURRENCY_ROUNDS
+16:     Which is: 3
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2243: Failure
+16: Expected equality of these values:
+16:   resultSenderResult.rebinds.size()
+16:     Which is: 0
+16:   IBCS_CONCURRENCY_ROUNDS - 1U
+16:     Which is: 2
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2271: Failure
+16: Expected equality of these values:
+16:   resultReceiverResult.batches.size()
+16:     Which is: 1
+16:   IBCS_CONCURRENCY_ROUNDS
+16:     Which is: 3
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2305: Failure
+16: Expected equality of these values:
+16:   resultReceiverResult.reopens.size()
+16:     Which is: 0
+16:   IBCS_CONCURRENCY_ROUNDS - 1U
+16:     Which is: 2
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2328: Failure
+16: Expected equality of these values:
+16:   ctrl_reply
+16:     Which is: { '\0', '\0', '\0', '\0' }
+16:   ctrl_token
+16:     Which is: { 'C' (67, 0x43), 'T' (84, 0x54), '\0', '\0' }
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2061: Failure
+16: Expected equality of these values:
+16:   log.openCount
+16:     Which is: 1
+16:   expectedOpens
+16:     Which is: 3
+16: result_sender
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2062: Failure
+16: Expected equality of these values:
+16:   log.closeCount
+16:     Which is: 1
+16:   expectedOpens
+16:     Which is: 3
+16: result_sender
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+16: Expected equality of these values:
+16:   log.reopenThread
+16:     Which is: thread::id of a non-executing thread
+16:   log.openThread
+16:     Which is: 130772505712192
+16: result_sender
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2061: Failure
+16: Expected equality of these values:
+16:   log.openCount
+16:     Which is: 1
+16:   expectedOpens
+16:     Which is: 3
+16: result_receiver
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2062: Failure
+16: Expected equality of these values:
+16:   log.closeCount
+16:     Which is: 1
+16:   expectedOpens
+16:     Which is: 3
+16: result_receiver
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+16: Expected equality of these values:
+16:   log.reopenThread
+16:     Which is: thread::id of a non-executing thread
+16:   log.openThread
+16:     Which is: 130772266632768
+16: result_receiver
+16: 
+16: [concurrency] channels ctrl=tcp://127.0.0.1:55885 job=tcp://127.0.0.1:40885 result_initial=tcp://127.0.0.1:36521 result_final=tcp://127.0.0.1:36521 result_initial_port=36521 result_final_port=36521 generation=1
+16: [concurrency] ctrl queries=1 closed_window_queries=0 token=43540000 reply=00000000 implicit_stops=0
+16: [concurrency] job token=4A4F4201 reply=00000000 block_us=335 call_us=1320 status=-6
+16: [concurrency] batch=0 frames=3 elapsed_us=1329 tokens=52530000,52530001,52530002
+16: [concurrency] owners ctrl_server=1468440497988898833 ctrl_client=2794675074675534596 job_server=10222045724773324923 job_client=11097299180144788688 result_sender=8898599051639480009 result_receiver=17296058163144526669 main=18133067865262376480
+16: [concurrency] result_token=52530000 ctrl_reply=00000000
+16: [  FAILED  ] Concurrency.Reopen (3 ms)
+16: [ RUN      ] Concurrency.RebindBusy
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2477: Failure
+16: Expected equality of these values:
+16:   ibcsOpenChannel(&first, IBCS_STREAM_TX, uri.c_str())
+16:     Which is: -6
+16:   IBCS_OK
+16:     Which is: 0
+16: 
+16: [  FAILED  ] Concurrency.RebindBusy (0 ms)
+16: [----------] 2 tests from Concurrency (3 ms total)
+16: 
+16: [----------] Global test environment tear-down
+16: [==========] 2 tests from 1 test suite ran. (3 ms total)
+16: [  PASSED  ] 0 tests.
+16: [  FAILED  ] 2 tests, listed below:
+16: [  FAILED  ] Concurrency.Reopen
+16: [  FAILED  ] Concurrency.RebindBusy
+16: 
+16:  2 FAILED TESTS
+1/1 Test #16: T017 .............................***Failed    0.01 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Concurrency.*
+[==========] Running 2 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 2 tests from Concurrency
+[ RUN      ] Concurrency.Reopen
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2140: Failure
+Expected equality of these values:
+  query.status
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+sequence 0
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2141: Failure
+Expected equality of these values:
+  query.replyLen
+    Which is: 0
+  IBCS_CONCURRENCY_REPLY_BYTES
+    Which is: 16
+sequence 0
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2143: Failure
+Expected equality of these values:
+  query.replyToken
+    Which is: { '\0', '\0', '\0', '\0' }
+  query.token
+    Which is: { 'C' (67, 0x43), 'T' (84, 0x54), '\0', '\0' }
+sequence 0
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2145: Failure
+Expected equality of these values:
+  query.instance
+    Which is: { '\0', '\0', '\0', '\0' }
+  IBCS_CONCURRENCY_INSTANCE
+    Which is: { 'I' (73, 0x49), 'N' (78, 0x4E), 'S' (83, 0x53), 'T' (84, 0x54) }
+sequence 0
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2147: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 0
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2160: Failure
+Value of: selectedCtrl
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2161: Failure
+Expected: (closedWindowQueries) >= (((IBCS_CONCURRENCY_ROUNDS - 1U) * IBCS_CONCURRENCY_CLOSED_QUERIES_PER_ROUND)), actual: 0 vs 4
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2192: Failure
+Value of: stateError
+  Actual: true
+Expected: false
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2193: Failure
+Value of: sequenced
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2197: Failure
+Expected equality of these values:
+  ctrlServerResult.recvStatus
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2216: Failure
+Expected equality of these values:
+  jobClientResult.callStatus
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2218: Failure
+Expected equality of these values:
+  jobClientResult.replyLen
+    Which is: 0
+  IBCS_CONCURRENCY_REPLY_BYTES
+    Which is: 16
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2219: Failure
+Expected equality of these values:
+  jobClientResult.replyToken
+    Which is: { '\0', '\0', '\0', '\0' }
+  jobClientResult.token
+    Which is: { 'J' (74, 0x4A), 'O' (79, 0x4F), 'B' (66, 0x42), '\x1' (1) }
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2220: Failure
+Expected equality of these values:
+  jobClientResult.instance
+    Which is: { '\0', '\0', '\0', '\0' }
+  IBCS_CONCURRENCY_INSTANCE
+    Which is: { 'I' (73, 0x49), 'N' (78, 0x4E), 'S' (83, 0x53), 'T' (84, 0x54) }
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2221: Failure
+Value of: jobClientResult.replyParsed
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2222: Failure
+Value of: jobClientResult.running
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2229: Failure
+Expected equality of these values:
+  resultSenderResult.batches.size()
+    Which is: 1
+  IBCS_CONCURRENCY_ROUNDS
+    Which is: 3
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2243: Failure
+Expected equality of these values:
+  resultSenderResult.rebinds.size()
+    Which is: 0
+  IBCS_CONCURRENCY_ROUNDS - 1U
+    Which is: 2
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2271: Failure
+Expected equality of these values:
+  resultReceiverResult.batches.size()
+    Which is: 1
+  IBCS_CONCURRENCY_ROUNDS
+    Which is: 3
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2305: Failure
+Expected equality of these values:
+  resultReceiverResult.reopens.size()
+    Which is: 0
+  IBCS_CONCURRENCY_ROUNDS - 1U
+    Which is: 2
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2328: Failure
+Expected equality of these values:
+  ctrl_reply
+    Which is: { '\0', '\0', '\0', '\0' }
+  ctrl_token
+    Which is: { 'C' (67, 0x43), 'T' (84, 0x54), '\0', '\0' }
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2061: Failure
+Expected equality of these values:
+  log.openCount
+    Which is: 1
+  expectedOpens
+    Which is: 3
+result_sender
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2062: Failure
+Expected equality of these values:
+  log.closeCount
+    Which is: 1
+  expectedOpens
+    Which is: 3
+result_sender
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+Expected equality of these values:
+  log.reopenThread
+    Which is: thread::id of a non-executing thread
+  log.openThread
+    Which is: 130772505712192
+result_sender
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2061: Failure
+Expected equality of these values:
+  log.openCount
+    Which is: 1
+  expectedOpens
+    Which is: 3
+result_receiver
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2062: Failure
+Expected equality of these values:
+  log.closeCount
+    Which is: 1
+  expectedOpens
+    Which is: 3
+result_receiver
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+Expected equality of these values:
+  log.reopenThread
+    Which is: thread::id of a non-executing thread
+  log.openThread
+    Which is: 130772266632768
+result_receiver
+
+[concurrency] channels ctrl=tcp://127.0.0.1:55885 job=tcp://127.0.0.1:40885 result_initial=tcp://127.0.0.1:36521 result_final=tcp://127.0.0.1:36521 result_initial_port=36521 result_final_port=36521 generation=1
+[concurrency] ctrl queries=1 closed_window_queries=0 token=43540000 reply=00000000 implicit_stops=0
+[concurrency] job token=4A4F4201 reply=00000000 block_us=335 call_us=1320 status=-6
+[concurrency] batch=0 frames=3 elapsed_us=1329 tokens=52530000,52530001,52530002
+[concurrency] owners ctrl_server=1468440497988898833 ctrl_client=2794675074675534596 job_server=10222045724773324923 job_client=11097299180144788688 result_sender=8898599051639480009 result_receiver=17296058163144526669 main=18133067865262376480
+[concurrency] result_token=52530000 ctrl_reply=00000000
+[  FAILED  ] Concurrency.Reopen (3 ms)
+[ RUN      ] Concurrency.RebindBusy
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2477: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&first, IBCS_STREAM_TX, uri.c_str())
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Concurrency.RebindBusy (0 ms)
+[----------] 2 tests from Concurrency (3 ms total)
+
+[----------] Global test environment tear-down
+[==========] 2 tests from 1 test suite ran. (3 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] Concurrency.Reopen
+[  FAILED  ] Concurrency.RebindBusy
+
+ 2 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+
+The following tests FAILED:
+	 16 - T017 (Failed)
+Errors while running CTest
+
+===== mutation: cross_thread_close =====
+description: closeOwned executes ibcsCloseChannel on a different thread than the handle owner
+mutation_build_exit=0 mutation_check_case_exit=8
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t017-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: T017
+
+16: Test command: /tmp/ibcs-t017-negctl/build/host/ibcs_integration_tests "--gtest_filter=Concurrency.*"
+16: Test timeout computed to be: 120
+16: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+16: Note: Google Test filter = Concurrency.*
+16: [==========] Running 2 tests from 1 test suite.
+16: [----------] Global test environment set-up.
+16: [----------] 2 tests from Concurrency
+16: [ RUN      ] Concurrency.Reopen
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+16: Value of: log.ownerViolation
+16:   Actual: true
+16: Expected: false
+16: ctrl_server
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+16: Expected equality of these values:
+16:   log.openThread
+16:     Which is: 130733295269440
+16:   log.closeThread
+16:     Which is: 130733024732736
+16: ctrl_server
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+16: Expected equality of these values:
+16:   log.useThread
+16:     Which is: 130733024732736
+16:   log.openThread
+16:     Which is: 130733295269440
+16: ctrl_server
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+16: Value of: log.ownerViolation
+16:   Actual: true
+16: Expected: false
+16: ctrl_client
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+16: Expected equality of these values:
+16:   log.openThread
+16:     Which is: 130733270091328
+16:   log.closeThread
+16:     Which is: 130733016340032
+16: ctrl_client
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+16: Expected equality of these values:
+16:   log.useThread
+16:     Which is: 130733016340032
+16:   log.openThread
+16:     Which is: 130733270091328
+16: ctrl_client
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+16: Value of: log.ownerViolation
+16:   Actual: true
+16: Expected: false
+16: job_server
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+16: Expected equality of these values:
+16:   log.openThread
+16:     Which is: 130733286876736
+16:   log.closeThread
+16:     Which is: 130733007947328
+16: job_server
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+16: Expected equality of these values:
+16:   log.useThread
+16:     Which is: 130733007947328
+16:   log.openThread
+16:     Which is: 130733286876736
+16: job_server
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+16: Value of: log.ownerViolation
+16:   Actual: true
+16: Expected: false
+16: job_client
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+16: Expected equality of these values:
+16:   log.openThread
+16:     Which is: 130733253305920
+16:   log.closeThread
+16:     Which is: 130733024732736
+16: job_client
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+16: Expected equality of these values:
+16:   log.useThread
+16:     Which is: 130733024732736
+16:   log.openThread
+16:     Which is: 130733253305920
+16: job_client
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+16: Value of: log.ownerViolation
+16:   Actual: true
+16: Expected: false
+16: result_sender
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+16: Expected equality of these values:
+16:   log.openThread
+16:     Which is: 130733278484032
+16:   log.closeThread
+16:     Which is: 130733016340032
+16: result_sender
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+16: Expected equality of these values:
+16:   log.useThread
+16:     Which is: 130733016340032
+16:   log.openThread
+16:     Which is: 130733278484032
+16: result_sender
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+16: Value of: log.ownerViolation
+16:   Actual: true
+16: Expected: false
+16: result_receiver
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+16: Expected equality of these values:
+16:   log.openThread
+16:     Which is: 130733244913216
+16:   log.closeThread
+16:     Which is: 130733007947328
+16: result_receiver
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+16: Expected equality of these values:
+16:   log.useThread
+16:     Which is: 130733007947328
+16:   log.openThread
+16:     Which is: 130733244913216
+16: result_receiver
+16: 
+16: [concurrency] channels ctrl=tcp://127.0.0.1:59325 job=tcp://127.0.0.1:59815 result_initial=tcp://127.0.0.1:58147 result_final=tcp://127.0.0.1:58147 result_initial_port=58147 result_final_port=58147 generation=3
+16: [concurrency] ctrl queries=19 closed_window_queries=5 token=43540002 reply=43540002 implicit_stops=0
+16: [concurrency] query seq=2 token=43540002 reply=43540002 status=0 latency_us=246 job_blocked=true result_closed=true
+16: [concurrency] query seq=3 token=43540003 reply=43540003 status=0 latency_us=177 job_blocked=true result_closed=true
+16: [concurrency] query seq=4 token=43540004 reply=43540004 status=0 latency_us=278 job_blocked=true result_closed=true
+16: [concurrency] query seq=12 token=4354000C reply=4354000C status=0 latency_us=205 job_blocked=true result_closed=true
+16: [concurrency] query seq=13 token=4354000D reply=4354000D status=0 latency_us=164 job_blocked=true result_closed=true
+16: [concurrency] job token=4A4F4201 reply=4A4F4201 block_us=4031 call_us=4816 status=0
+16: [concurrency] result round=0 old_uri=tcp://127.0.0.1:58147 new_uri=tcp://127.0.0.1:58147 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=109 sender_rebind_us=290 receiver_uri=tcp://127.0.0.1:58147 receiver_attempts=1 receiver_io=0 receiver_close_us=202 receiver_reopen_us=36 generation=2 instance=494E5354
+16: [concurrency] result round=1 old_uri=tcp://127.0.0.1:58147 new_uri=tcp://127.0.0.1:58147 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=113 sender_rebind_us=224 receiver_uri=tcp://127.0.0.1:58147 receiver_attempts=1 receiver_io=0 receiver_close_us=616 receiver_reopen_us=23 generation=3 instance=494E5354
+16: [concurrency] batch=0 frames=3 elapsed_us=848 tokens=52530000,52530001,52530002
+16: [concurrency] batch=1 frames=3 elapsed_us=453 tokens=52530100,52530101,52530102
+16: [concurrency] batch=2 frames=3 elapsed_us=546 tokens=52530200,52530201,52530202
+16: [concurrency] owners ctrl_server=17764297283664953110 ctrl_client=2847825121866904313 job_server=16036106229214676911 job_client=13541399069664008144 result_sender=11919077690296698606 result_receiver=14351833347119878960 main=8671264406317133694
+16: [concurrency] result_token=52530200 ctrl_reply=43540002
+16: [  FAILED  ] Concurrency.Reopen (57 ms)
+16: [ RUN      ] Concurrency.RebindBusy
+16: [concurrency] rebind_busy uri=tcp://127.0.0.1:50715 port=50715 blocker_attempts=1 busy_status=-6 retry_attempts=1 retry_io=0 retry_us=125
+16: [       OK ] Concurrency.RebindBusy (0 ms)
+16: [----------] 2 tests from Concurrency (58 ms total)
+16: 
+16: [----------] Global test environment tear-down
+16: [==========] 2 tests from 1 test suite ran. (58 ms total)
+16: [  PASSED  ] 1 test.
+16: [  FAILED  ] 1 test, listed below:
+16: [  FAILED  ] Concurrency.Reopen
+16: 
+16:  1 FAILED TEST
+1/1 Test #16: T017 .............................***Failed    0.06 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Concurrency.*
+[==========] Running 2 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 2 tests from Concurrency
+[ RUN      ] Concurrency.Reopen
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+Value of: log.ownerViolation
+  Actual: true
+Expected: false
+ctrl_server
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+Expected equality of these values:
+  log.openThread
+    Which is: 130733295269440
+  log.closeThread
+    Which is: 130733024732736
+ctrl_server
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+Expected equality of these values:
+  log.useThread
+    Which is: 130733024732736
+  log.openThread
+    Which is: 130733295269440
+ctrl_server
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+Value of: log.ownerViolation
+  Actual: true
+Expected: false
+ctrl_client
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+Expected equality of these values:
+  log.openThread
+    Which is: 130733270091328
+  log.closeThread
+    Which is: 130733016340032
+ctrl_client
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+Expected equality of these values:
+  log.useThread
+    Which is: 130733016340032
+  log.openThread
+    Which is: 130733270091328
+ctrl_client
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+Value of: log.ownerViolation
+  Actual: true
+Expected: false
+job_server
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+Expected equality of these values:
+  log.openThread
+    Which is: 130733286876736
+  log.closeThread
+    Which is: 130733007947328
+job_server
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+Expected equality of these values:
+  log.useThread
+    Which is: 130733007947328
+  log.openThread
+    Which is: 130733286876736
+job_server
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+Value of: log.ownerViolation
+  Actual: true
+Expected: false
+job_client
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+Expected equality of these values:
+  log.openThread
+    Which is: 130733253305920
+  log.closeThread
+    Which is: 130733024732736
+job_client
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+Expected equality of these values:
+  log.useThread
+    Which is: 130733024732736
+  log.openThread
+    Which is: 130733253305920
+job_client
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+Value of: log.ownerViolation
+  Actual: true
+Expected: false
+result_sender
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+Expected equality of these values:
+  log.openThread
+    Which is: 130733278484032
+  log.closeThread
+    Which is: 130733016340032
+result_sender
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+Expected equality of these values:
+  log.useThread
+    Which is: 130733016340032
+  log.openThread
+    Which is: 130733278484032
+result_sender
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2064: Failure
+Value of: log.ownerViolation
+  Actual: true
+Expected: false
+result_receiver
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2067: Failure
+Expected equality of these values:
+  log.openThread
+    Which is: 130733244913216
+  log.closeThread
+    Which is: 130733007947328
+result_receiver
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2068: Failure
+Expected equality of these values:
+  log.useThread
+    Which is: 130733007947328
+  log.openThread
+    Which is: 130733244913216
+result_receiver
+
+[concurrency] channels ctrl=tcp://127.0.0.1:59325 job=tcp://127.0.0.1:59815 result_initial=tcp://127.0.0.1:58147 result_final=tcp://127.0.0.1:58147 result_initial_port=58147 result_final_port=58147 generation=3
+[concurrency] ctrl queries=19 closed_window_queries=5 token=43540002 reply=43540002 implicit_stops=0
+[concurrency] query seq=2 token=43540002 reply=43540002 status=0 latency_us=246 job_blocked=true result_closed=true
+[concurrency] query seq=3 token=43540003 reply=43540003 status=0 latency_us=177 job_blocked=true result_closed=true
+[concurrency] query seq=4 token=43540004 reply=43540004 status=0 latency_us=278 job_blocked=true result_closed=true
+[concurrency] query seq=12 token=4354000C reply=4354000C status=0 latency_us=205 job_blocked=true result_closed=true
+[concurrency] query seq=13 token=4354000D reply=4354000D status=0 latency_us=164 job_blocked=true result_closed=true
+[concurrency] job token=4A4F4201 reply=4A4F4201 block_us=4031 call_us=4816 status=0
+[concurrency] result round=0 old_uri=tcp://127.0.0.1:58147 new_uri=tcp://127.0.0.1:58147 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=109 sender_rebind_us=290 receiver_uri=tcp://127.0.0.1:58147 receiver_attempts=1 receiver_io=0 receiver_close_us=202 receiver_reopen_us=36 generation=2 instance=494E5354
+[concurrency] result round=1 old_uri=tcp://127.0.0.1:58147 new_uri=tcp://127.0.0.1:58147 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=113 sender_rebind_us=224 receiver_uri=tcp://127.0.0.1:58147 receiver_attempts=1 receiver_io=0 receiver_close_us=616 receiver_reopen_us=23 generation=3 instance=494E5354
+[concurrency] batch=0 frames=3 elapsed_us=848 tokens=52530000,52530001,52530002
+[concurrency] batch=1 frames=3 elapsed_us=453 tokens=52530100,52530101,52530102
+[concurrency] batch=2 frames=3 elapsed_us=546 tokens=52530200,52530201,52530202
+[concurrency] owners ctrl_server=17764297283664953110 ctrl_client=2847825121866904313 job_server=16036106229214676911 job_client=13541399069664008144 result_sender=11919077690296698606 result_receiver=14351833347119878960 main=8671264406317133694
+[concurrency] result_token=52530200 ctrl_reply=43540002
+[  FAILED  ] Concurrency.Reopen (57 ms)
+[ RUN      ] Concurrency.RebindBusy
+[concurrency] rebind_busy uri=tcp://127.0.0.1:50715 port=50715 blocker_attempts=1 busy_status=-6 retry_attempts=1 retry_io=0 retry_us=125
+[       OK ] Concurrency.RebindBusy (0 ms)
+[----------] 2 tests from Concurrency (58 ms total)
+
+[----------] Global test environment tear-down
+[==========] 2 tests from 1 test suite ran. (58 ms total)
+[  PASSED  ] 1 test.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Concurrency.Reopen
+
+ 1 FAILED TEST
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.06 sec
+
+The following tests FAILED:
+	 16 - T017 (Failed)
+Errors while running CTest
+
+===== mutation: stop_clear_on_close =====
+description: closing the result receiver clears running state and records an implicit STOP
+mutation_build_exit=0 mutation_check_case_exit=8
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t017-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: T017
+
+16: Test command: /tmp/ibcs-t017-negctl/build/host/ibcs_integration_tests "--gtest_filter=Concurrency.*"
+16: Test timeout computed to be: 120
+16: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+16: Note: Google Test filter = Concurrency.*
+16: [==========] Running 2 tests from 1 test suite.
+16: [----------] Global test environment set-up.
+16: [----------] 2 tests from Concurrency
+16: [ RUN      ] Concurrency.Reopen
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 1
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 1
+16:   0U
+16:     Which is: 0
+16: sequence 1
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 2
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 1
+16:   0U
+16:     Which is: 0
+16: sequence 2
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 3
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 1
+16:   0U
+16:     Which is: 0
+16: sequence 3
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 4
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 1
+16:   0U
+16:     Which is: 0
+16: sequence 4
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 5
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 1
+16:   0U
+16:     Which is: 0
+16: sequence 5
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 6
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 1
+16:   0U
+16:     Which is: 0
+16: sequence 6
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 7
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 2
+16:   0U
+16:     Which is: 0
+16: sequence 7
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 8
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 2
+16:   0U
+16:     Which is: 0
+16: sequence 8
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 9
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 2
+16:   0U
+16:     Which is: 0
+16: sequence 9
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 10
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 2
+16:   0U
+16:     Which is: 0
+16: sequence 10
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 11
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 2
+16:   0U
+16:     Which is: 0
+16: sequence 11
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 12
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 2
+16:   0U
+16:     Which is: 0
+16: sequence 12
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+16: Value of: query.running
+16:   Actual: false
+16: Expected: true
+16: sequence 13
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+16: Expected equality of these values:
+16:   query.stops
+16:     Which is: 2
+16:   0U
+16:     Which is: 0
+16: sequence 13
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2199: Failure
+16: Value of: stateRunning
+16:   Actual: false
+16: Expected: true
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2227: Failure
+16: Value of: jobClientResult.running
+16:   Actual: false
+16: Expected: true
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2335: Failure
+16: Expected equality of these values:
+16:   implicit_stops
+16:     Which is: 2
+16:   0U
+16:     Which is: 0
+16: 
+16: [concurrency] channels ctrl=tcp://127.0.0.1:59009 job=tcp://127.0.0.1:52775 result_initial=tcp://127.0.0.1:48519 result_final=tcp://127.0.0.1:48519 result_initial_port=48519 result_final_port=48519 generation=3
+16: [concurrency] ctrl queries=14 closed_window_queries=5 token=43540001 reply=43540001 implicit_stops=2
+16: [concurrency] query seq=1 token=43540001 reply=43540001 status=0 latency_us=221 job_blocked=true result_closed=true
+16: [concurrency] query seq=2 token=43540002 reply=43540002 status=0 latency_us=155 job_blocked=true result_closed=true
+16: [concurrency] query seq=3 token=43540003 reply=43540003 status=0 latency_us=184 job_blocked=true result_closed=true
+16: [concurrency] query seq=8 token=43540008 reply=43540008 status=0 latency_us=167 job_blocked=true result_closed=true
+16: [concurrency] query seq=9 token=43540009 reply=43540009 status=0 latency_us=196 job_blocked=true result_closed=true
+16: [concurrency] job token=4A4F4201 reply=4A4F4201 block_us=2792 call_us=3798 status=0
+16: [concurrency] result round=0 old_uri=tcp://127.0.0.1:48519 new_uri=tcp://127.0.0.1:48519 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=14 sender_rebind_us=129 receiver_uri=tcp://127.0.0.1:48519 receiver_attempts=1 receiver_io=0 receiver_close_us=7 receiver_reopen_us=36 generation=2 instance=494E5354
+16: [concurrency] result round=1 old_uri=tcp://127.0.0.1:48519 new_uri=tcp://127.0.0.1:48519 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=17 sender_rebind_us=167 receiver_uri=tcp://127.0.0.1:48519 receiver_attempts=1 receiver_io=0 receiver_close_us=11 receiver_reopen_us=43 generation=3 instance=494E5354
+16: [concurrency] batch=0 frames=3 elapsed_us=1173 tokens=52530000,52530001,52530002
+16: [concurrency] batch=1 frames=3 elapsed_us=605 tokens=52530100,52530101,52530102
+16: [concurrency] batch=2 frames=3 elapsed_us=389 tokens=52530200,52530201,52530202
+16: [concurrency] owners ctrl_server=3201565086468909044 ctrl_client=13851621421095992192 job_server=8526381794269242237 job_client=13221837032309938816 result_sender=11656258385327086836 result_receiver=15231772744133670386 main=4304850803107880612
+16: [concurrency] result_token=52530200 ctrl_reply=43540001
+16: [  FAILED  ] Concurrency.Reopen (56 ms)
+16: [ RUN      ] Concurrency.RebindBusy
+16: [concurrency] rebind_busy uri=tcp://127.0.0.1:39939 port=39939 blocker_attempts=1 busy_status=-6 retry_attempts=1 retry_io=0 retry_us=124
+16: [       OK ] Concurrency.RebindBusy (0 ms)
+16: [----------] 2 tests from Concurrency (57 ms total)
+16: 
+16: [----------] Global test environment tear-down
+16: [==========] 2 tests from 1 test suite ran. (57 ms total)
+16: [  PASSED  ] 1 test.
+16: [  FAILED  ] 1 test, listed below:
+16: [  FAILED  ] Concurrency.Reopen
+16: 
+16:  1 FAILED TEST
+1/1 Test #16: T017 .............................***Failed    0.06 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Concurrency.*
+[==========] Running 2 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 2 tests from Concurrency
+[ RUN      ] Concurrency.Reopen
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 1
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 1
+  0U
+    Which is: 0
+sequence 1
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 2
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 1
+  0U
+    Which is: 0
+sequence 2
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 3
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 1
+  0U
+    Which is: 0
+sequence 3
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 4
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 1
+  0U
+    Which is: 0
+sequence 4
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 5
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 1
+  0U
+    Which is: 0
+sequence 5
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 6
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 1
+  0U
+    Which is: 0
+sequence 6
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 7
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 2
+  0U
+    Which is: 0
+sequence 7
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 8
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 2
+  0U
+    Which is: 0
+sequence 8
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 9
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 2
+  0U
+    Which is: 0
+sequence 9
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 10
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 2
+  0U
+    Which is: 0
+sequence 10
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 11
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 2
+  0U
+    Which is: 0
+sequence 11
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 12
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 2
+  0U
+    Which is: 0
+sequence 12
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2152: Failure
+Value of: query.running
+  Actual: false
+Expected: true
+sequence 13
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2153: Failure
+Expected equality of these values:
+  query.stops
+    Which is: 2
+  0U
+    Which is: 0
+sequence 13
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2199: Failure
+Value of: stateRunning
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2227: Failure
+Value of: jobClientResult.running
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2335: Failure
+Expected equality of these values:
+  implicit_stops
+    Which is: 2
+  0U
+    Which is: 0
+
+[concurrency] channels ctrl=tcp://127.0.0.1:59009 job=tcp://127.0.0.1:52775 result_initial=tcp://127.0.0.1:48519 result_final=tcp://127.0.0.1:48519 result_initial_port=48519 result_final_port=48519 generation=3
+[concurrency] ctrl queries=14 closed_window_queries=5 token=43540001 reply=43540001 implicit_stops=2
+[concurrency] query seq=1 token=43540001 reply=43540001 status=0 latency_us=221 job_blocked=true result_closed=true
+[concurrency] query seq=2 token=43540002 reply=43540002 status=0 latency_us=155 job_blocked=true result_closed=true
+[concurrency] query seq=3 token=43540003 reply=43540003 status=0 latency_us=184 job_blocked=true result_closed=true
+[concurrency] query seq=8 token=43540008 reply=43540008 status=0 latency_us=167 job_blocked=true result_closed=true
+[concurrency] query seq=9 token=43540009 reply=43540009 status=0 latency_us=196 job_blocked=true result_closed=true
+[concurrency] job token=4A4F4201 reply=4A4F4201 block_us=2792 call_us=3798 status=0
+[concurrency] result round=0 old_uri=tcp://127.0.0.1:48519 new_uri=tcp://127.0.0.1:48519 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=14 sender_rebind_us=129 receiver_uri=tcp://127.0.0.1:48519 receiver_attempts=1 receiver_io=0 receiver_close_us=7 receiver_reopen_us=36 generation=2 instance=494E5354
+[concurrency] result round=1 old_uri=tcp://127.0.0.1:48519 new_uri=tcp://127.0.0.1:48519 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=17 sender_rebind_us=167 receiver_uri=tcp://127.0.0.1:48519 receiver_attempts=1 receiver_io=0 receiver_close_us=11 receiver_reopen_us=43 generation=3 instance=494E5354
+[concurrency] batch=0 frames=3 elapsed_us=1173 tokens=52530000,52530001,52530002
+[concurrency] batch=1 frames=3 elapsed_us=605 tokens=52530100,52530101,52530102
+[concurrency] batch=2 frames=3 elapsed_us=389 tokens=52530200,52530201,52530202
+[concurrency] owners ctrl_server=3201565086468909044 ctrl_client=13851621421095992192 job_server=8526381794269242237 job_client=13221837032309938816 result_sender=11656258385327086836 result_receiver=15231772744133670386 main=4304850803107880612
+[concurrency] result_token=52530200 ctrl_reply=43540001
+[  FAILED  ] Concurrency.Reopen (56 ms)
+[ RUN      ] Concurrency.RebindBusy
+[concurrency] rebind_busy uri=tcp://127.0.0.1:39939 port=39939 blocker_attempts=1 busy_status=-6 retry_attempts=1 retry_io=0 retry_us=124
+[       OK ] Concurrency.RebindBusy (0 ms)
+[----------] 2 tests from Concurrency (57 ms total)
+
+[----------] Global test environment tear-down
+[==========] 2 tests from 1 test suite ran. (57 ms total)
+[  PASSED  ] 1 test.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Concurrency.Reopen
+
+ 1 FAILED TEST
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.06 sec
+
+The following tests FAILED:
+	 16 - T017 (Failed)
+Errors while running CTest
+
+===== mutation: batch_mix =====
+description: result sender marks every batch with batch zero tokens, mixing old and new results
+mutation_build_exit=0 mutation_check_case_exit=8
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t017-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t017-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: T017
+
+16: Test command: /tmp/ibcs-t017-negctl/build/host/ibcs_integration_tests "--gtest_filter=Concurrency.*"
+16: Test timeout computed to be: 120
+16: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+16: Note: Google Test filter = Concurrency.*
+16: [==========] Running 2 tests from 1 test suite.
+16: [----------] Global test environment set-up.
+16: [----------] 2 tests from Concurrency
+16: [ RUN      ] Concurrency.Reopen
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+16: Expected equality of these values:
+16:   frameBatch
+16:     Which is: 0
+16:   static_cast<std::uint32_t>(index)
+16:     Which is: 1
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+16: Expected equality of these values:
+16:   frameToken
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\0' }
+16:   makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x1' (1), '\0' }
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+16: Expected equality of these values:
+16:   frameBatch
+16:     Which is: 0
+16:   static_cast<std::uint32_t>(index)
+16:     Which is: 1
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+16: Expected equality of these values:
+16:   frameToken
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\x1' (1) }
+16:   makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x1' (1), '\x1' (1) }
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+16: Expected equality of these values:
+16:   frameBatch
+16:     Which is: 0
+16:   static_cast<std::uint32_t>(index)
+16:     Which is: 1
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+16: Expected equality of these values:
+16:   frameToken
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\x2' (2) }
+16:   makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x1' (1), '\x2' (2) }
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+16: Expected equality of these values:
+16:   frameBatch
+16:     Which is: 0
+16:   static_cast<std::uint32_t>(index)
+16:     Which is: 2
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+16: Expected equality of these values:
+16:   frameToken
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\0' }
+16:   makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x2' (2), '\0' }
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+16: Expected equality of these values:
+16:   frameBatch
+16:     Which is: 0
+16:   static_cast<std::uint32_t>(index)
+16:     Which is: 2
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+16: Expected equality of these values:
+16:   frameToken
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\x1' (1) }
+16:   makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x2' (2), '\x1' (1) }
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+16: Expected equality of these values:
+16:   frameBatch
+16:     Which is: 0
+16:   static_cast<std::uint32_t>(index)
+16:     Which is: 2
+16: 
+16: /tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+16: Expected equality of these values:
+16:   frameToken
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\x2' (2) }
+16:   makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+16:     Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x2' (2), '\x2' (2) }
+16: 
+16: [concurrency] channels ctrl=tcp://127.0.0.1:42329 job=tcp://127.0.0.1:42057 result_initial=tcp://127.0.0.1:56525 result_final=tcp://127.0.0.1:56525 result_initial_port=56525 result_final_port=56525 generation=3
+16: [concurrency] ctrl queries=14 closed_window_queries=5 token=43540002 reply=43540002 implicit_stops=0
+16: [concurrency] query seq=2 token=43540002 reply=43540002 status=0 latency_us=156 job_blocked=true result_closed=true
+16: [concurrency] query seq=3 token=43540003 reply=43540003 status=0 latency_us=177 job_blocked=true result_closed=true
+16: [concurrency] query seq=4 token=43540004 reply=43540004 status=0 latency_us=153 job_blocked=true result_closed=true
+16: [concurrency] query seq=9 token=43540009 reply=43540009 status=0 latency_us=140 job_blocked=true result_closed=true
+16: [concurrency] query seq=10 token=4354000A reply=4354000A status=0 latency_us=182 job_blocked=true result_closed=true
+16: [concurrency] job token=4A4F4201 reply=4A4F4201 block_us=2725 call_us=3533 status=0
+16: [concurrency] result round=0 old_uri=tcp://127.0.0.1:56525 new_uri=tcp://127.0.0.1:56525 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=12 sender_rebind_us=111 receiver_uri=tcp://127.0.0.1:56525 receiver_attempts=1 receiver_io=0 receiver_close_us=24 receiver_reopen_us=24 generation=2 instance=494E5354
+16: [concurrency] result round=1 old_uri=tcp://127.0.0.1:56525 new_uri=tcp://127.0.0.1:56525 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=22 sender_rebind_us=143 receiver_uri=tcp://127.0.0.1:56525 receiver_attempts=1 receiver_io=0 receiver_close_us=13 receiver_reopen_us=38 generation=3 instance=494E5354
+16: [concurrency] batch=0 frames=3 elapsed_us=945 tokens=52530000,52530001,52530002
+16: [concurrency] batch=1 frames=3 elapsed_us=441 tokens=52530000,52530001,52530002
+16: [concurrency] batch=2 frames=3 elapsed_us=363 tokens=52530000,52530001,52530002
+16: [concurrency] owners ctrl_server=1960650519302511259 ctrl_client=9620130218185951674 job_server=17541036704161613749 job_client=8372491494802650910 result_sender=1578628329373417664 result_receiver=200453169250294677 main=16945824700638053983
+16: [concurrency] result_token=52530000 ctrl_reply=43540002
+16: [  FAILED  ] Concurrency.Reopen (57 ms)
+16: [ RUN      ] Concurrency.RebindBusy
+16: [concurrency] rebind_busy uri=tcp://127.0.0.1:57717 port=57717 blocker_attempts=1 busy_status=-6 retry_attempts=2 retry_io=1 retry_us=2455
+16: [       OK ] Concurrency.RebindBusy (2 ms)
+16: [----------] 2 tests from Concurrency (60 ms total)
+16: 
+16: [----------] Global test environment tear-down
+16: [==========] 2 tests from 1 test suite ran. (60 ms total)
+16: [  PASSED  ] 1 test.
+16: [  FAILED  ] 1 test, listed below:
+16: [  FAILED  ] Concurrency.Reopen
+16: 
+16:  1 FAILED TEST
+1/1 Test #16: T017 .............................***Failed    0.06 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Concurrency.*
+[==========] Running 2 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 2 tests from Concurrency
+[ RUN      ] Concurrency.Reopen
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+Expected equality of these values:
+  frameBatch
+    Which is: 0
+  static_cast<std::uint32_t>(index)
+    Which is: 1
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+Expected equality of these values:
+  frameToken
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\0' }
+  makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x1' (1), '\0' }
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+Expected equality of these values:
+  frameBatch
+    Which is: 0
+  static_cast<std::uint32_t>(index)
+    Which is: 1
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+Expected equality of these values:
+  frameToken
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\x1' (1) }
+  makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x1' (1), '\x1' (1) }
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+Expected equality of these values:
+  frameBatch
+    Which is: 0
+  static_cast<std::uint32_t>(index)
+    Which is: 1
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+Expected equality of these values:
+  frameToken
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\x2' (2) }
+  makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x1' (1), '\x2' (2) }
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+Expected equality of these values:
+  frameBatch
+    Which is: 0
+  static_cast<std::uint32_t>(index)
+    Which is: 2
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+Expected equality of these values:
+  frameToken
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\0' }
+  makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x2' (2), '\0' }
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+Expected equality of these values:
+  frameBatch
+    Which is: 0
+  static_cast<std::uint32_t>(index)
+    Which is: 2
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+Expected equality of these values:
+  frameToken
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\x1' (1) }
+  makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x2' (2), '\x1' (1) }
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2296: Failure
+Expected equality of these values:
+  frameBatch
+    Which is: 0
+  static_cast<std::uint32_t>(index)
+    Which is: 2
+
+/tmp/ibcs-t017-negctl/tests/integration/concurrency.cpp:2299: Failure
+Expected equality of these values:
+  frameToken
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\0', '\x2' (2) }
+  makeResultToken(static_cast<std::uint32_t>(index), static_cast<std::uint32_t>(frameIndex))
+    Which is: { 'R' (82, 0x52), 'S' (83, 0x53), '\x2' (2), '\x2' (2) }
+
+[concurrency] channels ctrl=tcp://127.0.0.1:42329 job=tcp://127.0.0.1:42057 result_initial=tcp://127.0.0.1:56525 result_final=tcp://127.0.0.1:56525 result_initial_port=56525 result_final_port=56525 generation=3
+[concurrency] ctrl queries=14 closed_window_queries=5 token=43540002 reply=43540002 implicit_stops=0
+[concurrency] query seq=2 token=43540002 reply=43540002 status=0 latency_us=156 job_blocked=true result_closed=true
+[concurrency] query seq=3 token=43540003 reply=43540003 status=0 latency_us=177 job_blocked=true result_closed=true
+[concurrency] query seq=4 token=43540004 reply=43540004 status=0 latency_us=153 job_blocked=true result_closed=true
+[concurrency] query seq=9 token=43540009 reply=43540009 status=0 latency_us=140 job_blocked=true result_closed=true
+[concurrency] query seq=10 token=4354000A reply=4354000A status=0 latency_us=182 job_blocked=true result_closed=true
+[concurrency] job token=4A4F4201 reply=4A4F4201 block_us=2725 call_us=3533 status=0
+[concurrency] result round=0 old_uri=tcp://127.0.0.1:56525 new_uri=tcp://127.0.0.1:56525 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=12 sender_rebind_us=111 receiver_uri=tcp://127.0.0.1:56525 receiver_attempts=1 receiver_io=0 receiver_close_us=24 receiver_reopen_us=24 generation=2 instance=494E5354
+[concurrency] result round=1 old_uri=tcp://127.0.0.1:56525 new_uri=tcp://127.0.0.1:56525 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=22 sender_rebind_us=143 receiver_uri=tcp://127.0.0.1:56525 receiver_attempts=1 receiver_io=0 receiver_close_us=13 receiver_reopen_us=38 generation=3 instance=494E5354
+[concurrency] batch=0 frames=3 elapsed_us=945 tokens=52530000,52530001,52530002
+[concurrency] batch=1 frames=3 elapsed_us=441 tokens=52530000,52530001,52530002
+[concurrency] batch=2 frames=3 elapsed_us=363 tokens=52530000,52530001,52530002
+[concurrency] owners ctrl_server=1960650519302511259 ctrl_client=9620130218185951674 job_server=17541036704161613749 job_client=8372491494802650910 result_sender=1578628329373417664 result_receiver=200453169250294677 main=16945824700638053983
+[concurrency] result_token=52530000 ctrl_reply=43540002
+[  FAILED  ] Concurrency.Reopen (57 ms)
+[ RUN      ] Concurrency.RebindBusy
+[concurrency] rebind_busy uri=tcp://127.0.0.1:57717 port=57717 blocker_attempts=1 busy_status=-6 retry_attempts=2 retry_io=1 retry_us=2455
+[       OK ] Concurrency.RebindBusy (2 ms)
+[----------] 2 tests from Concurrency (60 ms total)
+
+[----------] Global test environment tear-down
+[==========] 2 tests from 1 test suite ran. (60 ms total)
+[  PASSED  ] 1 test.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Concurrency.Reopen
+
+ 1 FAILED TEST
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.06 sec
+
+The following tests FAILED:
+	 16 - T017 (Failed)
+Errors while running CTest
+

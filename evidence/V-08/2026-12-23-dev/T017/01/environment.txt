@@ -1,0 +1,84 @@
+task: T017 并发通道隔离
+timestamp_utc: 2026-12-23T12:58:50Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: d2e3d30276030cbc86de171c80531cd17c7882a8
+git_head_subject: T016 迟到请求、旧应答与重建
+branch: main
+working_tree: uncommitted T017 changes on top of base commit
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- changed/new source and doc files sha256 ---
+48562ca19919b35fd5b2e40991177673a2dfc79bb49f3d0d872ea47907594610  CMakeLists.txt
+c84dbccffd722901fb074157fb1c45e20845032fae1a053f816c0ef2715d63b6  AGENTS.md
+6dcb54fcd7cf153f6d4a99b37f3441a1fcf9d08ae03a9757981f5a729af7d8a4  docs/build.md
+6eaef7d34089cf242843a1c6b71451ecf57c63ebac486450f0dd1a4716f68c25  docs/testing.md
+ad23dc56d0ee2624897e788b52ccdd037281fd1b7d4136b5a0be20e6263ca0fe  docs/superpowers/handoffs/STATUS.md
+a0b075331ff0f02616ef8c9bd451e08beba0c2554b29271d4bf48bcc921fabcd  tests/support/ports.hpp
+c97062101158802b04fde46b66c8ba96f5c62c81fd70b12b684bfdaaa02ddbff  tests/support/ports.cpp
+5799deb873edf8ae89ef5dcb44541a555dcce3c2191cf7b2e1169bf5a687529a  tests/unit/socket_open.cpp
+462d80845239fb3db2abd4329b3f3b2618e2dcc5d926fb5577c3250f0fc41afd  tests/integration/concurrency.cpp
+--- unchanged public/product files sha256 ---
+56139648937b458489ebfea97f531b90644c7d67f6a643ff63e2a16cb6fe2e1d  include/ibcs.h
+b0b97d4eac574ef3a4da50e3c1d4e04803fa064a06efbb5b6d19ac5c7ff70564  include/ibcs_config.h
+fc4b32bca49cfbee0048f867e9f26ccbd3d4f1011ab8481663cc222eff1fdfb8  src/api.cpp
+e1647c300a77822d84b468ee5919d8ed68f7d1706af1ce5a9c268977f971fef7  src/channel.cpp
+110bc66900ab1e4b501f04effcc9deeac9fdbbe55aae76d97e4ece885bc1c96e  src/channel.hpp
+600441bb0cca91bdefed150b17a01e0511bc30b7208a32302d81216616547c1a  src/context.cpp
+d5928c8277a526325255bf8ee4988c6ba7cab09d1d0e3967903e6a4710da5085  src/context.hpp
+48b5ad878f1eab22d4fcd64da38d7ae1bc2840bd0f8090223a6e952d2f795fd7  src/deadline.cpp
+11a5162c1d1c4ccf87e99fee74ac4c19101b271ccfac8193a79f71995febab39  src/deadline.hpp
+150394e0974dcfb553d5cf0d61df4246ae268d6c75b5052f9dc4176fab7e1596  src/endpoint.cpp
+4d6e5c07d33f84a06501fb1f278510f7a8b9295c1e321171f6adf32cc912d11e  src/endpoint.hpp
+a1fc7e0fa182f0358962b065ad3798c6a75832c39259cc1ae4d589890f7fe927  src/transport.cpp
+cbd3c05c4ccf89894d622f6dd5a1efeda46ce3bee16075d95d7e1cdf7eb901f1  src/transport.hpp
+49c3fdf2785fcf2197162a1e5717029fd096bce9de2b078c493c92ee943f96c0  src/config.hpp
+b7e2a9fd43bbbfb404c2167b6deebcc88fe4a5938bc002836707b36647e315e2  src/ibcs.map
+--- binary sha256 ---
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+55fe369850513b2842d43efdb45ebc162c7cf52a5baf405470bb0dad8e52bd77  build/host/libibcs_fault_shim.so
+550278c4177302b9cf486fe1847478ac8a813f1652c0c36aa578437d39af23a2  build/host/ibcs_integration_tests
+50853c1f7b63c26663e5be9e9fb8fa5a702bb54e022f93b31a66cf9d7464a6a4  build/m38/libibcs.so
+--- libibcs exports ---
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+--- shim control and intercepted symbols ---
+ibcs_fault_arm
+ibcs_fault_call_count
+ibcs_fault_current_thread
+ibcs_fault_disarm
+ibcs_fault_event_at
+ibcs_fault_event_count
+ibcs_fault_hit_count
+ibcs_fault_last_hit
+ibcs_fault_last_socket
+ibcs_fault_reset
+ibcs_fault_set_phase
+zmq_connect
+zmq_msg_recv
+zmq_poll
+zmq_send
+zmq_setsockopt
+zmq_socket
+--- T017 test binary dynamic dependencies ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]

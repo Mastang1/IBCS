@@ -1,0 +1,215 @@
+# T017 green log
+# timestamp_utc: 2026-12-23T12:54:43Z
+# base_commit: d2e3d30276030cbc86de171c80531cd17c7882a8
+# repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+
+=== configure_host build/host ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_exit=0
+
+=== check_case T017 ===
+ninja: no work to do.
+build_exit=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: T017
+
+16: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests "--gtest_filter=Concurrency.*"
+16: Test timeout computed to be: 120
+16: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+16: Note: Google Test filter = Concurrency.*
+16: [==========] Running 2 tests from 1 test suite.
+16: [----------] Global test environment set-up.
+16: [----------] 2 tests from Concurrency
+16: [ RUN      ] Concurrency.Reopen
+16: [concurrency] channels ctrl=tcp://127.0.0.1:49489 job=tcp://127.0.0.1:41701 result_initial=tcp://127.0.0.1:44833 result_final=tcp://127.0.0.1:44833 result_initial_port=44833 result_final_port=44833 generation=3
+16: [concurrency] ctrl queries=13 closed_window_queries=5 token=43540001 reply=43540001 implicit_stops=0
+16: [concurrency] query seq=1 token=43540001 reply=43540001 status=0 latency_us=251 job_blocked=true result_closed=true
+16: [concurrency] query seq=2 token=43540002 reply=43540002 status=0 latency_us=169 job_blocked=true result_closed=true
+16: [concurrency] query seq=7 token=43540007 reply=43540007 status=0 latency_us=162 job_blocked=true result_closed=true
+16: [concurrency] query seq=8 token=43540008 reply=43540008 status=0 latency_us=139 job_blocked=true result_closed=true
+16: [concurrency] query seq=9 token=43540009 reply=43540009 status=0 latency_us=166 job_blocked=true result_closed=true
+16: [concurrency] job token=4A4F4201 reply=4A4F4201 block_us=2762 call_us=3653 status=0
+16: [concurrency] result round=0 old_uri=tcp://127.0.0.1:44833 new_uri=tcp://127.0.0.1:44833 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=15 sender_rebind_us=125 receiver_uri=tcp://127.0.0.1:44833 receiver_attempts=1 receiver_io=0 receiver_close_us=13 receiver_reopen_us=26 generation=2 instance=494E5354
+16: [concurrency] result round=1 old_uri=tcp://127.0.0.1:44833 new_uri=tcp://127.0.0.1:44833 address_changed=false sender_attempts=1 sender_io=0 sender_close_us=12 sender_rebind_us=104 receiver_uri=tcp://127.0.0.1:44833 receiver_attempts=1 receiver_io=0 receiver_close_us=10 receiver_reopen_us=37 generation=3 instance=494E5354
+16: [concurrency] batch=0 frames=3 elapsed_us=1154 tokens=52530000,52530001,52530002
+16: [concurrency] batch=1 frames=3 elapsed_us=424 tokens=52530100,52530101,52530102
+16: [concurrency] batch=2 frames=3 elapsed_us=339 tokens=52530200,52530201,52530202
+16: [concurrency] owners ctrl_server=551329331453881628 ctrl_client=919595805702695892 job_server=9058331705583117066 job_client=10345738793268660416 result_sender=8189624761074027624 result_receiver=381145510038075236 main=9807390701321483911
+16: [concurrency] result_token=52530200 ctrl_reply=43540001
+16: [       OK ] Concurrency.Reopen (56 ms)
+16: [ RUN      ] Concurrency.RebindBusy
+16: [concurrency] rebind_busy uri=tcp://127.0.0.1:51627 port=51627 blocker_attempts=2 busy_status=-6 retry_attempts=1 retry_io=0 retry_us=76
+16: [       OK ] Concurrency.RebindBusy (2 ms)
+16: [----------] 2 tests from Concurrency (59 ms total)
+16: 
+16: [----------] Global test environment tear-down
+16: [==========] 2 tests from 1 test suite ran. (59 ms total)
+16: [  PASSED  ] 2 tests.
+1/1 Test #16: T017 .............................   Passed    0.08 sec
+
+The following tests passed:
+	T017
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.10 sec
+check_case_exit=0
+
+=== ctest repeated 5 times ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 16: T017
+    Test #16: T017 .............................   Passed    0.07 sec
+    Start 16: T017
+    Test #16: T017 .............................   Passed    0.07 sec
+    Start 16: T017
+    Test #16: T017 .............................   Passed    0.08 sec
+    Start 16: T017
+    Test #16: T017 .............................   Passed    0.07 sec
+    Start 16: T017
+1/1 Test #16: T017 .............................   Passed    0.07 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.40 sec
+repeat_exit=0
+
+=== regress_host ===
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T013
+
+Total Tests: 17
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/17 Test  #1: T001 .............................   Passed    4.32 sec
+      Start  2: T002
+ 2/17 Test  #2: T002 .............................   Passed   14.30 sec
+      Start  3: T003
+ 3/17 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/17 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/17 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/17 Test  #6: T006 .............................   Passed    0.03 sec
+      Start  7: T007
+ 7/17 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/17 Test  #8: T008 .............................   Passed    0.05 sec
+      Start  9: T009
+ 9/17 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/17 Test #10: T010 .............................   Passed    0.13 sec
+      Start 11: T011
+11/17 Test #11: T011 .............................   Passed   14.31 sec
+      Start 12: T012
+12/17 Test #12: T012 .............................   Passed    0.51 sec
+      Start 13: T014
+13/17 Test #13: T014 .............................   Passed    0.23 sec
+      Start 14: T015
+14/17 Test #14: T015 .............................   Passed    1.15 sec
+      Start 15: T016
+15/17 Test #15: T016 .............................   Passed    1.94 sec
+      Start 16: T017
+16/17 Test #16: T017 .............................   Passed    0.07 sec
+      Start 17: T013
+17/17 Test #17: T013 .............................   Passed    3.42 sec
+
+100% tests passed, 0 tests failed out of 17
+
+Total Test time (real) =  40.92 sec
+regress_exit=0
+
+=== build/m38 configure ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+m38_configure_exit=0
+
+=== build/m38 check_case T013 ===
+ninja: no work to do.
+m38_build_exit=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (413 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (323 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (688 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (695 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (524 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (259 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (338 ms)
+1: [----------] 7 tests from Frame (3243 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3243 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.36 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.38 sec
+m38_t013_exit=0

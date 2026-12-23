@@ -11,13 +11,12 @@
  * Author:      IBCS Team
  * Description: Test-only local loopback port allocation declarations.
  * History:     2026-12-23  T006  initial port allocation helper.
+ *              2026-12-23  T017  decouple text helpers for integration use.
  **********************************************************************/
 #ifndef IBCS_TESTS_SUPPORT_PORTS_HPP
 #define IBCS_TESTS_SUPPORT_PORTS_HPP
 
 #include <cstdint>
-
-#include "endpoint.hpp"
 
 namespace ibcstest
 {
@@ -59,14 +58,14 @@ bool allocateEndpointText(char *text, std::uint32_t capacity,
                           std::uint16_t &port) noexcept;
 
 /*
- * Function Name:    allocateLoopbackEndpoint
- * Input:            none
- * Output:           endpoint - validated fixed-buffer loopback endpoint.
- * Returns:          True when a canonical endpoint was allocated.
- * Description:      Allocate a free loopback port and parse its endpoint.
+ * Function Name:    parseLoopbackPort
+ * Input:            uri - canonical tcp://127.0.0.1:<port> endpoint text.
+ * Output:           none
+ * Returns:          Port number, or zero when the text is malformed.
+ * Description:      Extract the decimal port from a loopback endpoint for
+ *                   integration tests that compare channel addresses.
  */
-bool allocateLoopbackEndpoint(
-    ibcs::internal::IBCS_ENDPOINT_T &endpoint) noexcept;
+std::uint16_t parseLoopbackPort(const char *uri) noexcept;
 
 }  // namespace ibcstest
 

@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Test-only local loopback port allocation implementation.
  * History:     2026-12-23  T006  initial port allocation helper.
+ *              2026-12-23  T017  decouple text helpers for integration use.
  **********************************************************************/
 #include "ports.hpp"
 
@@ -20,11 +21,16 @@
 #include <unistd.h>
 
 #include <cstdint>
+#include <cstring>
 
 namespace
 {
 /* Maximum number of decimal digits in a 16-bit TCP port. */
 constexpr std::uint32_t IBCS_TEST_PORT_DIGITS_MAX = 5U;
+/* Largest valid TCP port number. */
+constexpr std::uint32_t IBCS_TEST_PORT_LIMIT = 65535U;
+/* Decimal base used when parsing port digits. */
+constexpr std::uint32_t IBCS_TEST_DECIMAL_BASE = 10U;
 }  // namespace
 
 namespace ibcstest
@@ -147,23 +153,39 @@ bool allocateEndpointText(char *text, std::uint32_t capacity,
 }
 
 /*
- * Function Name:    allocateLoopbackEndpoint
- * Input:            none
- * Output:           endpoint - validated fixed-buffer loopback endpoint.
- * Returns:          True when a canonical endpoint was allocated.
- * Description:      Allocate a free loopback port and parse its endpoint.
+ * Function Name:    parseLoopbackPort
+ * Input:            uri - canonical tcp://127.0.0.1:<port> endpoint text.
+ * Output:           none
+ * Returns:          Port number, or zero when the text is malformed.
+ * Description:      Extract the decimal port from a loopback endpoint for
+ *                   integration tests that compare channel addresses.
  */
-bool allocateLoopbackEndpoint(
-    ibcs::internal::IBCS_ENDPOINT_T &endpoint) noexcept
+std::uint16_t parseLoopbackPort(const char *uri) noexcept
 {
-    char text[ibcs::internal::IBCS_ENDPOINT_MAX_LEN] = {};
-    std::uint16_t port = 0U;
-    if (!allocateEndpointText(text, ibcs::internal::IBCS_ENDPOINT_MAX_LEN,
-                              port))
+    if (nullptr == uri)
     {
-        return false;
+        return 0U;
     }
-    return ibcs::internal::parseEndpoint(text, endpoint);
+    const char *const colon = std::strrchr(uri, ':');
+    if ((nullptr == colon) || ('\0' == colon[1]))
+    {
+        return 0U;
+    }
+    std::uint32_t port = 0U;
+    for (const char *pCursor = colon + 1; '\0' != *pCursor; ++pCursor)
+    {
+        if ((*pCursor < '0') || (*pCursor > '9'))
+        {
+            return 0U;
+        }
+        port = (port * IBCS_TEST_DECIMAL_BASE) +
+               static_cast<std::uint32_t>(*pCursor - '0');
+        if (port > IBCS_TEST_PORT_LIMIT)
+        {
+            return 0U;
+        }
+    }
+    return static_cast<std::uint16_t>(port);
 }
 
 }  // namespace ibcstest

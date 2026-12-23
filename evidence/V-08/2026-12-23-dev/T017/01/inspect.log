@@ -1,0 +1,156 @@
+# T017 inspect log
+# timestamp_utc: 2026-12-23T12:56:37Z
+# base_commit: d2e3d30276030cbc86de171c80531cd17c7882a8
+# repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+
+=== libibcs.so exported defined symbols (nm -D --defined-only) ===
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+libibcs_export_count=5
+
+=== libibcs.so dynamic symbol attributes (readelf --dyn-syms) ===
+    41: 000000000000263b   138 FUNC    GLOBAL DEFAULT   14 ibcsSendMessage
+    42: 0000000000002569   210 FUNC    GLOBAL DEFAULT   14 ibcsCallChannel
+    43: 0000000000002529    64 FUNC    GLOBAL DEFAULT   14 ibcsCloseChannel
+    44: 00000000000026c5   174 FUNC    GLOBAL DEFAULT   14 ibcsRecvMessage
+    45: 00000000000024d9    80 FUNC    GLOBAL DEFAULT   14 ibcsOpenChannel
+
+=== integration test binary NEEDED ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+
+=== integration test binary ldd ===
+	linux-vdso.so.1 (0x00007486d4b3d000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007486d49f9000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007486d4600000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007486d48f8000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007486d48d8000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007486d4200000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007486d4518000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007486d4b3f000)
+
+=== fault shim NEEDED (test-only, not used by T017) ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+
+=== independent peer NEEDED ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+
+=== product references to test fixtures (expected none) ===
+product_fixture_refs_exit=1
+
+=== install targets and installed files ===
+208:install(TARGETS ibcs EXPORT IBCSTargets
+212:install(FILES include/ibcs.h include/ibcs_config.h DESTINATION include)
+213:install(EXPORT IBCSTargets
+221:install(FILES "${CMAKE_CURRENT_BINARY_DIR}/IBCSConfig.cmake"
+install_exit=0
+./include/ibcs.h
+./include/ibcs_config.h
+./lib/cmake/IBCS/IBCSConfig.cmake
+./lib/cmake/IBCS/IBCSTargets-debug.cmake
+./lib/cmake/IBCS/IBCSTargets.cmake
+./lib/libibcs.so
+installed_fixture_refs=0
+
+=== minimal m38 tree registration and targets ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+m38_concurrency_ports_targets=0
+
+=== protected path and product source diff ===
+protected_diff_exit=0
+src_channel_diff:
+src_diff_exit=0
+
+=== context termination call scan in product sources (expected none) ===
+src/context.cpp:27: *                   zmq_ctx_term is never called.
+src/context.hpp:29: *                   stays stable and zmq_ctx_term is never called.
+context_term_refs_exit=0
+
+=== source audit snippets ===
+-- src/channel.cpp closeChannel --
+/*
+ * Function Name:    closeChannel
+ * Input:            channel - address of the handle pointer to close.
+ * Output:           channel - set to NULL after the handle is released.
+ * Returns:          IBCS_OK, or IBCS_IO when a healthy close failed while
+ *                   still releasing the handle; IBCS_INVALID for a null
+ *                   outer pointer.
+ * Description:      Save the normal close status, release the handle and
+ *                   clear the slot. An already empty slot returns OK.
+ */
+IBCS_STATUS_E closeChannel(IBCS_CHANNEL_T **channel) noexcept
+{
+    if (nullptr == channel)
+    {
+        return IBCS_INVALID;
+    }
+    if (nullptr == *channel)
+    {
+        return IBCS_OK;
+    }
+
+    IBCS_CHANNEL_T *const pHandle = *channel;
+    IBCS_STATUS_E status = IBCS_OK;
+    try
+    {
+        if (pHandle->pSocket)
+        {
+            status = pHandle->pSocket->closeNormal();
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        status = IBCS_NOMEM;
+    }
+    catch (const std::exception &)
+    {
+        status = IBCS_IO;
+    }
+    catch (...)
+    {
+        status = IBCS_IO;
+    }
+
+    delete pHandle;
+    *channel = nullptr;
+    return status;
+}
+
+}  // namespace ibcs::internal
+-- src/context.cpp --
+/*
+ * Function Name:    getContext
+ * Input:            none
+ * Output:           none
+ * Returns:          Reference to the process-wide ZeroMQ context.
+ * Description:      Return the process-wide context with one I/O thread.
+ *                   The function-local static pointer is initialized once
+ *                   in a thread-safe way; the context is never deleted and
+ *                   zmq_ctx_term is never called.
+ */
+zmq::context_t &getContext()
+{
+    static zmq::context_t *const pContext = new zmq::context_t();
+    return *pContext;
+}
+
+
+=== binary hashes ===
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+55fe369850513b2842d43efdb45ebc162c7cf52a5baf405470bb0dad8e52bd77  build/host/libibcs_fault_shim.so
+550278c4177302b9cf486fe1847478ac8a813f1652c0c36aa578437d39af23a2  build/host/ibcs_integration_tests
+50853c1f7b63c26663e5be9e9fb8fa5a702bb54e022f93b31a66cf9d7464a6a4  build/m38/libibcs.so

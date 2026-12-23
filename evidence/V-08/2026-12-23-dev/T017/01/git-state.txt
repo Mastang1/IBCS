@@ -1,0 +1,47 @@
+task: T017 并发通道隔离
+timestamp_utc: 2026-12-23T12:58:51Z
+command: git -c core.autocrlf=true rev-parse HEAD
+d2e3d30276030cbc86de171c80531cd17c7882a8
+command: git -c core.autocrlf=true rev-parse --abbrev-ref HEAD
+main
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/support/ports.cpp
+ M tests/support/ports.hpp
+ M tests/unit/socket_open.cpp
+?? evidence/V-02/2026-12-23-dev/T017/01/summary.md
+?? evidence/V-08/2026-12-23-dev/T017/01/environment.txt
+?? evidence/V-08/2026-12-23-dev/T017/01/git-state.txt
+?? evidence/V-08/2026-12-23-dev/T017/01/green.log
+?? evidence/V-08/2026-12-23-dev/T017/01/inspect.log
+?? evidence/V-08/2026-12-23-dev/T017/01/red.log
+?? evidence/V-08/2026-12-23-dev/T017/01/self-test.log
+?? evidence/V-08/2026-12-23-dev/T017/01/summary.md
+?? evidence/V-08/2026-12-23-dev/T017/01/verify.log
+?? evidence/V-12/2026-12-23-dev/T017/01/summary.md
+?? tests/integration/concurrency.cpp
+command: git -c core.autocrlf=true diff --stat
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/ports.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/ports.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/unit/socket_open.cpp.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 12 ++++++++++
+ docs/build.md                       |  9 +++----
+ docs/superpowers/handoffs/STATUS.md | 13 +++++-----
+ docs/testing.md                     | 11 +++++----
+ tests/support/ports.cpp             | 48 +++++++++++++++++++++++++++----------
+ tests/support/ports.hpp             | 17 +++++++------
+ tests/unit/socket_open.cpp          | 27 ++++++++++++++++++---
+ 8 files changed, 99 insertions(+), 42 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+note: working tree uncommitted; base commit d2e3d30276030cbc86de171c80531cd17c7882a8; public headers, product C++ sources, version script, requirements, specs, plans and verification scripts unchanged; test-only report evidence and tests plus docs/AGENTS/CMake changes are in the working tree

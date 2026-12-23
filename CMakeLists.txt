@@ -290,6 +290,8 @@ if(IBCS_BUILD_TESTS)
                                             tests/integration/fault.cpp
                                             tests/integration/budget.cpp
                                             tests/integration/rebuild.cpp
+                                            tests/integration/concurrency.cpp
+                                            tests/support/ports.cpp
                                             tests/support/peer_process.cpp
                                             tests/support/delay_peer.cpp)
   endif()
@@ -422,6 +424,16 @@ if(IBCS_BUILD_TESTS)
               $<TARGET_FILE:ibcs_integration_tests>
               --gtest_filter=Rebuild.*)
     set_tests_properties(T016 PROPERTIES TIMEOUT 120
+                         FAIL_REGULAR_EXPRESSION
+                         "Running 0 tests|SKIPPED|DISABLED")
+
+    # T017：并发通道隔离，纯公开头与共享库运行 CTRL/JOB/RESULT 并发与重开；
+    # 不加载故障 shim，不进入最小限额树。
+    add_test(
+      NAME T017
+      COMMAND $<TARGET_FILE:ibcs_integration_tests>
+              --gtest_filter=Concurrency.*)
+    set_tests_properties(T017 PROPERTIES TIMEOUT 120
                          FAIL_REGULAR_EXPRESSION
                          "Running 0 tests|SKIPPED|DISABLED")
   endif()
