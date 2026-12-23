@@ -12,6 +12,7 @@ import tempfile
 
 BASH = shutil.which("bash") or os.environ.get("BASH") or "bash"
 VERIFY_SOURCE = None
+REAL_ROOT = Path(__file__).resolve().parents[1]
 
 CLEAN_CURSOR = (
     "---\n"
@@ -74,6 +75,19 @@ def make_repo(root):
     verify_dst = root / "scripts" / "verify.sh"
     verify_dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(VERIFY_SOURCE, str(verify_dst))
+    style_src = REAL_ROOT / ".clang-format"
+    if style_src.is_file():
+        shutil.copyfile(str(style_src), str(root / ".clang-format"))
+    else:
+        write_text(
+            root / ".clang-format",
+            "BasedOnStyle: Google\nIndentWidth: 4\nColumnLimit: 100\nUseTab: Never\n",
+        )
+    doc_format_src = REAL_ROOT / "scripts" / "check_doc_code_format.py"
+    if doc_format_src.is_file():
+        shutil.copyfile(
+            str(doc_format_src), str(root / "scripts" / "check_doc_code_format.py")
+        )
 
 
 def add_plan(root):
@@ -179,11 +193,28 @@ case("设计文档普通后续用语通过", 0,
 case("设计文档代码块内示例不误报", 0,
      setup=lambda r: set_spec(r, DRAFT_SPEC + "\n```text\n## 下一步\n```\n"))
 
-# C/C++ 基础静态规则
+# C/C++ 基础静态规则与强制格式检查
 CLEAN_CPP = "#ifndef DEMO_H\n#define DEMO_H\n#define DEMO_MAX (1U)\n#endif\n"
 case("自写 C++ 源码洁净通过", 0,
      setup=lambda r: write_text(Path(r) / "src/demo.cpp", CLEAN_CPP),
      contains="1 个文件")
+case("自写 C++ 源码格式合规通过", 0,
+     setup=lambda r: write_text(Path(r) / "src/demo.cpp", CLEAN_CPP),
+     contains="源码格式检查通过 (1 个文件)")
+case("自写 C++ 源码格式不合规失败", 1,
+     setup=lambda r: write_text(Path(r) / "src/demo.cpp", "int  main( ){return 0;}\n"),
+     contains="格式不符合")
+case("设计文档 C++ 代码块格式合规通过", 0,
+     setup=lambda r: set_spec(
+         r, DRAFT_SPEC + "\n```cpp\nint add(int a, int b) { return a + b; }\n```\n"),
+     contains="代码块格式通过")
+case("设计文档 C++ 代码块格式不合规失败", 1,
+     setup=lambda r: set_spec(
+         r, DRAFT_SPEC + "\n```c\nint  add( int a,int b ){return a+b;}\n```\n"),
+     contains="代码块格式不符合")
+case("缺少 clang-format 返回 2", 2,
+     env_setup=lambda r: {"CLANG_FORMAT": str(Path(r) / "missing-clang-format")},
+     contains="TOOL-MISSING")
 case("自写 C++ 源码含 TAB 失败", 1,
      setup=lambda r: write_text(Path(r) / "src/demo.cpp", "int a;\n\tint b;\n"),
      contains="TAB")

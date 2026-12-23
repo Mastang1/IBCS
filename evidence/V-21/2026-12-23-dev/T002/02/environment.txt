@@ -1,0 +1,25 @@
+task: T002/02 强制 clang-format 格式规则与设计文档/代码格式统一
+timestamp_utc: 2026-12-23T06:28:14Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: c3f761ec472759205552398839b282219a63e468
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+--- style file ---
+---
+BasedOnStyle: Google
+Language: Cpp
+IndentWidth: 4
+ColumnLimit: 100
+UseTab: Never
+...

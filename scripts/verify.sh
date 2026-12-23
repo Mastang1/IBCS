@@ -40,6 +40,22 @@ if [ -z "$PYTHON" ]; then
     exit 2
 fi
 
+# 格式检查工具：优先使用 CLANG_FORMAT 指定的可执行文件，其次 PATH 与 ~/.local/bin。
+CLANG_FORMAT_BIN=""
+if [ -n "${CLANG_FORMAT:-}" ]; then
+    if [ -x "$CLANG_FORMAT" ]; then
+        CLANG_FORMAT_BIN="$CLANG_FORMAT"
+    fi
+elif command -v clang-format >/dev/null 2>&1; then
+    CLANG_FORMAT_BIN="$(command -v clang-format)"
+elif [ -x "$HOME/.local/bin/clang-format" ]; then
+    CLANG_FORMAT_BIN="$HOME/.local/bin/clang-format"
+fi
+if [ -z "$CLANG_FORMAT_BIN" ]; then
+    echo "TOOL-MISSING: 缺少必要工具 clang-format（安装到 PATH 或 ~/.local/bin，或设置 CLANG_FORMAT）" >&2
+    exit 2
+fi
+
 if [ "$MODE" = "self-test" ]; then
     if [ ! -f "$SCRIPT_DIR/selftest_verify.py" ]; then
         echo "FAIL: 缺少自测脚本 scripts/selftest_verify.py" >&2
@@ -292,6 +308,36 @@ else
     else
         FAILED=1
     fi
+
+    # 强制格式：自写 C/C++ 源码须符合仓库根 .clang-format。
+    fmt_errors=0
+    while IFS= read -r src; do
+        [ -n "$src" ] || continue
+        fmt_output=$("$CLANG_FORMAT_BIN" --dry-run --Werror "$src" 2>&1)
+        fmt_rc=$?
+        if [ "$fmt_rc" -ne 0 ]; then
+            echo "FAIL: 源码格式不符合 .clang-format（运行 clang-format -i）: $src"
+            printf '%s\n' "$fmt_output" | head -n 5 | sed 's/^/  /'
+            fmt_errors=$((fmt_errors + 1))
+        fi
+    done <<< "$CPP_SOURCES"
+    if [ "$fmt_errors" -eq 0 ]; then
+        echo "OK: C/C++ 源码格式检查通过 (${cpp_count} 个文件)"
+    else
+        FAILED=1
+    fi
+fi
+
+# 6b. 设计文档中的 C/C++ 代码块格式（强制与仓库根 .clang-format 一致）
+DOC_FORMAT_SCRIPT="$SCRIPT_DIR/check_doc_code_format.py"
+if [ ! -f "$DOC_FORMAT_SCRIPT" ]; then
+    echo "FAIL: 缺少设计文档代码块格式检查脚本 scripts/check_doc_code_format.py"
+    FAILED=1
+elif "$PYTHON" "$DOC_FORMAT_SCRIPT" --root "$ROOT" --clang-format "$CLANG_FORMAT_BIN" \
+        --style "$ROOT/.clang-format"; then
+    :
+else
+    FAILED=1
 fi
 
 # 7. 需求追溯检查

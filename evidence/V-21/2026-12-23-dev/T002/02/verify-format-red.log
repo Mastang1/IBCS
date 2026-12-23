@@ -1,0 +1,95 @@
+command: ./scripts/verify.sh
+OK: 必需文档存在且非空 (16 个)
+OK: AGENTS.md 行数 76 <= 100
+OK: CLAUDE.md 只包含一行 @AGENTS.md
+OK: .cursor/rules/project.mdc 设置 alwaysApply: true 且只引用 AGENTS.md
+OK: 存在实现计划，且找到 6 份顶部 status: approved 规格
+OK: 设计文档元数据与职责边界检查通过 (6 个)
+OK: C/C++ 源码基础静态规则通过 (5 个文件)
+FAIL: 源码格式不符合 .clang-format（运行 clang-format -i）: ./include/ibcs.h
+  ./include/ibcs.h:3:1: error: code should be clang-formatted [-Wclang-format-violations]
+  #include <stddef.h>
+  ^
+  ./include/ibcs.h:14:7: error: code should be clang-formatted [-Wclang-format-violations]
+  enum {
+FAIL: 源码格式不符合 .clang-format（运行 clang-format -i）: ./include/ibcs_config.h
+  ./include/ibcs_config.h:26:55: error: code should be clang-formatted [-Wclang-format-violations]
+  #if (IBCS_SNDHWM) < 1 || (IBCS_SNDHWM) > 2147483646 || \
+                                                        ^
+  ./include/ibcs_config.h:27:25: error: code should be clang-formatted [-Wclang-format-violations]
+      (IBCS_RCVHWM) < 1 || (IBCS_RCVHWM) > 2147483646
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md:17 (c)
+  /tmp/tmpm4g6db0x.c:3:1: error: code should be clang-formatted [-Wclang-format-violations]
+  #include <stddef.h>
+  ^
+  /tmp/tmpm4g6db0x.c:14:7: error: code should be clang-formatted [-Wclang-format-violations]
+  enum {
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md:140 (c)
+  /tmp/tmpq308trlr.c:26:55: error: code should be clang-formatted [-Wclang-format-violations]
+  #if (IBCS_SNDHWM) < 1 || (IBCS_SNDHWM) > 2147483646 || \
+                                                        ^
+  /tmp/tmpq308trlr.c:27:25: error: code should be clang-formatted [-Wclang-format-violations]
+      (IBCS_RCVHWM) < 1 || (IBCS_RCVHWM) > 2147483646
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md:375 (c)
+  /tmp/tmpex_2wpu_.c:3:1: error: code should be clang-formatted [-Wclang-format-violations]
+  #include <stddef.h>
+  ^
+  /tmp/tmpex_2wpu_.c:14:7: error: code should be clang-formatted [-Wclang-format-violations]
+  enum {
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md:437 (cpp)
+  /tmp/tmppvzgzdh2.cpp:3:51: error: code should be clang-formatted [-Wclang-format-violations]
+  inline constexpr std::size_t kEndpointMaxLen = 32; // 含终止符
+  /tmp/tmppvzgzdh2.cpp:5:17: error: code should be clang-formatted [-Wclang-format-violations]
+  struct Endpoint; // 内部固定缓冲结构（不对外公开）
+  /tmp/tmppvzgzdh2.cpp:10:2: error: code should be clang-formatted [-Wclang-format-violations]
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md:452 (cpp)
+  /tmp/tmp33e355jg.cpp:3:17: error: code should be clang-formatted [-Wclang-format-violations]
+  class Deadline {
+                  ^
+  /tmp/tmp33e355jg.cpp:10:37: error: code should be clang-formatted [-Wclang-format-violations]
+      bool immediate() const noexcept;               // timeout_ms == 0
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md:474 (cpp)
+  /tmp/tmpy90xz2kd.cpp:9:2: error: code should be clang-formatted [-Wclang-format-violations]
+  } // namespace ibcs::internal
+   ^
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md:488 (cpp)
+  /tmp/tmphgq9_bvr.cpp:3:15: error: code should be clang-formatted [-Wclang-format-violations]
+  class Socket {
+                ^
+  /tmp/tmphgq9_bvr.cpp:12:58: error: code should be clang-formatted [-Wclang-format-violations]
+      ibcs_status_t send(const void* data, std::size_t len,
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md:525 (cpp)
+  /tmp/tmpjqw274as.cpp:9:67: error: code should be clang-formatted [-Wclang-format-violations]
+  ibcs_status_t channel_open(ibcs_role_t role, const char* endpoint,
+                                                                    ^
+  /tmp/tmpjqw274as.cpp:15:52: error: code should be clang-formatted [-Wclang-format-violations]
+  ibcs_status_t channel_call(ibcs_channel_t* channel,
+FAIL: 设计文档 C/C++ 代码块格式不符合 .clang-format: docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md:566 (cpp)
+  /tmp/tmpeum6f5in.cpp:5:48: error: code should be clang-formatted [-Wclang-format-violations]
+  inline constexpr std::size_t kMaxMessageBytes =
+                                                 ^
+  /tmp/tmpeum6f5in.cpp:10:2: error: code should be clang-formatted [-Wclang-format-violations]
+  } // namespace ibcs::internal
+FAIL: 设计文档 C/C++ 代码块格式检查未通过（9 个失败 / 9 个代码块）
+11 turns / 46 inputs / 30 specifications / 23 checks / 2 recorded passes
+OK: trace structure and matrix only; no product tests run
+OK: 需求追溯检查通过
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+    Start 1: T001
+1/2 Test #1: T001 .............................   Passed    5.35 sec
+    Start 2: T002
+2/2 Test #2: T002 .............................   Passed   16.15 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =  21.53 sec
+OK: 主机构建与测试通过 (2 个用例全部执行)
+FAILED: 验证未通过（详见以上失败项；不代表产品通过）
+verify_exit=1

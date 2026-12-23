@@ -18,10 +18,11 @@
 3. `CLAUDE.md` 只写一行 `@AGENTS.md`；`.cursor/rules/project.mdc` 设置 `alwaysApply: true` 且只引用仓库根目录 `AGENTS.md`。
 4. 若 `docs/superpowers/plans/` 存在 `README.md` 以外的文件，则 `docs/superpowers/specs/*.md` 中必须至少有一份文件顶部元数据含唯一的 `status: approved`。正文示例、草稿和已替代版本不计。
 5. 设计文档（`docs/superpowers/specs/*.md`）元数据与职责边界检查：顶部元数据须含 `date` 与唯一 `status`（`draft`/`approved`/`superseded`）；不得包含后续计划、任务清单、进度/交接、评审要点等设计职责外内容（代码块内示例除外）。规则见 [conventions.md](conventions.md) “编写或修改设计文档（Superpowers 规范）”。
-6. 发现自写 C/C++ 源码时检查基础静态规则：禁止 TAB；禁止定义以 `__` 或 `_` 加大写字母开头的保留宏名。排除 `.git/`、`refs/`、`build/`、`third_party/`、`third-party/`、`3rdparty/`、`vendor/`、`external/`、`generated/`、`node_modules/`、`dist/`、`out/`、缓存目录及生成代码文件（`*.generated.*`、`*_generated.*`、`*.g.*`、`*.pb.*`）。当前自写 C/C++ 源码为 `include/ibcs.h`、`include/ibcs_config.h`、`src/config.hpp`、`tests/tools/deps.cpp`、`tests/unit/config.cpp`（5 个文件）。
-7. 需求追溯检查 `python docs/requirements/check.py`：只校验记录、引用与矩阵一致性。
-8. 发现 `CMakeLists.txt` 时执行产品构建与主机测试：要求 `HOST_DEPS`（默认 `$HOME/ibcs-deps/host`）含 ZeroMQ 4.3.5、cppzmq 4.10.0、GTest 1.14.0 包配置及 `cmake`、`ctest`、`ninja`，缺失时退出码 2；在 `build/verify` 配置并构建，运行全部 CTest 并核对注册数、实际执行数、失败数与跳过/禁用/未运行项。当前注册 2 项：`T001`（`tests/contract/deps.py` 正反配置检查 + `ibcs_peer` 探针）、`T002`（`tests/contract/config.py` 配置矩阵与覆盖构建 `Config.ZeroOverride` GTest）。
-9. 自测 `./scripts/verify.sh --self-test`：在临时目录模拟文件缺失、错误引用、参数错误、不同审批状态、设计文档元数据与职责边界、C/C++ 静态规则与排除目录，以及产品构建缺依赖、零测试、跳过用例、原文档副本与单测试通过（40 项）。
+6. 发现自写 C/C++ 源码时检查基础静态规则：禁止 TAB；禁止定义以 `__` 或 `_` 加大写字母开头的保留宏名。排除 `.git/`、`refs/`、`build/`、`third_party/`、`third-party/`、`3rdparty/`、`vendor/`、`external/`、`generated/`、`node_modules/`、`dist/`、`out/`、缓存目录及生成代码文件（`*.generated.*`、`*_generated.*`、`*.g.*`、`*.pb.*`）。当前自写 C/C++ 源码为 `include/ibcs.h`、`include/ibcs_config.h`、`src/config.hpp`、`tests/tools/deps.cpp`、`tests/unit/config.cpp`（5 个文件）。同一组文件还执行强制格式检查：以仓库根 `.clang-format` 运行 `clang-format --dry-run --Werror`，任一文件不合规失败。
+7. 设计文档（`docs/superpowers/specs/*.md`）中标记为 `c`、`cpp`、`c++`、`h`、`hpp`、`cc` 的围栏代码块同样以仓库根 `.clang-format` 执行 `clang-format --dry-run --Werror`（`scripts/check_doc_code_format.py`），不合规失败。`clang-format` 依次取 `CLANG_FORMAT`、PATH、`$HOME/.local/bin`，缺失时退出码 2。
+8. 需求追溯检查 `python docs/requirements/check.py`：只校验记录、引用与矩阵一致性。
+9. 发现 `CMakeLists.txt` 时执行产品构建与主机测试：要求 `HOST_DEPS`（默认 `$HOME/ibcs-deps/host`）含 ZeroMQ 4.3.5、cppzmq 4.10.0、GTest 1.14.0 包配置及 `cmake`、`ctest`、`ninja`，缺失时退出码 2；在 `build/verify` 配置并构建，运行全部 CTest 并核对注册数、实际执行数、失败数与跳过/禁用/未运行项。当前注册 2 项：`T001`（`tests/contract/deps.py` 正反配置检查 + `ibcs_peer` 探针）、`T002`（`tests/contract/config.py` 配置矩阵与覆盖构建 `Config.ZeroOverride` GTest）。
+10. 自测 `./scripts/verify.sh --self-test`：在临时目录模拟文件缺失、错误引用、参数错误、不同审批状态、设计文档元数据与职责边界、C/C++ 静态规则与格式检查（源码与设计文档代码块）、clang-format 缺失、排除目录，以及产品构建缺依赖、零测试、跳过用例、原文档副本与单测试通过（45 项）。
 
 脚本只能检查状态标记与结构；执行前仍须人工核实用户批准记录、规格类型、版本，以及计划与设计的对应关系。
 
@@ -30,6 +31,7 @@
 - V-15、V-16 文档核对通过（见[验证清单](requirements/03-verification.md)）。
 - T001 主机依赖与测试入口已通过主机验证：`Deps.Exact` 正反配置检查与 `ibcs_peer` PUSH/PULL 本地 TCP 探针（`41 00 42`）成功；证据保存于 `evidence/V-03/2026-12-23-dev/T001/01/` 与 `evidence/V-18/2026-12-23-dev/T001/01/`。该结果仅为主机预验证，V-03、V-18 仍未通过。
 - T002 公开头与预处理配置已通过主机预验证：C11/C++17 默认值与覆盖值一致，M 37/38/2147483647/2147483648、HWM 0/1/2147483646/2147483647、超时 0/4294967295/4294967296、策略 0/1/2 及 `2 & 1`、未定义标识符按配置诊断接受或拒绝，缺失头文件不计为负例成功；CMake 缓存变量（含显式 0）传播到编译定义，`Config.ZeroOverride` GTest 通过。证据保存于 `evidence/V-21/2026-12-23-dev/T002/01/`（V-12、V-17 为同目录索引）。该结果仅为主机预验证，V-12、V-17、V-21 仍未通过。
+- 2026-12-23 按用户指示统一设计文档 C/C++ 代码块与公开头格式，并在 `verify.sh` 强制 clang-format 检查（自写 C/C++ 源码与设计文档代码块）；验证见 `evidence/V-21/2026-12-23-dev/T002/02/`。
 - V-01 至 V-14、V-17 至 V-22 未执行。V-23 为 Q3 采集条件评审。
 - 通信库实现与其余产品测试尚未创建；零测试、全部禁用或全部跳过不能作为产品测试通过的证据。
 

@@ -377,6 +377,7 @@ cmake --install build-target --prefix "$TARGET_STAGE"
 #define IBCS_H
 #include <stddef.h>
 #include <stdint.h>
+
 #include "ibcs_config.h"
 
 #ifdef __cplusplus
@@ -386,29 +387,26 @@ extern "C" {
 typedef struct ibcs_channel ibcs_channel_t;
 typedef int32_t ibcs_role_t;
 typedef int32_t ibcs_status_t;
+enum { IBCS_RPC_CLIENT = 1, IBCS_RPC_SERVER = 2, IBCS_STREAM_TX = 3, IBCS_STREAM_RX = 4 };
 enum {
-    IBCS_RPC_CLIENT = 1, IBCS_RPC_SERVER = 2,
-    IBCS_STREAM_TX = 3, IBCS_STREAM_RX = 4
-};
-enum {
-    IBCS_OK = 0, IBCS_INVALID = -1, IBCS_STATE = -2,
-    IBCS_TIMEOUT = -3, IBCS_TOO_SMALL = -4, IBCS_LIMIT = -5,
-    IBCS_IO = -6, IBCS_PROTOCOL = -7, IBCS_NOMEM = -8
+    IBCS_OK = 0,
+    IBCS_INVALID = -1,
+    IBCS_STATE = -2,
+    IBCS_TIMEOUT = -3,
+    IBCS_TOO_SMALL = -4,
+    IBCS_LIMIT = -5,
+    IBCS_IO = -6,
+    IBCS_PROTOCOL = -7,
+    IBCS_NOMEM = -8
 };
 
-ibcs_status_t ibcs_open(ibcs_channel_t **out, ibcs_role_t role,
-                        const char *endpoint);
+ibcs_status_t ibcs_open(ibcs_channel_t **out, ibcs_role_t role, const char *endpoint);
 ibcs_status_t ibcs_close(ibcs_channel_t **channel);
-ibcs_status_t ibcs_call(ibcs_channel_t *channel,
-                        const void *request, size_t request_len,
-                        void *reply, size_t reply_cap,
-                        size_t *reply_len, uint32_t timeout_ms);
-ibcs_status_t ibcs_send(ibcs_channel_t *channel,
-                        const void *data, size_t len,
+ibcs_status_t ibcs_call(ibcs_channel_t *channel, const void *request, size_t request_len,
+                        void *reply, size_t reply_cap, size_t *reply_len, uint32_t timeout_ms);
+ibcs_status_t ibcs_send(ibcs_channel_t *channel, const void *data, size_t len, uint32_t timeout_ms);
+ibcs_status_t ibcs_recv(ibcs_channel_t *channel, void *data, size_t cap, size_t *actual_len,
                         uint32_t timeout_ms);
-ibcs_status_t ibcs_recv(ibcs_channel_t *channel,
-                        void *data, size_t cap,
-                        size_t *actual_len, uint32_t timeout_ms);
 
 #ifdef __cplusplus
 }
@@ -437,14 +435,14 @@ ibcs_status_t ibcs_recv(ibcs_channel_t *channel,
 ```cpp
 namespace ibcs::internal {
 
-inline constexpr std::size_t kEndpointMaxLen = 32; // 含终止符
+inline constexpr std::size_t kEndpointMaxLen = 32;  // 含终止符
 
-struct Endpoint; // 内部固定缓冲结构（不对外公开）
+struct Endpoint;  // 内部固定缓冲结构（不对外公开）
 
 // 校验 NUL 结尾文本；成功时复制到 out；失败返回 false 且不改 out。
 bool parse_endpoint(const char* text, Endpoint& out) noexcept;
 
-} // namespace ibcs::internal
+}  // namespace ibcs::internal
 ```
 
 **M5 预算（`src/deadline.hpp`）**
@@ -453,20 +451,20 @@ bool parse_endpoint(const char* text, Endpoint& out) noexcept;
 namespace ibcs::internal {
 
 class Deadline {
-public:
+   public:
     // 以当前单调时钟为入口，计算饱和截止点；timeout_ms=0 为立即尝试。
     explicit Deadline(std::uint32_t timeout_ms) noexcept;
     // 内部/单元测试用显式起点；不读取实际时钟。
     Deadline(std::uint64_t now_ns, std::uint32_t timeout_ms) noexcept;
 
-    bool immediate() const noexcept;               // timeout_ms == 0
+    bool immediate() const noexcept;  // timeout_ms == 0
     bool expired(std::uint64_t now_ns) const noexcept;
     // 到期返回 0；否则为剩余毫秒向上取整并截断到 INT_MAX。
     int remaining_ms(std::uint64_t now_ns) const noexcept;
-    static std::uint64_t now_ns() noexcept;        // steady_clock 转纳秒
+    static std::uint64_t now_ns() noexcept;  // steady_clock 转纳秒
 };
 
-} // namespace ibcs::internal
+}  // namespace ibcs::internal
 ```
 
 **M6 上下文（`src/context.hpp`）**
@@ -480,7 +478,7 @@ namespace ibcs::internal {
 // 创建失败抛出 zmq::error_t 或 std::bad_alloc；成功后的引用稳定，永不调用 zmq_ctx_term。
 zmq::context_t& get_context();
 
-} // namespace ibcs::internal
+}  // namespace ibcs::internal
 ```
 
 **M3 传输（`src/transport.hpp`）**
@@ -489,7 +487,7 @@ zmq::context_t& get_context();
 namespace ibcs::internal {
 
 class Socket {
-public:
+   public:
     // 按角色创建、配置、bind/connect；成功返回 OK 并使 out 非空；
     // 失败返回 IO/NOMEM 且 out 为空；不抛异常。
     static ibcs_status_t open(ibcs_role_t role, const Endpoint& endpoint,
@@ -497,8 +495,7 @@ public:
 
     // 提交一条单帧消息（len 已由 M2 校验 ≤ M；len==0 允许 data 为空）。
     // OK/TIMEOUT/IO/NOMEM。REP 的 OK 只确认本地操作完成。
-    ibcs_status_t send(const void* data, std::size_t len,
-                       const Deadline& deadline) noexcept;
+    ibcs_status_t send(const void* data, std::size_t len, const Deadline& deadline) noexcept;
 
     // 消费一条完整单帧，先检查多帧再比较容量。
     // 返回 OK/TOO_SMALL/PROTOCOL/TIMEOUT/IO/NOMEM；仅在 OK/TOO_SMALL 写 actual_len；
@@ -506,18 +503,18 @@ public:
     ibcs_status_t recv(void* buffer, std::size_t cap, std::size_t& actual_len,
                        const Deadline& deadline) noexcept;
 
-    ibcs_status_t close_normal() noexcept; // 有限 LINGER 设置失败仍关闭，返回 IO
-    void close_failure() noexcept;         // 使用已有的零 LINGER，保留触发故障的状态
-    ~Socket() noexcept;                    // 仅为尚持有的 socket 做故障清理
+    ibcs_status_t close_normal() noexcept;  // 有限 LINGER 设置失败仍关闭，返回 IO
+    void close_failure() noexcept;  // 使用已有的零 LINGER，保留触发故障的状态
+    ~Socket() noexcept;             // 仅为尚持有的 socket 做故障清理
 
     Socket(const Socket&) = delete;
     Socket& operator=(const Socket&) = delete;
 
-private:
-    Socket() noexcept; // 空所有者，open 在本类内构造，再创建底层 socket
+   private:
+    Socket() noexcept;  // 空所有者，open 在本类内构造，再创建底层 socket
 };
 
-} // namespace ibcs::internal
+}  // namespace ibcs::internal
 ```
 
 **M2 通道（`src/channel.hpp`）**
@@ -531,34 +528,28 @@ namespace ibcs::internal {
 
 // 校验角色与端点并创建句柄；失败返回 INVALID/IO/NOMEM，成功时 *out 拥有句柄。
 // 失败不改写 *out（调用方保证 *out 为空）。
-ibcs_status_t channel_open(ibcs_role_t role, const char* endpoint,
-                           ibcs_channel_t** out) noexcept;
+ibcs_status_t channel_open(ibcs_role_t role, const char* endpoint, ibcs_channel_t** out) noexcept;
 
 // 调用方已由 M1 校验 channel、reply_len、缓冲区指针一致性并清零 *reply_len。
 // 返回 OK/INVALID/STATE/TIMEOUT/TOO_SMALL/LIMIT/IO/PROTOCOL/NOMEM；
 // OK/TOO_SMALL 时写 *reply_len；实现阶段检查、重建、发送、接收与失效处理。
-ibcs_status_t channel_call(ibcs_channel_t* channel,
-                           const void* request, std::size_t request_len,
-                           void* reply, std::size_t reply_cap,
-                           std::size_t* reply_len,
+ibcs_status_t channel_call(ibcs_channel_t* channel, const void* request, std::size_t request_len,
+                           void* reply, std::size_t reply_cap, std::size_t* reply_len,
                            const Deadline& deadline) noexcept;
 
 // 返回 OK/INVALID/STATE/TIMEOUT/LIMIT/IO/NOMEM；阶段检查与上限检查在此完成。
-ibcs_status_t channel_send(ibcs_channel_t* channel,
-                           const void* data, std::size_t len,
+ibcs_status_t channel_send(ibcs_channel_t* channel, const void* data, std::size_t len,
                            const Deadline& deadline) noexcept;
 
 // 返回 OK/INVALID/STATE/TIMEOUT/TOO_SMALL/IO/PROTOCOL/NOMEM；
 // OK/TOO_SMALL 时写 *actual_len。
-ibcs_status_t channel_recv(ibcs_channel_t* channel,
-                           void* data, std::size_t cap,
-                           std::size_t* actual_len,
-                           const Deadline& deadline) noexcept;
+ibcs_status_t channel_recv(ibcs_channel_t* channel, void* data, std::size_t cap,
+                           std::size_t* actual_len, const Deadline& deadline) noexcept;
 
 // 关闭 socket 并释放句柄；设置 *channel = nullptr；返回 OK/IO。
 ibcs_status_t channel_close(ibcs_channel_t** channel) noexcept;
 
-} // namespace ibcs::internal
+}  // namespace ibcs::internal
 ```
 
 **M7 配置（`src/config.hpp`）**
@@ -568,12 +559,11 @@ ibcs_status_t channel_close(ibcs_channel_t** channel) noexcept;
 
 namespace ibcs::internal {
 
-inline constexpr std::size_t kMaxMessageBytes =
-    static_cast<std::size_t>(IBCS_MAX_MESSAGE_BYTES);
+inline constexpr std::size_t kMaxMessageBytes = static_cast<std::size_t>(IBCS_MAX_MESSAGE_BYTES);
 inline constexpr int kSndHwm = static_cast<int>(IBCS_SNDHWM);
 inline constexpr int kRcvHwm = static_cast<int>(IBCS_RCVHWM);
 
-} // namespace ibcs::internal
+}  // namespace ibcs::internal
 ```
 
 **M1 公开函数（`src/api.cpp`）**：实现 §6.1 的五个 `extern "C"` 签名；入口参数校验、输出长度槽清零、`Deadline` 创建、调用 M2、仅对本层通用异常兜底，不允许任何异常离开 C ABI。

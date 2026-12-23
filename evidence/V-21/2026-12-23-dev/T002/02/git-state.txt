@@ -1,0 +1,32 @@
+task: T002/02 强制 clang-format 格式规则
+timestamp_utc: 2026-12-23T06:28:53Z
+command: git rev-parse HEAD
+c3f761ec472759205552398839b282219a63e468
+command: git status --short
+ M AGENTS.md
+ M docs/build.md
+ M docs/conventions.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md
+ M docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md
+ M docs/testing.md
+ M include/ibcs.h
+ M include/ibcs_config.h
+ M scripts/selftest_verify.py
+ M scripts/verify.sh
+?? evidence/V-21/2026-12-23-dev/T002/02/
+?? scripts/check_doc_code_format.py
+command: git diff --stat
+ AGENTS.md                                          |  1 +
+ docs/build.md                                      |  6 +-
+ docs/conventions.md                                |  8 +-
+ docs/superpowers/handoffs/STATUS.md                | 16 +++-
+ .../specs/2026-12-22-ibcs-03-interface-design.md   | 38 +++++----
+ .../specs/2026-12-22-ibcs-06-detailed-design.md    | 92 ++++++++++------------
+ docs/testing.md                                    | 10 ++-
+ include/ibcs.h                                     | 34 ++++----
+ include/ibcs_config.h                              |  4 +-
+ scripts/selftest_verify.py                         | 33 +++++++-
+ scripts/verify.sh                                  | 46 +++++++++++
+ 11 files changed, 182 insertions(+), 106 deletions(-)
+note: working tree uncommitted; base commit c3f761ec472759205552398839b282219a63e468

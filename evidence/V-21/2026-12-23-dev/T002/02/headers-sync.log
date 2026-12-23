@@ -1,0 +1,14 @@
+command: compare headers with formatted design blocks
+VERBATIM include/ibcs.h: MATCH (03 design block)
+VERBATIM include/ibcs_config.h: MATCH (03 design block)
+06 §6.1 block == 03 §1 block: True
+command: clang-format --dry-run --Werror on self-written C/C++ sources
+sources_format_exit=0
+command: check_doc_code_format.py on design docs
+OK: 设计文档 C/C++ 代码块格式通过 (9 个代码块)
+doc_format_exit=0
+command: sha256 of formatted headers and design docs
+b8bf8bca6fd7ee133f37867cb4fdaceaf472a58d9df0721ed25ee6d565304b9c  include/ibcs.h
+3baf7f1076d785bbfe0f0b8050692dfa618d3ef04a6177aa567513b3a1522e15  include/ibcs_config.h
+182ff4ad6c9219e55e36b2a85fc6ed7adc4eacd78dcfd43c9494aaae06c46624  docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md
+ac035598d98768a3405cb689a17f055b8efa3394be5a1f462fcf74bfcc159e36  docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md
