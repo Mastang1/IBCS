@@ -1,0 +1,238 @@
+task: T011 安装与独立链接
+timestamp_utc: 2026-12-23T10:22:59Z
+base_commit: 4ed797df70992c7d7a45cd2f35e3c6a5d2cc7e6d
+--- pre-implementation red (scratch copy: T011 registered, install rules/package absent) ---
+method: T011 test tree copied to /tmp/ibcs-t011-redctl with install rules and IBCSConfig.cmake.in removed (pre-implementation state); product sources unchanged
+command: cmake -S /tmp/ibcs-t011-redctl -B /tmp/ibcs-t011-redctl/build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=/home/tangyp/ibcs-deps/host -DIBCS_BUILD_TESTS=ON
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /home/tangyp/bin/python (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t011-redctl/build
+configure_exit=0
+[1/21] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/21] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/support/ports.cpp.o
+[3/21] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[4/21] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[5/21] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[6/21] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[7/21] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/deps.cpp.o
+[8/21] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[9/21] Linking CXX static library libibcs_core.a
+[10/21] Linking CXX executable ibcs_peer
+[11/21] Linking CXX shared library libibcs.so
+[12/21] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/endpoint.cpp.o
+[13/21] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/deadline.cpp.o
+[14/21] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o
+[15/21] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/context.cpp.o
+[16/21] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/socket_open.cpp.o
+[17/21] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o
+[18/21] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/rpc.cpp.o
+[19/21] Linking CXX executable ibcs_unit_tests
+[20/21] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/arguments.cpp.o
+[21/21] Linking CXX executable ibcs_contract_tests
+build_exit=0
+command: check_case T011 /tmp/ibcs-t011-redctl/build
+ninja: no work to do.
+UpdateCTestConfiguration  from :/tmp/ibcs-t011-redctl/build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t011-redctl/build/DartConfiguration.tcl
+Test project /tmp/ibcs-t011-redctl/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 11
+    Start 11: T011
+
+11: Test command: /home/tangyp/bin/python "/tmp/ibcs-t011-redctl/tests/contract/install.py" "--source" "/tmp/ibcs-t011-redctl" "--build-dir" "/tmp/ibcs-t011-redctl/build" "--deps-prefix" "/home/tangyp/ibcs-deps/host" "--cc" "/usr/bin/cc" "--cxx" "/usr/bin/c++"
+11: Test timeout computed to be: 300
+11: FAIL: default 安装前缀缺少必要文件: ['include/ibcs.h', 'include/ibcs_config.h', 'lib/cmake/IBCS/IBCSConfig.cmake', 'lib/cmake/IBCS/IBCSTargets.cmake', 'lib/libibcs.so']（实际 []）
+1/1 Test #11: T011 .............................***Failed    0.05 sec
+FAIL: default 安装前缀缺少必要文件: ['include/ibcs.h', 'include/ibcs_config.h', 'lib/cmake/IBCS/IBCSConfig.cmake', 'lib/cmake/IBCS/IBCSTargets.cmake', 'lib/libibcs.so']（实际 []）
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.05 sec
+
+The following tests FAILED:
+	 11 - T011 (Failed)
+Errors while running CTest
+check_case_exit=8
+
+--- negative controls in /tmp scratch copy (after implementation) ---
+=== scratch setup ===
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t011-negctl/build
+scratch_configure_exit=0
+[1/8] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/8] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/8] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[4/8] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[5/8] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[6/8] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[7/8] Linking CXX static library libibcs_core.a
+[8/8] Linking CXX shared library libibcs.so
+scratch_build_exit=0
+=== baseline (unmodified scratch copy, expected pass) ===
+CASE Install.Layout(default): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+CASE Install.Exports: 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(default): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=b6504b82c074a4b70c5dea931dd0466aca13273280bc181b2b0eac67fd53b306 build_sha256=2999d619abd8413dd1607816c9a99bb3dbc33788eff36005489432d71d4ebe1d
+CASE Install.Consumer(default): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色与状态码一致、宏定义 为默认值）
+CASE Install.DirectLink(default): C11/C++17 直接链接安装库并显式匹配宏定义 使用头文件默认值，运行通过
+CASE Install.OverrideBuild: core PRIVATE 与 ibcs PUBLIC 五个宏定义传播到六个产品编译单元（IBCS_MAX_MESSAGE_BYTES=8388608, IBCS_SNDHWM=2, IBCS_RCVHWM=3, IBCS_DEFAULT_TIMEOUT_MS=0, IBCS_RESULT_PREFER_LATEST=0）
+CASE Install.Layout(override): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+CASE Install.Exports(override): 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(override): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=0559c807649eb15cbddec31c4f5ff07a046511ce39f8da28c1309e70c2f4f7bf build_sha256=c332e0c8726cc2660fc2c8cd7eba1f483b35bb802cf260f3f7ff999addc9a410
+CASE Install.Consumer(override): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色与状态码一致、宏定义 匹配）
+CASE Install.DirectLink(override): C11/C++17 直接链接安装库并显式匹配宏定义 匹配，运行通过
+PASS: T011 安装与独立链接
+baseline_install_exit=0
+=== NEGCTL A: missing symbol (rename ibcsRecvMessage definition) ===
+--- /tmp/ibcs-t011-pristine/api.cpp	2026-12-23 18:23:04.992138123 +0800
++++ /tmp/ibcs-t011-negctl/src/api.cpp	2026-12-23 18:23:20.957360654 +0800
+@@ -150,7 +150,7 @@
+     }
+ }
+ 
+-extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsRecvMessage(
++extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsRecvMessageMissing(
+     IBCS_CHANNEL_T *channel, void *data, uint32_t cap, uint32_t *actualLen,
+     uint32_t timeoutMs)
+ {
+[0/1] Re-running CMake...
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t011-negctl/build
+[1/2] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[2/2] Linking CXX shared library libibcs.so
+mutation_a_build_exit=0
+CASE Install.Layout(default): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+FAIL: default 动态导出集合与五函数白名单不符: unexpected dynamic exports: ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsSendMessage']
+mutation_a_install_exit=1
+NEGCTL A detected missing symbol
+=== NEGCTL B: extra export (ibcsExtraExport in api.cpp and version script) ===
+--- /tmp/ibcs-t011-pristine/ibcs.map	2026-12-23 18:23:04.992178748 +0800
++++ /tmp/ibcs-t011-negctl/src/ibcs.map	2026-12-23 18:23:21.425868049 +0800
+@@ -10,6 +10,7 @@
+         ibcsCallChannel;
+         ibcsSendMessage;
+         ibcsRecvMessage;
++        ibcsExtraExport;
+     local:
+         *;
+ };
+--- /tmp/ibcs-t011-pristine/api.cpp	2026-12-23 18:23:04.992138123 +0800
++++ /tmp/ibcs-t011-negctl/src/api.cpp	2026-12-23 18:23:21.425736966 +0800
+@@ -186,3 +186,7 @@
+         return IBCS_IO;
+     }
+ }
++
++extern "C" __attribute__((visibility("default"))) void ibcsExtraExport(void)
++{
++}
+[0/1] Re-running CMake...
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t011-negctl/build
+[1/2] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[2/2] Linking CXX shared library libibcs.so
+mutation_b_build_exit=0
+CASE Install.Layout(default): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+FAIL: default 动态导出集合与五函数白名单不符: unexpected dynamic exports: ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsExtraExport', 'ibcsOpenChannel', 'ibcsRecvMessage', 'ibcsSendMessage']
+mutation_b_install_exit=1
+NEGCTL B detected extra export
+=== NEGCTL C: leaked private header (install src/config.hpp) ===
+--- /tmp/ibcs-t011-pristine/CMakeLists.txt	2026-12-23 18:23:04.992053298 +0800
++++ /tmp/ibcs-t011-negctl/CMakeLists.txt	2026-12-23 18:23:21.891364102 +0800
+@@ -203,7 +203,7 @@
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib
+         RUNTIME DESTINATION bin)
+-install(FILES include/ibcs.h include/ibcs_config.h DESTINATION include)
++install(FILES include/ibcs.h include/ibcs_config.h src/config.hpp DESTINATION include)
+ install(EXPORT IBCSTargets
+         FILE IBCSTargets.cmake
+         NAMESPACE IBCS::
+[0/1] Re-running CMake...
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t011-negctl/build
+[1/2] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[2/2] Linking CXX shared library libibcs.so
+mutation_c_build_exit=0
+FAIL: default 安装前缀出现意外文件: ['include/config.hpp']
+mutation_c_install_exit=1
+NEGCTL C detected leaked private header
+=== NEGCTL D: wrong dynamic library (package points to build-tree lib) ===
+--- /tmp/ibcs-t011-pristine/IBCSConfig.cmake.in	2026-12-23 18:23:04.992212440 +0800
++++ /tmp/ibcs-t011-negctl/cmake/IBCSConfig.cmake.in	2026-12-23 18:23:22.381657546 +0800
+@@ -1,5 +1,9 @@
+ @PACKAGE_INIT@
+ 
+ include("${CMAKE_CURRENT_LIST_DIR}/IBCSTargets.cmake")
++set_target_properties(IBCS::ibcs PROPERTIES
++  IMPORTED_LOCATION "/tmp/ibcs-t011-negctl/build/libibcs.so"
++  IMPORTED_LOCATION_DEBUG "/tmp/ibcs-t011-negctl/build/libibcs.so")
++
+ 
+ check_required_components(IBCS)
+[0/1] Re-running CMake...
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t011-negctl/build
+[1/2] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[2/2] Linking CXX shared library libibcs.so
+mutation_d_build_exit=0
+CASE Install.Layout(default): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+CASE Install.Exports: 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(default): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=b6504b82c074a4b70c5dea931dd0466aca13273280bc181b2b0eac67fd53b306 build_sha256=2999d619abd8413dd1607816c9a99bb3dbc33788eff36005489432d71d4ebe1d
+FAIL: default ibcs_consumer_c 链接命令未引用安装库 /tmp/ibcs-install-sqhq6a_6/stage-default/lib/libibcs.so: : && /usr/bin/x86_64-linux-gnu-gcc-11 -g  CMakeFiles/ibcs_consumer_c.dir/main.c.o -o ibcs_consumer_c  -Wl,-rpath,/tmp/ibcs-t011-negctl/build  /tmp/ibcs-t011-negctl/build/libibcs.so && :
+mutation_d_install_exit=1
+NEGCTL D detected wrong dynamic library
+NEGCTL_ALL_DETECTED

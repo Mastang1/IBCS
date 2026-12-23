@@ -1,0 +1,92 @@
+task: T011 安装与独立链接
+timestamp_utc: 2026-12-23T10:23:32Z
+base_commit: 4ed797df70992c7d7a45cd2f35e3c6a5d2cc7e6d
+command: cmake -S . -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=/home/tangyp/ibcs-deps/host -DIBCS_BUILD_TESTS=ON
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T011
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 11
+    Start 11: T011
+
+11: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/install.py" "--source" "/mnt/c/tangyapeng/wsl_workspace/ibcs" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--deps-prefix" "/home/tangyp/ibcs-deps/host" "--cc" "/usr/bin/cc" "--cxx" "/usr/bin/c++"
+11: Test timeout computed to be: 300
+11: CASE Install.Layout(default): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+11: CASE Install.Exports: 导出恰好五个公开符号（nm -D --defined-only count=5）
+11: CASE Install.Library(default): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=a2b80416bf9b11894f0e1b68b101891b227c5a2966bb35b5e991b0ef0ece8989 build_sha256=cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f
+11: CASE Install.Consumer(default): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色与状态码一致、宏定义 为默认值）
+11: CASE Install.DirectLink(default): C11/C++17 直接链接安装库并显式匹配宏定义 使用头文件默认值，运行通过
+11: CASE Install.OverrideBuild: core PRIVATE 与 ibcs PUBLIC 五个宏定义传播到六个产品编译单元（IBCS_MAX_MESSAGE_BYTES=8388608, IBCS_SNDHWM=2, IBCS_RCVHWM=3, IBCS_DEFAULT_TIMEOUT_MS=0, IBCS_RESULT_PREFER_LATEST=0）
+11: CASE Install.Layout(override): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+11: CASE Install.Exports(override): 导出恰好五个公开符号（nm -D --defined-only count=5）
+11: CASE Install.Library(override): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=51d184eea0799769ac1b60475e619911b010528d854ded7e618fc7d25de2a00c build_sha256=9ce998270053a9f84be59d8bd4266f04174b7d1eed8365a156b47f41c6dca5b5
+11: CASE Install.Consumer(override): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色与状态码一致、宏定义 匹配）
+11: CASE Install.DirectLink(override): C11/C++17 直接链接安装库并显式匹配宏定义 匹配，运行通过
+11: PASS: T011 安装与独立链接
+1/1 Test #11: T011 .............................   Passed   13.94 sec
+
+The following tests passed:
+	T011
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  13.97 sec
+check_case_exit=0
+command: regress_host
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+
+Total Tests: 11
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/11 Test  #1: T001 .............................   Passed    4.13 sec
+      Start  2: T002
+ 2/11 Test  #2: T002 .............................   Passed   13.73 sec
+      Start  3: T003
+ 3/11 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/11 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/11 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/11 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/11 Test  #7: T007 .............................   Passed    0.01 sec
+      Start  8: T008
+ 8/11 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/11 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/11 Test #10: T010 .............................   Passed    0.13 sec
+      Start 11: T011
+11/11 Test #11: T011 .............................   Passed   13.89 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =  32.36 sec
+regress_host_exit=0

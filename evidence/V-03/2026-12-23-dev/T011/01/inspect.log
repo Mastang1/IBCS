@@ -1,0 +1,284 @@
+task: T011 安装与独立链接
+timestamp_utc: 2026-12-23T10:24:24Z
+base_commit: 4ed797df70992c7d7a45cd2f35e3c6a5d2cc7e6d
+tree: build/host (Debug)
+
+=== default install into fresh prefix ===
+command: cmake --install build/host --prefix /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default
+-- Install configuration: "Debug"
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so
+-- Set runtime path of "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so" to ""
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/include/ibcs.h
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/include/ibcs_config.h
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/cmake/IBCS/IBCSTargets.cmake
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/cmake/IBCS/IBCSTargets-debug.cmake
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/cmake/IBCS/IBCSConfig.cmake
+install_exit=0
+--- installed files ---
+./include/ibcs.h 3490 bytes
+./include/ibcs_config.h 3110 bytes
+./lib/cmake/IBCS/IBCSConfig.cmake 966 bytes
+./lib/cmake/IBCS/IBCSTargets-debug.cmake 788 bytes
+./lib/cmake/IBCS/IBCSTargets.cmake 3240 bytes
+./lib/libibcs.so 296328 bytes
+--- forbidden artifact scan (expected 0) ---
+forbidden_artifact_count=0
+--- actual file digests ---
+56139648937b458489ebfea97f531b90644c7d67f6a643ff63e2a16cb6fe2e1d  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/include/ibcs.h
+b0b97d4eac574ef3a4da50e3c1d4e04803fa064a06efbb5b6d19ac5c7ff70564  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/include/ibcs_config.h
+56139648937b458489ebfea97f531b90644c7d67f6a643ff63e2a16cb6fe2e1d  include/ibcs.h
+b0b97d4eac574ef3a4da50e3c1d4e04803fa064a06efbb5b6d19ac5c7ff70564  include/ibcs_config.h
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+a2b80416bf9b11894f0e1b68b101891b227c5a2966bb35b5e991b0ef0ece8989  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so
+--- installed headers diff against source (expected no output) ---
+headers_diff_exit=0
+
+=== exports and ELF inspection (default) ===
+command: nm -D --defined-only /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+nm_export_count=5
+command: readelf --dyn-syms -W /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so | grep -v ' UND '
+
+Symbol table '.dynsym' contains 46 entries:
+   Num:    Value          Size Type    Bind   Vis      Ndx Name
+    41: 000000000000263b   138 FUNC    GLOBAL DEFAULT   14 ibcsSendMessage
+    42: 0000000000002569   210 FUNC    GLOBAL DEFAULT   14 ibcsCallChannel
+    43: 0000000000002529    64 FUNC    GLOBAL DEFAULT   14 ibcsCloseChannel
+    44: 00000000000026c5   174 FUNC    GLOBAL DEFAULT   14 ibcsRecvMessage
+    45: 00000000000024d9    80 FUNC    GLOBAL DEFAULT   14 ibcsOpenChannel
+command: readelf -Ws /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so | grep internal C++ symbols
+    16: 0000000000007008     8 OBJECT  LOCAL  DEFAULT   16 _ZN12_GLOBAL__N_1L23IBCS_DEADLINE_NS_PER_MSE
+    17: 0000000000007010     8 OBJECT  LOCAL  DEFAULT   16 _ZN12_GLOBAL__N_1L27IBCS_DEADLINE_REMAIN_MS_MAXE
+    18: 0000000000002774    60 FUNC    LOCAL  DEFAULT   14 _ZN12_GLOBAL__N_113saturatingAddEmm
+    25: 0000000000002a4d   114 FUNC    LOCAL  DEFAULT   14 _ZN12_GLOBAL__N_116resolveRolePhaseE11IBCS_ROLE_ERN4ibcs8internal20IBCS_CHANNEL_PHASE_EE
+    26: 0000000000002abf    84 FUNC    LOCAL  DEFAULT   14 _ZN12_GLOBAL__N_113releaseSocketER14IBCS_CHANNEL_T
+    27: 0000000000002b13    42 FUNC    LOCAL  DEFAULT   14 _ZN12_GLOBAL__N_117invalidateChannelER14IBCS_CHANNEL_T
+    28: 0000000000002b3d    42 FUNC    LOCAL  DEFAULT   14 _ZN12_GLOBAL__N_116markNeedsRebuildER14IBCS_CHANNEL_T
+    30: 0000000000007020     4 OBJECT  LOCAL  DEFAULT   16 _ZN12_GLOBAL__N_1L26IBCS_ENDPOINT_TEXT_MAX_LENE
+    31: 0000000000007024     4 OBJECT  LOCAL  DEFAULT   16 _ZN12_GLOBAL__N_1L24IBCS_ENDPOINT_PREFIX_LENE
+    32: 0000000000007028     7 OBJECT  LOCAL  DEFAULT   16 _ZN12_GLOBAL__N_1L20IBCS_ENDPOINT_PREFIXE
+    33: 0000000000007030     4 OBJECT  LOCAL  DEFAULT   16 _ZN12_GLOBAL__N_1L26IBCS_ENDPOINT_DECIMAL_BASEE
+    34: 0000000000007034     4 OBJECT  LOCAL  DEFAULT   16 _ZN12_GLOBAL__N_1L27IBCS_ENDPOINT_SEGMENT_COUNTE
+internal_global_count=0
+command: readelf -d /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so
+
+Dynamic section at offset 0x9dc8 contains 28 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000e (SONAME)             Library soname: [libibcs.so]
+ 0x000000000000000c (INIT)               0x2000
+ 0x000000000000000d (FINI)               0x658c
+ 0x0000000000000019 (INIT_ARRAY)         0xad78
+ 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0xad80
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x000000006ffffef5 (GNU_HASH)           0x2f0
+ 0x0000000000000005 (STRTAB)             0x778
+ 0x0000000000000006 (SYMTAB)             0x328
+ 0x000000000000000a (STRSZ)              908 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0xb000
+ 0x0000000000000002 (PLTRELSZ)           744 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0xdd8
+ 0x0000000000000007 (RELA)               0xc10
+ 0x0000000000000008 (RELASZ)             456 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0xb60
+ 0x000000006fffffff (VERNEEDNUM)         3
+ 0x000000006ffffff0 (VERSYM)             0xb04
+ 0x000000006ffffff9 (RELACOUNT)          9
+ 0x0000000000000000 (NULL)               0x0
+/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=5635271e0f28052d5d1fc854999948a88a6155ac, with debug_info, not stripped
+/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/include/ibcs.h: C source, ASCII text
+
+=== default consumer via IBCS::ibcs with source/deps search paths cleared ===
+command: env -i PATH=/home/tangyp/.local/bin:/home/tangyp/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/mnt/c/Users/tangyp/bin:/mnt/c/Program Files/Git/mingw64/bin:/mnt/c/Program Files/Git/usr/local/bin:/mnt/c/Program Files/Git/usr/bin:/mnt/c/Program Files/Git/usr/bin:/mnt/c/Program Files/Git/mingw64/bin:/mnt/c/Program Files/Git/usr/bin:/mnt/c/Users/tangyp/bin:/mnt/c/Program Files/Eclipse Adoptium/jre-21.0.11.10-hotspot/bin:/mnt/c/Windows/system32:/mnt/c/Windows:/mnt/c/Windows/System32/Wbem:/mnt/c/Windows/System32/WindowsPowerShell/v1.0:/mnt/c/Windows/System32/OpenSSH:/mnt/c/Program Files (x86)/IVI Foundation/VISA/WinNT/Bin:/mnt/c/Program Files/IVI Foundation/VISA/Win64/Bin:/mnt/c/Program Files (x86)/IVI Foundation/VISA/WinNT/Bin:/mnt/c/tangyapeng/Apps/make-4.4.1-without-guile-w32-bin/bin:/mnt/c/msys64/ucrt64/bin:/mnt/c/Program Files/Pandoc:/mnt/c/Program Files/Git/cmd:/mnt/c/Program Files/GitHub CLI:/mnt/c/Program Files/Graphviz/bin:/mnt/c/Program Files/CMake/bin:/mnt/c/Program Files/WSL:/mnt/c/Users/tangyp/.grok/bin:/mnt/c/Users/tangyp/dshtool/node-v24.19.0-win-x64:/mnt/c/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.3 rel1/bin:/mnt/c/Users/tangyp/AppData/Local/Programs/Python/Python312/Scripts:/mnt/c/Users/tangyp/AppData/Local/Programs/Python/Python312:/mnt/c/Users/tangyp/AppData/Local/Microsoft/WindowsApps:/mnt/c/Users/tangyp/AppData/Local/Programs/Microsoft VS Code/bin:/mnt/c/Users/tangyp/AppData/Local/Programs/cursor/resources/app/bin:/mnt/c/users/tangyp/appdata/roaming/python/python312/scripts:/mnt/c/users/tangyp/.local/bin:/mnt/c/Users/tangyp/tools/global/bin:/mnt/c/Users/tangyp/AppData/Local/Programs/Microsoft VS Code/bin/copilot-shim:/mnt/c/Users/tangyp/AppData/Local/Programs/openspec:/mnt/c/Users/tangyp/AppData/Local/Microsoft/WinGet/Packages/Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe:/mnt/c/Program Files/Git/usr/bin/vendor_perl:/mnt/c/Program Files/Git/usr/bin/core_perl:/snap/bin HOME=/home/tangyp cmake -S tests/contract/consumer -B /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-default -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_COMPILER=/usr/bin/cc -DCMAKE_CXX_COMPILER=/usr/bin/c++ -DIBCS_DIR=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/cmake/IBCS
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-default
+consumer_configure_exit=0
+[1/4] Building C object CMakeFiles/ibcs_consumer_c.dir/main.c.o
+[2/4] Building CXX object CMakeFiles/ibcs_consumer_cpp.dir/main.cpp.o
+[3/4] Linking C executable ibcs_consumer_c
+[4/4] Linking CXX executable ibcs_consumer_cpp
+consumer_build_exit=0
+compile_command[main.c]: /usr/bin/cc -isystem /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/include -g -Wall -Wextra -Wpedantic -Werror -std=c11 -o CMakeFiles/ibcs_consumer_c.dir/main.c.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.c
+compile_command[main.cpp]: /usr/bin/c++ -isystem /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -o CMakeFiles/ibcs_consumer_cpp.dir/main.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.cpp
+link_command[ibcs_consumer_c]: : && /usr/bin/cc -g  CMakeFiles/ibcs_consumer_c.dir/main.c.o -o ibcs_consumer_c  -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so && :
+link_command[ibcs_consumer_cpp]: : && /usr/bin/c++ -g  CMakeFiles/ibcs_consumer_cpp.dir/main.cpp.o -o ibcs_consumer_cpp  -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so && :
+consumer_c_exit=0
+consumer_cpp_exit=0
+command: ldd /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-default/ibcs_consumer_c (with LD_LIBRARY_PATH=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib:/home/tangyp/ibcs-deps/host/lib)
+	linux-vdso.so.1 (0x00007bd8fd8ac000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so (0x00007bd8fd893000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007bd8fd600000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007bd8fd518000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007bd8fd200000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007bd8fd859000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007bd8fd8ae000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007bd8fd431000)
+command: ldd /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-default/ibcs_consumer_cpp
+	linux-vdso.so.1 (0x00007562c4123000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so (0x00007562c410a000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007562c3e00000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007562c3d18000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007562c3a00000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007562c40d0000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007562c4125000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007562c3c31000)
+command: readelf -d /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-default/ibcs_consumer_c | grep -E 'NEEDED|RPATH|RUNPATH'
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib]
+command: readelf -d /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-default/ibcs_consumer_cpp | grep -E 'NEEDED|RPATH|RUNPATH'
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib]
+f5c455e5a9a53993b215450556e6c8da472282f0cd605629797ed377b3964c11  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-default/ibcs_consumer_c
+abfc189c2c33ec8c9dc72edc45b0bd09340ec924d07a04c74c7385aa1a942922  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-default/ibcs_consumer_cpp
+
+=== explicit override build (M=8388608, SNDHWM=2, RCVHWM=3, timeout=0, policy=0) ===
+command: cmake -S . -B /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/override-build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=/home/tangyp/ibcs-deps/host -DIBCS_BUILD_TESTS=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_SNDHWM=2 -DIBCS_RCVHWM=3 -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_RESULT_PREFER_LATEST=0
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/override-build
+override_configure_exit=0
+[1/8] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/8] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/8] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[4/8] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[5/8] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[6/8] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[7/8] Linking CXX static library libibcs_core.a
+[8/8] Linking CXX shared library libibcs.so
+override_build_exit=0
+override_compile_flags[/src/endpoint.cpp]: -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2
+override_compile_flags[/src/deadline.cpp]: -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2
+override_compile_flags[/src/context.cpp]: -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2
+override_compile_flags[/src/transport.cpp]: -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2
+override_compile_flags[/src/channel.cpp]: -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2
+override_compile_flags[/src/api.cpp]: -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2
+-- Install configuration: "Debug"
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/libibcs.so
+-- Set runtime path of "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/libibcs.so" to ""
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/include/ibcs.h
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/include/ibcs_config.h
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/cmake/IBCS/IBCSTargets.cmake
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/cmake/IBCS/IBCSTargets-debug.cmake
+-- Installing: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/cmake/IBCS/IBCSConfig.cmake
+override_install_exit=0
+--- installed override files ---
+./include/ibcs.h 3490 bytes
+./include/ibcs_config.h 3110 bytes
+./lib/cmake/IBCS/IBCSConfig.cmake 966 bytes
+./lib/cmake/IBCS/IBCSTargets-debug.cmake 788 bytes
+./lib/cmake/IBCS/IBCSTargets.cmake 3387 bytes
+./lib/libibcs.so 296352 bytes
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+a2b80416bf9b11894f0e1b68b101891b227c5a2966bb35b5e991b0ef0ece8989  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-default/lib/libibcs.so
+158a1e6d888709ecd0c9eeb167ac0660749349211364af06e43b7d4b57f4a51f  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/override-build/libibcs.so
+b28fef1cc01960991f85a97a0317287a4294b02dd4e211e1e65f2a4a38e9b17b  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/libibcs.so
+--- exported interface definitions in IBCSTargets.cmake ---
+19:foreach(_expectedTarget IBCS::ibcs)
+53:# Create imported target IBCS::ibcs
+54:add_library(IBCS::ibcs SHARED IMPORTED)
+56:set_target_properties(IBCS::ibcs PROPERTIES
+57:  INTERFACE_COMPILE_DEFINITIONS "IBCS_MAX_MESSAGE_BYTES=8388608;IBCS_SNDHWM=2;IBCS_RCVHWM=3;IBCS_DEFAULT_TIMEOUT_MS=0;IBCS_RESULT_PREFER_LATEST=0"
+58:  INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include"
+command: nm -D --defined-only /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/libibcs.so
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+override_nm_export_count=5
+command: readelf -d /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/libibcs.so | grep -E 'NEEDED|RPATH|RUNPATH'
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+
+=== override consumer via IBCS::ibcs ===
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/consumer-override
+override_consumer_configure_exit=0
+[1/4] Building C object CMakeFiles/ibcs_consumer_c.dir/main.c.o
+[2/4] Building CXX object CMakeFiles/ibcs_consumer_cpp.dir/main.cpp.o
+[3/4] Linking C executable ibcs_consumer_c
+[4/4] Linking CXX executable ibcs_consumer_cpp
+override_consumer_build_exit=0
+override_consumer_flags[main.c]: -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2
+override_consumer_flags[main.cpp]: -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2
+override_consumer_c_exit=0
+override_consumer_cpp_exit=0
+
+=== direct-link consumers with explicit matching macros ===
+command: cc -std=c11 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_SNDHWM=2 -DIBCS_RCVHWM=3 -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_RESULT_PREFER_LATEST=0 -I/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/include tests/contract/consumer/main.c -L/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib -libcs -o /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/direct-c-override
+direct_c_compile_exit=0
+command: c++ -std=c++17 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_SNDHWM=2 -DIBCS_RCVHWM=3 -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_RESULT_PREFER_LATEST=0 -I/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/include tests/contract/consumer/main.cpp -L/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib -libcs -o /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/direct-cpp-override
+direct_cpp_compile_exit=0
+direct_c_run_exit=0
+direct_cpp_run_exit=0
+command: ldd /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/direct-c-override (with LD_LIBRARY_PATH=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib:/home/tangyp/ibcs-deps/host/lib)
+	linux-vdso.so.1 (0x00007c2924d13000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/stage-override/lib/libibcs.so (0x00007c2924cfa000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007c2924a00000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007c2924918000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007c2924600000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007c2924cc0000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007c2924d15000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007c2924831000)
+6ec91865f73dcb17bbe3ed3bbe2ad1831b1b4e6d1a36ae434c8c44401e94afd0  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/direct-c-override
+6df0015d79f22c040df894547c22f920b8647c23e4d30ec6c37b3338baca91f3  /mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/direct-cpp-override
+--- direct-link macro mismatch negative check (expected compile failure) ---
+/mnt/c/tangyapeng/wsl_workspace/ibcs/build/t011/inspect/mismatch-probe.c:2:1: error: static assertion failed: "M"
+    2 | _Static_assert((unsigned long long)(IBCS_MAX_MESSAGE_BYTES) == 8388608ULL, "M");
+      | ^~~~~~~~~~~~~~
+mismatch_probe_compile_exit=1 (expected nonzero: direct caller must pass matching macros)

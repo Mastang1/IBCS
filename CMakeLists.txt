@@ -195,6 +195,26 @@ target_link_options(ibcs PRIVATE
                     "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map")
 ibcs_enable_project_warnings(ibcs)
 
+# 安装布局（06 §3.2）：公开头平铺到 include/，共享库到 lib/，CMake 包配置
+# 导出 IBCS::ibcs 并随接口传播配置定义；ibcs_core 与测试目标不安装。
+include(CMakePackageConfigHelpers)
+set(IBCS_INSTALL_CMAKEDIR "lib/cmake/IBCS")
+install(TARGETS ibcs EXPORT IBCSTargets
+        LIBRARY DESTINATION lib
+        ARCHIVE DESTINATION lib
+        RUNTIME DESTINATION bin)
+install(FILES include/ibcs.h include/ibcs_config.h DESTINATION include)
+install(EXPORT IBCSTargets
+        FILE IBCSTargets.cmake
+        NAMESPACE IBCS::
+        DESTINATION "${IBCS_INSTALL_CMAKEDIR}")
+configure_package_config_file(
+    cmake/IBCSConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/IBCSConfig.cmake"
+    INSTALL_DESTINATION "${IBCS_INSTALL_CMAKEDIR}")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/IBCSConfig.cmake"
+        DESTINATION "${IBCS_INSTALL_CMAKEDIR}")
+
 if(IBCS_BUILD_TESTS)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
@@ -303,4 +323,14 @@ if(IBCS_BUILD_TESTS)
     COMMAND $<TARGET_FILE:ibcs_contract_tests>
             --gtest_filter=Arguments.*)
   set_tests_properties(T010 PROPERTIES TIMEOUT 120)
+
+  add_test(
+    NAME T011
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/install.py
+            --source "${CMAKE_CURRENT_SOURCE_DIR}"
+            --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
+            --deps-prefix "${CMAKE_PREFIX_PATH}"
+            --cc "${CMAKE_C_COMPILER}"
+            --cxx "${CMAKE_CXX_COMPILER}")
+  set_tests_properties(T011 PROPERTIES TIMEOUT 300)
 endif()

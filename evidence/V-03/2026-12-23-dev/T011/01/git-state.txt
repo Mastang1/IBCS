@@ -1,0 +1,29 @@
+task: T011 安装与独立链接
+timestamp_utc: 2026-12-23T10:26:11Z
+command: git -c core.autocrlf=true rev-parse HEAD
+4ed797df70992c7d7a45cd2f35e3c6a5d2cc7e6d
+command: git -c core.autocrlf=true status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? cmake/
+?? evidence/V-03/2026-12-23-dev/T011/
+?? evidence/V-17/2026-12-23-dev/T011/
+?? evidence/V-18/2026-12-23-dev/T011/
+?? evidence/V-21/2026-12-23-dev/T011/
+?? tests/contract/consumer/
+?? tests/contract/install.py
+command: git -c core.autocrlf=true diff --stat
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 30 ++++++++++++++++++++++++++++++
+ docs/build.md                       | 27 +++++++++++++++++++++++----
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 76 insertions(+), 17 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+note: working tree uncommitted; base commit 4ed797df70992c7d7a45cd2f35e3c6a5d2cc7e6d; public headers, product C++ sources, version script, requirements, specs, plans and verification scripts unchanged
