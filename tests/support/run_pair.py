@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T018/T019/T020/T021/T022/T023 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
+"""T018/T019/T020/T021/T022/T023/T024 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
 
 用法：
   python3 tests/support/run_pair.py --bin-dir BUILD --case loop
@@ -12,6 +12,7 @@
   python3 tests/support/run_pair.py --bin-dir BUILD --case S03 --case S06
   python3 tests/support/run_pair.py --bin-dir BUILD --case S02 --case S05
   python3 tests/support/run_pair.py --bin-dir BUILD --case S07
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S08
 
 断言：
 - 可选 --protocol-binary：先运行 Fixture.Decode GTest 并核对退出码、用例名
@@ -39,6 +40,11 @@
 - S06 时序子例：复用 T016 双连接延迟逻辑（延迟请求到达、旧连接断开后延迟
   回复），记录提交/到达/执行/回复/重建次序，旧回复不串入 B，空闲采样不消除
   未决状态且不自动重发；夹具仅用于故障实验，不作直连证据。
+- S08 重启隔离：驱动分别运行 X 执行后回复前退出与无控制操作静默退出两种情形，
+  用新实例代号 Y 重启卡端并强制复用 run 7 与 seq 7；核对重启、发现、恢复三
+  时刻及发现前窗口单列，恢复前拒绝采信、Y 未就绪先拒绝、核验新实例/归属/批次
+  后采信，注入旧 X/7 不得与 Y/7 混用；断言 accepted_after_recovery 全为 Y 且
+  replay_count == 0。
 
 仅使用 Python 标准库。
 """
@@ -365,6 +371,160 @@ S07_REPLY_FIELDS = (
     "peak_rss_kib",
 )
 BINARY_TASK = "T022"
+S08_TASK = "T024"
+S08_INSTANCE_X = 0x58303031
+S08_INSTANCE_Y = 0x59303032
+S08_INSTANCE_LABELS = {S08_INSTANCE_X: "X", S08_INSTANCE_Y: "Y"}
+S08_RUN = 7
+S08_REUSED_SEQ = 7
+S08_COMMAND_ID = 70
+S08_OWNER = 70
+S08_FIRST_QUERY_ID = 71
+S08_MODE_EXEC_EXIT = 10
+S08_MODE_SILENT = 11
+S08_STATE_UNKNOWN = 0
+S08_STATE_IDLE = 1
+S08_STATE_STARTING = 2
+S08_STATE_RUNNING = 3
+S08_STATE_STOPPING = 4
+S08_STATE_NOT_READY = 5
+S08_STATE_NAMES = {
+    S08_STATE_UNKNOWN: "UNKNOWN",
+    S08_STATE_IDLE: "IDLE",
+    S08_STATE_STARTING: "STARTING",
+    S08_STATE_RUNNING: "RUNNING",
+    S08_STATE_STOPPING: "STOPPING",
+    S08_STATE_NOT_READY: "NOT_READY",
+}
+S08_ACTION_START = 1
+S08_ACTION_QUERY = 2
+S08_ACTION_OPS = {
+    S08_ACTION_START: 0x53544152,
+    S08_ACTION_QUERY: 0x51554552,
+}
+S08_RESULT_OK = 0
+S08_RESULT_ACCEPTED = 1
+S08_RESULT_REJECTED = 2
+S08_REQUEST_BYTES = 12
+S08_REPLY_BYTES = 48
+S08_RECORD_BYTES = 72
+S08_SUMMARY_FIELDS = 18
+S08_SUMMARY_BYTES = 8 + (8 * S08_SUMMARY_FIELDS)
+S08_MAX_REPLY_FRAME_BYTES = HEADER_BYTES + S08_REPLY_BYTES
+S08_MAX_OBS_FRAME_BYTES = HEADER_BYTES + 16
+S08_EXEC_COUNT = 6
+S08_SILENT_COUNT = 3
+S08_EXEC_QUERIES = 5
+S08_SILENT_QUERIES = 2
+S08_X_TARGET_BASE = 7000
+S08_Y_TARGET_BASE = 8000
+S08_PRIOR_SEQ_A = 5
+S08_PRIOR_SEQ_B = 6
+S08_NEXT_SEQ = 8
+S08_WINDOW_NONE = 0
+S08_WINDOW_PRE_DISCOVERY = 1
+S08_WINDOW_POST_DISCOVERY = 2
+S08_WINDOW_POST_RECOVERY = 3
+S08_WINDOW_NAMES = {
+    S08_WINDOW_NONE: "NONE",
+    S08_WINDOW_PRE_DISCOVERY: "PRE_DISCOVERY",
+    S08_WINDOW_POST_DISCOVERY: "POST_DISCOVERY_PRE_RECOVERY",
+    S08_WINDOW_POST_RECOVERY: "POST_RECOVERY",
+}
+S08_OBS_ACCEPTED = 0
+S08_OBS_REJECT_DECODE = 1
+S08_OBS_REJECT_OLD_INSTANCE = 2
+S08_OBS_REJECT_UNVERIFIED_INSTANCE = 3
+S08_OBS_REJECT_NOT_READY = 4
+S08_OBS_REJECT_NOT_RECOVERED = 5
+S08_OBS_REJECT_RUN_MISMATCH = 6
+S08_OBS_REJECT_SOURCE_MISMATCH = 7
+S08_OBS_REJECT_SEQ = 8
+S08_OBS_REJECT_NO_ACTIVE = 9
+S08_OBS_REJECT_FAILURE = 10
+S08_OBS_REJECT_INSTANCE = 11
+S08_OUTCOME_NAMES = {
+    S08_OBS_ACCEPTED: "ACCEPTED",
+    S08_OBS_REJECT_DECODE: "REJECT_DECODE",
+    S08_OBS_REJECT_OLD_INSTANCE: "REJECT_OLD_INSTANCE",
+    S08_OBS_REJECT_UNVERIFIED_INSTANCE: "REJECT_UNVERIFIED_INSTANCE",
+    S08_OBS_REJECT_NOT_READY: "REJECT_NOT_READY",
+    S08_OBS_REJECT_NOT_RECOVERED: "REJECT_NOT_RECOVERED",
+    S08_OBS_REJECT_RUN_MISMATCH: "REJECT_RUN_MISMATCH",
+    S08_OBS_REJECT_SOURCE_MISMATCH: "REJECT_SOURCE_MISMATCH",
+    S08_OBS_REJECT_SEQ: "REJECT_SEQ",
+    S08_OBS_REJECT_NO_ACTIVE: "REJECT_NO_ACTIVE",
+    S08_OBS_REJECT_FAILURE: "REJECT_FAILURE",
+    S08_OBS_REJECT_INSTANCE: "REJECT_INSTANCE",
+}
+S08_DISCOVER_NONE = 0
+S08_DISCOVER_START_TIMEOUT = 1
+S08_DISCOVER_NEW_INSTANCE = 2
+S08_DISCOVER_NAMES = {
+    S08_DISCOVER_NONE: "NONE",
+    S08_DISCOVER_START_TIMEOUT: "START_TIMEOUT",
+    S08_DISCOVER_NEW_INSTANCE: "NEW_INSTANCE",
+}
+S08_QUERY_VERIFIED = 0
+S08_QUERY_NOT_READY = 1
+S08_QUERY_IDLE_UNKNOWN = 2
+S08_QUERY_INSTANCE_MISMATCH = 3
+S08_QUERY_BATCH_MISMATCH = 4
+S08_QUERY_OWNER_MISMATCH = 5
+S08_QUERY_RESULT_ERROR = 6
+S08_QUERY_TIMEOUT = 7
+S08_QUERY_REPLY_MISMATCH = 8
+S08_QUERY_OUTCOME_NAMES = {
+    S08_QUERY_VERIFIED: "VERIFIED",
+    S08_QUERY_NOT_READY: "NOT_READY",
+    S08_QUERY_IDLE_UNKNOWN: "IDLE_UNKNOWN",
+    S08_QUERY_INSTANCE_MISMATCH: "INSTANCE_MISMATCH",
+    S08_QUERY_BATCH_MISMATCH: "BATCH_MISMATCH",
+    S08_QUERY_OWNER_MISMATCH: "OWNER_MISMATCH",
+    S08_QUERY_RESULT_ERROR: "RESULT_ERROR",
+    S08_QUERY_TIMEOUT: "QUERY_TIMEOUT",
+    S08_QUERY_REPLY_MISMATCH: "REPLY_MISMATCH",
+}
+S08_GUARD_AUTO_START_BLOCKED = 1
+S08_FLAG_ACCEPTED = 1
+S08_FLAG_OLD_UNKNOWN = 2
+S08_FLAG_NEW_INSTANCE = 4
+S08_FLAG_REUSED_SEQ = 8
+S08_SUMMARY_NAMES = (
+    "accepted_pre_discovery",
+    "accepted_post_discovery_pre_recovery",
+    "accepted_post_recovery",
+    "rejected_total",
+    "rejected_old_instance",
+    "rejected_pre_recovery",
+    "query_attempts",
+    "query_timeouts",
+    "replay_count",
+    "auto_start_count",
+    "conflict_attempts",
+    "old_operation_unknown",
+    "recovered",
+    "discovery_count",
+    "recovered_instance",
+    "recovered_run",
+    "recovered_owner",
+    "rejected_post_recovery",
+)
+
+
+class S08AcceptedEntry:
+    """Accepted observation view mapping integer instance codes to labels."""
+
+    def __init__(self, record, decoded, label, window):
+        self.instance = label
+        self.run = decoded["run"]
+        self.seq = decoded["seq"]
+        self.target = decoded["target"]
+        self.source = decoded["source"]
+        self.window = window
+        self.time_ns = record["time_ns"]
+        self.record = record
+        self.decoded = decoded
 BINARY_META_BYTES = 16
 BINARY_META_VERSION = 1
 BINARY_OP_REVERSE = 0x42524556
@@ -8809,6 +8969,1787 @@ def run_s04_pair(work_dir, bin_dir, case_name):
                 pass
 
 
+def encode_s08_request(action, mode, command_id):
+    """Serialize one S08 control request business payload."""
+    return struct.pack(">BBBBQ", 1, action, mode, 0, command_id)
+
+
+def decode_s08_request(data):
+    """Decode and validate one S08 control request payload."""
+    if len(data) != S08_REQUEST_BYTES:
+        return None
+    version, action, mode, reserved, command_id = struct.unpack(
+        ">BBBBQ", data
+    )
+    if (
+        version != 1
+        or reserved != 0
+        or action not in S08_ACTION_OPS
+        or mode not in (0, S08_MODE_EXEC_EXIT, S08_MODE_SILENT)
+    ):
+        return None
+    return {"action": action, "mode": mode, "command_id": command_id}
+
+
+def decode_s08_reply(data):
+    """Decode and validate one S08 control reply payload."""
+    if len(data) != S08_REPLY_BYTES:
+        return None
+    fields = struct.unpack(">BBBBB3s5Q", data)
+    (
+        version,
+        result,
+        action,
+        state,
+        ready,
+        reserved,
+        command_id,
+        instance,
+        run,
+        owner,
+        tail,
+    ) = fields
+    if (
+        version != 1
+        or reserved != b"\x00\x00\x00"
+        or tail != 0
+        or result not in (0, 1, 2)
+        or action not in S08_ACTION_OPS
+        or state not in S08_STATE_NAMES
+        or ready not in (0, 1)
+    ):
+        return None
+    return {
+        "result": result,
+        "action": action,
+        "state": state,
+        "ready": ready,
+        "command_id": command_id,
+        "instance": instance,
+        "run": run,
+        "owner": owner,
+    }
+
+
+def decode_s08_record(data):
+    """Decode one 72-byte S08 host or card record payload."""
+    if len(data) != S08_RECORD_BYTES:
+        return None
+    fields = struct.unpack(">BBBBBBH8Q", data)
+    (
+        version,
+        outcome,
+        window,
+        state,
+        ready,
+        flags,
+        reserved,
+        command_id,
+        instance,
+        run,
+        owner,
+        source,
+        seq,
+        target,
+        extra,
+    ) = fields
+    if version != 1 or reserved != 0:
+        return None
+    return {
+        "outcome": outcome,
+        "window": window,
+        "state": state,
+        "ready": ready,
+        "flags": flags,
+        "command_id": command_id,
+        "instance": instance,
+        "run": run,
+        "owner": owner,
+        "source": source,
+        "seq": seq,
+        "target": target,
+        "extra": extra,
+    }
+
+
+def decode_s08_summary(data):
+    """Decode one S08 host summary payload."""
+    if len(data) != S08_SUMMARY_BYTES:
+        return None
+    header = data[:8]
+    if header[0] != 1 or any(value != 0 for value in header[1:]):
+        return None
+    values = struct.unpack(
+        ">{}Q".format(S08_SUMMARY_FIELDS), data[8:]
+    )
+    return {
+        name: values[index]
+        for index, name in enumerate(S08_SUMMARY_NAMES)
+    }
+
+
+def write_s08_profile(path, phase, instance, vectors):
+    """Create one S08 phase profile with instance and START template."""
+    if phase == "execute":
+        mode = S08_MODE_EXEC_EXIT
+        count = S08_EXEC_COUNT
+    else:
+        mode = S08_MODE_SILENT
+        count = S08_SILENT_COUNT
+    template = encode_s08_request(S08_ACTION_START, mode, S08_COMMAND_ID)
+    lines = [
+        "case=S08",
+        "source={}".format(LOOP_SOURCE),
+        "count={}".format(count),
+        "input_bytes={}".format(S08_REQUEST_BYTES),
+        "output_bytes={}".format(S08_REPLY_BYTES),
+        "interval_ms=0",
+        "processing_ms=0",
+        "pause_at=-1",
+        "instance={}".format(instance),
+        "payload_hex={}".format(template.hex()),
+    ]
+    for vector in vectors:
+        lines.append("vector_hex={}".format(vector.hex()))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def s08_observation_plan(phase):
+    """Return expected host observation order, windows and reasons."""
+    if phase == "execute":
+        return [
+            {
+                "instance": S08_INSTANCE_X,
+                "seq": 7,
+                "target": 7007,
+                "window": S08_WINDOW_POST_DISCOVERY,
+                "accept": False,
+                "reason": S08_OBS_REJECT_OLD_INSTANCE,
+                "origin": "card_x",
+            },
+            {
+                "instance": S08_INSTANCE_Y,
+                "seq": 7,
+                "target": 8007,
+                "window": S08_WINDOW_POST_DISCOVERY,
+                "accept": False,
+                "reason": S08_OBS_REJECT_NOT_READY,
+                "origin": "card_y",
+            },
+            {
+                "instance": S08_INSTANCE_X,
+                "seq": 7,
+                "target": 7007,
+                "window": S08_WINDOW_POST_DISCOVERY,
+                "accept": False,
+                "reason": S08_OBS_REJECT_OLD_INSTANCE,
+                "origin": "card_y",
+            },
+            {
+                "instance": S08_INSTANCE_Y,
+                "seq": 7,
+                "target": 8007,
+                "window": S08_WINDOW_POST_RECOVERY,
+                "accept": True,
+                "reason": S08_OBS_ACCEPTED,
+                "origin": "card_y",
+            },
+            {
+                "instance": S08_INSTANCE_X,
+                "seq": 7,
+                "target": 7007,
+                "window": S08_WINDOW_POST_RECOVERY,
+                "accept": False,
+                "reason": S08_OBS_REJECT_OLD_INSTANCE,
+                "origin": "card_y",
+            },
+            {
+                "instance": S08_INSTANCE_Y,
+                "seq": 8,
+                "target": 8008,
+                "window": S08_WINDOW_POST_RECOVERY,
+                "accept": True,
+                "reason": S08_OBS_ACCEPTED,
+                "origin": "card_y",
+            },
+            {
+                "instance": S08_INSTANCE_X,
+                "seq": 7,
+                "target": 7007,
+                "window": S08_WINDOW_POST_RECOVERY,
+                "accept": False,
+                "reason": S08_OBS_REJECT_OLD_INSTANCE,
+                "origin": "card_y",
+            },
+        ]
+    return [
+        {
+            "instance": S08_INSTANCE_X,
+            "seq": 5,
+            "target": 7005,
+            "window": S08_WINDOW_PRE_DISCOVERY,
+            "accept": True,
+            "reason": S08_OBS_ACCEPTED,
+            "origin": "card_x",
+        },
+        {
+            "instance": S08_INSTANCE_X,
+            "seq": 6,
+            "target": 7006,
+            "window": S08_WINDOW_PRE_DISCOVERY,
+            "accept": True,
+            "reason": S08_OBS_ACCEPTED,
+            "origin": "card_x",
+        },
+        {
+            "instance": S08_INSTANCE_X,
+            "seq": 7,
+            "target": 7007,
+            "window": S08_WINDOW_PRE_DISCOVERY,
+            "accept": True,
+            "reason": S08_OBS_ACCEPTED,
+            "origin": "card_y",
+        },
+        {
+            "instance": S08_INSTANCE_Y,
+            "seq": 7,
+            "target": 8007,
+            "window": S08_WINDOW_POST_DISCOVERY,
+            "accept": False,
+            "reason": S08_OBS_REJECT_UNVERIFIED_INSTANCE,
+            "origin": "card_y",
+        },
+        {
+            "instance": S08_INSTANCE_Y,
+            "seq": 7,
+            "target": 8007,
+            "window": S08_WINDOW_POST_DISCOVERY,
+            "accept": False,
+            "reason": S08_OBS_REJECT_NOT_READY,
+            "origin": "card_y",
+        },
+        {
+            "instance": S08_INSTANCE_Y,
+            "seq": 7,
+            "target": 8007,
+            "window": S08_WINDOW_POST_RECOVERY,
+            "accept": True,
+            "reason": S08_OBS_ACCEPTED,
+            "origin": "card_y",
+        },
+        {
+            "instance": S08_INSTANCE_X,
+            "seq": 7,
+            "target": 7007,
+            "window": S08_WINDOW_POST_RECOVERY,
+            "accept": False,
+            "reason": S08_OBS_REJECT_OLD_INSTANCE,
+            "origin": "card_y",
+        },
+        {
+            "instance": S08_INSTANCE_Y,
+            "seq": 8,
+            "target": 8008,
+            "window": S08_WINDOW_POST_RECOVERY,
+            "accept": True,
+            "reason": S08_OBS_ACCEPTED,
+            "origin": "card_y",
+        },
+    ]
+
+
+def s08_card_x_send_plan(phase):
+    """Return expected observation frames sent by the old card instance."""
+    if phase == "execute":
+        return [{"instance": S08_INSTANCE_X, "seq": 7, "target": 7007}]
+    return [
+        {"instance": S08_INSTANCE_X, "seq": 5, "target": 7005},
+        {"instance": S08_INSTANCE_X, "seq": 6, "target": 7006},
+    ]
+
+
+def s08_card_y_send_plan(phase):
+    """Return expected observation frames sent by the new instance."""
+    if phase == "execute":
+        return [
+            {
+                "instance": S08_INSTANCE_Y,
+                "seq": 7,
+                "target": 8007,
+                "inject": False,
+            },
+            {
+                "instance": S08_INSTANCE_X,
+                "seq": 7,
+                "target": 7007,
+                "inject": True,
+            },
+            {
+                "instance": S08_INSTANCE_Y,
+                "seq": 7,
+                "target": 8007,
+                "inject": False,
+            },
+            {
+                "instance": S08_INSTANCE_X,
+                "seq": 7,
+                "target": 7007,
+                "inject": True,
+            },
+            {
+                "instance": S08_INSTANCE_Y,
+                "seq": 8,
+                "target": 8008,
+                "inject": False,
+            },
+            {
+                "instance": S08_INSTANCE_X,
+                "seq": 7,
+                "target": 7007,
+                "inject": True,
+            },
+        ]
+    return [
+        {
+            "instance": S08_INSTANCE_X,
+            "seq": 7,
+            "target": 7007,
+            "inject": True,
+        },
+        {
+            "instance": S08_INSTANCE_Y,
+            "seq": 7,
+            "target": 8007,
+            "inject": False,
+        },
+        {
+            "instance": S08_INSTANCE_Y,
+            "seq": 7,
+            "target": 8007,
+            "inject": False,
+        },
+        {
+            "instance": S08_INSTANCE_Y,
+            "seq": 7,
+            "target": 8007,
+            "inject": False,
+        },
+        {
+            "instance": S08_INSTANCE_X,
+            "seq": 7,
+            "target": 7007,
+            "inject": True,
+        },
+        {
+            "instance": S08_INSTANCE_Y,
+            "seq": 8,
+            "target": 8008,
+            "inject": False,
+        },
+    ]
+
+
+def s08_query_plan(phase):
+    """Return expected query replies, outcomes and host decisions."""
+    if phase == "execute":
+        return [
+            {
+                "command_id": 71,
+                "outcome": S08_QUERY_NOT_READY,
+                "state": S08_STATE_NOT_READY,
+                "ready": 0,
+                "run": 0,
+                "owner": 0,
+            },
+            {
+                "command_id": 72,
+                "outcome": S08_QUERY_IDLE_UNKNOWN,
+                "state": S08_STATE_IDLE,
+                "ready": 1,
+                "run": 0,
+                "owner": 0,
+            },
+            {
+                "command_id": 73,
+                "outcome": S08_QUERY_BATCH_MISMATCH,
+                "state": S08_STATE_RUNNING,
+                "ready": 1,
+                "run": 8,
+                "owner": 70,
+            },
+            {
+                "command_id": 74,
+                "outcome": S08_QUERY_OWNER_MISMATCH,
+                "state": S08_STATE_RUNNING,
+                "ready": 1,
+                "run": 7,
+                "owner": 99,
+            },
+            {
+                "command_id": 75,
+                "outcome": S08_QUERY_VERIFIED,
+                "state": S08_STATE_RUNNING,
+                "ready": 1,
+                "run": 7,
+                "owner": 70,
+            },
+        ]
+    return [
+        {
+            "command_id": 71,
+            "outcome": S08_QUERY_NOT_READY,
+            "state": S08_STATE_NOT_READY,
+            "ready": 0,
+            "run": 0,
+            "owner": 0,
+        },
+        {
+            "command_id": 72,
+            "outcome": S08_QUERY_VERIFIED,
+            "state": S08_STATE_RUNNING,
+            "ready": 1,
+            "run": 7,
+            "owner": 70,
+        },
+    ]
+
+
+def verify_s08_events(
+    phase,
+    host_events,
+    card_x_events,
+    card_y_events,
+    vectors,
+    expected_verdicts,
+    times,
+    host_path,
+    card_x_path,
+    card_y_path,
+):
+    """Validate S08 restart records, time ordering and Restart.Instance."""
+    failures = []
+
+    def check(condition, message):
+        if not condition:
+            failures.append(message)
+        return condition
+
+    def commit_assert(condition, message):
+        try:
+            assert condition, message
+        except AssertionError as exc:
+            failures.append(str(exc))
+
+    for events in (host_events, card_x_events, card_y_events):
+        for index, record in enumerate(events):
+            record["_index"] = index
+
+    result_verify_prefix("host", host_events, vectors, expected_verdicts, failures)
+    result_verify_prefix(
+        "card_x", card_x_events, vectors, expected_verdicts, failures
+    )
+    result_verify_prefix(
+        "card_y", card_y_events, vectors, expected_verdicts, failures
+    )
+
+    def records_of(events, operation):
+        return [record for record in events if record["operation"] == operation]
+
+    def decoded_records(events, operation, role):
+        items = []
+        for record in records_of(events, operation):
+            data = bytes.fromhex(record["data_hex"]) if record["data_hex"] else b""
+            decoded = decode_s08_record(data)
+            if decoded is None:
+                failures.append(
+                    "{} {} record seq={} decode failed".format(
+                        role, operation, record["seq"]
+                    )
+                )
+                continue
+            items.append((record, decoded))
+        return items
+
+    def observation_frames(events, operation, role):
+        frames = []
+        for record in records_of(events, operation):
+            if not record["frame_hex"]:
+                failures.append(
+                    "{} {} record missing frame".format(role, operation)
+                )
+                continue
+            event = result_record_event(record)
+            decoded = decode_event_frame(bytes.fromhex(record["frame_hex"]))
+            check(
+                decoded is not None
+                and all(
+                    decoded[key] == event[key]
+                    for key in (
+                        "kind",
+                        "status",
+                        "op",
+                        "instance",
+                        "run",
+                        "source",
+                        "seq",
+                        "data",
+                    )
+                ),
+                "{} {} seq={} frame/record mismatch".format(
+                    role, operation, record["seq"]
+                ),
+            )
+            payload = decode_result_observation(event["data"])
+            if payload is None or payload["count"] != 1:
+                failures.append(
+                    "{} {} seq={} observation payload invalid".format(
+                        role, operation, record["seq"]
+                    )
+                )
+                continue
+            check(
+                event["kind"] == RESULT_KIND_OBSERVATION
+                and event["status"] == RESULT_STATUS_OK
+                and event["source"] == RESULT_SOURCE
+                and event["run"] == S08_RUN,
+                "{} {} seq={} observation header mismatch".format(
+                    role, operation, record["seq"]
+                ),
+            )
+            frames.append(
+                {
+                    "record": record,
+                    "event": event,
+                    "instance": event["instance"],
+                    "run": event["run"],
+                    "seq": event["seq"],
+                    "target": payload["targets"][0],
+                    "frame_hex": record["frame_hex"],
+                }
+            )
+        return frames
+
+    # Host channel opens, closes and control frame exchange.
+    for operation in ("open_result", "open_ctrl", "close_result", "close_ctrl"):
+        items = records_of(host_events, operation)
+        check(len(items) == 1, "host {} count {} != 1".format(operation, len(items)))
+        if items:
+            check(items[0]["status"] == 0, "host {} status".format(operation))
+    host_open_result = records_of(host_events, "open_result")
+    host_open_ctrl = records_of(host_events, "open_ctrl")
+    if host_open_result and host_open_ctrl:
+        check(
+            host_open_result[0]["_index"] < host_open_ctrl[0]["_index"],
+            "host RESULT not opened before CTRL",
+        )
+
+    host_send_records = records_of(host_events, "send")
+    host_sends = []
+    for record in host_send_records:
+        event = result_record_event(record)
+        request = decode_s08_request(event["data"])
+        result_check_frame(record, "host send seq={}".format(record["seq"]), failures)
+        check(
+            event["kind"] == KIND_REQUEST
+            and event["source"] == RESULT_SOURCE
+            and event["run"] == 0
+            and request is not None
+            and event["seq"] == request["command_id"]
+            and record["seq"] == request["command_id"]
+            and event["op"] == S08_ACTION_OPS.get(request["action"])
+            and record["status"] in (0, -3),
+            "host send seq={} header mismatch".format(record["seq"]),
+        )
+        if request is None:
+            continue
+        host_sends.append(
+            {"record": record, "event": event, "request": request}
+        )
+    check(len(host_sends) > 0, "host sent no control requests")
+    if host_sends:
+        first = host_sends[0]
+        check(
+            first["request"]["action"] == S08_ACTION_START
+            and first["request"]["command_id"] == S08_COMMAND_ID
+            and first["request"]["mode"]
+            == (
+                S08_MODE_EXEC_EXIT
+                if phase == "execute"
+                else S08_MODE_SILENT
+            ),
+            "host first request is not scripted START",
+        )
+    disallowed_sends = []
+    for index, item in enumerate(host_sends):
+        request = item["request"]
+        if index == 0:
+            if request["action"] != S08_ACTION_START:
+                disallowed_sends.append(item)
+            continue
+        if request["action"] != S08_ACTION_QUERY or request["mode"] != 0:
+            disallowed_sends.append(item)
+    check(
+        not disallowed_sends,
+        "host sent non-query commands after START: {}".format(
+            [
+                (item["request"]["action"], item["request"]["command_id"])
+                for item in disallowed_sends
+            ]
+        ),
+    )
+    query_sends = [
+        item for item in host_sends if item["request"]["action"] == S08_ACTION_QUERY
+    ]
+
+    host_recvs = records_of(host_events, "recv")
+    host_ctrl_recvs = [
+        record
+        for record in host_recvs
+        if record["status"] == 0
+        and record["frame_hex"]
+        and record["kind"] == KIND_REPLY
+    ]
+    host_timeout_recvs = [
+        record for record in host_recvs if record["status"] == -3
+    ]
+    if phase == "execute":
+        check(
+            host_sends
+            and host_sends[0]["record"]["status"] == -3,
+            "execute START call did not time out",
+        )
+        started_timeout = any(
+            record["len"] == 0 and record["frame_hex"] == ""
+            for record in host_timeout_recvs
+        )
+        check(started_timeout, "execute START timeout recv missing")
+    else:
+        check(
+            host_sends and host_sends[0]["record"]["status"] == 0,
+            "silent START call did not complete",
+        )
+        if host_ctrl_recvs:
+            start_recv = host_ctrl_recvs[0]
+            event = result_record_event(start_recv)
+            reply = decode_s08_reply(event["data"])
+            check(
+                event["kind"] == KIND_REPLY
+                and event["op"] == S08_ACTION_OPS[S08_ACTION_START]
+                and event["seq"] == S08_COMMAND_ID
+                and event["instance"] == S08_INSTANCE_X
+                and reply is not None
+                and reply["result"] == S08_RESULT_OK
+                and reply["action"] == S08_ACTION_START
+                and reply["state"] == S08_STATE_RUNNING
+                and reply["ready"] == 1
+                and reply["command_id"] == S08_COMMAND_ID
+                and reply["instance"] == S08_INSTANCE_X
+                and reply["run"] == S08_RUN
+                and reply["owner"] == S08_OWNER,
+                "silent START reply mismatch",
+            )
+    query_plan = s08_query_plan(phase)
+    expected_query_ids = [item["command_id"] for item in query_plan]
+    host_query_success = []
+    for item in query_sends:
+        command_id = item["request"]["command_id"]
+        matched = [
+            record
+            for record in host_ctrl_recvs
+            if record["event_seq"] == command_id
+            and record["op"] == S08_ACTION_OPS[S08_ACTION_QUERY]
+        ]
+        check(
+            len(matched) <= 1,
+            "host query {} multiple replies".format(command_id),
+        )
+        if matched:
+            host_query_success.append((item, matched[0]))
+        elif item["record"]["status"] == 0:
+            failures.append(
+                "host query {} reported success without reply".format(command_id)
+            )
+    check(
+        [item["request"]["command_id"] for item, _ in host_query_success]
+        == expected_query_ids,
+        "host successful query ids {} != {}".format(
+            [item["request"]["command_id"] for item, _ in host_query_success],
+            expected_query_ids,
+        ),
+    )
+
+    # Host discovery, revoke, recovery, guards and decisions.
+    discovers = decoded_records(host_events, "discover", "host")
+    check(len(discovers) == 1, "host discover count {} != 1".format(len(discovers)))
+    expected_discover = (
+        S08_DISCOVER_START_TIMEOUT
+        if phase == "execute"
+        else S08_DISCOVER_NEW_INSTANCE
+    )
+    discover_ns = None
+    if discovers:
+        record, decoded = discovers[0]
+        discover_ns = record["time_ns"]
+        check(
+            decoded["outcome"] == expected_discover,
+            "host discover reason {} != {}".format(
+                S08_DISCOVER_NAMES.get(decoded["outcome"], decoded["outcome"]),
+                S08_DISCOVER_NAMES[expected_discover],
+            ),
+        )
+        if phase == "execute":
+            check(decoded["instance"] == 0, "execute discovery instance must be 0")
+        else:
+            check(
+                decoded["instance"] == S08_INSTANCE_Y,
+                "silent discovery instance {} != Y".format(decoded["instance"]),
+            )
+    revokes = decoded_records(host_events, "revoke", "host")
+    check(len(revokes) == 1, "host revoke count {} != 1".format(len(revokes)))
+    if revokes:
+        _, decoded = revokes[0]
+        check(
+            decoded["instance"] == S08_INSTANCE_X
+            and decoded["run"] == S08_RUN,
+            "revoke record must retire X/7",
+        )
+        if discover_ns is not None:
+            check(
+                discovers[0][0]["_index"] < revokes[0][0]["_index"],
+                "discover must precede revoke",
+            )
+    recovers = decoded_records(host_events, "recover", "host")
+    check(len(recovers) == 1, "host recover count {} != 1".format(len(recovers)))
+    recover_ns = None
+    if recovers:
+        record, decoded = recovers[0]
+        recover_ns = record["time_ns"]
+        expected_flags = S08_FLAG_NEW_INSTANCE
+        if phase == "execute":
+            expected_flags |= S08_FLAG_OLD_UNKNOWN
+        check(
+            decoded["outcome"] == 0
+            and decoded["instance"] == S08_INSTANCE_Y
+            and decoded["run"] == S08_RUN
+            and decoded["owner"] == S08_OWNER
+            and decoded["state"] == S08_STATE_RUNNING
+            and decoded["ready"] == 1
+            and (decoded["flags"] & expected_flags) == expected_flags,
+            "recover record mismatch: {}".format(decoded),
+        )
+
+    activates = decoded_records(host_events, "activate", "host")
+    if phase == "execute":
+        check(len(activates) == 0, "execute phase must not activate old batch")
+    else:
+        check(len(activates) == 1, "silent activate count {} != 1".format(len(activates)))
+        if activates:
+            _, decoded = activates[0]
+            check(
+                decoded["instance"] == S08_INSTANCE_X
+                and decoded["run"] == S08_RUN
+                and decoded["owner"] == S08_OWNER,
+                "silent activate record mismatch",
+            )
+
+    decisions = decoded_records(host_events, "decision", "host")
+    timeout_decisions = [
+        item
+        for item in decisions
+        if item[1]["outcome"] == S08_QUERY_TIMEOUT
+    ]
+    success_decisions = [
+        item
+        for item in decisions
+        if item[1]["outcome"] != S08_QUERY_TIMEOUT
+    ]
+    check(
+        len(success_decisions) == len(query_plan),
+        "host success decision count {} != {}".format(
+            len(success_decisions), len(query_plan)
+        ),
+    )
+    for index, plan_item in enumerate(query_plan):
+        if index >= len(success_decisions):
+            break
+        record, decoded = success_decisions[index]
+        check(
+            decoded["command_id"] == plan_item["command_id"]
+            and decoded["outcome"] == plan_item["outcome"]
+            and decoded["state"] == plan_item["state"]
+            and decoded["ready"] == plan_item["ready"]
+            and decoded["instance"] == S08_INSTANCE_Y
+            and decoded["run"] == plan_item["run"]
+            and decoded["owner"] == plan_item["owner"]
+            and (decoded["flags"] & S08_FLAG_NEW_INSTANCE) != 0,
+            "host decision query {} mismatch: {}".format(
+                plan_item["command_id"], decoded
+            ),
+        )
+        expected_window = (
+            S08_WINDOW_POST_RECOVERY
+            if plan_item["outcome"] == S08_QUERY_VERIFIED
+            else S08_WINDOW_POST_DISCOVERY
+        )
+        check(
+            decoded["window"] == expected_window,
+            "host decision query {} window {} != {}".format(
+                plan_item["command_id"],
+                S08_WINDOW_NAMES.get(decoded["window"], decoded["window"]),
+                S08_WINDOW_NAMES[expected_window],
+            ),
+        )
+        if phase == "execute":
+            check(
+                (decoded["flags"] & S08_FLAG_OLD_UNKNOWN) != 0,
+                "host decision query {} dropped old unknown flag".format(
+                    plan_item["command_id"]
+                ),
+            )
+        if recovers:
+            if plan_item["outcome"] == S08_QUERY_VERIFIED:
+                check(
+                    record["_index"] < recovers[0][0]["_index"],
+                    "verified decision did not precede recover record",
+                )
+            else:
+                check(
+                    record["_index"] < recovers[0][0]["_index"],
+                    "decision query {} preceded recovery".format(
+                        plan_item["command_id"]
+                    ),
+                )
+
+    guards = decoded_records(host_events, "guard", "host")
+    check(
+        all(item[1]["outcome"] == S08_GUARD_AUTO_START_BLOCKED for item in guards),
+        "host guard outcome mismatch",
+    )
+    if phase == "execute":
+        check(len(guards) >= 1, "idle branch did not record auto-start guard")
+        idle_decisions = [
+            item
+            for item in success_decisions
+            if item[1]["outcome"] == S08_QUERY_IDLE_UNKNOWN
+        ]
+        if idle_decisions and guards:
+            check(
+                any(
+                    guard[0]["_index"] > idle_decisions[0][0]["_index"]
+                    for guard in guards
+                ),
+                "idle decision did not record blocked auto-start guard",
+            )
+
+    # Host observation receives, accept/reject decisions and windows.
+    obs_plan = s08_observation_plan(phase)
+    host_obs_recvs = [
+        record
+        for record in host_recvs
+        if record["kind"] == RESULT_KIND_OBSERVATION
+        and record["status"] == 0
+        and record["frame_hex"]
+    ]
+    check(
+        len(host_obs_recvs) == len(obs_plan),
+        "host observation recv count {} != {}".format(
+            len(host_obs_recvs), len(obs_plan)
+        ),
+    )
+    for index, plan_item in enumerate(obs_plan):
+        if index >= len(host_obs_recvs):
+            break
+        record = host_obs_recvs[index]
+        event = result_record_event(record)
+        payload = decode_result_observation(event["data"])
+        result_check_frame(
+            record, "host observation recv {}".format(index), failures
+        )
+        check(
+            event["kind"] == RESULT_KIND_OBSERVATION
+            and event["status"] == RESULT_STATUS_OK
+            and event["source"] == RESULT_SOURCE
+            and event["run"] == S08_RUN
+            and event["instance"] == plan_item["instance"]
+            and event["seq"] == plan_item["seq"]
+            and payload is not None
+            and payload["count"] == 1
+            and payload["targets"][0] == plan_item["target"],
+            "host observation {} mismatch: {}".format(index, event),
+        )
+
+    obs_decisions = [
+        record
+        for record in host_events
+        if record["operation"] in ("accept", "reject")
+    ]
+    obs_decisions_decoded = []
+    for record in obs_decisions:
+        data = bytes.fromhex(record["data_hex"]) if record["data_hex"] else b""
+        decoded = decode_s08_record(data)
+        if decoded is None:
+            failures.append(
+                "host {} record decode failed".format(record["operation"])
+            )
+            continue
+        obs_decisions_decoded.append((record, decoded))
+    check(
+        len(obs_decisions_decoded) == len(obs_plan),
+        "host observation decision count {} != {}".format(
+            len(obs_decisions_decoded), len(obs_plan)
+        ),
+    )
+    accepted_after_recovery = []
+    pre_discovery_accepts = []
+    reject_records = []
+    for index, plan_item in enumerate(obs_plan):
+        if index >= len(obs_decisions_decoded):
+            break
+        record, decoded = obs_decisions_decoded[index]
+        expected_accept = plan_item["accept"]
+        check(
+            record["operation"] == ("accept" if expected_accept else "reject"),
+            "host observation {} operation {} != {}".format(
+                index,
+                record["operation"],
+                "accept" if expected_accept else "reject",
+            ),
+        )
+        expected_outcome = (
+            S08_OBS_ACCEPTED if expected_accept else plan_item["reason"]
+        )
+        check(
+            decoded["outcome"] == expected_outcome
+            and decoded["window"] == plan_item["window"]
+            and decoded["instance"] == plan_item["instance"]
+            and decoded["run"] == S08_RUN
+            and decoded["source"] == RESULT_SOURCE
+            and decoded["seq"] == plan_item["seq"]
+            and decoded["target"] == plan_item["target"]
+            and ((decoded["flags"] & S08_FLAG_ACCEPTED) != 0)
+            == expected_accept
+            and ((decoded["flags"] & S08_FLAG_REUSED_SEQ) != 0)
+            == (plan_item["seq"] == S08_REUSED_SEQ)
+            and ((decoded["flags"] & S08_FLAG_NEW_INSTANCE) != 0)
+            == (plan_item["instance"] == S08_INSTANCE_Y),
+            "host observation {} decision mismatch: {}".format(index, decoded),
+        )
+        if record["operation"] == "accept":
+            label = S08_INSTANCE_LABELS.get(decoded["instance"], "?")
+            entry = S08AcceptedEntry(
+                record, decoded, label, decoded["window"]
+            )
+            if decoded["window"] == S08_WINDOW_POST_RECOVERY:
+                accepted_after_recovery.append(entry)
+            elif decoded["window"] == S08_WINDOW_PRE_DISCOVERY:
+                pre_discovery_accepts.append(entry)
+            else:
+                failures.append(
+                    "host accepted observation {} in forbidden window {}".format(
+                        index,
+                        S08_WINDOW_NAMES.get(
+                            decoded["window"], decoded["window"]
+                        ),
+                    )
+                )
+        else:
+            reject_records.append({"record": record, "decoded": decoded})
+
+    # DQ-2: pre-discovery window is listed separately and never recovery.
+    check(
+        not any(
+            record["operation"] == "accept"
+            and decoded["window"] == S08_WINDOW_POST_DISCOVERY
+            for record, decoded in obs_decisions_decoded
+        ),
+        "pre-recovery accepted observation recorded",
+    )
+    for entry in pre_discovery_accepts:
+        if discover_ns is not None:
+            check(
+                entry.time_ns < discover_ns,
+                "pre-discovery accept after discovery",
+            )
+    for entry in accepted_after_recovery:
+        if recover_ns is not None:
+            check(
+                entry.time_ns > recover_ns,
+                "post-recovery accept before recover record",
+            )
+    check(
+        not any(
+            entry.instance == "X" for entry in accepted_after_recovery
+        ),
+        "accepted_after_recovery contains old instance X",
+    )
+    old_after_discovery = [
+        item
+        for item in reject_records
+        if item["decoded"]["outcome"] == S08_OBS_REJECT_OLD_INSTANCE
+        and item["decoded"]["window"] != S08_WINDOW_PRE_DISCOVERY
+        and item["decoded"]["instance"] == S08_INSTANCE_X
+    ]
+    check(
+        len(old_after_discovery) >= 1,
+        "old X/7 injection was not rejected after discovery",
+    )
+    post_recovery_x = [
+        item
+        for item in old_after_discovery
+        if item["decoded"]["window"] == S08_WINDOW_POST_RECOVERY
+    ]
+    check(
+        len(post_recovery_x) >= 1,
+        "old X/7 injection was not rejected after recovery",
+    )
+    if phase == "silent":
+        injected_pre = [
+            entry
+            for entry in pre_discovery_accepts
+            if entry.instance == "X"
+            and entry.run == S08_RUN
+            and entry.seq == S08_REUSED_SEQ
+            and entry.target == 7007
+        ]
+        check(
+            len(injected_pre) == 1,
+            "silent pre-discovery injected old X/7 window missing",
+        )
+        if injected_pre and discover_ns is not None:
+            restart_ns = int(round(times["restart_time"] * 1000000000.0))
+            check(
+                restart_ns <= injected_pre[0].time_ns < discover_ns,
+                "pre-discovery X/7 window not between restart and discovery",
+            )
+    else:
+        check(
+            len(pre_discovery_accepts) == 0,
+            "execute phase accepted observations before discovery",
+        )
+    not_ready_rejects = [
+        item
+        for item in reject_records
+        if item["decoded"]["outcome"] == S08_OBS_REJECT_NOT_READY
+        and item["decoded"]["window"] == S08_WINDOW_POST_DISCOVERY
+    ]
+    check(len(not_ready_rejects) >= 1, "not-ready Y observation was not rejected")
+
+    # Host summary counters and replay checks.
+    summaries = records_of(host_events, "done")
+    check(len(summaries) == 1, "host done count {} != 1".format(len(summaries)))
+    summary = None
+    if summaries:
+        data = bytes.fromhex(summaries[0]["data_hex"]) if summaries[0]["data_hex"] else b""
+        summary = decode_s08_summary(data)
+        check(summary is not None, "host summary decode failed")
+    if summary is None:
+        summary = {name: 0 for name in S08_SUMMARY_NAMES}
+
+    replay_count = (
+        summary["replay_count"]
+        + summary["auto_start_count"]
+        + len(disallowed_sends)
+        + len(records_of(card_y_events, "unexpected"))
+    )
+    card_y_recvs = records_of(card_y_events, "recv")
+    card_y_start_requests = []
+    for record in card_y_recvs:
+        event = result_record_event(record)
+        request = decode_s08_request(event["data"])
+        if request is not None and request["action"] == S08_ACTION_START:
+            card_y_start_requests.append(record)
+    replay_count += len(card_y_start_requests)
+    commit_assert(
+        replay_count == 0,
+        "Restart.Instance assertion replay_count == 0 failed: {}".format(
+            replay_count
+        ),
+    )
+
+    # Recovery must first show a valid Y sample, then exclude old X.
+    valid_y = [
+        entry
+        for entry in accepted_after_recovery
+        if entry.instance == "Y"
+        and entry.run == S08_RUN
+        and entry.target in (8007, 8008)
+    ]
+    try:
+        assert len(valid_y) > 0, "no valid Y sample accepted after recovery"
+    except AssertionError as exc:
+        failures.append("Restart.Instance: {}".format(exc))
+    try:
+        assert all(
+            entry.instance == "Y" for entry in accepted_after_recovery
+        ), "accepted_after_recovery has non-Y entries: {}".format(
+            [
+                (entry.instance, entry.run, entry.seq, entry.target)
+                for entry in accepted_after_recovery
+            ]
+        )
+    except AssertionError as exc:
+        failures.append("Restart.Instance: {}".format(exc))
+    try:
+        assert all(
+            entry.run == S08_RUN and entry.target in (8007, 8008)
+            for entry in accepted_after_recovery
+        ), "accepted_after_recovery has foreign run or target"
+    except AssertionError as exc:
+        failures.append("Restart.Instance: {}".format(exc))
+
+    # Card old instance X verification.
+    for operation in ("open_result", "open_ctrl", "close_result", "close_ctrl"):
+        items = records_of(card_x_events, operation)
+        check(len(items) == 1, "card_x {} count {} != 1".format(operation, len(items)))
+        if items:
+            check(items[0]["status"] == 0, "card_x {} status".format(operation))
+    card_x_recvs = records_of(card_x_events, "recv")
+    check(
+        len(card_x_recvs) == 1,
+        "card_x recv count {} != 1".format(len(card_x_recvs)),
+    )
+    if card_x_recvs:
+        event = result_record_event(card_x_recvs[0])
+        request = decode_s08_request(event["data"])
+        check(
+            event["kind"] == KIND_REQUEST
+            and event["source"] == RESULT_SOURCE
+            and request is not None
+            and request["action"] == S08_ACTION_START
+            and request["command_id"] == S08_COMMAND_ID
+            and request["mode"]
+            == (
+                S08_MODE_EXEC_EXIT
+                if phase == "execute"
+                else S08_MODE_SILENT
+            )
+            and card_x_recvs[0]["status"] == 0,
+            "card_x START request mismatch",
+        )
+    card_x_replies = records_of(card_x_events, "reply")
+    card_x_reply_payload = None
+    if phase == "execute":
+        check(not card_x_replies, "execute card X must exit before reply")
+        executes = decoded_records(card_x_events, "execute", "card_x")
+        check(len(executes) == 1, "card_x execute count {} != 1".format(len(executes)))
+        if executes:
+            _, decoded = executes[0]
+            check(
+                decoded["instance"] == S08_INSTANCE_X
+                and decoded["state"] == S08_STATE_RUNNING
+                and decoded["ready"] == 1
+                and decoded["run"] == S08_RUN
+                and decoded["owner"] == S08_OWNER
+                and decoded["command_id"] == S08_COMMAND_ID,
+                "card_x execute record mismatch",
+            )
+    else:
+        check(
+            len(card_x_replies) == 1,
+            "card_x reply count {} != 1".format(len(card_x_replies)),
+        )
+        if card_x_replies:
+            event = result_record_event(card_x_replies[0])
+            card_x_reply_payload = decode_s08_reply(event["data"])
+            check(
+                event["kind"] == KIND_REPLY
+                and event["status"] == S08_RESULT_OK
+                and event["op"] == S08_ACTION_OPS[S08_ACTION_START]
+                and event["seq"] == S08_COMMAND_ID
+                and event["instance"] == S08_INSTANCE_X
+                and card_x_reply_payload is not None
+                and card_x_reply_payload["result"] == S08_RESULT_OK
+                and card_x_reply_payload["action"] == S08_ACTION_START
+                and card_x_reply_payload["state"] == S08_STATE_RUNNING
+                and card_x_reply_payload["ready"] == 1
+                and card_x_reply_payload["command_id"] == S08_COMMAND_ID
+                and card_x_reply_payload["instance"] == S08_INSTANCE_X
+                and card_x_reply_payload["run"] == S08_RUN
+                and card_x_reply_payload["owner"] == S08_OWNER,
+                "card_x START reply mismatch",
+            )
+        silent_exits = records_of(card_x_events, "silent_exit")
+        check(len(silent_exits) == 1, "card_x silent_exit missing")
+    card_x_sends = observation_frames(card_x_events, "send", "card_x")
+    expected_x_sends = s08_card_x_send_plan(phase)
+    check(
+        len(card_x_sends) == len(expected_x_sends),
+        "card_x send count {} != {}".format(
+            len(card_x_sends), len(expected_x_sends)
+        ),
+    )
+    for index, expected in enumerate(expected_x_sends):
+        if index >= len(card_x_sends):
+            break
+        actual = card_x_sends[index]
+        check(
+            actual["instance"] == expected["instance"]
+            and actual["seq"] == expected["seq"]
+            and actual["target"] == expected["target"],
+            "card_x send {} mismatch".format(index),
+        )
+
+    # Card new instance Y control script and observation injection.
+    for operation in ("open_result", "open_ctrl", "ready", "close_result", "close_ctrl"):
+        items = records_of(card_y_events, operation)
+        check(len(items) == 1, "card_y {} count {} != 1".format(operation, len(items)))
+        if items:
+            check(items[0]["status"] == 0, "card_y {} status".format(operation))
+    check(
+        not records_of(card_y_events, "unexpected"),
+        "card_y received unexpected control requests",
+    )
+    card_y_reply_records = records_of(card_y_events, "reply")
+    check(
+        len(card_y_recvs) == len(query_plan),
+        "card_y recv count {} != {}".format(len(card_y_recvs), len(query_plan)),
+    )
+    check(
+        len(card_y_reply_records) == len(query_plan),
+        "card_y reply count {} != {}".format(
+            len(card_y_reply_records), len(query_plan)
+        ),
+    )
+    card_y_reply_frames = {}
+    for index, plan_item in enumerate(query_plan):
+        if index >= len(card_y_recvs):
+            break
+        recv_record = card_y_recvs[index]
+        event = result_record_event(recv_record)
+        request = decode_s08_request(event["data"])
+        result_check_frame(
+            recv_record, "card_y recv {}".format(index), failures
+        )
+        check(
+            recv_record["status"] == 0
+            and event["kind"] == KIND_REQUEST
+            and event["source"] == RESULT_SOURCE
+            and request is not None
+            and request["action"] == S08_ACTION_QUERY
+            and request["mode"] == 0
+            and request["command_id"] == plan_item["command_id"]
+            and event["seq"] == plan_item["command_id"]
+            and event["op"] == S08_ACTION_OPS[S08_ACTION_QUERY],
+            "card_y query {} request mismatch".format(plan_item["command_id"]),
+        )
+        if index >= len(card_y_reply_records):
+            continue
+        reply_record = card_y_reply_records[index]
+        reply_event = result_record_event(reply_record)
+        reply = decode_s08_reply(reply_event["data"])
+        result_check_frame(
+            reply_record, "card_y reply {}".format(index), failures
+        )
+        check(
+            reply_record["status"] == 0
+            and reply_event["kind"] == KIND_REPLY
+            and reply_event["status"] == S08_RESULT_OK
+            and reply_event["op"] == S08_ACTION_OPS[S08_ACTION_QUERY]
+            and reply_event["seq"] == plan_item["command_id"]
+            and reply_event["instance"] == S08_INSTANCE_Y
+            and reply is not None
+            and reply["result"] == S08_RESULT_OK
+            and reply["action"] == S08_ACTION_QUERY
+            and reply["state"] == plan_item["state"]
+            and reply["ready"] == plan_item["ready"]
+            and reply["command_id"] == plan_item["command_id"]
+            and reply["instance"] == S08_INSTANCE_Y
+            and reply["run"] == plan_item["run"]
+            and reply["owner"] == plan_item["owner"],
+            "card_y query {} reply mismatch".format(plan_item["command_id"]),
+        )
+        card_y_reply_frames[plan_item["command_id"]] = reply_record["frame_hex"]
+    for index, (send_item, recv_record) in enumerate(host_query_success):
+        if index >= len(query_plan):
+            break
+        event = result_record_event(recv_record)
+        reply = decode_s08_reply(event["data"])
+        result_check_frame(
+            recv_record, "host query recv {}".format(index), failures
+        )
+        check(
+            recv_record["frame_hex"]
+            == card_y_reply_frames.get(query_plan[index]["command_id"])
+            and reply is not None
+            and reply["command_id"] == query_plan[index]["command_id"]
+            and reply["instance"] == S08_INSTANCE_Y,
+            "host query recv {} frame mismatch".format(index),
+        )
+        check(
+            send_item["record"]["status"] == 0
+            and send_item["record"]["frame_hex"] in [
+                rec["frame_hex"] for rec in card_y_recvs
+            ],
+            "host query send {} frame not received by card".format(index),
+        )
+
+    card_y_sends = observation_frames(card_y_events, "send", "card_y")
+    expected_y_sends = s08_card_y_send_plan(phase)
+    check(
+        len(card_y_sends) == len(expected_y_sends),
+        "card_y send count {} != {}".format(
+            len(card_y_sends), len(expected_y_sends)
+        ),
+    )
+    for index, expected in enumerate(expected_y_sends):
+        if index >= len(card_y_sends):
+            break
+        actual = card_y_sends[index]
+        check(
+            actual["instance"] == expected["instance"]
+            and actual["seq"] == expected["seq"]
+            and actual["target"] == expected["target"],
+            "card_y send {} mismatch".format(index),
+        )
+    card_y_injects = decoded_records(card_y_events, "inject", "card_y")
+    expected_injects = [item for item in expected_y_sends if item["inject"]]
+    check(
+        len(card_y_injects) == len(expected_injects),
+        "card_y inject count {} != {}".format(
+            len(card_y_injects), len(expected_injects)
+        ),
+    )
+    for index, record_item in enumerate(card_y_injects):
+        _, decoded = record_item
+        check(
+            decoded["instance"] == S08_INSTANCE_X
+            and decoded["run"] == S08_RUN
+            and decoded["seq"] == S08_REUSED_SEQ
+            and decoded["target"] == 7007,
+            "card_y inject {} record mismatch".format(index),
+        )
+
+    # Host observation frames equal card sends in the scripted order.
+    for index, plan_item in enumerate(obs_plan):
+        if index >= len(host_obs_recvs):
+            break
+        origin_sends = (
+            card_x_sends if plan_item["origin"] == "card_x" else card_y_sends
+        )
+        matching = [
+            frame
+            for frame in origin_sends
+            if frame["instance"] == plan_item["instance"]
+            and frame["seq"] == plan_item["seq"]
+            and frame["target"] == plan_item["target"]
+        ]
+        check(
+            any(
+                frame["frame_hex"] == host_obs_recvs[index]["frame_hex"]
+                for frame in matching
+            ),
+            "host observation {} frame not from expected card sender".format(
+                index
+            ),
+        )
+
+    # Summary counters must match observed records.
+    expected_times = {
+        "accepted_pre_discovery": len(pre_discovery_accepts),
+        "accepted_post_discovery_pre_recovery": 0,
+        "accepted_post_recovery": len(accepted_after_recovery),
+        "rejected_total": len(reject_records),
+        "rejected_old_instance": len(
+            [
+                item
+                for item in reject_records
+                if item["decoded"]["outcome"] == S08_OBS_REJECT_OLD_INSTANCE
+            ]
+        ),
+        "rejected_pre_recovery": len(
+            [
+                item
+                for item in reject_records
+                if item["decoded"]["window"] == S08_WINDOW_POST_DISCOVERY
+            ]
+        ),
+        "rejected_post_recovery": len(
+            [
+                item
+                for item in reject_records
+                if item["decoded"]["window"] == S08_WINDOW_POST_RECOVERY
+            ]
+        ),
+        "query_attempts": len(query_sends),
+        "query_timeouts": len(timeout_decisions),
+        "replay_count": 0,
+        "auto_start_count": 0,
+        "conflict_attempts": 0,
+        "old_operation_unknown": 1 if phase == "execute" else 0,
+        "recovered": 1,
+        "discovery_count": 1,
+        "recovered_instance": S08_INSTANCE_Y,
+        "recovered_run": S08_RUN,
+        "recovered_owner": S08_OWNER,
+    }
+    for name, expected_value in expected_times.items():
+        check(
+            summary.get(name) == expected_value,
+            "host summary {} {} != expected {}".format(
+                name, summary.get(name), expected_value
+            ),
+        )
+    if phase == "execute":
+        check(
+            summary.get("old_operation_unknown") == 1,
+            "old operation unknown flag was not retained",
+        )
+    check(
+        len(host_timeout_recvs)
+        >= (1 if phase == "execute" else 0)
+        + summary.get("query_timeouts", 0),
+        "host timeout recv count {} inconsistent".format(len(host_timeout_recvs)),
+    )
+
+    # Restart, discovery and recovery timeline ordering.
+    restart_ns = int(round(times["restart_time"] * 1000000000.0))
+    x_exit_ns = int(round(times["x_exit_time"] * 1000000000.0))
+    y_ready_ns = int(round(times["y_ready_time"] * 1000000000.0))
+    check(
+        x_exit_ns <= restart_ns <= y_ready_ns,
+        "restart time order x_exit<=restart<=y_ready violated",
+    )
+    if discover_ns is not None and recover_ns is not None:
+        check(
+            restart_ns < discover_ns,
+            "discovery {} not after restart {}".format(discover_ns, restart_ns),
+        )
+        check(
+            discover_ns < recover_ns,
+            "recovery {} not after discovery {}".format(recover_ns, discover_ns),
+        )
+        if accepted_after_recovery:
+            check(
+                recover_ns < accepted_after_recovery[0].time_ns,
+                "first recovery acceptance not after recovery event",
+            )
+    if failures:
+        for item in failures:
+            print("FAIL: T024 S08 {} {}".format(phase, item))
+        return False
+
+    accepted_desc = [
+        "{}:{}:{}:{}".format(
+            entry.instance, entry.run, entry.seq, entry.target
+        )
+        for entry in accepted_after_recovery
+    ]
+    pre_desc = [
+        "{}:{}:{}:{}".format(
+            entry.instance, entry.run, entry.seq, entry.target
+        )
+        for entry in pre_discovery_accepts
+    ]
+    first_accept_ns = (
+        accepted_after_recovery[0].time_ns
+        if accepted_after_recovery
+        else 0
+    )
+    print(
+        "CASE T024.Restart.Timeline: phase={} x_exit_ns={} restart_ns={} "
+        "y_ready_ns={} discover_ns={} recover_ns={} first_accept_ns={} "
+        "order=restart<discover<recover<first_accept "
+        "same_host_monotonic=true no_cross_board_frame_age=true".format(
+            phase,
+            x_exit_ns,
+            restart_ns,
+            y_ready_ns,
+            discover_ns,
+            recover_ns,
+            first_accept_ns,
+        )
+    )
+    print(
+        "CASE T024.Restart.Instance: phase={} "
+        "accepted_after_recovery={} pre_discovery_window={} "
+        "replay_count={} old_operation_unknown={} "
+        "assertions=all(instance==Y),replay_count==0 pass=true".format(
+            phase,
+            accepted_desc,
+            pre_desc,
+            replay_count,
+            summary.get("old_operation_unknown"),
+        )
+    )
+    print(
+        "CASE T024.S08: phase={} queries={} accepted_pre={} "
+        "accepted_pre_recovery={} accepted_post={} rejected={} "
+        "old_rejected={} events=host:{}/card_x:{}/card_y:{}".format(
+            phase,
+            len(query_plan),
+            len(pre_discovery_accepts),
+            summary.get("accepted_post_discovery_pre_recovery"),
+            len(accepted_after_recovery),
+            len(reject_records),
+            len(old_after_discovery),
+            host_path,
+            card_x_path,
+            card_y_path,
+        )
+    )
+    return True
+
+
+def run_s08_phase(work_dir, bin_dir, phase):
+    """Run one S08 restart phase with card X exit and card Y restart."""
+    card_bin = bin_dir / "ibcs_scenario_card"
+    host_bin = bin_dir / "ibcs_scenario_host"
+    for path in (card_bin, host_bin):
+        if not (path.is_file() and os.access(str(path), os.X_OK)):
+            print(
+                "FAIL: scenario executable missing or not executable: {}".format(
+                    path
+                )
+            )
+            return False
+    phase_dir = work_dir / phase
+    phase_dir.mkdir(parents=True, exist_ok=True)
+    profile_path = (phase_dir / "profile.txt").resolve()
+    host_events_path = Path(str(profile_path) + ".host.events")
+    card_x_events_path = Path(str(profile_path) + ".card.x.events")
+    card_y_events_path = Path(str(profile_path) + ".card.y.events")
+    ready_path = Path(str(profile_path) + ".card.ready")
+    marker_paths = [
+        Path(str(profile_path) + ".s08.x.exit_ok"),
+        Path(str(profile_path) + ".s08.host.done"),
+    ]
+    stdout_paths = {
+        "card_x": phase_dir / "card_x.stdout.log",
+        "card_y": phase_dir / "card_y.stdout.log",
+        "host": phase_dir / "host.stdout.log",
+    }
+    stderr_paths = {
+        "card_x": phase_dir / "card_x.stderr.log",
+        "card_y": phase_dir / "card_y.stderr.log",
+        "host": phase_dir / "host.stderr.log",
+    }
+    for stale_path in (
+        [
+            profile_path,
+            host_events_path,
+            card_x_events_path,
+            card_y_events_path,
+            ready_path,
+        ]
+        + marker_paths
+        + list(stdout_paths.values())
+        + list(stderr_paths.values())
+    ):
+        try:
+            stale_path.unlink()
+        except FileNotFoundError:
+            pass
+    valid_request, vectors, expected_verdicts = build_functional_vectors(
+        FUNCTIONAL_PAYLOAD
+    )
+    del valid_request
+    write_s08_profile(profile_path, phase, S08_INSTANCE_X, vectors)
+    ports, port_attempts = allocate_distinct_ports()
+    endpoints = ["tcp://127.0.0.1:{}".format(port) for port in ports]
+    if len(set(endpoints)) != PORT_COUNT:
+        print("FAIL: scenario endpoints are not distinct")
+        return False
+    ctrl_endpoint, job_endpoint, result_endpoint = endpoints
+    print(
+        "CASE T024.Ports: phase={} ctrl={} job={} result={} attempts={}".format(
+            phase,
+            ctrl_endpoint,
+            job_endpoint,
+            result_endpoint,
+            port_attempts,
+        )
+    )
+    handles = []
+    card_x_proc = None
+    card_y_proc = None
+    host_proc = None
+    try:
+        def spawn(binary, stdout_path, stderr_path):
+            out = open(str(stdout_path), "wb")
+            err = open(str(stderr_path), "wb")
+            handles.extend([out, err])
+            proc = subprocess.Popen(
+                [
+                    str(binary),
+                    "S08",
+                    ctrl_endpoint,
+                    job_endpoint,
+                    result_endpoint,
+                    str(profile_path),
+                ],
+                stdout=out,
+                stderr=err,
+                start_new_session=True,
+            )
+            return proc
+
+        card_x_proc = spawn(
+            card_bin,
+            stdout_paths["card_x"],
+            stderr_paths["card_x"],
+        )
+        if not wait_for_ready(
+            card_x_proc,
+            ready_path,
+            stdout_paths["card_x"],
+            stderr_paths["card_x"],
+        ):
+            return False
+        x_ready_seen = time.monotonic()
+        host_proc = spawn(
+            host_bin,
+            stdout_paths["host"],
+            stderr_paths["host"],
+        )
+        host_start = time.monotonic()
+        if host_proc.pid == card_x_proc.pid or host_proc.pid == os.getpid():
+            print("FAIL: scenario processes are not isolated")
+            return False
+        if host_start < x_ready_seen:
+            print("FAIL: host started before card readiness")
+            return False
+
+        try:
+            card_x_code = card_x_proc.wait(timeout=HOST_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print(
+                "FAIL: phase={} card X did not exit after trigger".format(phase)
+            )
+            return False
+        x_exit_time = time.monotonic()
+        if card_x_code != 0:
+            print(
+                "FAIL: phase={} card X exit={} stdout={} stderr={}".format(
+                    phase,
+                    card_x_code,
+                    read_text(stdout_paths["card_x"]),
+                    read_text(stderr_paths["card_x"]),
+                )
+            )
+            return False
+
+        restart_time = time.monotonic()
+        write_s08_profile(profile_path, phase, S08_INSTANCE_Y, vectors)
+        try:
+            ready_path.unlink()
+        except FileNotFoundError:
+            pass
+        card_y_proc = spawn(
+            card_bin,
+            stdout_paths["card_y"],
+            stderr_paths["card_y"],
+        )
+        if not wait_for_ready(
+            card_y_proc,
+            ready_path,
+            stdout_paths["card_y"],
+            stderr_paths["card_y"],
+        ):
+            return False
+        y_ready_time = time.monotonic()
+
+        try:
+            host_code = host_proc.wait(timeout=HOST_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print(
+                "FAIL: phase={} host timed out after {} s".format(
+                    phase, HOST_TIMEOUT_S
+                )
+            )
+            return False
+        try:
+            card_y_code = card_y_proc.wait(timeout=CARD_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print(
+                "FAIL: phase={} card Y timed out after {} s".format(
+                    phase, CARD_TIMEOUT_S
+                )
+            )
+            return False
+        print(
+            "CASE T024.Processes: phase={} card_x_pid={} card_x_exit={} "
+            "card_y_pid={} card_y_exit={} host_pid={} host_exit={} "
+            "ready_before_host=true".format(
+                phase,
+                card_x_proc.pid,
+                card_x_code,
+                card_y_proc.pid,
+                card_y_code,
+                host_proc.pid,
+                host_code,
+            )
+        )
+        if host_code != 0 or card_y_code != 0:
+            print(
+                "FAIL: phase={} scenario exit codes host={} card_y={} "
+                "card_x_stdout={} card_x_stderr={} card_y_stdout={} "
+                "card_y_stderr={} host_stdout={} host_stderr={}".format(
+                    phase,
+                    host_code,
+                    card_y_code,
+                    read_text(stdout_paths["card_x"]),
+                    read_text(stderr_paths["card_x"]),
+                    read_text(stdout_paths["card_y"]),
+                    read_text(stderr_paths["card_y"]),
+                    read_text(stdout_paths["host"]),
+                    read_text(stderr_paths["host"]),
+                )
+            )
+            return False
+
+        host_events = parse_events(
+            host_events_path, "host", host_proc.pid, "S08"
+        )
+        card_x_events = parse_events(
+            card_x_events_path, "card", card_x_proc.pid, "S08"
+        )
+        card_y_events = parse_events(
+            card_y_events_path, "card", card_y_proc.pid, "S08"
+        )
+        if (
+            host_events is None
+            or card_x_events is None
+            or card_y_events is None
+        ):
+            return False
+        times = {
+            "x_exit_time": x_exit_time,
+            "restart_time": restart_time,
+            "y_ready_time": y_ready_time,
+        }
+        return verify_s08_events(
+            phase,
+            host_events,
+            card_x_events,
+            card_y_events,
+            vectors,
+            expected_verdicts,
+            times,
+            host_events_path,
+            card_x_events_path,
+            card_y_events_path,
+        )
+    finally:
+        terminate_process(host_proc)
+        terminate_process(card_y_proc)
+        terminate_process(card_x_proc)
+        for handle in handles:
+            try:
+                handle.close()
+            except OSError:
+                pass
+
+
+def run_s08_pair(work_dir, bin_dir, case_name):
+    """Run both S08 restart sub-cases and verify Restart.Instance."""
+    if case_name != "S08":
+        print("FAIL: unsupported case for T024 driver: {}".format(case_name))
+        return False
+    execute_ok = run_s08_phase(work_dir, bin_dir, "execute")
+    silent_ok = run_s08_phase(work_dir, bin_dir, "silent")
+    return execute_ok and silent_ok
+
+
 def run_pair(work_dir, bin_dir, case_name):
     """Dispatch one scenario case to its two-process driver."""
     if case_name == "S01":
@@ -8819,6 +10760,8 @@ def run_pair(work_dir, bin_dir, case_name):
         return run_result_pair(work_dir, bin_dir, case_name)
     if case_name == "S04":
         return run_s04_pair(work_dir, bin_dir, case_name)
+    if case_name == "S08":
+        return run_s08_pair(work_dir, bin_dir, case_name)
     return run_loop_pair(work_dir, bin_dir, case_name)
 
 
@@ -9104,7 +11047,17 @@ def main(argv=None):
             return 1
 
     cases = args.case if args.case else ["loop"]
-    supported = ("loop", "S01", "S02", "S03", "S04", "S05", "S06", "S07")
+    supported = (
+        "loop",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+    )
     for case_name in cases:
         if case_name not in supported:
             print("FAIL: unsupported case {}".format(case_name))
@@ -9143,12 +11096,16 @@ def main(argv=None):
                         "T023"
                         if case_name == "S07"
                         else (
-                            "T021"
-                            if case_name in ("S02", "S05")
+                            "T024"
+                            if case_name == "S08"
                             else (
-                                "T022"
-                                if case_name == "S04"
-                                else "T020"
+                                "T021"
+                                if case_name in ("S02", "S05")
+                                else (
+                                    "T022"
+                                    if case_name == "S04"
+                                    else "T020"
+                                )
                             )
                         )
                     )

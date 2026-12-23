@@ -497,6 +497,15 @@ if(IBCS_BUILD_TESTS)
               --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
               --case S04)
     set_tests_properties(T022 PROPERTIES TIMEOUT 120)
+
+    # T024：重启隔离（S08）；CTest 直接调用驱动脚本，由驱动重启卡端进程并
+    # 核对双端事件；外层在运行场景前显式构建两个场景目标（verify.sh 已包含）。
+    add_test(
+      NAME T024
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/support/run_pair.py
+              --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --case S08)
+    set_tests_properties(T024 PROPERTIES TIMEOUT 120)
   endif()
 
   # T023：双配置慢消费与背压（S07）；默认树与 ordered 树分别配置并显式构建

@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Test-only scenario event wire fixture and support.
  * History:     2026-12-23  T018  initial scenario event wire fixture.
+ *              2026-12-23  T024  add optional profile instance key.
  **********************************************************************/
 #ifndef IBCS_TESTS_SCENARIOS_WIRE_HPP
 #define IBCS_TESTS_SCENARIOS_WIRE_HPP
@@ -88,6 +89,7 @@ struct IBCS_SCENARIO_PROFILE_T
     std::uint64_t intervalMs;   /* Interval between exchanges in ms. */
     std::uint64_t processingMs; /* Simulated processing time in ms. */
     std::int64_t pauseAt;       /* Pause point index or -1 for none. */
+    std::uint64_t instance;     /* Optional service instance code or zero. */
     Bytes payload;              /* Functional input payload bytes. */
     std::vector<Bytes> vectors; /* Shared decode check vectors. */
 };

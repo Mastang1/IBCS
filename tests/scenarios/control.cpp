@@ -9,8 +9,9 @@
  * Subsystem:   IBCS
  * File:        control.cpp
  * Author:      IBCS Team
- * Description: Test-only S03/S06 control host and card fixtures.
+ * Description: Test-only S03/S06 control fixtures and S08 control helpers.
  * History:     2026-12-23  T020  initial control fixture.
+ *              2026-12-23  T024  add S08 restart control helpers.
  **********************************************************************/
 /*
  * Business messages, observations, pending operations and timing gates are
@@ -2646,6 +2647,349 @@ int runControlCard(const std::string &caseName, const std::string &jobEndpoint,
     }
     std::cerr << "[scenario_card] control case mismatch\n";
     return IBCS_CONTROL_EXIT_FAIL;
+}
+
+namespace
+{
+/* Fixed byte offsets inside the S08 control request payload. */
+constexpr std::size_t IBCS_CONTROL_S08_OFF_VERSION = 0U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_ACTION = 1U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_MODE = 2U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_RESERVED = 3U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_COMMAND = 4U;
+/* Fixed byte offsets inside the S08 control reply payload. */
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_RESULT = 1U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_ACTION = 2U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_STATE = 3U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_READY = 4U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_RESERVED = 5U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_COMMAND = 8U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_INSTANCE = 16U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_RUN = 24U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_OWNER = 32U;
+constexpr std::size_t IBCS_CONTROL_S08_OFF_REPLY_TAIL = 40U;
+/* Valid S08 action bytes. */
+constexpr std::uint8_t IBCS_CONTROL_S08_ACTION_START = 1U;
+constexpr std::uint8_t IBCS_CONTROL_S08_ACTION_QUERY = 2U;
+}  // namespace
+
+/*
+ * Function Name:    encodeS08Request
+ * Input:            action - START or QUERY action byte;
+ *                   mode - S08 mode or query mode;
+ *                   commandId - unique command identifier.
+ * Output:           none
+ * Returns:          Twelve network-order request payload bytes.
+ * Description:      Encode one test-only S08 control request payload.
+ */
+Bytes encodeS08Request(std::uint8_t action, std::uint8_t mode,
+                       std::uint64_t commandId)
+{
+    Bytes out;
+    out.reserve(static_cast<std::size_t>(IBCS_CONTROL_S08_REQUEST_BYTES));
+    out.push_back(1U);
+    out.push_back(action);
+    out.push_back(mode);
+    out.push_back(0U);
+    appendU64(commandId, out);
+    return out;
+}
+
+/*
+ * Function Name:    decodeS08Request
+ * Input:            data - candidate request payload bytes.
+ * Output:           action - decoded action byte;
+ *                   mode - decoded mode byte;
+ *                   commandId - decoded command identifier.
+ * Returns:          True when version, reserved and action are valid.
+ * Description:      Validate and decode one S08 control request payload.
+ */
+bool decodeS08Request(const Bytes &data, std::uint8_t &action,
+                      std::uint8_t &mode, std::uint64_t &commandId)
+{
+    if (data.size() != static_cast<std::size_t>(IBCS_CONTROL_S08_REQUEST_BYTES))
+    {
+        return false;
+    }
+    if ((data[IBCS_CONTROL_S08_OFF_VERSION] != 1U) ||
+        (data[IBCS_CONTROL_S08_OFF_RESERVED] != 0U))
+    {
+        return false;
+    }
+    const std::uint8_t decodedAction = data[IBCS_CONTROL_S08_OFF_ACTION];
+    const std::uint8_t decodedMode = data[IBCS_CONTROL_S08_OFF_MODE];
+    if ((decodedAction != IBCS_CONTROL_S08_ACTION_START) &&
+        (decodedAction != IBCS_CONTROL_S08_ACTION_QUERY))
+    {
+        return false;
+    }
+    if ((decodedMode != 0U) &&
+        (decodedMode != IBCS_CONTROL_S08_MODE_EXEC_EXIT) &&
+        (decodedMode != IBCS_CONTROL_S08_MODE_SILENT))
+    {
+        return false;
+    }
+    action = decodedAction;
+    mode = decodedMode;
+    commandId = readU64(data, IBCS_CONTROL_S08_OFF_COMMAND);
+    return true;
+}
+
+/*
+ * Function Name:    encodeS08Reply
+ * Input:            reply - S08 control reply fields.
+ * Output:           none
+ * Returns:          Forty-eight network-order reply payload bytes.
+ * Description:      Encode one test-only S08 control reply payload.
+ */
+Bytes encodeS08Reply(const IBCS_CONTROL_S08_REPLY_T &reply)
+{
+    Bytes out;
+    out.reserve(static_cast<std::size_t>(IBCS_CONTROL_S08_REPLY_BYTES));
+    out.push_back(1U);
+    out.push_back(reply.result);
+    out.push_back(reply.action);
+    out.push_back(reply.state);
+    out.push_back(reply.ready);
+    out.push_back(0U);
+    out.push_back(0U);
+    out.push_back(0U);
+    appendU64(reply.commandId, out);
+    appendU64(reply.instance, out);
+    appendU64(reply.run, out);
+    appendU64(reply.owner, out);
+    appendU64(0U, out);
+    return out;
+}
+
+/*
+ * Function Name:    decodeS08Reply
+ * Input:            data - candidate reply payload bytes.
+ * Output:           reply - decoded reply fields on success.
+ * Returns:          True when version, action, result and state are valid.
+ * Description:      Validate and decode one S08 control reply payload.
+ */
+bool decodeS08Reply(const Bytes &data, IBCS_CONTROL_S08_REPLY_T &reply)
+{
+    if (data.size() != static_cast<std::size_t>(IBCS_CONTROL_S08_REPLY_BYTES))
+    {
+        return false;
+    }
+    const std::uint8_t version = data[IBCS_CONTROL_S08_OFF_VERSION];
+    const std::uint8_t result = data[IBCS_CONTROL_S08_OFF_REPLY_RESULT];
+    const std::uint8_t action = data[IBCS_CONTROL_S08_OFF_REPLY_ACTION];
+    const std::uint8_t state = data[IBCS_CONTROL_S08_OFF_REPLY_STATE];
+    const std::uint8_t ready = data[IBCS_CONTROL_S08_OFF_REPLY_READY];
+    bool reservedZero = true;
+    for (std::size_t i = 0U; i < 3U; ++i)
+    {
+        if (data[IBCS_CONTROL_S08_OFF_REPLY_RESERVED + i] != 0U)
+        {
+            reservedZero = false;
+        }
+    }
+    const std::uint64_t tail = readU64(data, IBCS_CONTROL_S08_OFF_REPLY_TAIL);
+    const bool resultValid = (result == IBCS_CONTROL_RESULT_OK) ||
+                             (result == IBCS_CONTROL_RESULT_ACCEPTED) ||
+                             (result == IBCS_CONTROL_RESULT_REJECTED);
+    const bool actionValid = (action == IBCS_CONTROL_S08_ACTION_START) ||
+                             (action == IBCS_CONTROL_S08_ACTION_QUERY);
+    const bool stateValid = (state <= IBCS_CONTROL_STATE_STOPPING) ||
+                            (state == IBCS_CONTROL_S08_STATE_NOT_READY);
+    if ((version != 1U) || !reservedZero || (tail != 0U) || !resultValid ||
+        !actionValid || !stateValid || (ready > 1U))
+    {
+        return false;
+    }
+    IBCS_CONTROL_S08_REPLY_T decoded{};
+    decoded.result = result;
+    decoded.action = action;
+    decoded.state = state;
+    decoded.ready = ready;
+    decoded.commandId = readU64(data, IBCS_CONTROL_S08_OFF_REPLY_COMMAND);
+    decoded.instance = readU64(data, IBCS_CONTROL_S08_OFF_REPLY_INSTANCE);
+    decoded.run = readU64(data, IBCS_CONTROL_S08_OFF_REPLY_RUN);
+    decoded.owner = readU64(data, IBCS_CONTROL_S08_OFF_REPLY_OWNER);
+    reply = decoded;
+    return true;
+}
+
+/*
+ * Function Name:    s08InitHost
+ * Input:            host - host state initialized in place;
+ *                   initialInstance - old instance X;
+ *                   expectedRun - expected run batch;
+ *                   expectedOwner - expected run owner.
+ * Output:           host - initialized host control state.
+ * Returns:          none
+ * Description:      Initialize S08 host tracking with no recovery yet.
+ */
+void s08InitHost(IBCS_CONTROL_S08_HOST_T &host, std::uint64_t initialInstance,
+                 std::uint64_t expectedRun, std::uint64_t expectedOwner)
+{
+    host = {};
+    host.initialInstance = initialInstance;
+    host.serviceInstance = initialInstance;
+    host.newInstance = 0U;
+    host.serviceState = IBCS_CONTROL_STATE_UNKNOWN;
+    host.ready = 0U;
+    host.serviceRun = 0U;
+    host.serviceOwner = 0U;
+    host.discovered = false;
+    host.recovered = false;
+    host.pendingStart = false;
+    host.resultUnknown = false;
+    host.expectedRun = expectedRun;
+    host.expectedOwner = expectedOwner;
+    host.discoverReason = IBCS_CONTROL_S08_DISCOVER_NONE;
+    host.discoveryInstance = 0U;
+    host.replayCount = 0U;
+    host.autoStartCount = 0U;
+    host.conflictingStartAttempts = 0U;
+    host.queryCount = 0U;
+    host.queryTimeoutCount = 0U;
+}
+
+/*
+ * Function Name:    s08ApplyStartReply
+ * Input:            host - host state updated in place;
+ *                   reply - decoded START reply from the old instance.
+ * Output:           host - active batch and ownership updated on success.
+ * Returns:          True when the START reply matches the scripted batch.
+ * Description:      Record a confirmed old-instance START before restart.
+ */
+bool s08ApplyStartReply(IBCS_CONTROL_S08_HOST_T &host,
+                        const IBCS_CONTROL_S08_REPLY_T &reply)
+{
+    const bool valid =
+        (reply.result == IBCS_CONTROL_RESULT_OK) &&
+        (reply.action == IBCS_CONTROL_S08_ACTION_START) &&
+        (reply.instance == host.initialInstance) && (reply.ready == 1U) &&
+        (reply.state == IBCS_CONTROL_STATE_RUNNING) &&
+        (reply.run == host.expectedRun) && (reply.owner == host.expectedOwner);
+    if (!valid)
+    {
+        return false;
+    }
+    host.serviceInstance = reply.instance;
+    host.serviceState = reply.state;
+    host.ready = reply.ready;
+    host.serviceRun = reply.run;
+    host.serviceOwner = reply.owner;
+    host.discovered = false;
+    host.recovered = false;
+    host.pendingStart = false;
+    host.resultUnknown = false;
+    return true;
+}
+
+/*
+ * Function Name:    s08ApplyStartTimeout
+ * Input:            host - host state updated in place.
+ * Output:           host - discovery, pending and unknown flags updated.
+ * Returns:          none
+ * Description:      Treat a committed START timeout as discovery and keep
+ *                   the old operation outcome unknown.
+ */
+void s08ApplyStartTimeout(IBCS_CONTROL_S08_HOST_T &host)
+{
+    host.discovered = true;
+    host.discoverReason = IBCS_CONTROL_S08_DISCOVER_START_TIMEOUT;
+    host.discoveryInstance = 0U;
+    host.recovered = false;
+    host.pendingStart = true;
+    host.resultUnknown = true;
+    host.serviceState = IBCS_CONTROL_STATE_UNKNOWN;
+    host.ready = 0U;
+    host.serviceRun = 0U;
+    host.serviceOwner = 0U;
+}
+
+/*
+ * Function Name:    s08ApplyDiscovery
+ * Input:            host - host state updated in place;
+ *                   observedInstance - new instance seen or zero;
+ *                   reason - IBCS_CONTROL_S08_DISCOVER_E value.
+ * Output:           host - discovery state updated.
+ * Returns:          none
+ * Description:      Record a discovered restart while retaining pending
+ *                   operation state and refusing recovery before query.
+ */
+void s08ApplyDiscovery(IBCS_CONTROL_S08_HOST_T &host,
+                       std::uint64_t observedInstance, std::uint8_t reason)
+{
+    host.discovered = true;
+    host.discoverReason = reason;
+    host.discoveryInstance = observedInstance;
+    host.recovered = false;
+    host.serviceState = IBCS_CONTROL_STATE_UNKNOWN;
+    host.ready = 0U;
+    host.serviceRun = 0U;
+    host.serviceOwner = 0U;
+    if (observedInstance != 0U)
+    {
+        host.newInstance = observedInstance;
+        host.serviceInstance = observedInstance;
+    }
+}
+
+/*
+ * Function Name:    s08ApplyQueryReply
+ * Input:            host - host state updated from the query reply;
+ *                   reply - decoded S08 control reply.
+ * Output:           host - observed service state and recovery updated.
+ * Returns:          Query outcome classification.
+ * Description:      Verify new instance, readiness, state, batch and
+ *                   ownership before marking recovery while retaining any
+ *                   old operation result unknown flag.
+ */
+IBCS_CONTROL_S08_QUERY_OUTCOME_E s08ApplyQueryReply(
+    IBCS_CONTROL_S08_HOST_T &host, const IBCS_CONTROL_S08_REPLY_T &reply)
+{
+    if (reply.action != IBCS_CONTROL_S08_ACTION_QUERY)
+    {
+        return IBCS_CONTROL_S08_QUERY_REPLY_MISMATCH;
+    }
+    if (reply.result != IBCS_CONTROL_RESULT_OK)
+    {
+        return IBCS_CONTROL_S08_QUERY_RESULT_ERROR;
+    }
+    if ((reply.instance == host.initialInstance) ||
+        ((host.newInstance != 0U) && (reply.instance != host.newInstance)))
+    {
+        host.recovered = false;
+        return IBCS_CONTROL_S08_QUERY_INSTANCE_MISMATCH;
+    }
+    host.newInstance = reply.instance;
+    host.serviceInstance = reply.instance;
+    host.serviceState = reply.state;
+    host.ready = reply.ready;
+    host.serviceRun = reply.run;
+    host.serviceOwner = reply.owner;
+    host.recovered = false;
+    if ((reply.ready == 0U) ||
+        (reply.state == IBCS_CONTROL_S08_STATE_NOT_READY))
+    {
+        return IBCS_CONTROL_S08_QUERY_NOT_READY;
+    }
+    if (reply.state == IBCS_CONTROL_STATE_IDLE)
+    {
+        return IBCS_CONTROL_S08_QUERY_IDLE_UNKNOWN;
+    }
+    if (reply.state != IBCS_CONTROL_STATE_RUNNING)
+    {
+        return IBCS_CONTROL_S08_QUERY_NOT_READY;
+    }
+    if (reply.run != host.expectedRun)
+    {
+        return IBCS_CONTROL_S08_QUERY_BATCH_MISMATCH;
+    }
+    if (reply.owner != host.expectedOwner)
+    {
+        return IBCS_CONTROL_S08_QUERY_OWNER_MISMATCH;
+    }
+    host.recovered = true;
+    return IBCS_CONTROL_S08_QUERY_VERIFIED;
 }
 
 }  // namespace ibcstest

@@ -1,0 +1,39 @@
+branch: main
+head: e60f81965f74385979e7436e59b1408ac0ee29af
+head_subject: T023 双配置慢消费与背压
+--- git status --short ---
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/scenarios/card.cpp
+ M tests/scenarios/control.cpp
+ M tests/scenarios/control.hpp
+ M tests/scenarios/host.cpp
+ M tests/scenarios/result.cpp
+ M tests/scenarios/result.hpp
+ M tests/scenarios/wire.cpp
+ M tests/scenarios/wire.hpp
+ M tests/support/run_pair.py
+?? evidence/V-11/
+?? evidence/V-20/2026-12-23-dev/T024/
+--- git diff --stat (tracked) ---
+ AGENTS.md                           |    4 +-
+ CMakeLists.txt                      |    9 +
+ docs/build.md                       |   12 +-
+ docs/superpowers/handoffs/STATUS.md |    7 +-
+ docs/testing.md                     |    9 +-
+ tests/scenarios/card.cpp            |    8 +-
+ tests/scenarios/control.cpp         |  346 +++++-
+ tests/scenarios/control.hpp         |  193 ++-
+ tests/scenarios/host.cpp            |    8 +-
+ tests/scenarios/result.cpp          | 2124 +++++++++++++++++++++++++++++++-
+ tests/scenarios/result.hpp          |   72 +-
+ tests/scenarios/wire.cpp            |   10 +
+ tests/scenarios/wire.hpp            |    2 +
+ tests/support/run_pair.py           | 2275 ++++++++++++++++++++++++++++++++---
+ 14 files changed, 4893 insertions(+), 186 deletions(-)
+--- protected paths diff (include src cmake scripts docs/requirements docs/superpowers/specs docs/superpowers/plans) ---
+protected_diff_exit=0
+--- protected diff name-only ---

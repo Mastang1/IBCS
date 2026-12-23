@@ -9,8 +9,9 @@
  * Subsystem:   IBCS
  * File:        control.hpp
  * Author:      IBCS Team
- * Description: Test-only S03/S06 control scenario fixture declarations.
+ * Description: Test-only S03/S06/S08 control scenario fixture declarations.
  * History:     2026-12-23  T020  initial S03 and S06 control fixture.
+ *              2026-12-23  T024  add S08 restart control helpers.
  **********************************************************************/
 #ifndef IBCS_TESTS_SCENARIOS_CONTROL_HPP
 #define IBCS_TESTS_SCENARIOS_CONTROL_HPP
@@ -59,6 +60,34 @@ inline constexpr std::uint64_t IBCS_CONTROL_S06_RUN_REPLY = 8U;
 /* Observation sequence bases for the two S06 phases. */
 inline constexpr std::uint64_t IBCS_CONTROL_S06_OBS_BASE_REQUEST = 700U;
 inline constexpr std::uint64_t IBCS_CONTROL_S06_OBS_BASE_REPLY = 800U;
+/* S08 restart isolation instance codes, reused identifiers and modes. */
+inline constexpr std::uint64_t IBCS_CONTROL_S08_INSTANCE_X = 0x58303031ULL;
+inline constexpr std::uint64_t IBCS_CONTROL_S08_INSTANCE_Y = 0x59303032ULL;
+inline constexpr std::uint64_t IBCS_CONTROL_S08_RUN = 7ULL;
+inline constexpr std::uint64_t IBCS_CONTROL_S08_REUSED_SEQ = 7ULL;
+inline constexpr std::uint64_t IBCS_CONTROL_S08_COMMAND_ID = 70ULL;
+inline constexpr std::uint64_t IBCS_CONTROL_S08_OWNER = 70ULL;
+inline constexpr std::uint64_t IBCS_CONTROL_S08_FIRST_QUERY_ID = 71ULL;
+inline constexpr std::uint8_t IBCS_CONTROL_S08_MODE_EXEC_EXIT = 10U;
+inline constexpr std::uint8_t IBCS_CONTROL_S08_MODE_SILENT = 11U;
+/* S08 service state value for a restarted card whose model is not ready. */
+inline constexpr std::uint8_t IBCS_CONTROL_S08_STATE_NOT_READY = 5U;
+/* S08 control business payload byte sizes and script counts. */
+inline constexpr std::uint32_t IBCS_CONTROL_S08_REQUEST_BYTES = 12U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_REPLY_BYTES = 48U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_EXEC_QUERIES = 5U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_SILENT_QUERIES = 2U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_EXEC_COUNT = 6U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_SILENT_COUNT = 3U;
+/* S08 finite budgets for fixture waits; not product timing requirements. */
+inline constexpr std::uint32_t IBCS_CONTROL_S08_START_TIMEOUT_MS = 500U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_QUERY_TIMEOUT_MS = 150U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_QUERY_ATTEMPTS = 60U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_RECV_TIMEOUT_MS = 1200U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_POLL_TIMEOUT_MS = 150U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_MARKER_WAIT_MS = 10000U;
+inline constexpr std::uint32_t IBCS_CONTROL_S08_MAX_FRAME_BYTES =
+    IBCS_SCENARIO_HEADER_BYTES + IBCS_CONTROL_S08_REPLY_BYTES;
 
 /* Business command actions carried in Event.op and request payload. */
 enum IBCS_CONTROL_ACTION_E : std::uint8_t
@@ -92,6 +121,28 @@ enum IBCS_CONTROL_RESULT_E : std::uint8_t
     IBCS_CONTROL_RESULT_OK = 0U,
     IBCS_CONTROL_RESULT_ACCEPTED = 1U,
     IBCS_CONTROL_RESULT_REJECTED = 2U
+};
+
+/* S08 discovery causes recorded when a restart becomes visible. */
+enum IBCS_CONTROL_S08_DISCOVER_E : std::uint8_t
+{
+    IBCS_CONTROL_S08_DISCOVER_NONE = 0U,
+    IBCS_CONTROL_S08_DISCOVER_START_TIMEOUT = 1U,
+    IBCS_CONTROL_S08_DISCOVER_NEW_INSTANCE = 2U
+};
+
+/* S08 host query outcomes used by decisions and verification. */
+enum IBCS_CONTROL_S08_QUERY_OUTCOME_E : std::uint8_t
+{
+    IBCS_CONTROL_S08_QUERY_VERIFIED = 0U,
+    IBCS_CONTROL_S08_QUERY_NOT_READY = 1U,
+    IBCS_CONTROL_S08_QUERY_IDLE_UNKNOWN = 2U,
+    IBCS_CONTROL_S08_QUERY_INSTANCE_MISMATCH = 3U,
+    IBCS_CONTROL_S08_QUERY_BATCH_MISMATCH = 4U,
+    IBCS_CONTROL_S08_QUERY_OWNER_MISMATCH = 5U,
+    IBCS_CONTROL_S08_QUERY_RESULT_ERROR = 6U,
+    IBCS_CONTROL_S08_QUERY_TIMEOUT = 7U,
+    IBCS_CONTROL_S08_QUERY_REPLY_MISMATCH = 8U
 };
 
 /* Service state values shared by card observations and host state. */
@@ -166,6 +217,146 @@ struct IBCS_CONTROL_SERVICE_T
     std::uint64_t requestCount; /* Requests handled in this phase. */
     std::uint64_t startCount;   /* START executions in this phase. */
 };
+
+/* S08 control reply payload carried in Event.data after discovery. */
+struct IBCS_CONTROL_S08_REPLY_T
+{
+    std::uint8_t result;     /* Business result byte. */
+    std::uint8_t action;     /* Echoed action byte. */
+    std::uint8_t state;      /* Service state or not-ready marker. */
+    std::uint8_t ready;      /* Model ready flag, zero or one. */
+    std::uint64_t commandId; /* Echoed command identifier. */
+    std::uint64_t instance;  /* Card service instance code. */
+    std::uint64_t run;       /* Active run batch or zero. */
+    std::uint64_t owner;     /* Owning command identifier or zero. */
+};
+
+/* S08 host application state tracking restart isolation and replay. */
+struct IBCS_CONTROL_S08_HOST_T
+{
+    std::uint64_t initialInstance;   /* Old instance X from initial profile. */
+    std::uint64_t serviceInstance;   /* Last observed instance code. */
+    std::uint64_t newInstance;       /* New instance Y after discovery. */
+    std::uint8_t serviceState;       /* Last observed service state. */
+    std::uint8_t ready;              /* Last observed ready flag. */
+    std::uint64_t serviceRun;        /* Last observed run batch. */
+    std::uint64_t serviceOwner;      /* Last observed run owner. */
+    bool discovered;                 /* Restart or instance change detected. */
+    bool recovered;                  /* New instance verified by query. */
+    bool pendingStart;               /* Old operation outcome unresolved. */
+    bool resultUnknown;              /* Old operation result remains unknown. */
+    std::uint64_t expectedRun;       /* Expected run batch for ownership. */
+    std::uint64_t expectedOwner;     /* Expected owner command identifier. */
+    std::uint8_t discoverReason;     /* IBCS_CONTROL_S08_DISCOVER_E value. */
+    std::uint64_t discoveryInstance; /* Instance seen at discovery or zero. */
+    std::uint64_t replayCount;       /* Replayed commands; must stay zero. */
+    std::uint64_t autoStartCount;    /* Automatic starts; must stay zero. */
+    std::uint64_t conflictingStartAttempts; /* Blocked conflict attempts. */
+    std::uint64_t queryCount;        /* Successful query replies handled. */
+    std::uint64_t queryTimeoutCount; /* Query attempts that timed out. */
+};
+
+/*
+ * Function Name:    encodeS08Request
+ * Input:            action - START or QUERY action byte;
+ *                   mode - S08 mode or query mode;
+ *                   commandId - unique command identifier.
+ * Output:           none
+ * Returns:          Twelve network-order request payload bytes.
+ * Description:      Encode one test-only S08 control request payload.
+ */
+Bytes encodeS08Request(std::uint8_t action, std::uint8_t mode,
+                       std::uint64_t commandId);
+
+/*
+ * Function Name:    decodeS08Request
+ * Input:            data - candidate request payload bytes.
+ * Output:           action - decoded action byte;
+ *                   mode - decoded mode byte;
+ *                   commandId - decoded command identifier.
+ * Returns:          True when version, reserved and action are valid.
+ * Description:      Validate and decode one S08 control request payload.
+ */
+bool decodeS08Request(const Bytes &data, std::uint8_t &action,
+                      std::uint8_t &mode, std::uint64_t &commandId);
+
+/*
+ * Function Name:    encodeS08Reply
+ * Input:            reply - S08 control reply fields.
+ * Output:           none
+ * Returns:          Forty-eight network-order reply payload bytes.
+ * Description:      Encode one test-only S08 control reply payload.
+ */
+Bytes encodeS08Reply(const IBCS_CONTROL_S08_REPLY_T &reply);
+
+/*
+ * Function Name:    decodeS08Reply
+ * Input:            data - candidate reply payload bytes.
+ * Output:           reply - decoded reply fields on success.
+ * Returns:          True when version, action, result and state are valid.
+ * Description:      Validate and decode one S08 control reply payload.
+ */
+bool decodeS08Reply(const Bytes &data, IBCS_CONTROL_S08_REPLY_T &reply);
+
+/*
+ * Function Name:    s08InitHost
+ * Input:            host - host state initialized in place;
+ *                   initialInstance - old instance X;
+ *                   expectedRun - expected run batch;
+ *                   expectedOwner - expected run owner.
+ * Output:           host - initialized host control state.
+ * Returns:          none
+ * Description:      Initialize S08 host tracking with no recovery yet.
+ */
+void s08InitHost(IBCS_CONTROL_S08_HOST_T &host, std::uint64_t initialInstance,
+                 std::uint64_t expectedRun, std::uint64_t expectedOwner);
+
+/*
+ * Function Name:    s08ApplyStartReply
+ * Input:            host - host state updated in place;
+ *                   reply - decoded START reply from the old instance.
+ * Output:           host - active batch and ownership updated on success.
+ * Returns:          True when the START reply matches the scripted batch.
+ * Description:      Record a confirmed old-instance START before restart.
+ */
+bool s08ApplyStartReply(IBCS_CONTROL_S08_HOST_T &host,
+                        const IBCS_CONTROL_S08_REPLY_T &reply);
+
+/*
+ * Function Name:    s08ApplyStartTimeout
+ * Input:            host - host state updated in place.
+ * Output:           host - discovery, pending and unknown flags updated.
+ * Returns:          none
+ * Description:      Treat a committed START timeout as discovery and keep
+ *                   the old operation outcome unknown.
+ */
+void s08ApplyStartTimeout(IBCS_CONTROL_S08_HOST_T &host);
+
+/*
+ * Function Name:    s08ApplyDiscovery
+ * Input:            host - host state updated in place;
+ *                   observedInstance - new instance seen or zero;
+ *                   reason - IBCS_CONTROL_S08_DISCOVER_E value.
+ * Output:           host - discovery state updated.
+ * Returns:          none
+ * Description:      Record a discovered restart while retaining pending
+ *                   operation state and refusing recovery before query.
+ */
+void s08ApplyDiscovery(IBCS_CONTROL_S08_HOST_T &host,
+                       std::uint64_t observedInstance, std::uint8_t reason);
+
+/*
+ * Function Name:    s08ApplyQueryReply
+ * Input:            host - host state updated from the query reply;
+ *                   reply - decoded S08 control reply.
+ * Output:           host - observed service state and recovery updated.
+ * Returns:          Query outcome classification.
+ * Description:      Verify new instance, readiness, state, batch and
+ *                   ownership before marking recovery while retaining any
+ *                   old operation result unknown flag.
+ */
+IBCS_CONTROL_S08_QUERY_OUTCOME_E s08ApplyQueryReply(
+    IBCS_CONTROL_S08_HOST_T &host, const IBCS_CONTROL_S08_REPLY_T &reply);
 
 /*
  * Function Name:    controlSteps

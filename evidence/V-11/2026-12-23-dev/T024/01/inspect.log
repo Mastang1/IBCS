@@ -1,0 +1,124 @@
+=== symbols build/host/libibcs.so ===
+ibcsCallChannel
+ibcsCloseChannel
+ibcsOpenChannel
+ibcsRecvMessage
+ibcsSendMessage
+symbol_count=5
+=== NEEDED host ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+=== NEEDED card ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+=== ldd host ===
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007ea34c583000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007ea34c461000)
+=== ldd card ===
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007147e093a000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007147e0518000)
+=== scenario source forbidden reference counts ===
+gtest=0
+zeromq=0
+internal_src=0
+=== ctest host ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T022
+  Test #22: T024
+  Test #23: T023
+  Test #24: T013
+
+Total Tests: 24
+=== ctest ordered ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+  Test #1: T023
+
+Total Tests: 1
+=== ctest m38 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+=== m38 scenario/build refs ===
+m38_scenario_target_refs=0
+=== ordered policy definitions ===
+ordered_policy_defs=20
+host_policy_zero_defs=0
+build/ordered/CMakeCache.txt:IBCS_RESULT_PREFER_LATEST:STRING=0
+build/host/CMakeCache.txt:IBCS_RESULT_PREFER_LATEST:STRING=
+build/ordered/CMakeCache.txt:CMAKE_CACHEFILE_DIR:INTERNAL=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+build/host/CMakeCache.txt:CMAKE_CACHEFILE_DIR:INTERNAL=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+=== scenario binary hashes ===
+e549f5eb75a21a5b77a7c267a01fe4ee983ad0d55a4503a796419e5ba2d3118f  build/host/ibcs_scenario_host
+8c163bc3e2c79757a7bf5fb056be573a24844b3e897758ecb6c6a5213a0710e6  build/host/ibcs_scenario_card
+69eb9693e826f3018720e194ee7204a249f42740bcaa04454ce3750ea619dbab  build/ordered/ibcs_scenario_host
+e0bb6ed6076122b0cb85a4d80a8544326acb27522e3c45ca69366c176e576cfc  build/ordered/ibcs_scenario_card
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+6f269f6022d93e95be83c6dbc1f4092242af66edbbd0fe4c9c6c14bf24c32116  build/ordered/libibcs.so
+=== artifacts s08 ===
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/card_x.stderr.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/card_x.stdout.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/card_y.stderr.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/card_y.stdout.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/host.stderr.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/host.stdout.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.ready
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.x.events
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.y.events
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.host.events
+evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.s08.host.done
+evidence/V-11/2026-12-23-dev/T024/01/s08/pair.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/card_x.stderr.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/card_x.stdout.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/card_y.stderr.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/card_y.stdout.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/host.stderr.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/host.stdout.log
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.ready
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.x.events
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.y.events
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.host.events
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.s08.host.done
+evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.s08.x.exit_ok
+evidence/V-11/2026-12-23-dev/T024/01/s08/timeline.txt
+   15 evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.x.events
+   36 evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.y.events
+   48 evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.host.events
+   18 evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.x.events
+   26 evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.y.events
+   41 evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.host.events
+  184 total
+=== s08 pair log timeline ===
+CASE T024.Restart.Timeline: phase=execute x_exit_ns=115472579833059 restart_ns=115472579833925 y_ready_ns=115472608208164 discover_ns=115473061032153 recover_ns=115473075192406 first_accept_ns=115473075866889 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=execute queries=5 accepted_pre=0 accepted_pre_recovery=0 accepted_post=2 rejected=5 old_rejected=4 events=host:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.host.events/card_x:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.x.events/card_y:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.y.events
+CASE T024.Restart.Timeline: phase=silent x_exit_ns=115473185437084 restart_ns=115473185438167 y_ready_ns=115473213917056 discover_ns=115473308577981 recover_ns=115473323332442 first_accept_ns=115473324058817 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=silent queries=2 accepted_pre=3 accepted_pre_recovery=0 accepted_post=2 rejected=3 old_rejected=1 events=host:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.host.events/card_x:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.x.events/card_y:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.y.events
+PASS: T024 case=S08 pair completed and verified

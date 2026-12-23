@@ -9,9 +9,10 @@
  * Subsystem:   IBCS
  * File:        result.hpp
  * Author:      IBCS Team
- * Description: Test-only S02/S05/S07 result scenario fixture declarations.
+ * Description: Test-only S02/S05/S07/S08 result scenario fixture declarations.
  * History:     2026-12-23  T021  initial S02 and S05 result fixture.
  *              2026-12-23  T023  add S07 slow-consumer policy constants.
+ *              2026-12-23  T024  add S08 restart isolation constants.
  **********************************************************************/
 #ifndef IBCS_TESTS_SCENARIOS_RESULT_HPP
 #define IBCS_TESTS_SCENARIOS_RESULT_HPP
@@ -132,6 +133,75 @@ inline constexpr std::uint32_t IBCS_RESULT_S07_DEADLINE_MS = 8000U;
 inline constexpr std::uint32_t IBCS_RESULT_S07_MARKER_WAIT_MS = 8000U;
 /* Fixture wait for the host control-done marker before closing CTRL. */
 inline constexpr std::uint32_t IBCS_RESULT_S07_CONTROL_DONE_WAIT_MS = 2000U;
+/* S08 restart isolation record, summary and frame dimensions. */
+inline constexpr std::uint32_t IBCS_RESULT_S08_RECORD_BYTES = 72U;
+inline constexpr std::uint32_t IBCS_RESULT_S08_SUMMARY_U64_FIELDS = 18U;
+inline constexpr std::uint32_t IBCS_RESULT_S08_SUMMARY_BYTES =
+    8U + (8U * IBCS_RESULT_S08_SUMMARY_U64_FIELDS);
+inline constexpr std::uint32_t IBCS_RESULT_S08_MAX_REPLY_FRAME_BYTES =
+    IBCS_SCENARIO_HEADER_BYTES + 48U;
+inline constexpr std::uint32_t IBCS_RESULT_S08_MAX_OBS_FRAME_BYTES =
+    IBCS_SCENARIO_HEADER_BYTES + 16U;
+/* S08 target bases: old instance X and new instance Y never mix. */
+inline constexpr std::uint64_t IBCS_RESULT_S08_X_TARGET_BASE = 7000ULL;
+inline constexpr std::uint64_t IBCS_RESULT_S08_Y_TARGET_BASE = 8000ULL;
+inline constexpr std::uint64_t IBCS_RESULT_S08_PRIOR_SEQ_A = 5ULL;
+inline constexpr std::uint64_t IBCS_RESULT_S08_PRIOR_SEQ_B = 6ULL;
+inline constexpr std::uint64_t IBCS_RESULT_S08_NEXT_SEQ = 8ULL;
+/* S08 observation acceptance windows for separate evidence lists. */
+enum IBCS_RESULT_S08_WINDOW_E : std::uint8_t
+{
+    IBCS_RESULT_S08_WINDOW_NONE = 0U,
+    IBCS_RESULT_S08_WINDOW_PRE_DISCOVERY = 1U,
+    IBCS_RESULT_S08_WINDOW_POST_DISCOVERY = 2U,
+    IBCS_RESULT_S08_WINDOW_POST_RECOVERY = 3U
+};
+/* S08 host observation decisions stored in the record outcome byte. */
+enum IBCS_RESULT_S08_OUTCOME_E : std::uint8_t
+{
+    IBCS_RESULT_S08_OBS_ACCEPTED = 0U,
+    IBCS_RESULT_S08_OBS_REJECT_DECODE = 1U,
+    IBCS_RESULT_S08_OBS_REJECT_OLD_INSTANCE = 2U,
+    IBCS_RESULT_S08_OBS_REJECT_UNVERIFIED_INSTANCE = 3U,
+    IBCS_RESULT_S08_OBS_REJECT_NOT_READY = 4U,
+    IBCS_RESULT_S08_OBS_REJECT_NOT_RECOVERED = 5U,
+    IBCS_RESULT_S08_OBS_REJECT_RUN_MISMATCH = 6U,
+    IBCS_RESULT_S08_OBS_REJECT_SOURCE_MISMATCH = 7U,
+    IBCS_RESULT_S08_OBS_REJECT_SEQ = 8U,
+    IBCS_RESULT_S08_OBS_REJECT_NO_ACTIVE = 9U,
+    IBCS_RESULT_S08_OBS_REJECT_FAILURE = 10U,
+    IBCS_RESULT_S08_OBS_REJECT_INSTANCE = 11U
+};
+/* S08 host guard marker recorded when no automatic start is emitted. */
+inline constexpr std::uint8_t IBCS_RESULT_S08_GUARD_AUTO_START_BLOCKED = 1U;
+/* S08 record flag bits shared with the Python verifier. */
+inline constexpr std::uint64_t IBCS_RESULT_S08_FLAG_ACCEPTED = 1ULL;
+inline constexpr std::uint64_t IBCS_RESULT_S08_FLAG_OLD_UNKNOWN = 2ULL;
+inline constexpr std::uint64_t IBCS_RESULT_S08_FLAG_NEW_INSTANCE = 4ULL;
+inline constexpr std::uint64_t IBCS_RESULT_S08_FLAG_REUSED_SEQ = 8ULL;
+/* S08 host summary field indices in network-order payload order. */
+enum IBCS_RESULT_S08_SUMMARY_FIELD_E : std::uint32_t
+{
+    IBCS_RESULT_S08_SUM_PRE_ACCEPTED = 0U,
+    IBCS_RESULT_S08_SUM_PRE_RECOVERY_ACCEPTED = 1U,
+    IBCS_RESULT_S08_SUM_POST_RECOVERY_ACCEPTED = 2U,
+    IBCS_RESULT_S08_SUM_REJECTED_TOTAL = 3U,
+    IBCS_RESULT_S08_SUM_REJECTED_OLD_INSTANCE = 4U,
+    IBCS_RESULT_S08_SUM_REJECTED_PRE_RECOVERY = 5U,
+    IBCS_RESULT_S08_SUM_QUERY_ATTEMPTS = 6U,
+    IBCS_RESULT_S08_SUM_QUERY_TIMEOUTS = 7U,
+    IBCS_RESULT_S08_SUM_REPLAY_COUNT = 8U,
+    IBCS_RESULT_S08_SUM_AUTO_START_COUNT = 9U,
+    IBCS_RESULT_S08_SUM_CONFLICT_ATTEMPTS = 10U,
+    IBCS_RESULT_S08_SUM_OLD_UNKNOWN = 11U,
+    IBCS_RESULT_S08_SUM_RECOVERED = 12U,
+    IBCS_RESULT_S08_SUM_DISCOVERY_COUNT = 13U,
+    IBCS_RESULT_S08_SUM_RECOVERED_INSTANCE = 14U,
+    IBCS_RESULT_S08_SUM_RECOVERED_RUN = 15U,
+    IBCS_RESULT_S08_SUM_RECOVERED_OWNER = 16U,
+    IBCS_RESULT_S08_SUM_REJECTED_POST_RECOVERY = 17U,
+    IBCS_RESULT_S08_SUM_FIELD_COUNT = 18U
+};
 
 /*
  * Function Name:    validateResultProfile

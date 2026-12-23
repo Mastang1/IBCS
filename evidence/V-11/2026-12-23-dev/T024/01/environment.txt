@@ -1,0 +1,49 @@
+T024 environment snapshot (UTC)
+Wed Dec 23 15:50:42 UTC 2026
+Linux DESKTOP-6Q9NPHI 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 22.04.5 LTS"
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+HOST_DEPS: /home/tangyp/ibcs-deps/host
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+fb93af5298d866144416c88cc9fcbb82bc182d13274956ba745025381e69d469  /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ/ZeroMQConfigVersion.cmake
+4d51b7d9eab86f4a315579b05be6adecf84b6a4f9c83f8bff932ea04737d8ae1  /home/tangyp/ibcs-deps/host/share/cmake/cppzmq/cppzmqConfigVersion.cmake
+72fc008dfa88bbd4a077959cb67d9711bbe43acce526ffbc008caf71436553f0  /home/tangyp/ibcs-deps/host/lib/cmake/GTest/GTestConfigVersion.cmake
+
+Changed or new source files (SHA-256):
+37f05045d472016a83d468eee802156b2bd55e8dab62863e9274477326b299b5  CMakeLists.txt
+512afb971d280f11b6cb8b7b88b5ef3e795a6708c1de39373648cd5a83e3ff31  tests/scenarios/wire.hpp
+8e59230cb81b4108d36ff616b986e0543f9faea497e740cc6d5a2d7664d5c8b2  tests/scenarios/wire.cpp
+1232f66c373e79616eca5bc2a9d89631942ea2814555f9617765d773f2dfbaa4  tests/scenarios/control.hpp
+1336d3a0cd6c0b839a335a652778623d5fc033d24275d7d3a6d055758682c5ab  tests/scenarios/control.cpp
+c9b22d75eca125e54c65f4eb7a9767e4f7c23f8c17c393a2aff9cf202cf41dc5  tests/scenarios/result.hpp
+caffbb943a26419f55100d98e329d6e5c4a137ae0fc8342ac39364c06a536a29  tests/scenarios/result.cpp
+ed457b6428e8dc61371b345d6f59257d2f25421fe01e56b305c8a268ede17af8  tests/scenarios/host.cpp
+8a722a5d4b6ce81264da3c8587ff9ee88fe142ee35b5f3fee9ce51a6b6d0dbbd  tests/scenarios/card.cpp
+5c5ce6a56201fe30aa5438bc234cd0ed5c67262479ea646242abf1eb7c608343  tests/support/run_pair.py
+a7f35b74685ec85d82fc81492c493548083e46015834ad2b81a75ada21094a99  AGENTS.md
+84b9710b1a41c35037c2db11372c11f141b6519a1fb52daa3e23a3e94824d18d  docs/build.md
+a2faddfd5c83f4a423787f6c98781721794098547173eb285f3c93dc08f69956  docs/testing.md
+909168efc7c1cb13d3c6e987ce4c238a3a9753424a45431bd7413d49afaf4497  docs/superpowers/handoffs/STATUS.md
+
+Built artifacts (SHA-256):
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+  size=296328
+e549f5eb75a21a5b77a7c267a01fe4ee983ad0d55a4503a796419e5ba2d3118f  build/host/ibcs_scenario_host
+  size=2158608
+8c163bc3e2c79757a7bf5fb056be573a24844b3e897758ecb6c6a5213a0710e6  build/host/ibcs_scenario_card
+  size=2168528
+6f269f6022d93e95be83c6dbc1f4092242af66edbbd0fe4c9c6c14bf24c32116  build/ordered/libibcs.so
+  size=296328
+69eb9693e826f3018720e194ee7204a249f42740bcaa04454ce3750ea619dbab  build/ordered/ibcs_scenario_host
+  size=2158496
+e0bb6ed6076122b0cb85a4d80a8544326acb27522e3c45ca69366c176e576cfc  build/ordered/ibcs_scenario_card
+  size=2168416
+50853c1f7b63c26663e5be9e9fb8fa5a702bb54e022f93b31a66cf9d7464a6a4  build/m38/libibcs.so
+  size=296296

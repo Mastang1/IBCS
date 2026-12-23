@@ -12,6 +12,7 @@
  * Description: Test-only scenario event wire fixture and support.
  * History:     2026-12-23  T018  initial scenario event wire fixture.
  *              2026-12-23  T022  add header decode and frame validation.
+ *              2026-12-23  T024  accept optional profile instance key.
  **********************************************************************/
 #include "wire.hpp"
 
@@ -541,6 +542,7 @@ bool loadScenarioProfile(const std::string &path,
     bool hasInterval = false;
     bool hasProcessing = false;
     bool hasPause = false;
+    bool hasInstance = false;
     bool hasPayload = false;
     std::string line;
     std::size_t lineNumber = 0U;
@@ -628,6 +630,14 @@ bool loadScenarioProfile(const std::string &path,
                 return false;
             }
             hasPause = true;
+        }
+        else if (key == "instance")
+        {
+            if (!setUnsignedField("instance", value, hasInstance,
+                                  loaded.instance, error))
+            {
+                return false;
+            }
         }
         else if (key == "payload_hex")
         {

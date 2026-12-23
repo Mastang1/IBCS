@@ -1,0 +1,329 @@
+STEP fmt exit=0
+=== STEP build_host ===
+ninja: no work to do.
+STEP build_host exit=0
+=== STEP check_t024_host ===
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 22
+    Start 22: T024
+
+22: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "S08"
+22: Test timeout computed to be: 120
+22: CASE T024.Ports: phase=execute ctrl=tcp://127.0.0.1:52361 job=tcp://127.0.0.1:47349 result=tcp://127.0.0.1:59899 attempts=1
+22: CASE T024.Processes: phase=execute card_x_pid=366075 card_x_exit=0 card_y_pid=366081 card_y_exit=0 host_pid=366078 host_exit=0 ready_before_host=true
+22: CASE T024.Restart.Timeline: phase=execute x_exit_ns=115462346129498 restart_ns=115462346129931 y_ready_ns=115462359020734 discover_ns=115462869714017 recover_ns=115462872515843 first_accept_ns=115462872527218 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+22: CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+22: CASE T024.S08: phase=execute queries=5 accepted_pre=0 accepted_pre_recovery=0 accepted_post=2 rejected=5 old_rejected=4 events=host:/tmp/ibcs-pair-S08-u9qlnrz9/execute/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-u9qlnrz9/execute/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-u9qlnrz9/execute/profile.txt.card.y.events
+22: CASE T024.Ports: phase=silent ctrl=tcp://127.0.0.1:37833 job=tcp://127.0.0.1:54319 result=tcp://127.0.0.1:48689 attempts=1
+22: CASE T024.Processes: phase=silent card_x_pid=366084 card_x_exit=0 card_y_pid=366090 card_y_exit=0 host_pid=366087 host_exit=0 ready_before_host=true
+22: CASE T024.Restart.Timeline: phase=silent x_exit_ns=115462933876720 restart_ns=115462933877045 y_ready_ns=115462946521606 discover_ns=115463074005262 recover_ns=115463074803679 first_accept_ns=115463074848204 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+22: CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+22: CASE T024.S08: phase=silent queries=2 accepted_pre=3 accepted_pre_recovery=0 accepted_post=2 rejected=3 old_rejected=1 events=host:/tmp/ibcs-pair-S08-u9qlnrz9/silent/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-u9qlnrz9/silent/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-u9qlnrz9/silent/profile.txt.card.y.events
+22: PASS: T024 case=S08 pair completed and verified
+1/1 Test #22: T024 .............................   Passed    0.96 sec
+
+The following tests passed:
+	T024
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.98 sec
+STEP check_t024_host exit=0
+=== STEP pair_s08 ===
+ninja: no work to do.
+CASE T024.Ports: phase=execute ctrl=tcp://127.0.0.1:39583 job=tcp://127.0.0.1:52375 result=tcp://127.0.0.1:54887 attempts=1
+CASE T024.Processes: phase=execute card_x_pid=366096 card_x_exit=0 card_y_pid=366102 card_y_exit=0 host_pid=366099 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=execute x_exit_ns=115463423296908 restart_ns=115463423297450 y_ready_ns=115463435820460 discover_ns=115463917440863 recover_ns=115463920575597 first_accept_ns=115463920619906 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=execute queries=5 accepted_pre=0 accepted_pre_recovery=0 accepted_post=2 rejected=5 old_rejected=4 events=host:/tmp/ibcs-pair-S08-fzjqvikm/execute/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-fzjqvikm/execute/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-fzjqvikm/execute/profile.txt.card.y.events
+CASE T024.Ports: phase=silent ctrl=tcp://127.0.0.1:52301 job=tcp://127.0.0.1:55435 result=tcp://127.0.0.1:51083 attempts=1
+CASE T024.Processes: phase=silent card_x_pid=366105 card_x_exit=0 card_y_pid=366111 card_y_exit=0 host_pid=366108 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=silent x_exit_ns=115464006703104 restart_ns=115464006703429 y_ready_ns=115464018791806 discover_ns=115464147037913 recover_ns=115464147916605 first_accept_ns=115464147955280 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=silent queries=2 accepted_pre=3 accepted_pre_recovery=0 accepted_post=2 rejected=3 old_rejected=1 events=host:/tmp/ibcs-pair-S08-fzjqvikm/silent/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-fzjqvikm/silent/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-fzjqvikm/silent/profile.txt.card.y.events
+PASS: T024 case=S08 pair completed and verified
+STEP pair_s08 exit=0
+=== STEP pair_s08_repeat1 ===
+ninja: no work to do.
+CASE T024.Ports: phase=execute ctrl=tcp://127.0.0.1:48763 job=tcp://127.0.0.1:41237 result=tcp://127.0.0.1:60277 attempts=1
+CASE T024.Processes: phase=execute card_x_pid=366117 card_x_exit=0 card_y_pid=366123 card_y_exit=0 host_pid=366120 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=execute x_exit_ns=115464491383383 restart_ns=115464491383816 y_ready_ns=115464503615843 discover_ns=115465014783843 recover_ns=115465018548644 first_accept_ns=115465018573019 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=execute queries=5 accepted_pre=0 accepted_pre_recovery=0 accepted_post=2 rejected=5 old_rejected=4 events=host:/tmp/ibcs-pair-S08-yt366bl6/execute/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-yt366bl6/execute/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-yt366bl6/execute/profile.txt.card.y.events
+CASE T024.Ports: phase=silent ctrl=tcp://127.0.0.1:55185 job=tcp://127.0.0.1:46361 result=tcp://127.0.0.1:44587 attempts=1
+CASE T024.Processes: phase=silent card_x_pid=366126 card_x_exit=0 card_y_pid=366132 card_y_exit=0 host_pid=366129 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=silent x_exit_ns=115465078663797 restart_ns=115465078664230 y_ready_ns=115465090748490 discover_ns=115465220225697 recover_ns=115465220833989 first_accept_ns=115465220862589 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=silent queries=2 accepted_pre=3 accepted_pre_recovery=0 accepted_post=2 rejected=3 old_rejected=1 events=host:/tmp/ibcs-pair-S08-yt366bl6/silent/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-yt366bl6/silent/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-yt366bl6/silent/profile.txt.card.y.events
+PASS: T024 case=S08 pair completed and verified
+STEP pair_s08_repeat1 exit=0
+=== STEP pair_s08_repeat2 ===
+ninja: no work to do.
+CASE T024.Ports: phase=execute ctrl=tcp://127.0.0.1:41173 job=tcp://127.0.0.1:43995 result=tcp://127.0.0.1:40603 attempts=1
+CASE T024.Processes: phase=execute card_x_pid=366138 card_x_exit=0 card_y_pid=366144 card_y_exit=0 host_pid=366141 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=execute x_exit_ns=115465558210699 restart_ns=115465558211241 y_ready_ns=115465570696768 discover_ns=115466051799771 recover_ns=115466054309638 first_accept_ns=115466054344847 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=execute queries=5 accepted_pre=0 accepted_pre_recovery=0 accepted_post=2 rejected=5 old_rejected=4 events=host:/tmp/ibcs-pair-S08-tljxjy8a/execute/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-tljxjy8a/execute/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-tljxjy8a/execute/profile.txt.card.y.events
+CASE T024.Ports: phase=silent ctrl=tcp://127.0.0.1:55573 job=tcp://127.0.0.1:57371 result=tcp://127.0.0.1:36699 attempts=1
+CASE T024.Processes: phase=silent card_x_pid=366147 card_x_exit=0 card_y_pid=366153 card_y_exit=0 host_pid=366150 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=silent x_exit_ns=115466140359795 restart_ns=115466140360229 y_ready_ns=115466152928631 discover_ns=115466280639787 recover_ns=115466281383496 first_accept_ns=115466281412637 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=silent queries=2 accepted_pre=3 accepted_pre_recovery=0 accepted_post=2 rejected=3 old_rejected=1 events=host:/tmp/ibcs-pair-S08-tljxjy8a/silent/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-tljxjy8a/silent/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-tljxjy8a/silent/profile.txt.card.y.events
+PASS: T024 case=S08 pair completed and verified
+STEP pair_s08_repeat2 exit=0
+=== STEP pair_s08_repeat3 ===
+ninja: no work to do.
+CASE T024.Ports: phase=execute ctrl=tcp://127.0.0.1:49345 job=tcp://127.0.0.1:58317 result=tcp://127.0.0.1:54403 attempts=1
+CASE T024.Processes: phase=execute card_x_pid=366159 card_x_exit=0 card_y_pid=366165 card_y_exit=0 host_pid=366162 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=execute x_exit_ns=115466628774541 restart_ns=115466628775300 y_ready_ns=115466641505119 discover_ns=115467123872047 recover_ns=115467127090414 first_accept_ns=115467127134072 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=execute queries=5 accepted_pre=0 accepted_pre_recovery=0 accepted_post=2 rejected=5 old_rejected=4 events=host:/tmp/ibcs-pair-S08-71qmkmx1/execute/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-71qmkmx1/execute/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-71qmkmx1/execute/profile.txt.card.y.events
+CASE T024.Ports: phase=silent ctrl=tcp://127.0.0.1:47949 job=tcp://127.0.0.1:46325 result=tcp://127.0.0.1:51575 attempts=1
+CASE T024.Processes: phase=silent card_x_pid=366168 card_x_exit=0 card_y_pid=366174 card_y_exit=0 host_pid=366171 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=silent x_exit_ns=115467169550588 restart_ns=115467169551130 y_ready_ns=115467181426090 discover_ns=115467310578297 recover_ns=115467311286039 first_accept_ns=115467311316372 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=silent queries=2 accepted_pre=3 accepted_pre_recovery=0 accepted_post=2 rejected=3 old_rejected=1 events=host:/tmp/ibcs-pair-S08-71qmkmx1/silent/profile.txt.host.events/card_x:/tmp/ibcs-pair-S08-71qmkmx1/silent/profile.txt.card.x.events/card_y:/tmp/ibcs-pair-S08-71qmkmx1/silent/profile.txt.card.y.events
+PASS: T024 case=S08 pair completed and verified
+STEP pair_s08_repeat3 exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 22: T024
+    Test #22: T024 .............................   Passed    0.96 sec
+    Start 22: T024
+    Test #22: T024 .............................   Passed    0.96 sec
+    Start 22: T024
+    Test #22: T024 .............................   Passed    0.95 sec
+    Start 22: T024
+    Test #22: T024 .............................   Passed    0.95 sec
+    Start 22: T024
+1/1 Test #22: T024 .............................   Passed    0.96 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   4.82 sec
+STEP ctest_repeat exit=0
+STEP artifacts_build exit=0
+CASE T024.Ports: phase=execute ctrl=tcp://127.0.0.1:56963 job=tcp://127.0.0.1:42421 result=tcp://127.0.0.1:39899 attempts=1
+CASE T024.Processes: phase=execute card_x_pid=366279 card_x_exit=0 card_y_pid=366285 card_y_exit=0 host_pid=366282 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=execute x_exit_ns=115472579833059 restart_ns=115472579833925 y_ready_ns=115472608208164 discover_ns=115473061032153 recover_ns=115473075192406 first_accept_ns=115473075866889 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=execute queries=5 accepted_pre=0 accepted_pre_recovery=0 accepted_post=2 rejected=5 old_rejected=4 events=host:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.host.events/card_x:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.x.events/card_y:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/execute/profile.txt.card.y.events
+CASE T024.Ports: phase=silent ctrl=tcp://127.0.0.1:44051 job=tcp://127.0.0.1:54511 result=tcp://127.0.0.1:59751 attempts=1
+CASE T024.Processes: phase=silent card_x_pid=366288 card_x_exit=0 card_y_pid=366294 card_y_exit=0 host_pid=366291 host_exit=0 ready_before_host=true
+CASE T024.Restart.Timeline: phase=silent x_exit_ns=115473185437084 restart_ns=115473185438167 y_ready_ns=115473213917056 discover_ns=115473308577981 recover_ns=115473323332442 first_accept_ns=115473324058817 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+CASE T024.S08: phase=silent queries=2 accepted_pre=3 accepted_pre_recovery=0 accepted_post=2 rejected=3 old_rejected=1 events=host:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.host.events/card_x:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.x.events/card_y:/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08/silent/profile.txt.card.y.events
+CASE T024.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-11/2026-12-23-dev/T024/01/s08
+PASS: T024 case=S08 pair completed and verified
+STEP artifacts_s08 exit=0
+=== STEP configure_ordered ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+STEP configure_ordered exit=0
+=== STEP build_ordered ===
+ninja: no work to do.
+STEP build_ordered exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+  Test #1: T023
+
+Total Tests: 1
+STEP ordered_ctest_N exit=0
+=== STEP check_t023_ordered ===
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T023
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered" "--case" "S07"
+1: Test timeout computed to be: 120
+1: CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:35727 job=tcp://127.0.0.1:42533 result=tcp://127.0.0.1:33575 attempts=1
+1: CASE T023.Processes: case=S07 card_pid=366315 card_exit=0 host_pid=366320 host_exit=0 ready_before_host=true
+1: CASE T023.SlowConsumer.Order: policy=sequential accepted_seq=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] accepted_seq_sorted_unique=true rpc_missing=0 gaps=0 rejections=0 superseded=0 backpressure_hits=1 overload=1 paused=1 overwrites=0 retries=1 waited_ms=117 ctrl_queries=196 ctrl_queries_during_pause=46 ctrl_latency_max_us=2687 ctrl_latency_avg_us=362.6 peak_rss_kib=host:24472/card:22612
+1: CASE T023.S07.Policy: build_policy=0 host_policy=0 card_policy=0 observed_strategy=sequential latest_skips=False ordered_contiguous=True
+1: CASE T023.S07.Intervals: host_recv_count=25 arrival_interval_ms_max=58.773 arrival_interval_ms_avg=13.750 pause_wait_ms=117 no_cross_board_clock=true
+1: CASE T023.S07.Resources: host_peak_rss_kib=24472 card_peak_rss_kib=22612 ctrl_latency_max_us=2687 gap_total=0 rejections=0
+1: CASE T023.S07.Events: host=/tmp/ibcs-pair-S07-0ri1zjka/profile.txt.host.events card=/tmp/ibcs-pair-S07-0ri1zjka/profile.txt.card.events
+1: PASS: T023 case=S07 pair completed and verified
+1/1 Test #1: T023 .............................   Passed    0.75 sec
+
+The following tests passed:
+	T023
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.77 sec
+STEP check_t023_ordered exit=0
+=== STEP configure_m38 ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+STEP configure_m38 exit=0
+=== STEP build_m38 ===
+ninja: no work to do.
+STEP build_m38 exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+STEP m38_ctest_N exit=0
+=== STEP check_t013_m38 ===
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (418 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (307 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (717 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (648 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (538 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (345 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (386 ms)
+1: [----------] 7 tests from Frame (3362 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3362 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.47 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.49 sec
+STEP check_t013_m38 exit=0
+STEP m38_scenario_refs exit=0
+=== STEP regress_host ===
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T022
+  Test #22: T024
+  Test #23: T023
+  Test #24: T013
+
+Total Tests: 24
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/24 Test  #1: T001 .............................   Passed    4.18 sec
+      Start  2: T002
+ 2/24 Test  #2: T002 .............................   Passed   17.32 sec
+      Start  3: T003
+ 3/24 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/24 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/24 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/24 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/24 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/24 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/24 Test  #9: T009 .............................   Passed    0.27 sec
+      Start 10: T010
+10/24 Test #10: T010 .............................   Passed    0.14 sec
+      Start 11: T011
+11/24 Test #11: T011 .............................   Passed   13.86 sec
+      Start 12: T012
+12/24 Test #12: T012 .............................   Passed    0.48 sec
+      Start 13: T014
+13/24 Test #13: T014 .............................   Passed    0.24 sec
+      Start 14: T015
+14/24 Test #14: T015 .............................   Passed    1.13 sec
+      Start 15: T016
+15/24 Test #15: T016 .............................   Passed    1.95 sec
+      Start 16: T017
+16/24 Test #16: T017 .............................   Passed    0.07 sec
+      Start 17: T018
+17/24 Test #17: T018 .............................   Passed    0.20 sec
+      Start 18: T019
+18/24 Test #18: T019 .............................   Passed    0.22 sec
+      Start 19: T020
+19/24 Test #19: T020 .............................   Passed    1.82 sec
+      Start 20: T021
+20/24 Test #20: T021 .............................   Passed    0.64 sec
+      Start 21: T022
+21/24 Test #21: T022 .............................   Passed    0.21 sec
+      Start 22: T024
+22/24 Test #22: T024 .............................   Passed    0.96 sec
+      Start 23: T023
+23/24 Test #23: T023 .............................   Passed    0.88 sec
+      Start 24: T013
+24/24 Test #24: T013 .............................   Passed    3.42 sec
+
+100% tests passed, 0 tests failed out of 24
+
+Total Test time (real) =  48.28 sec
+STEP regress_host exit=0
+=== SUMMARY ===

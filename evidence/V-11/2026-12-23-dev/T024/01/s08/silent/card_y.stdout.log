@@ -1,0 +1,2 @@
+[scenario_card] ready case=S08 instance=1496330290 ctrl=tcp://127.0.0.1:44051 result=tcp://127.0.0.1:59751
+[scenario_card] S08 ok instance=1496330290 mode=11

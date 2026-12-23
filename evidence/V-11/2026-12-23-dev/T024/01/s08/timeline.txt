@@ -1,0 +1,64 @@
+T024 S08 restart/discovery/recovery timeline (same-host WSL CLOCK_MONOTONIC; no cross-board frame age)
+
+[execute] CASE T024.Restart.Timeline: phase=execute x_exit_ns=115472579833059 restart_ns=115472579833925 y_ready_ns=115472608208164 discover_ns=115473061032153 recover_ns=115473075192406 first_accept_ns=115473075866889 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+  send ns=115473059750786 status=-3 kind=1 instance=1479553073 run=0 seq=70 process_seq=70 timeout
+  send ns=115473064147496 status=0 kind=1 instance=1479553073 run=0 seq=71 process_seq=71
+  send ns=115473067195888 status=0 kind=1 instance=1496330290 run=0 seq=72 process_seq=72
+  send ns=115473070323905 status=0 kind=1 instance=1496330290 run=0 seq=73 process_seq=73
+  send ns=115473072146722 status=0 kind=1 instance=1496330290 run=0 seq=74 process_seq=74
+  send ns=115473074260956 status=0 kind=1 instance=1496330290 run=0 seq=75 process_seq=75
+  recv ns=115473060501428 status=-3 kind=0 instance=0 run=0 seq=0 process_seq=0 timeout
+  recv ns=115473061868054 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7
+  recv ns=115473064595996 status=0 kind=2 instance=1496330290 run=0 seq=71 process_seq=71
+  recv ns=115473065596888 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7
+  recv ns=115473067560213 status=0 kind=2 instance=1496330290 run=0 seq=72 process_seq=72
+  recv ns=115473068871155 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7
+  recv ns=115473070621388 status=0 kind=2 instance=1496330290 run=8 seq=73 process_seq=73
+  recv ns=115473072497180 status=0 kind=2 instance=1496330290 run=7 seq=74 process_seq=74
+  recv ns=115473074600364 status=0 kind=2 instance=1496330290 run=7 seq=75 process_seq=75
+  recv ns=115473075535931 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7
+  recv ns=115473076207706 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7
+  recv ns=115473076859223 status=0 kind=65 instance=1496330290 run=7 seq=8 process_seq=8
+  recv ns=115473077587981 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7
+  discover ns=115473061032153 status=0 kind=66 instance=0 run=0 seq=0 process_seq=0 outcome=1 window=0 state=0 ready=0 flags=2 command_id=0 instance=0 run=0 owner=0 source=1 seq=0 target=0 extra=0
+  revoke ns=115473061510337 status=0 kind=66 instance=1479553073 run=7 seq=0 process_seq=0 outcome=0 window=0 state=0 ready=0 flags=2 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=0 target=0 extra=0
+  recover ns=115473075192406 status=0 kind=66 instance=1496330290 run=7 seq=75 process_seq=75 outcome=0 window=0 state=3 ready=1 flags=6 command_id=75 instance=1496330290 run=7 owner=70 source=1 seq=75 target=0 extra=0
+  accept ns=115473075866889 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7 outcome=0 window=3 state=3 ready=1 flags=15 command_id=0 instance=1496330290 run=7 owner=0 source=1 seq=7 target=8007 extra=0
+  accept ns=115473077220948 status=0 kind=65 instance=1496330290 run=7 seq=8 process_seq=8 outcome=0 window=3 state=3 ready=1 flags=7 command_id=0 instance=1496330290 run=7 owner=0 source=1 seq=8 target=8008 extra=7
+  reject ns=115473062248520 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7 outcome=2 window=2 state=0 ready=0 flags=10 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=7 target=7007 extra=0
+  reject ns=115473065889713 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7 outcome=4 window=2 state=5 ready=0 flags=14 command_id=0 instance=1496330290 run=7 owner=0 source=1 seq=7 target=8007 extra=0
+  reject ns=115473069183263 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7 outcome=2 window=2 state=1 ready=1 flags=10 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=7 target=7007 extra=0
+  reject ns=115473076552423 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7 outcome=2 window=3 state=3 ready=1 flags=10 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=7 target=7007 extra=0
+  reject ns=115473077987515 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7 outcome=2 window=3 state=3 ready=1 flags=10 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=7 target=7007 extra=0
+  done ns=115473078280231 status=0 kind=66 instance=1496330290 run=0 seq=0 process_seq=0
+
+[silent] CASE T024.Restart.Timeline: phase=silent x_exit_ns=115473185437084 restart_ns=115473185438167 y_ready_ns=115473213917056 discover_ns=115473308577981 recover_ns=115473323332442 first_accept_ns=115473324058817 order=restart<discover<recover<first_accept same_host_monotonic=true no_cross_board_frame_age=true
+  send ns=115473166860947 status=0 kind=1 instance=1479553073 run=0 seq=70 process_seq=70
+  send ns=115473319358775 status=0 kind=1 instance=1496330290 run=0 seq=71 process_seq=71
+  send ns=115473322206642 status=0 kind=1 instance=1496330290 run=0 seq=72 process_seq=72
+  recv ns=115473167236864 status=0 kind=2 instance=1479553073 run=7 seq=70 process_seq=70
+  recv ns=115473167855448 status=0 kind=65 instance=1479553073 run=7 seq=5 process_seq=5
+  recv ns=115473168644223 status=0 kind=65 instance=1479553073 run=7 seq=6 process_seq=6
+  recv ns=115473307076156 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7
+  recv ns=115473308237814 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7
+  recv ns=115473319792758 status=0 kind=2 instance=1496330290 run=0 seq=71 process_seq=71
+  recv ns=115473320757683 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7
+  recv ns=115473322596425 status=0 kind=2 instance=1496330290 run=7 seq=72 process_seq=72
+  recv ns=115473323757867 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7
+  recv ns=115473324385659 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7
+  recv ns=115473324977917 status=0 kind=65 instance=1496330290 run=7 seq=8 process_seq=8
+  discover ns=115473308577981 status=0 kind=66 instance=1496330290 run=7 seq=0 process_seq=0 outcome=2 window=0 state=0 ready=0 flags=4 command_id=0 instance=1496330290 run=7 owner=0 source=1 seq=0 target=0 extra=0
+  revoke ns=115473308890415 status=0 kind=66 instance=1479553073 run=7 seq=0 process_seq=0 outcome=0 window=0 state=0 ready=0 flags=0 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=0 target=0 extra=0
+  recover ns=115473323332442 status=0 kind=66 instance=1496330290 run=7 seq=72 process_seq=72 outcome=0 window=0 state=3 ready=1 flags=4 command_id=72 instance=1496330290 run=7 owner=70 source=1 seq=72 target=0 extra=0
+  accept ns=115473168273181 status=0 kind=65 instance=1479553073 run=7 seq=5 process_seq=5 outcome=0 window=1 state=3 ready=1 flags=1 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=5 target=7005 extra=0
+  accept ns=115473168959581 status=0 kind=65 instance=1479553073 run=7 seq=6 process_seq=6 outcome=0 window=1 state=3 ready=1 flags=1 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=6 target=7006 extra=5
+  accept ns=115473307681631 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7 outcome=0 window=1 state=3 ready=1 flags=9 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=7 target=7007 extra=6
+  accept ns=115473324058817 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7 outcome=0 window=3 state=3 ready=1 flags=13 command_id=0 instance=1496330290 run=7 owner=0 source=1 seq=7 target=8007 extra=0
+  accept ns=115473325252759 status=0 kind=65 instance=1496330290 run=7 seq=8 process_seq=8 outcome=0 window=3 state=3 ready=1 flags=5 command_id=0 instance=1496330290 run=7 owner=0 source=1 seq=8 target=8008 extra=7
+  reject ns=115473309181506 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7 outcome=3 window=2 state=0 ready=0 flags=12 command_id=0 instance=1496330290 run=7 owner=0 source=1 seq=7 target=8007 extra=0
+  reject ns=115473321041408 status=0 kind=65 instance=1496330290 run=7 seq=7 process_seq=7 outcome=4 window=2 state=5 ready=0 flags=12 command_id=0 instance=1496330290 run=7 owner=0 source=1 seq=7 target=8007 extra=0
+  reject ns=115473324669059 status=0 kind=65 instance=1479553073 run=7 seq=7 process_seq=7 outcome=2 window=3 state=3 ready=1 flags=8 command_id=0 instance=1479553073 run=7 owner=0 source=1 seq=7 target=7007 extra=0
+  done ns=115473325538434 status=0 kind=66 instance=1496330290 run=0 seq=0 process_seq=0
+
+pre-discovery window is listed separately from accepted_after_recovery;
+old X/7 on the wire before discovery is not claimed as excluded from the actual restart instant (DQ-2 A).

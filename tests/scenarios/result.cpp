@@ -9,9 +9,10 @@
  * Subsystem:   IBCS
  * File:        result.cpp
  * Author:      IBCS Team
- * Description: Test-only S02/S05/S07 result host and card fixtures.
+ * Description: Test-only S02/S05/S07/S08 result host and card fixtures.
  * History:     2026-12-23  T021  initial result fixture.
  *              2026-12-23  T023  add S07 slow-consumer and backpressure.
+ *              2026-12-23  T024  add S08 restart isolation fixture.
  **********************************************************************/
 /*
  * Business observations, control payloads, observers and markers are
@@ -33,6 +34,7 @@
 #include <utility>
 #include <vector>
 
+#include "control.hpp"
 #include "ibcs.h"
 
 namespace ibcstest
@@ -5221,6 +5223,2071 @@ int runResultS07Host(const std::string &profilePath,
     return ok ? IBCS_RESULT_EXIT_OK : IBCS_RESULT_EXIT_FAIL;
 }
 
+/* S08 host or card 72-byte decision and state record. */
+struct IBCS_RESULT_S08_RECORD_T
+{
+    std::uint8_t outcome;    /* Outcome or reason code byte. */
+    std::uint8_t window;     /* Acceptance window code byte. */
+    std::uint8_t state;      /* Service state byte. */
+    std::uint8_t ready;      /* Ready flag byte. */
+    std::uint8_t flags;      /* Record flag bits. */
+    std::uint64_t commandId; /* Command identifier or zero. */
+    std::uint64_t instance;  /* Instance identifier or zero. */
+    std::uint64_t run;       /* Run batch identifier or zero. */
+    std::uint64_t owner;     /* Owning command identifier or zero. */
+    std::uint64_t source;    /* Observation source or zero. */
+    std::uint64_t seq;       /* Sequence number or zero. */
+    std::uint64_t target;    /* Target identifier or zero. */
+    std::uint64_t extra;     /* Operation-specific value. */
+};
+
+/* S08 host observation eligibility and counters. */
+struct IBCS_RESULT_S08_RX_T
+{
+    std::uint64_t activeInstance;        /* Old active instance code. */
+    std::uint64_t activeRun;             /* Old active run batch. */
+    std::uint64_t expectedSource;        /* Expected observation source. */
+    bool activeValid;                    /* Old batch eligibility is valid. */
+    bool discovered;                     /* Discovery has been recorded. */
+    bool recovered;                      /* New instance has been verified. */
+    std::uint64_t recoveredInstance;     /* Verified new instance code. */
+    std::uint64_t recoveredRun;          /* Verified new run batch. */
+    bool hasAcceptedSeq;                 /* Last accepted sequence is valid. */
+    std::uint64_t lastAcceptedSeq;       /* Last accepted sequence number. */
+    std::uint64_t acceptedPreDiscovery;  /* Pre-discovery window accepts. */
+    std::uint64_t acceptedPostDiscovery; /* Forbidden pre-recovery accepts. */
+    std::uint64_t acceptedPostRecovery;  /* Post-recovery accepted samples. */
+    std::uint64_t rejectedTotal;         /* Total rejected observations. */
+    std::uint64_t rejectedOldInstance;   /* Old instance rejections. */
+    std::uint64_t rejectedPreRecovery;   /* Rejections before recovery. */
+    std::uint64_t rejectedPostRecovery;  /* Rejections after recovery. */
+    std::uint64_t discoveryCount;        /* Discovery events recorded. */
+    std::uint64_t queryAttempts;         /* QUERY call attempts sent. */
+};
+
+/* S08 host observation handler result. */
+enum IBCS_RESULT_S08_RX_EVENT_E : std::uint8_t
+{
+    IBCS_RESULT_S08_RX_NONE = 0U,
+    IBCS_RESULT_S08_RX_ACCEPTED = 1U,
+    IBCS_RESULT_S08_RX_REJECTED = 2U,
+    IBCS_RESULT_S08_RX_DISCOVERY = 3U
+};
+
+/* S08 control call outcome and decoded frames. */
+struct IBCS_RESULT_S08_CALL_T
+{
+    IBCS_STATUS_E status;             /* M1 call status code. */
+    IBCS_SCENARIO_EVENT_T replyEvent; /* Decoded reply event. */
+    IBCS_SCENARIO_BYTES_T replyFrame; /* Raw reply frame bytes. */
+    IBCS_CONTROL_S08_REPLY_T reply;   /* Decoded reply payload. */
+    bool replyDecoded;                /* Reply frame decoded. */
+    bool payloadDecoded;              /* Reply payload decoded. */
+};
+
+/* S08 observation receive results. */
+struct IBCS_RESULT_S08_RECV_T
+{
+    IBCS_STATUS_E status;               /* M1 receive status code. */
+    IBCS_SCENARIO_EVENT_T event;        /* Decoded observation event. */
+    IBCS_SCENARIO_BYTES_T frame;        /* Raw observation frame bytes. */
+    std::vector<std::uint64_t> targets; /* Decoded target identifiers. */
+    bool eventDecoded;                  /* Event frame decoded. */
+    bool payloadDecoded;                /* Observation payload decoded. */
+};
+
+/* S08 card request receive results. */
+struct IBCS_RESULT_S08_REQUEST_T
+{
+    IBCS_STATUS_E status;        /* M1 receive status code. */
+    IBCS_SCENARIO_EVENT_T event; /* Decoded request event. */
+    std::uint8_t action;         /* Decoded action byte. */
+    std::uint8_t mode;           /* Decoded mode byte. */
+    std::uint64_t commandId;     /* Decoded command identifier. */
+    bool decoded;                /* Event and payload valid. */
+};
+
+/*
+ * Function Name:    encodeS08Record
+ * Input:            record - S08 record fields to serialize.
+ * Output:           none
+ * Returns:          Seventy-two network-order record bytes.
+ * Description:      Encode one S08 host or card decision record.
+ */
+Bytes encodeS08Record(const IBCS_RESULT_S08_RECORD_T &record)
+{
+    Bytes out;
+    out.reserve(static_cast<std::size_t>(IBCS_RESULT_S08_RECORD_BYTES));
+    out.push_back(1U);
+    out.push_back(record.outcome);
+    out.push_back(record.window);
+    out.push_back(record.state);
+    out.push_back(record.ready);
+    out.push_back(record.flags);
+    appendU16(0U, out);
+    appendU64(record.commandId, out);
+    appendU64(record.instance, out);
+    appendU64(record.run, out);
+    appendU64(record.owner, out);
+    appendU64(record.source, out);
+    appendU64(record.seq, out);
+    appendU64(record.target, out);
+    appendU64(record.extra, out);
+    return out;
+}
+
+/*
+ * Function Name:    encodeS08Summary
+ * Input:            values - fixed S08 summary field histogram.
+ * Output:           none
+ * Returns:          Summary payload with eight-byte header and fields.
+ * Description:      Serialize S08 host summary counts for verification.
+ */
+Bytes encodeS08Summary(const std::uint64_t *values)
+{
+    Bytes out;
+    out.reserve(static_cast<std::size_t>(IBCS_RESULT_S08_SUMMARY_BYTES));
+    out.push_back(1U);
+    for (std::uint32_t i = 0U; i < 7U; ++i)
+    {
+        out.push_back(0U);
+    }
+    for (std::uint32_t i = 0U; i < IBCS_RESULT_S08_SUM_FIELD_COUNT; ++i)
+    {
+        appendU64(values[i], out);
+    }
+    return out;
+}
+
+/*
+ * Function Name:    s08RecordFlags
+ * Input:            accepted - accepted outcome bit;
+ *                   oldUnknown - retained old operation unknown bit;
+ *                   newInstance - new instance bit;
+ *                   reusedSeq - reused sequence bit.
+ * Output:           none
+ * Returns:          One-byte record flag value.
+ * Description:      Compose S08 record flags shared with the verifier.
+ */
+std::uint8_t s08RecordFlags(bool accepted, bool oldUnknown, bool newInstance,
+                            bool reusedSeq)
+{
+    std::uint8_t flags = 0U;
+    if (accepted)
+    {
+        flags =
+            static_cast<std::uint8_t>(flags | IBCS_RESULT_S08_FLAG_ACCEPTED);
+    }
+    if (oldUnknown)
+    {
+        flags =
+            static_cast<std::uint8_t>(flags | IBCS_RESULT_S08_FLAG_OLD_UNKNOWN);
+    }
+    if (newInstance)
+    {
+        flags = static_cast<std::uint8_t>(flags |
+                                          IBCS_RESULT_S08_FLAG_NEW_INSTANCE);
+    }
+    if (reusedSeq)
+    {
+        flags =
+            static_cast<std::uint8_t>(flags | IBCS_RESULT_S08_FLAG_REUSED_SEQ);
+    }
+    return flags;
+}
+
+/*
+ * Function Name:    logS08Record
+ * Input:            log - event recorder;
+ *                   operation - operation label;
+ *                   kind - event kind byte; status - event status byte;
+ *                   op - operation identifier; eventInstance - header instance;
+ *                   run - header run; source - header source; seq - sequence;
+ *                   record - decoded record fields.
+ * Output:           log - record appended.
+ * Returns:          none
+ * Description:      Append one S08 record with encoded 72-byte payload.
+ */
+void logS08Record(IBCS_RESULT_LOG_T &log, const std::string &operation,
+                  std::uint8_t kind, std::uint8_t status, std::uint64_t op,
+                  std::uint64_t eventInstance, std::uint64_t run,
+                  std::uint64_t source, std::uint64_t seq,
+                  const IBCS_RESULT_S08_RECORD_T &record)
+{
+    const Bytes payload = encodeS08Record(record);
+    const Event event = makeResultEvent(kind, status, op, eventInstance, run,
+                                        source, seq, payload);
+    log.write(operation, seq, event, payload.size(), 0, Bytes(), payload);
+}
+
+/*
+ * Function Name:    initS08Rx
+ * Input:            rx - receive state initialized in place;
+ *                   initialInstance - old instance X;
+ *                   run - active run batch;
+ *                   source - expected observation source.
+ * Output:           rx - initialized receive state.
+ * Returns:          none
+ * Description:      Initialize S08 host observation eligibility counters.
+ */
+void initS08Rx(IBCS_RESULT_S08_RX_T &rx, std::uint64_t initialInstance,
+               std::uint64_t run, std::uint64_t source)
+{
+    rx = {};
+    rx.activeInstance = initialInstance;
+    rx.activeRun = run;
+    rx.expectedSource = source;
+    rx.activeValid = false;
+    rx.discovered = false;
+    rx.recovered = false;
+    rx.recoveredInstance = 0U;
+    rx.recoveredRun = 0U;
+    rx.hasAcceptedSeq = false;
+    rx.lastAcceptedSeq = 0U;
+    rx.acceptedPreDiscovery = 0U;
+    rx.acceptedPostDiscovery = 0U;
+    rx.acceptedPostRecovery = 0U;
+    rx.rejectedTotal = 0U;
+    rx.rejectedOldInstance = 0U;
+    rx.rejectedPreRecovery = 0U;
+    rx.rejectedPostRecovery = 0U;
+    rx.discoveryCount = 0U;
+    rx.queryAttempts = 0U;
+}
+
+/*
+ * Function Name:    recordS08Discovery
+ * Input:            log - event recorder; profile - shared profile;
+ *                   host - host control state updated in place;
+ *                   rx - receive eligibility updated in place;
+ *                   observedInstance - new instance or zero;
+ *                   reason - discovery cause byte.
+ * Output:           host, rx and log updated.
+ * Returns:          none
+ * Description:      Record discovery, revoke the old batch eligibility and
+ *                   keep old operation unknown state intact.
+ */
+void recordS08Discovery(IBCS_RESULT_LOG_T &log,
+                        const IBCS_SCENARIO_PROFILE_T &profile,
+                        IBCS_CONTROL_S08_HOST_T &host, IBCS_RESULT_S08_RX_T &rx,
+                        std::uint64_t observedInstance, std::uint8_t reason)
+{
+    const std::uint64_t oldInstance = rx.activeInstance;
+    const std::uint64_t oldRun = rx.activeRun;
+    s08ApplyDiscovery(host, observedInstance, reason);
+    rx.discovered = true;
+    rx.recovered = false;
+    rx.activeValid = false;
+    rx.discoveryCount += 1U;
+    IBCS_RESULT_S08_RECORD_T discover = {};
+    discover.outcome = reason;
+    discover.window = IBCS_RESULT_S08_WINDOW_NONE;
+    discover.state = host.serviceState;
+    discover.ready = host.ready;
+    discover.flags = s08RecordFlags(false, host.resultUnknown,
+                                    observedInstance != 0U, false);
+    discover.instance = observedInstance;
+    discover.run = (observedInstance != 0U) ? IBCS_CONTROL_S08_RUN : 0U;
+    discover.source = profile.source;
+    logS08Record(log, "discover", IBCS_RESULT_KIND_DECISION, 0U, 0U,
+                 discover.instance, discover.run, profile.source, 0U, discover);
+    IBCS_RESULT_S08_RECORD_T revoke = {};
+    revoke.outcome = 0U;
+    revoke.window = IBCS_RESULT_S08_WINDOW_NONE;
+    revoke.state = host.serviceState;
+    revoke.ready = host.ready;
+    revoke.flags = s08RecordFlags(false, host.resultUnknown, false, false);
+    revoke.instance = oldInstance;
+    revoke.run = oldRun;
+    revoke.source = profile.source;
+    logS08Record(log, "revoke", IBCS_RESULT_KIND_DECISION, 0U, 0U,
+                 revoke.instance, revoke.run, profile.source, 0U, revoke);
+}
+
+/*
+ * Function Name:    logS08ObservationDecision
+ * Input:            log - event recorder; profile - shared profile;
+ *                   event - received observation event;
+ *                   target - first target or zero;
+ *                   operation - accept or reject label;
+ *                   record - decision record populated by caller.
+ * Output:           log - decision record appended.
+ * Returns:          none
+ * Description:      Append one host observation accept or reject record.
+ */
+void logS08ObservationDecision(IBCS_RESULT_LOG_T &log,
+                               const IBCS_SCENARIO_PROFILE_T &profile,
+                               const Event &event, std::uint64_t target,
+                               const std::string &operation,
+                               const IBCS_RESULT_S08_RECORD_T &record)
+{
+    static_cast<void>(profile);
+    static_cast<void>(event);
+    static_cast<void>(target);
+    const Bytes payload = encodeS08Record(record);
+    const Event logged = makeResultEvent(
+        IBCS_RESULT_KIND_OBSERVATION, 0U, IBCS_RESULT_OP_RESULT,
+        record.instance, record.run, record.source, record.seq, Bytes());
+    log.write(operation, record.seq, logged, payload.size(), 0, Bytes(),
+              payload);
+}
+
+/*
+ * Function Name:    logS08FrameRecord
+ * Input:            log - event recorder; operation - record label;
+ *                   profile - shared profile; instance - header instance;
+ *                   run - header run; seq - header sequence; op - event op;
+ *                   record - payload fields.
+ * Output:           log - record appended.
+ * Returns:          none
+ * Description:      Append one S08 record carrying host or card payload.
+ */
+void logS08FrameRecord(IBCS_RESULT_LOG_T &log, const std::string &operation,
+                       const IBCS_SCENARIO_PROFILE_T &profile,
+                       std::uint64_t instance, std::uint64_t run,
+                       std::uint64_t seq, std::uint64_t op,
+                       const IBCS_RESULT_S08_RECORD_T &record)
+{
+    logS08Record(log, operation, IBCS_RESULT_KIND_DECISION, 0U, op, instance,
+                 run, profile.source, seq, record);
+}
+
+/*
+ * Function Name:    sendS08Observation
+ * Input:            channel - card RESULT stream channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   instance - frame instance code; run - frame run;
+ *                   seq - observation sequence; target - target identifier;
+ *                   inject - true to record an old instance injection;
+ *                   timeoutMs - send budget in milliseconds.
+ * Output:           log - optional inject and send records appended.
+ * Returns:          Send status code.
+ * Description:      Send one S08 observation frame and optionally record an
+ *                   injected old-instance business observation before it.
+ */
+IBCS_STATUS_E sendS08Observation(IBCS_CHANNEL_T *channel,
+                                 IBCS_RESULT_LOG_T &log,
+                                 const IBCS_SCENARIO_PROFILE_T &profile,
+                                 std::uint64_t instance, std::uint64_t run,
+                                 std::uint64_t seq, std::uint64_t target,
+                                 bool inject, std::uint32_t timeoutMs)
+{
+    if (inject)
+    {
+        IBCS_RESULT_S08_RECORD_T record = {};
+        record.outcome = IBCS_RESULT_S08_OBS_REJECT_OLD_INSTANCE;
+        record.window = IBCS_RESULT_S08_WINDOW_NONE;
+        record.instance = instance;
+        record.run = run;
+        record.source = profile.source;
+        record.seq = seq;
+        record.target = target;
+        logS08FrameRecord(log, "inject", profile, instance, run, seq,
+                          IBCS_RESULT_OP_RESULT, record);
+    }
+    const std::vector<std::uint64_t> targets(1U, target);
+    const Bytes payload = encodeObservationPayload(targets);
+    const Event event = makeResultEvent(
+        IBCS_RESULT_KIND_OBSERVATION, IBCS_RESULT_STATUS_OK,
+        IBCS_RESULT_OP_RESULT, instance, run, profile.source, seq, payload);
+    const Bytes frame = encode(event);
+    const IBCS_STATUS_E sendStatus =
+        ibcsSendMessage(channel, frame.data(),
+                        static_cast<std::uint32_t>(frame.size()), timeoutMs);
+    log.write("send", seq, event, frame.size(),
+              static_cast<std::int64_t>(sendStatus), frame, payload);
+    return sendStatus;
+}
+
+/*
+ * Function Name:    sendS08CardReply
+ * Input:            channel - card CTRL server channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   requestEvent - received request event;
+ *                   reply - S08 control reply fields.
+ * Output:           log - reply record appended.
+ * Returns:          Send status code.
+ * Description:      Encode and send one S08 control reply frame.
+ */
+IBCS_STATUS_E sendS08CardReply(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
+                               const IBCS_SCENARIO_PROFILE_T &profile,
+                               const Event &requestEvent,
+                               const IBCS_CONTROL_S08_REPLY_T &reply)
+{
+    const Bytes payload = encodeS08Reply(reply);
+    const Event replyEvent = makeResultEvent(
+        IBCS_SCENARIO_KIND_REPLY, reply.result, requestEvent.op, reply.instance,
+        reply.run, profile.source, reply.commandId, payload);
+    const Bytes frame = encode(replyEvent);
+    const IBCS_STATUS_E sendStatus = ibcsSendMessage(
+        channel, frame.data(), static_cast<std::uint32_t>(frame.size()),
+        IBCS_CONTROL_S08_RECV_TIMEOUT_MS);
+    log.write("reply", requestEvent.seq, replyEvent, frame.size(),
+              static_cast<std::int64_t>(sendStatus), frame, payload);
+    return sendStatus;
+}
+
+/*
+ * Function Name:    receiveS08ControlRequest
+ * Input:            channel - card CTRL server channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   timeoutMs - receive wait budget in milliseconds;
+ *                   out - received request fields.
+ * Output:           out - status, event and decoded request fields;
+ *                   log - recv record appended.
+ * Returns:          True when a valid S08 control request was received.
+ * Description:      Receive, decode, validate and log one S08 control
+ *                   request from the host fixture.
+ */
+bool receiveS08ControlRequest(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
+                              const IBCS_SCENARIO_PROFILE_T &profile,
+                              std::uint32_t timeoutMs,
+                              IBCS_RESULT_S08_REQUEST_T &out)
+{
+    out = {};
+    Bytes buffer(static_cast<std::size_t>(IBCS_CONTROL_S08_MAX_FRAME_BYTES),
+                 0U);
+    std::uint32_t actualLen = 0U;
+    out.status = ibcsRecvMessage(channel, buffer.data(),
+                                 IBCS_CONTROL_S08_MAX_FRAME_BYTES, &actualLen,
+                                 timeoutMs);
+    Bytes frame;
+    Event decoded{};
+    bool eventDecoded = false;
+    if ((IBCS_OK == out.status) &&
+        (actualLen <= IBCS_CONTROL_S08_MAX_FRAME_BYTES))
+    {
+        frame.assign(buffer.begin(), buffer.begin() + actualLen);
+        eventDecoded = decode(frame, decoded);
+    }
+    if (eventDecoded)
+    {
+        log.write("recv", decoded.seq, decoded, frame.size(),
+                  static_cast<std::int64_t>(out.status), frame, decoded.data);
+    }
+    else
+    {
+        log.write("recv", 0U, Event{}, frame.size(),
+                  static_cast<std::int64_t>(out.status), frame, Bytes());
+    }
+    if ((IBCS_OK != out.status) || !eventDecoded)
+    {
+        return false;
+    }
+    std::uint8_t action = 0U;
+    std::uint8_t mode = 0U;
+    std::uint64_t commandId = 0U;
+    if (!decodeS08Request(decoded.data, action, mode, commandId))
+    {
+        return false;
+    }
+    const bool valid = (decoded.kind == IBCS_SCENARIO_KIND_REQUEST) &&
+                       (decoded.op == opForAction(action)) &&
+                       (decoded.source == profile.source) &&
+                       (decoded.seq == commandId);
+    if (!valid)
+    {
+        return false;
+    }
+    out.event = decoded;
+    out.action = action;
+    out.mode = mode;
+    out.commandId = commandId;
+    out.decoded = true;
+    return true;
+}
+
+/*
+ * Function Name:    receiveS08Frame
+ * Input:            channel - host RESULT receive channel;
+ *                   log - event recorder;
+ *                   timeoutMs - receive wait budget in milliseconds;
+ *                   out - received frame and decoded fields.
+ * Output:           out - status, frame, event and targets;
+ *                   log - recv record appended.
+ * Returns:          none
+ * Description:      Receive and log one S08 observation frame with finite
+ *                   budget and strict payload decode.
+ */
+void receiveS08Frame(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
+                     std::uint32_t timeoutMs, IBCS_RESULT_S08_RECV_T &out)
+{
+    out = {};
+    Bytes buffer(static_cast<std::size_t>(IBCS_RESULT_S08_MAX_OBS_FRAME_BYTES),
+                 0U);
+    std::uint32_t actualLen = 0U;
+    out.status = ibcsRecvMessage(channel, buffer.data(),
+                                 IBCS_RESULT_S08_MAX_OBS_FRAME_BYTES,
+                                 &actualLen, timeoutMs);
+    if ((IBCS_OK == out.status) &&
+        (actualLen <= IBCS_RESULT_S08_MAX_OBS_FRAME_BYTES))
+    {
+        out.frame.assign(buffer.begin(), buffer.begin() + actualLen);
+        out.eventDecoded = decode(out.frame, out.event);
+        if (out.eventDecoded &&
+            (out.event.kind == IBCS_RESULT_KIND_OBSERVATION))
+        {
+            out.payloadDecoded =
+                decodeObservationPayload(out.event.data, out.targets);
+        }
+    }
+    if (out.eventDecoded)
+    {
+        const Bytes payload = out.event.data;
+        log.write("recv", out.event.seq, out.event, out.frame.size(),
+                  static_cast<std::int64_t>(out.status), out.frame, payload);
+    }
+    else
+    {
+        log.write("recv", 0U, Event{}, out.frame.size(),
+                  static_cast<std::int64_t>(out.status), out.frame, Bytes());
+    }
+}
+
+/*
+ * Function Name:    handleS08Observation
+ * Input:            log - event recorder; profile - shared profile;
+ *                   host - host control state updated on discovery;
+ *                   rx - receive eligibility and counters updated in place;
+ *                   event - decoded observation event;
+ *                   targets - decoded target list;
+ *                   decoded - true when event and payload decoded.
+ * Output:           host, rx and log updated.
+ * Returns:          Observation handling outcome including discovery.
+ * Description:      Apply instance, batch, source, readiness and sequence
+ *                   qualification across pre-discovery, pre-recovery and
+ *                   post-recovery windows without mixing X/7 and Y/7.
+ */
+IBCS_RESULT_S08_RX_EVENT_E handleS08Observation(
+    IBCS_RESULT_LOG_T &log, const IBCS_SCENARIO_PROFILE_T &profile,
+    IBCS_CONTROL_S08_HOST_T &host, IBCS_RESULT_S08_RX_T &rx, const Event &event,
+    const std::vector<std::uint64_t> &targets, bool decoded)
+{
+    const std::uint64_t target = (!targets.empty()) ? targets.front() : 0U;
+    const bool headerValid =
+        decoded && (event.kind == IBCS_RESULT_KIND_OBSERVATION) &&
+        (event.status == IBCS_RESULT_STATUS_OK) &&
+        (event.source == profile.source) &&
+        (event.run == IBCS_CONTROL_S08_RUN) && (targets.size() == 1U);
+    IBCS_RESULT_S08_RECORD_T record = {};
+    record.source = event.source;
+    record.seq = event.seq;
+    record.target = target;
+    if (!rx.discovered)
+    {
+        if (headerValid && rx.activeValid &&
+            (event.instance == rx.activeInstance) &&
+            (event.run == rx.activeRun))
+        {
+            if ((!rx.hasAcceptedSeq) || (event.seq > rx.lastAcceptedSeq))
+            {
+                record.outcome = IBCS_RESULT_S08_OBS_ACCEPTED;
+                record.window = IBCS_RESULT_S08_WINDOW_PRE_DISCOVERY;
+                record.state = host.serviceState;
+                record.ready = host.ready;
+                record.flags =
+                    s08RecordFlags(true, host.resultUnknown, false,
+                                   event.seq == IBCS_CONTROL_S08_REUSED_SEQ);
+                record.instance = event.instance;
+                record.run = event.run;
+                record.extra = rx.hasAcceptedSeq ? rx.lastAcceptedSeq : 0U;
+                rx.hasAcceptedSeq = true;
+                rx.lastAcceptedSeq = event.seq;
+                rx.acceptedPreDiscovery += 1U;
+                logS08ObservationDecision(log, profile, event, target, "accept",
+                                          record);
+                return IBCS_RESULT_S08_RX_ACCEPTED;
+            }
+            record.outcome = IBCS_RESULT_S08_OBS_REJECT_SEQ;
+            record.window = IBCS_RESULT_S08_WINDOW_PRE_DISCOVERY;
+            record.flags =
+                s08RecordFlags(false, host.resultUnknown, false,
+                               event.seq == IBCS_CONTROL_S08_REUSED_SEQ);
+            record.instance = event.instance;
+            record.run = event.run;
+            rx.rejectedTotal += 1U;
+            logS08ObservationDecision(log, profile, event, target, "reject",
+                                      record);
+            return IBCS_RESULT_S08_RX_REJECTED;
+        }
+        if (headerValid && rx.activeValid &&
+            (event.instance != rx.activeInstance))
+        {
+            recordS08Discovery(log, profile, host, rx, event.instance,
+                               IBCS_CONTROL_S08_DISCOVER_NEW_INSTANCE);
+            record.outcome = IBCS_RESULT_S08_OBS_REJECT_UNVERIFIED_INSTANCE;
+            record.window = IBCS_RESULT_S08_WINDOW_POST_DISCOVERY;
+            record.state = host.serviceState;
+            record.ready = host.ready;
+            record.flags =
+                s08RecordFlags(false, host.resultUnknown, true,
+                               event.seq == IBCS_CONTROL_S08_REUSED_SEQ);
+            record.instance = event.instance;
+            record.run = event.run;
+            rx.rejectedTotal += 1U;
+            rx.rejectedPreRecovery += 1U;
+            logS08ObservationDecision(log, profile, event, target, "reject",
+                                      record);
+            return IBCS_RESULT_S08_RX_DISCOVERY;
+        }
+        record.outcome = !decoded ? IBCS_RESULT_S08_OBS_REJECT_DECODE
+                                  : IBCS_RESULT_S08_OBS_REJECT_NO_ACTIVE;
+        record.window = IBCS_RESULT_S08_WINDOW_PRE_DISCOVERY;
+        record.state = host.serviceState;
+        record.ready = host.ready;
+        record.flags = s08RecordFlags(false, host.resultUnknown, false,
+                                      event.seq == IBCS_CONTROL_S08_REUSED_SEQ);
+        record.instance = event.instance;
+        record.run = event.run;
+        rx.rejectedTotal += 1U;
+        logS08ObservationDecision(log, profile, event, target, "reject",
+                                  record);
+        return IBCS_RESULT_S08_RX_REJECTED;
+    }
+    if (!rx.recovered)
+    {
+        std::uint8_t outcome = IBCS_RESULT_S08_OBS_REJECT_INSTANCE;
+        if (!decoded)
+        {
+            outcome = IBCS_RESULT_S08_OBS_REJECT_DECODE;
+        }
+        else if (event.instance == rx.activeInstance)
+        {
+            outcome = IBCS_RESULT_S08_OBS_REJECT_OLD_INSTANCE;
+        }
+        else if (event.instance == host.newInstance)
+        {
+            if ((host.ready == 0U) ||
+                (host.serviceState == IBCS_CONTROL_S08_STATE_NOT_READY))
+            {
+                outcome = IBCS_RESULT_S08_OBS_REJECT_NOT_READY;
+            }
+            else
+            {
+                outcome = IBCS_RESULT_S08_OBS_REJECT_NOT_RECOVERED;
+            }
+        }
+        else if (!headerValid)
+        {
+            outcome = IBCS_RESULT_S08_OBS_REJECT_FAILURE;
+        }
+        record.outcome = outcome;
+        record.window = IBCS_RESULT_S08_WINDOW_POST_DISCOVERY;
+        record.state = host.serviceState;
+        record.ready = host.ready;
+        const bool newInstance = (event.instance == host.newInstance);
+        record.flags = s08RecordFlags(false, host.resultUnknown, newInstance,
+                                      event.seq == IBCS_CONTROL_S08_REUSED_SEQ);
+        record.instance = event.instance;
+        record.run = event.run;
+        rx.rejectedTotal += 1U;
+        rx.rejectedPreRecovery += 1U;
+        if (outcome == IBCS_RESULT_S08_OBS_REJECT_OLD_INSTANCE)
+        {
+            rx.rejectedOldInstance += 1U;
+        }
+        logS08ObservationDecision(log, profile, event, target, "reject",
+                                  record);
+        return IBCS_RESULT_S08_RX_REJECTED;
+    }
+    std::uint8_t outcome = IBCS_RESULT_S08_OBS_ACCEPTED;
+    if (!decoded)
+    {
+        outcome = IBCS_RESULT_S08_OBS_REJECT_DECODE;
+    }
+    else if (!headerValid)
+    {
+        if (event.status != IBCS_RESULT_STATUS_OK)
+        {
+            outcome = IBCS_RESULT_S08_OBS_REJECT_FAILURE;
+        }
+        else if (event.source != profile.source)
+        {
+            outcome = IBCS_RESULT_S08_OBS_REJECT_SOURCE_MISMATCH;
+        }
+        else if (event.run != rx.recoveredRun)
+        {
+            outcome = IBCS_RESULT_S08_OBS_REJECT_RUN_MISMATCH;
+        }
+        else
+        {
+            outcome = IBCS_RESULT_S08_OBS_REJECT_FAILURE;
+        }
+    }
+    else if (event.instance != rx.recoveredInstance)
+    {
+        outcome = (event.instance == host.initialInstance)
+                      ? IBCS_RESULT_S08_OBS_REJECT_OLD_INSTANCE
+                      : IBCS_RESULT_S08_OBS_REJECT_INSTANCE;
+    }
+    else if (event.run != rx.recoveredRun)
+    {
+        outcome = IBCS_RESULT_S08_OBS_REJECT_RUN_MISMATCH;
+    }
+    else if (event.source != profile.source)
+    {
+        outcome = IBCS_RESULT_S08_OBS_REJECT_SOURCE_MISMATCH;
+    }
+    else if ((rx.hasAcceptedSeq) && (event.seq <= rx.lastAcceptedSeq))
+    {
+        outcome = IBCS_RESULT_S08_OBS_REJECT_SEQ;
+    }
+    else
+    {
+        outcome = IBCS_RESULT_S08_OBS_ACCEPTED;
+    }
+    if (outcome == IBCS_RESULT_S08_OBS_ACCEPTED)
+    {
+        record.outcome = outcome;
+        record.window = IBCS_RESULT_S08_WINDOW_POST_RECOVERY;
+        record.state = host.serviceState;
+        record.ready = host.ready;
+        record.flags = s08RecordFlags(true, host.resultUnknown, true,
+                                      event.seq == IBCS_CONTROL_S08_REUSED_SEQ);
+        record.instance = event.instance;
+        record.run = event.run;
+        record.extra = rx.hasAcceptedSeq ? rx.lastAcceptedSeq : 0U;
+        rx.hasAcceptedSeq = true;
+        rx.lastAcceptedSeq = event.seq;
+        rx.acceptedPostRecovery += 1U;
+        logS08ObservationDecision(log, profile, event, target, "accept",
+                                  record);
+        return IBCS_RESULT_S08_RX_ACCEPTED;
+    }
+    record.outcome = outcome;
+    record.window = IBCS_RESULT_S08_WINDOW_POST_RECOVERY;
+    record.state = host.serviceState;
+    record.ready = host.ready;
+    record.flags = s08RecordFlags(false, host.resultUnknown,
+                                  event.instance == rx.recoveredInstance,
+                                  event.seq == IBCS_CONTROL_S08_REUSED_SEQ);
+    record.instance = event.instance;
+    record.run = event.run;
+    rx.rejectedTotal += 1U;
+    rx.rejectedPostRecovery += 1U;
+    if (outcome == IBCS_RESULT_S08_OBS_REJECT_OLD_INSTANCE)
+    {
+        rx.rejectedOldInstance += 1U;
+    }
+    logS08ObservationDecision(log, profile, event, target, "reject", record);
+    return IBCS_RESULT_S08_RX_REJECTED;
+}
+
+/*
+ * Function Name:    callS08Control
+ * Input:            channel - host CTRL client channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   requestInstance - header instance field;
+ *                   action - action byte; mode - mode byte;
+ *                   commandId - command identifier; timeoutMs - call budget.
+ * Output:           log - send and recv records appended;
+ *                   out - call status and decoded reply fields.
+ * Returns:          none
+ * Description:      Build one S08 control request, invoke the public call
+ *                   entry and log both request and reply or timeout.
+ */
+void callS08Control(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
+                    const IBCS_SCENARIO_PROFILE_T &profile,
+                    std::uint64_t requestInstance, std::uint8_t action,
+                    std::uint8_t mode, std::uint64_t commandId,
+                    std::uint32_t timeoutMs, IBCS_RESULT_S08_CALL_T &out)
+{
+    out = {};
+    const Bytes payload = encodeS08Request(action, mode, commandId);
+    const Event requestEvent = makeResultEvent(
+        IBCS_SCENARIO_KIND_REQUEST, 0U, opForAction(action), requestInstance,
+        0U, profile.source, commandId, payload);
+    const Bytes requestFrame = encode(requestEvent);
+    Bytes replyBuffer(
+        static_cast<std::size_t>(IBCS_RESULT_S08_MAX_REPLY_FRAME_BYTES), 0U);
+    std::uint32_t replyLen = 0U;
+    out.status = ibcsCallChannel(
+        channel, requestFrame.data(),
+        static_cast<std::uint32_t>(requestFrame.size()), replyBuffer.data(),
+        IBCS_RESULT_S08_MAX_REPLY_FRAME_BYTES, &replyLen, timeoutMs);
+    log.write("send", commandId, requestEvent, requestFrame.size(),
+              static_cast<std::int64_t>(out.status), requestFrame, payload);
+    if ((IBCS_OK == out.status) &&
+        (replyLen <= IBCS_RESULT_S08_MAX_REPLY_FRAME_BYTES))
+    {
+        out.replyFrame.assign(replyBuffer.begin(),
+                              replyBuffer.begin() + replyLen);
+        out.replyDecoded = decode(out.replyFrame, out.replyEvent);
+        if (out.replyDecoded)
+        {
+            out.payloadDecoded = decodeS08Reply(out.replyEvent.data, out.reply);
+        }
+    }
+    if (out.replyDecoded)
+    {
+        log.write("recv", out.replyEvent.seq, out.replyEvent,
+                  out.replyFrame.size(), static_cast<std::int64_t>(out.status),
+                  out.replyFrame, out.replyEvent.data);
+    }
+    else
+    {
+        log.write("recv", 0U, Event{}, out.replyFrame.size(),
+                  static_cast<std::int64_t>(out.status), out.replyFrame,
+                  Bytes());
+    }
+}
+
+/*
+ * Function Name:    s08RequestInstance
+ * Input:            host - host control state.
+ * Output:           none
+ * Returns:          Instance field used for the next control request.
+ * Description:      Prefer the observed new instance after discovery and
+ *                   otherwise use the known old instance.
+ */
+std::uint64_t s08RequestInstance(const IBCS_CONTROL_S08_HOST_T &host)
+{
+    if (host.newInstance != 0U)
+    {
+        return host.newInstance;
+    }
+    return host.serviceInstance;
+}
+
+/*
+ * Function Name:    logS08QueryDecision
+ * Input:            log - event recorder; profile - shared profile;
+ *                   host - host control state; commandId - query command;
+ *                   outcome - query outcome byte; reply - decoded reply;
+ *                   extra - query index.
+ * Output:           log - decision record appended.
+ * Returns:          none
+ * Description:      Append one host query decision record with window and
+ *                   retained old operation flags.
+ */
+void logS08QueryDecision(IBCS_RESULT_LOG_T &log,
+                         const IBCS_SCENARIO_PROFILE_T &profile,
+                         const IBCS_CONTROL_S08_HOST_T &host,
+                         std::uint64_t commandId, std::uint8_t outcome,
+                         const IBCS_CONTROL_S08_REPLY_T &reply,
+                         std::uint64_t extra)
+{
+    IBCS_RESULT_S08_RECORD_T record = {};
+    record.outcome = outcome;
+    record.window = (outcome == IBCS_CONTROL_S08_QUERY_VERIFIED)
+                        ? IBCS_RESULT_S08_WINDOW_POST_RECOVERY
+                        : IBCS_RESULT_S08_WINDOW_POST_DISCOVERY;
+    record.state = reply.state;
+    record.ready = reply.ready;
+    record.flags =
+        s08RecordFlags(false, host.resultUnknown,
+                       reply.instance != host.initialInstance, false);
+    record.commandId = commandId;
+    record.instance = reply.instance;
+    record.run = reply.run;
+    record.owner = reply.owner;
+    record.source = profile.source;
+    record.seq = commandId;
+    record.extra = extra;
+    logS08FrameRecord(log, "decision", profile, reply.instance, reply.run,
+                      commandId, opForAction(IBCS_CONTROL_ACTION_QUERY),
+                      record);
+}
+
+/*
+ * Function Name:    logS08Guard
+ * Input:            log - event recorder; profile - shared profile;
+ *                   host - host control state; commandId - query command;
+ *                   extra - query index.
+ * Output:           log - guard record appended.
+ * Returns:          none
+ * Description:      Record that no conflicting automatic START command was
+ *                   emitted while the service was unavailable or idle.
+ */
+void logS08Guard(IBCS_RESULT_LOG_T &log, const IBCS_SCENARIO_PROFILE_T &profile,
+                 const IBCS_CONTROL_S08_HOST_T &host, std::uint64_t commandId,
+                 std::uint8_t state, std::uint8_t ready, std::uint64_t extra)
+{
+    IBCS_RESULT_S08_RECORD_T record = {};
+    record.outcome = IBCS_RESULT_S08_GUARD_AUTO_START_BLOCKED;
+    record.window = IBCS_RESULT_S08_WINDOW_POST_DISCOVERY;
+    record.state = state;
+    record.ready = ready;
+    record.flags = s08RecordFlags(false, host.resultUnknown,
+                                  host.newInstance != 0U, false);
+    record.commandId = commandId;
+    record.instance =
+        (host.newInstance != 0U) ? host.newInstance : host.serviceInstance;
+    record.source = profile.source;
+    record.seq = commandId;
+    record.extra = extra;
+    logS08FrameRecord(log, "guard", profile, record.instance, 0U, commandId,
+                      opForAction(IBCS_CONTROL_ACTION_QUERY), record);
+}
+
+/*
+ * Function Name:    logS08Recover
+ * Input:            log - event recorder; profile - shared profile;
+ *                   host - host control state; commandId - verifying query.
+ * Output:           log - recover record appended.
+ * Returns:          none
+ * Description:      Record verified new instance, batch and ownership while
+ *                   preserving any old operation unknown flag.
+ */
+void logS08Recover(IBCS_RESULT_LOG_T &log,
+                   const IBCS_SCENARIO_PROFILE_T &profile,
+                   const IBCS_CONTROL_S08_HOST_T &host, std::uint64_t commandId)
+{
+    IBCS_RESULT_S08_RECORD_T record = {};
+    record.outcome = 0U;
+    record.window = IBCS_RESULT_S08_WINDOW_NONE;
+    record.state = host.serviceState;
+    record.ready = host.ready;
+    record.flags = s08RecordFlags(false, host.resultUnknown, true, false);
+    record.commandId = commandId;
+    record.instance = host.serviceInstance;
+    record.run = host.serviceRun;
+    record.owner = host.serviceOwner;
+    record.source = profile.source;
+    record.seq = commandId;
+    logS08FrameRecord(log, "recover", profile, host.serviceInstance,
+                      host.serviceRun, commandId,
+                      opForAction(IBCS_CONTROL_ACTION_QUERY), record);
+}
+
+/*
+ * Function Name:    logS08Done
+ * Input:            log - event recorder; profile - shared profile;
+ *                   host - host control state; rx - receive counters.
+ * Output:           log - done summary record appended.
+ * Returns:          none
+ * Description:      Serialize and append the S08 host summary histogram.
+ */
+void logS08Done(IBCS_RESULT_LOG_T &log, const IBCS_SCENARIO_PROFILE_T &profile,
+                const IBCS_CONTROL_S08_HOST_T &host,
+                const IBCS_RESULT_S08_RX_T &rx)
+{
+    std::uint64_t values[IBCS_RESULT_S08_SUM_FIELD_COUNT] = {};
+    values[IBCS_RESULT_S08_SUM_PRE_ACCEPTED] = rx.acceptedPreDiscovery;
+    values[IBCS_RESULT_S08_SUM_PRE_RECOVERY_ACCEPTED] =
+        rx.acceptedPostDiscovery;
+    values[IBCS_RESULT_S08_SUM_POST_RECOVERY_ACCEPTED] =
+        rx.acceptedPostRecovery;
+    values[IBCS_RESULT_S08_SUM_REJECTED_TOTAL] = rx.rejectedTotal;
+    values[IBCS_RESULT_S08_SUM_REJECTED_OLD_INSTANCE] = rx.rejectedOldInstance;
+    values[IBCS_RESULT_S08_SUM_REJECTED_PRE_RECOVERY] = rx.rejectedPreRecovery;
+    values[IBCS_RESULT_S08_SUM_QUERY_ATTEMPTS] = rx.queryAttempts;
+    values[IBCS_RESULT_S08_SUM_QUERY_TIMEOUTS] = host.queryTimeoutCount;
+    values[IBCS_RESULT_S08_SUM_REPLAY_COUNT] = host.replayCount;
+    values[IBCS_RESULT_S08_SUM_AUTO_START_COUNT] = host.autoStartCount;
+    values[IBCS_RESULT_S08_SUM_CONFLICT_ATTEMPTS] =
+        host.conflictingStartAttempts;
+    values[IBCS_RESULT_S08_SUM_OLD_UNKNOWN] = host.resultUnknown ? 1U : 0U;
+    values[IBCS_RESULT_S08_SUM_RECOVERED] = host.recovered ? 1U : 0U;
+    values[IBCS_RESULT_S08_SUM_DISCOVERY_COUNT] = rx.discoveryCount;
+    values[IBCS_RESULT_S08_SUM_RECOVERED_INSTANCE] =
+        host.recovered ? host.serviceInstance : 0U;
+    values[IBCS_RESULT_S08_SUM_RECOVERED_RUN] =
+        host.recovered ? host.serviceRun : 0U;
+    values[IBCS_RESULT_S08_SUM_RECOVERED_OWNER] =
+        host.recovered ? host.serviceOwner : 0U;
+    values[IBCS_RESULT_S08_SUM_REJECTED_POST_RECOVERY] =
+        rx.rejectedPostRecovery;
+    const Bytes payload = encodeS08Summary(values);
+    const Event event =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, host.serviceInstance,
+                        0U, profile.source, 0U, payload);
+    log.write("done", 0U, event, payload.size(), 0, Bytes(), payload);
+}
+
+/*
+ * Function Name:    recordS08StartTimeout
+ * Input:            log - event recorder; profile - shared profile;
+ *                   host - host control state updated in place;
+ *                   rx - receive state updated in place.
+ * Output:           host, rx and log updated.
+ * Returns:          none
+ * Description:      Treat a START timeout as discovery, revoke old batch
+ *                   eligibility and keep the old operation outcome unknown.
+ */
+void recordS08StartTimeout(IBCS_RESULT_LOG_T &log,
+                           const IBCS_SCENARIO_PROFILE_T &profile,
+                           IBCS_CONTROL_S08_HOST_T &host,
+                           IBCS_RESULT_S08_RX_T &rx)
+{
+    const std::uint64_t oldInstance = rx.activeInstance;
+    const std::uint64_t oldRun = rx.activeRun;
+    s08ApplyStartTimeout(host);
+    rx.discovered = true;
+    rx.recovered = false;
+    rx.activeValid = false;
+    rx.discoveryCount += 1U;
+    IBCS_RESULT_S08_RECORD_T discover = {};
+    discover.outcome = IBCS_CONTROL_S08_DISCOVER_START_TIMEOUT;
+    discover.window = IBCS_RESULT_S08_WINDOW_NONE;
+    discover.state = host.serviceState;
+    discover.ready = host.ready;
+    discover.flags = s08RecordFlags(false, host.resultUnknown, false, false);
+    discover.source = profile.source;
+    logS08Record(log, "discover", IBCS_RESULT_KIND_DECISION, 0U, 0U, 0U, 0U,
+                 profile.source, 0U, discover);
+    IBCS_RESULT_S08_RECORD_T revoke = {};
+    revoke.window = IBCS_RESULT_S08_WINDOW_NONE;
+    revoke.state = host.serviceState;
+    revoke.ready = host.ready;
+    revoke.flags = s08RecordFlags(false, host.resultUnknown, false, false);
+    revoke.instance = oldInstance;
+    revoke.run = oldRun;
+    revoke.source = profile.source;
+    logS08Record(log, "revoke", IBCS_RESULT_KIND_DECISION, 0U, 0U, oldInstance,
+                 oldRun, profile.source, 0U, revoke);
+}
+
+/*
+ * Function Name:    receiveS08ObservationDecision
+ * Input:            channel - host RESULT receive channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   host - host control state updated on discovery;
+ *                   rx - receive eligibility updated in place;
+ *                   timeoutMs - receive budget in milliseconds.
+ * Output:           rx, host and log updated;
+ *                   eventOut - handling outcome.
+ * Returns:          True when one frame was received and handled.
+ * Description:      Receive one frame with finite budget and dispatch it
+ *                   through S08 observation qualification.
+ */
+bool receiveS08ObservationDecision(IBCS_CHANNEL_T *channel,
+                                   IBCS_RESULT_LOG_T &log,
+                                   const IBCS_SCENARIO_PROFILE_T &profile,
+                                   IBCS_CONTROL_S08_HOST_T &host,
+                                   IBCS_RESULT_S08_RX_T &rx,
+                                   std::uint32_t timeoutMs,
+                                   IBCS_RESULT_S08_RX_EVENT_E &eventOut)
+{
+    IBCS_RESULT_S08_RECV_T received;
+    receiveS08Frame(channel, log, timeoutMs, received);
+    if (IBCS_OK != received.status)
+    {
+        eventOut = IBCS_RESULT_S08_RX_NONE;
+        return false;
+    }
+    const bool decoded = received.eventDecoded && received.payloadDecoded;
+    eventOut = handleS08Observation(log, profile, host, rx, received.event,
+                                    received.targets, decoded);
+    return true;
+}
+
+/*
+ * Function Name:    runS08HostQuery
+ * Input:            ctrl - host CTRL client channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   host - host control state updated from replies;
+ *                   rx - receive state updated on recovery;
+ *                   queryIndex - one-based query script index;
+ *                   outcomeOut - verified query outcome.
+ * Output:           host, rx and log updated.
+ * Returns:          True when one query reply was processed.
+ * Description:      Issue a bounded-retry QUERY, verify association and
+ *                   classify readiness, instance, batch and ownership while
+ *                   retaining old operation unknown state.
+ */
+bool runS08HostQuery(IBCS_CHANNEL_T *ctrl, IBCS_RESULT_LOG_T &log,
+                     const IBCS_SCENARIO_PROFILE_T &profile,
+                     IBCS_CONTROL_S08_HOST_T &host, IBCS_RESULT_S08_RX_T &rx,
+                     std::uint64_t queryIndex,
+                     IBCS_CONTROL_S08_QUERY_OUTCOME_E &outcomeOut)
+{
+    const std::uint64_t commandId =
+        IBCS_CONTROL_S08_FIRST_QUERY_ID + (queryIndex - 1U);
+    for (std::uint32_t attempt = 0U; attempt < IBCS_CONTROL_S08_QUERY_ATTEMPTS;
+         ++attempt)
+    {
+        IBCS_RESULT_S08_CALL_T call;
+        rx.queryAttempts += 1U;
+        callS08Control(ctrl, log, profile, s08RequestInstance(host),
+                       IBCS_CONTROL_ACTION_QUERY, 0U, commandId,
+                       IBCS_CONTROL_S08_QUERY_TIMEOUT_MS, call);
+        if (IBCS_TIMEOUT == call.status)
+        {
+            host.queryTimeoutCount += 1U;
+            IBCS_RESULT_S08_RECORD_T record = {};
+            record.outcome = IBCS_CONTROL_S08_QUERY_TIMEOUT;
+            record.window = IBCS_RESULT_S08_WINDOW_POST_DISCOVERY;
+            record.flags = s08RecordFlags(false, host.resultUnknown,
+                                          host.newInstance != 0U, false);
+            record.commandId = commandId;
+            record.instance = (host.newInstance != 0U) ? host.newInstance
+                                                       : host.serviceInstance;
+            record.source = profile.source;
+            record.seq = commandId;
+            record.extra = queryIndex;
+            logS08FrameRecord(log, "decision", profile, record.instance, 0U,
+                              commandId, opForAction(IBCS_CONTROL_ACTION_QUERY),
+                              record);
+            continue;
+        }
+        if (IBCS_OK != call.status)
+        {
+            return false;
+        }
+        const bool associated =
+            call.replyDecoded && call.payloadDecoded &&
+            (call.replyEvent.kind == IBCS_SCENARIO_KIND_REPLY) &&
+            (call.replyEvent.op == opForAction(IBCS_CONTROL_ACTION_QUERY)) &&
+            (call.replyEvent.seq == commandId) &&
+            (call.replyEvent.source == profile.source) &&
+            (call.replyEvent.instance == call.reply.instance) &&
+            (call.replyEvent.run == call.reply.run) &&
+            (call.replyEvent.status == call.reply.result);
+        if (!associated)
+        {
+            IBCS_RESULT_S08_RECORD_T record = {};
+            record.outcome = IBCS_CONTROL_S08_QUERY_REPLY_MISMATCH;
+            record.window = IBCS_RESULT_S08_WINDOW_POST_DISCOVERY;
+            record.flags =
+                s08RecordFlags(false, host.resultUnknown, false, false);
+            record.commandId = commandId;
+            record.source = profile.source;
+            record.seq = commandId;
+            record.extra = queryIndex;
+            logS08FrameRecord(log, "decision", profile, 0U, 0U, commandId,
+                              opForAction(IBCS_CONTROL_ACTION_QUERY), record);
+            return false;
+        }
+        host.queryCount += 1U;
+        const IBCS_CONTROL_S08_QUERY_OUTCOME_E outcome =
+            s08ApplyQueryReply(host, call.reply);
+        logS08QueryDecision(log, profile, host, commandId,
+                            static_cast<std::uint8_t>(outcome), call.reply,
+                            queryIndex);
+        if (IBCS_CONTROL_S08_QUERY_VERIFIED == outcome)
+        {
+            rx.recovered = true;
+            rx.recoveredInstance = host.serviceInstance;
+            rx.recoveredRun = host.serviceRun;
+            rx.hasAcceptedSeq = false;
+            rx.lastAcceptedSeq = 0U;
+            logS08Recover(log, profile, host, commandId);
+        }
+        else if ((IBCS_CONTROL_S08_QUERY_NOT_READY == outcome) ||
+                 (IBCS_CONTROL_S08_QUERY_IDLE_UNKNOWN == outcome))
+        {
+            logS08Guard(log, profile, host, commandId, call.reply.state,
+                        call.reply.ready, queryIndex);
+        }
+        outcomeOut = outcome;
+        return true;
+    }
+    return false;
+}
+
+/*
+ * Function Name:    runS08HostExecute
+ * Input:            resultChannel - host RESULT receive channel;
+ *                   ctrlChannel - host CTRL client channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   host - host control state; rx - receive state.
+ * Output:           host, rx and log updated.
+ * Returns:          True when the execute-before-reply restart script ran.
+ * Description:      Drive START timeout discovery, old batch rejection,
+ *                   retry QUERY verification across not-ready, idle and
+ *                   mismatch branches, recovery and post-recovery samples.
+ */
+bool runS08HostExecute(IBCS_CHANNEL_T *resultChannel,
+                       IBCS_CHANNEL_T *ctrlChannel, IBCS_RESULT_LOG_T &log,
+                       const IBCS_SCENARIO_PROFILE_T &profile,
+                       IBCS_CONTROL_S08_HOST_T &host, IBCS_RESULT_S08_RX_T &rx)
+{
+    IBCS_RESULT_S08_CALL_T startCall;
+    callS08Control(ctrlChannel, log, profile, profile.instance,
+                   IBCS_CONTROL_ACTION_START, IBCS_CONTROL_S08_MODE_EXEC_EXIT,
+                   IBCS_CONTROL_S08_COMMAND_ID,
+                   IBCS_CONTROL_S08_START_TIMEOUT_MS, startCall);
+    if (IBCS_TIMEOUT != startCall.status)
+    {
+        return false;
+    }
+    recordS08StartTimeout(log, profile, host, rx);
+    bool ok = true;
+    IBCS_RESULT_S08_RX_EVENT_E eventOut = IBCS_RESULT_S08_RX_NONE;
+    if (!receiveS08ObservationDecision(resultChannel, log, profile, host, rx,
+                                       IBCS_CONTROL_S08_RECV_TIMEOUT_MS,
+                                       eventOut))
+    {
+        ok = false;
+    }
+    for (std::uint32_t query = 1U;
+         ok && (query <= IBCS_CONTROL_S08_EXEC_QUERIES); ++query)
+    {
+        IBCS_CONTROL_S08_QUERY_OUTCOME_E outcome =
+            IBCS_CONTROL_S08_QUERY_RESULT_ERROR;
+        if (!runS08HostQuery(ctrlChannel, log, profile, host, rx, query,
+                             outcome))
+        {
+            ok = false;
+            break;
+        }
+        std::uint32_t observations = 0U;
+        if ((1U == query) || (2U == query))
+        {
+            observations = 1U;
+        }
+        else if (5U == query)
+        {
+            observations = 4U;
+        }
+        for (std::uint32_t i = 0U; ok && (i < observations); ++i)
+        {
+            if (!receiveS08ObservationDecision(
+                    resultChannel, log, profile, host, rx,
+                    IBCS_CONTROL_S08_RECV_TIMEOUT_MS, eventOut))
+            {
+                ok = false;
+            }
+        }
+    }
+    return ok;
+}
+
+/*
+ * Function Name:    runS08HostSilent
+ * Input:            profilePath - shared profile path for markers;
+ *                   resultChannel - host RESULT receive channel;
+ *                   ctrlChannel - host CTRL client channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   host - host control state; rx - receive state.
+ * Output:           host, rx and log updated.
+ * Returns:          True when the silent restart script ran.
+ * Description:      Confirm old batch, accept pre-discovery window
+ *                   separately, detect new instance from observation,
+ *                   verify Y by QUERY and accept only verified Y samples.
+ */
+bool runS08HostSilent(const std::string &profilePath,
+                      IBCS_CHANNEL_T *resultChannel,
+                      IBCS_CHANNEL_T *ctrlChannel, IBCS_RESULT_LOG_T &log,
+                      const IBCS_SCENARIO_PROFILE_T &profile,
+                      IBCS_CONTROL_S08_HOST_T &host, IBCS_RESULT_S08_RX_T &rx)
+{
+    IBCS_RESULT_S08_CALL_T startCall;
+    callS08Control(ctrlChannel, log, profile, profile.instance,
+                   IBCS_CONTROL_ACTION_START, IBCS_CONTROL_S08_MODE_SILENT,
+                   IBCS_CONTROL_S08_COMMAND_ID,
+                   IBCS_CONTROL_S08_START_TIMEOUT_MS, startCall);
+    const bool startAssociated =
+        (IBCS_OK == startCall.status) && startCall.replyDecoded &&
+        startCall.payloadDecoded &&
+        (startCall.replyEvent.kind == IBCS_SCENARIO_KIND_REPLY) &&
+        (startCall.replyEvent.op == opForAction(IBCS_CONTROL_ACTION_START)) &&
+        (startCall.replyEvent.seq == IBCS_CONTROL_S08_COMMAND_ID) &&
+        (startCall.replyEvent.source == profile.source) &&
+        (startCall.replyEvent.instance == startCall.reply.instance) &&
+        (startCall.replyEvent.run == startCall.reply.run) &&
+        (startCall.replyEvent.status == startCall.reply.result) &&
+        s08ApplyStartReply(host, startCall.reply);
+    if (!startAssociated)
+    {
+        return false;
+    }
+    rx.activeValid = true;
+    rx.activeInstance = startCall.reply.instance;
+    rx.activeRun = startCall.reply.run;
+    rx.hasAcceptedSeq = false;
+    rx.lastAcceptedSeq = 0U;
+    IBCS_RESULT_S08_RECORD_T activate = {};
+    activate.outcome = 0U;
+    activate.window = IBCS_RESULT_S08_WINDOW_NONE;
+    activate.state = host.serviceState;
+    activate.ready = host.ready;
+    activate.flags = 0U;
+    activate.commandId = IBCS_CONTROL_S08_COMMAND_ID;
+    activate.instance = host.serviceInstance;
+    activate.run = host.serviceRun;
+    activate.owner = host.serviceOwner;
+    activate.source = profile.source;
+    activate.seq = IBCS_CONTROL_S08_COMMAND_ID;
+    logS08FrameRecord(log, "activate", profile, host.serviceInstance,
+                      host.serviceRun, IBCS_CONTROL_S08_COMMAND_ID,
+                      opForAction(IBCS_CONTROL_ACTION_START), activate);
+    bool ok = true;
+    IBCS_RESULT_S08_RX_EVENT_E eventOut = IBCS_RESULT_S08_RX_NONE;
+    for (std::uint32_t i = 0U; ok && (i < 2U); ++i)
+    {
+        if (!receiveS08ObservationDecision(resultChannel, log, profile, host,
+                                           rx, IBCS_CONTROL_S08_RECV_TIMEOUT_MS,
+                                           eventOut))
+        {
+            ok = false;
+        }
+    }
+    if (ok && !writeMarkerFile(profilePath + ".s08.x.exit_ok"))
+    {
+        ok = false;
+    }
+    bool discovered = false;
+    if (ok)
+    {
+        const auto deadline =
+            std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(IBCS_CONTROL_S08_MARKER_WAIT_MS);
+        while (std::chrono::steady_clock::now() < deadline)
+        {
+            IBCS_RESULT_S08_RECV_T received;
+            receiveS08Frame(resultChannel, log,
+                            IBCS_CONTROL_S08_POLL_TIMEOUT_MS, received);
+            if (IBCS_TIMEOUT == received.status)
+            {
+                continue;
+            }
+            if (IBCS_OK != received.status)
+            {
+                ok = false;
+                break;
+            }
+            const bool decoded =
+                received.eventDecoded && received.payloadDecoded;
+            eventOut =
+                handleS08Observation(log, profile, host, rx, received.event,
+                                     received.targets, decoded);
+            if (IBCS_RESULT_S08_RX_DISCOVERY == eventOut)
+            {
+                discovered = true;
+                break;
+            }
+        }
+        if (!discovered)
+        {
+            ok = false;
+        }
+    }
+    for (std::uint32_t query = 1U;
+         ok && (query <= IBCS_CONTROL_S08_SILENT_QUERIES); ++query)
+    {
+        IBCS_CONTROL_S08_QUERY_OUTCOME_E outcome =
+            IBCS_CONTROL_S08_QUERY_RESULT_ERROR;
+        if (!runS08HostQuery(ctrlChannel, log, profile, host, rx, query,
+                             outcome))
+        {
+            ok = false;
+            break;
+        }
+        const std::uint32_t observations = (1U == query) ? 1U : 3U;
+        for (std::uint32_t i = 0U; ok && (i < observations); ++i)
+        {
+            if (!receiveS08ObservationDecision(
+                    resultChannel, log, profile, host, rx,
+                    IBCS_CONTROL_S08_RECV_TIMEOUT_MS, eventOut))
+            {
+                ok = false;
+            }
+        }
+    }
+    return ok;
+}
+
+/*
+ * Function Name:    s08CardQueryReply
+ * Input:            mode - EXEC_EXIT or SILENT card script mode;
+ *                   queryIndex - one-based query script index;
+ *                   commandId - received query command identifier.
+ * Output:           none
+ * Returns:          Scripted S08 control reply fields for new instance Y.
+ * Description:      Produce not-ready, idle, batch mismatch, ownership
+ *                   mismatch or verified running Y replies by script index.
+ */
+IBCS_CONTROL_S08_REPLY_T s08CardQueryReply(std::uint8_t mode,
+                                           std::uint32_t queryIndex,
+                                           std::uint64_t commandId)
+{
+    IBCS_CONTROL_S08_REPLY_T reply{};
+    reply.result = IBCS_CONTROL_RESULT_OK;
+    reply.action = IBCS_CONTROL_ACTION_QUERY;
+    reply.state = IBCS_CONTROL_S08_STATE_NOT_READY;
+    reply.ready = 0U;
+    reply.commandId = commandId;
+    reply.instance = IBCS_CONTROL_S08_INSTANCE_Y;
+    reply.run = 0U;
+    reply.owner = 0U;
+    if (1U == queryIndex)
+    {
+        return reply;
+    }
+    if ((IBCS_CONTROL_S08_MODE_EXEC_EXIT == mode) && (2U == queryIndex))
+    {
+        reply.state = IBCS_CONTROL_STATE_IDLE;
+        reply.ready = 1U;
+        return reply;
+    }
+    if ((IBCS_CONTROL_S08_MODE_EXEC_EXIT == mode) && (3U == queryIndex))
+    {
+        reply.state = IBCS_CONTROL_STATE_RUNNING;
+        reply.ready = 1U;
+        reply.run = 8U;
+        reply.owner = IBCS_CONTROL_S08_OWNER;
+        return reply;
+    }
+    if ((IBCS_CONTROL_S08_MODE_EXEC_EXIT == mode) && (4U == queryIndex))
+    {
+        reply.state = IBCS_CONTROL_STATE_RUNNING;
+        reply.ready = 1U;
+        reply.run = IBCS_CONTROL_S08_RUN;
+        reply.owner = 99U;
+        return reply;
+    }
+    reply.state = IBCS_CONTROL_STATE_RUNNING;
+    reply.ready = 1U;
+    reply.run = IBCS_CONTROL_S08_RUN;
+    reply.owner = IBCS_CONTROL_S08_OWNER;
+    return reply;
+}
+
+/*
+ * Function Name:    sendS08CardYBatch
+ * Input:            mode - EXEC_EXIT or SILENT card script mode;
+ *                   queryIndex - one-based query script index;
+ *                   resultChannel - card RESULT stream channel;
+ *                   log - event recorder; profile - shared profile.
+ * Output:           log - send and inject records appended.
+ * Returns:          True when every scripted observation was sent.
+ * Description:      Send new Y samples and injected old X/7 samples after
+ *                   each scripted query and around silent discovery.
+ */
+bool sendS08CardYBatch(std::uint8_t mode, std::uint32_t queryIndex,
+                       IBCS_CHANNEL_T *resultChannel, IBCS_RESULT_LOG_T &log,
+                       const IBCS_SCENARIO_PROFILE_T &profile)
+{
+    bool ok = true;
+    const std::uint64_t y = IBCS_CONTROL_S08_INSTANCE_Y;
+    const std::uint64_t x = IBCS_CONTROL_S08_INSTANCE_X;
+    const std::uint64_t run = IBCS_CONTROL_S08_RUN;
+    const std::uint32_t timeout = IBCS_RESULT_IO_TIMEOUT_MS;
+    if (IBCS_CONTROL_S08_MODE_EXEC_EXIT == mode)
+    {
+        if (1U == queryIndex)
+        {
+            ok =
+                (IBCS_OK == sendS08Observation(resultChannel, log, profile, y,
+                                               run, IBCS_CONTROL_S08_REUSED_SEQ,
+                                               8007U, false, timeout));
+        }
+        else if (2U == queryIndex)
+        {
+            ok =
+                (IBCS_OK == sendS08Observation(resultChannel, log, profile, x,
+                                               run, IBCS_CONTROL_S08_REUSED_SEQ,
+                                               7007U, true, timeout));
+        }
+        else if (5U == queryIndex)
+        {
+            ok =
+                (IBCS_OK == sendS08Observation(resultChannel, log, profile, y,
+                                               run, IBCS_CONTROL_S08_REUSED_SEQ,
+                                               8007U, false, timeout));
+            if (ok)
+            {
+                ok = (IBCS_OK == sendS08Observation(resultChannel, log, profile,
+                                                    x, run,
+                                                    IBCS_CONTROL_S08_REUSED_SEQ,
+                                                    7007U, true, timeout));
+            }
+            if (ok)
+            {
+                ok = (IBCS_OK == sendS08Observation(resultChannel, log, profile,
+                                                    y, run,
+                                                    IBCS_RESULT_S08_NEXT_SEQ,
+                                                    8008U, false, timeout));
+            }
+            if (ok)
+            {
+                ok = (IBCS_OK == sendS08Observation(resultChannel, log, profile,
+                                                    x, run,
+                                                    IBCS_CONTROL_S08_REUSED_SEQ,
+                                                    7007U, true, timeout));
+            }
+        }
+        else
+        {
+            /* Queries three and four send no observations. */
+        }
+    }
+    else if (1U == queryIndex)
+    {
+        ok = (IBCS_OK == sendS08Observation(resultChannel, log, profile, y, run,
+                                            IBCS_CONTROL_S08_REUSED_SEQ, 8007U,
+                                            false, timeout));
+    }
+    else if (2U == queryIndex)
+    {
+        ok = (IBCS_OK == sendS08Observation(resultChannel, log, profile, y, run,
+                                            IBCS_CONTROL_S08_REUSED_SEQ, 8007U,
+                                            false, timeout));
+        if (ok)
+        {
+            ok =
+                (IBCS_OK == sendS08Observation(resultChannel, log, profile, x,
+                                               run, IBCS_CONTROL_S08_REUSED_SEQ,
+                                               7007U, true, timeout));
+        }
+        if (ok)
+        {
+            ok = (IBCS_OK == sendS08Observation(resultChannel, log, profile, y,
+                                                run, IBCS_RESULT_S08_NEXT_SEQ,
+                                                8008U, false, timeout));
+        }
+    }
+    else
+    {
+        /* Silent queries beyond the script send no observations. */
+    }
+    return ok;
+}
+
+/*
+ * Function Name:    logS08CardState
+ * Input:            log - event recorder; profile - shared profile;
+ *                   instance - card instance code; commandId - request id;
+ *                   reply - scripted reply providing state and ownership;
+ *                   queryIndex - script index.
+ * Output:           log - state record appended.
+ * Returns:          none
+ * Description:      Append one card true service state snapshot record.
+ */
+void logS08CardState(IBCS_RESULT_LOG_T &log,
+                     const IBCS_SCENARIO_PROFILE_T &profile,
+                     std::uint64_t instance, std::uint64_t commandId,
+                     const IBCS_CONTROL_S08_REPLY_T &reply,
+                     std::uint64_t queryIndex)
+{
+    IBCS_RESULT_S08_RECORD_T record = {};
+    record.outcome = 0U;
+    record.window = IBCS_RESULT_S08_WINDOW_NONE;
+    record.state = reply.state;
+    record.ready = reply.ready;
+    record.commandId = commandId;
+    record.instance = instance;
+    record.run = reply.run;
+    record.owner = reply.owner;
+    record.source = profile.source;
+    record.seq = commandId;
+    record.extra = queryIndex;
+    logS08FrameRecord(log, "state", profile, instance, reply.run, commandId,
+                      opForAction(IBCS_CONTROL_ACTION_QUERY), record);
+}
+
+/*
+ * Function Name:    logS08CardUnexpected
+ * Input:            log - event recorder; profile - shared profile;
+ *                   request - received control request fields;
+ *                   queryIndex - current script index.
+ * Output:           log - unexpected record appended.
+ * Returns:          none
+ * Description:      Record an unexpected control command such as an
+ *                   automatic START replay after restart.
+ */
+void logS08CardUnexpected(IBCS_RESULT_LOG_T &log,
+                          const IBCS_SCENARIO_PROFILE_T &profile,
+                          const IBCS_RESULT_S08_REQUEST_T &request,
+                          std::uint64_t queryIndex)
+{
+    IBCS_RESULT_S08_RECORD_T record = {};
+    record.window = IBCS_RESULT_S08_WINDOW_NONE;
+    record.commandId = request.commandId;
+    record.instance = profile.instance;
+    record.source = profile.source;
+    record.seq = request.commandId;
+    record.extra = queryIndex;
+    logS08FrameRecord(log, "unexpected", profile, profile.instance, 0U,
+                      request.commandId, request.event.op, record);
+}
+
+/*
+ * Function Name:    runS08CardX
+ * Input:            profilePath - shared profile path for markers;
+ *                   profile - validated S08 profile;
+ *                   mode - decoded S08 script mode;
+ *                   resultChannel - card RESULT stream channel;
+ *                   ctrlChannel - card CTRL server channel;
+ *                   log - event recorder.
+ * Output:           log - state, send, wait and exit records appended.
+ * Returns:          True when the old instance behavior completed.
+ * Description:      Execute the old instance X behavior: execute START
+ *                   then exit before reply, or silent exit after two
+ *                   observations without control requests.
+ */
+bool runS08CardX(const std::string &profilePath,
+                 const IBCS_SCENARIO_PROFILE_T &profile, std::uint8_t mode,
+                 IBCS_CHANNEL_T *resultChannel, IBCS_CHANNEL_T *ctrlChannel,
+                 IBCS_RESULT_LOG_T &log)
+{
+    IBCS_RESULT_S08_REQUEST_T request;
+    if (!receiveS08ControlRequest(ctrlChannel, log, profile,
+                                  IBCS_CONTROL_S08_MARKER_WAIT_MS, request) ||
+        !request.decoded || (request.action != IBCS_CONTROL_ACTION_START) ||
+        (request.mode != mode) ||
+        (request.commandId != IBCS_CONTROL_S08_COMMAND_ID))
+    {
+        return false;
+    }
+    if (IBCS_CONTROL_S08_MODE_EXEC_EXIT == mode)
+    {
+        IBCS_CONTROL_S08_REPLY_T state{};
+        state.result = IBCS_CONTROL_RESULT_OK;
+        state.action = IBCS_CONTROL_ACTION_START;
+        state.state = IBCS_CONTROL_STATE_RUNNING;
+        state.ready = 1U;
+        state.commandId = request.commandId;
+        state.instance = IBCS_CONTROL_S08_INSTANCE_X;
+        state.run = IBCS_CONTROL_S08_RUN;
+        state.owner = IBCS_CONTROL_S08_OWNER;
+        logS08CardState(log, profile, IBCS_CONTROL_S08_INSTANCE_X,
+                        request.commandId, state, 0U);
+        IBCS_RESULT_S08_RECORD_T execute = {};
+        execute.state = IBCS_CONTROL_STATE_RUNNING;
+        execute.ready = 1U;
+        execute.commandId = request.commandId;
+        execute.instance = IBCS_CONTROL_S08_INSTANCE_X;
+        execute.run = IBCS_CONTROL_S08_RUN;
+        execute.owner = IBCS_CONTROL_S08_OWNER;
+        execute.source = profile.source;
+        execute.seq = request.commandId;
+        logS08FrameRecord(log, "execute", profile, IBCS_CONTROL_S08_INSTANCE_X,
+                          IBCS_CONTROL_S08_RUN, request.commandId,
+                          request.event.op, execute);
+        const IBCS_STATUS_E sendStatus = sendS08Observation(
+            resultChannel, log, profile, IBCS_CONTROL_S08_INSTANCE_X,
+            IBCS_CONTROL_S08_RUN, IBCS_CONTROL_S08_REUSED_SEQ, 7007U, false,
+            IBCS_RESULT_IO_TIMEOUT_MS);
+        return IBCS_OK == sendStatus;
+    }
+    IBCS_CONTROL_S08_REPLY_T reply{};
+    reply.result = IBCS_CONTROL_RESULT_OK;
+    reply.action = IBCS_CONTROL_ACTION_START;
+    reply.state = IBCS_CONTROL_STATE_RUNNING;
+    reply.ready = 1U;
+    reply.commandId = request.commandId;
+    reply.instance = IBCS_CONTROL_S08_INSTANCE_X;
+    reply.run = IBCS_CONTROL_S08_RUN;
+    reply.owner = IBCS_CONTROL_S08_OWNER;
+    if (IBCS_OK !=
+        sendS08CardReply(ctrlChannel, log, profile, request.event, reply))
+    {
+        return false;
+    }
+    logS08CardState(log, profile, IBCS_CONTROL_S08_INSTANCE_X,
+                    request.commandId, reply, 0U);
+    const IBCS_STATUS_E sendA = sendS08Observation(
+        resultChannel, log, profile, IBCS_CONTROL_S08_INSTANCE_X,
+        IBCS_CONTROL_S08_RUN, IBCS_RESULT_S08_PRIOR_SEQ_A, 7005U, false,
+        IBCS_RESULT_IO_TIMEOUT_MS);
+    const IBCS_STATUS_E sendB = sendS08Observation(
+        resultChannel, log, profile, IBCS_CONTROL_S08_INSTANCE_X,
+        IBCS_CONTROL_S08_RUN, IBCS_RESULT_S08_PRIOR_SEQ_B, 7006U, false,
+        IBCS_RESULT_IO_TIMEOUT_MS);
+    if ((IBCS_OK != sendA) || (IBCS_OK != sendB))
+    {
+        return false;
+    }
+    const bool exitOk = waitMarkerFile(profilePath + ".s08.x.exit_ok",
+                                       IBCS_CONTROL_S08_MARKER_WAIT_MS);
+    IBCS_RESULT_S08_RECORD_T waitRecord = {};
+    waitRecord.outcome = exitOk ? 1U : 0U;
+    waitRecord.instance = IBCS_CONTROL_S08_INSTANCE_X;
+    waitRecord.run = IBCS_CONTROL_S08_RUN;
+    waitRecord.seq = IBCS_RESULT_S08_PRIOR_SEQ_B;
+    waitRecord.source = profile.source;
+    logS08FrameRecord(log, "wait", profile, IBCS_CONTROL_S08_INSTANCE_X,
+                      IBCS_CONTROL_S08_RUN, IBCS_RESULT_S08_PRIOR_SEQ_B, 0U,
+                      waitRecord);
+    if (!exitOk)
+    {
+        return false;
+    }
+    IBCS_RESULT_S08_RECORD_T silentExit = {};
+    silentExit.instance = IBCS_CONTROL_S08_INSTANCE_X;
+    silentExit.run = IBCS_CONTROL_S08_RUN;
+    silentExit.commandId = request.commandId;
+    silentExit.source = profile.source;
+    silentExit.seq = IBCS_RESULT_S08_PRIOR_SEQ_B;
+    logS08FrameRecord(log, "silent_exit", profile, IBCS_CONTROL_S08_INSTANCE_X,
+                      IBCS_CONTROL_S08_RUN, IBCS_RESULT_S08_PRIOR_SEQ_B, 0U,
+                      silentExit);
+    return true;
+}
+
+/*
+ * Function Name:    runS08CardY
+ * Input:            profilePath - shared profile path for markers;
+ *                   profile - validated S08 profile;
+ *                   mode - decoded S08 script mode;
+ *                   resultChannel - card RESULT stream channel;
+ *                   ctrlChannel - card CTRL server channel;
+ *                   log - event recorder.
+ * Output:           log - state, reply, send, inject and wait records.
+ * Returns:          True when the new instance script completed.
+ * Description:      Run new instance Y query service script with reuse of
+ *                   run 7 and seq 7, injected old X/7 frames and explicit
+ *                   rejection of unexpected automatic START commands.
+ */
+bool runS08CardY(const std::string &profilePath,
+                 const IBCS_SCENARIO_PROFILE_T &profile, std::uint8_t mode,
+                 IBCS_CHANNEL_T *resultChannel, IBCS_CHANNEL_T *ctrlChannel,
+                 IBCS_RESULT_LOG_T &log)
+{
+    bool ok = true;
+    const std::uint32_t expectedQueries =
+        (IBCS_CONTROL_S08_MODE_EXEC_EXIT == mode)
+            ? IBCS_CONTROL_S08_EXEC_QUERIES
+            : IBCS_CONTROL_S08_SILENT_QUERIES;
+    if (IBCS_CONTROL_S08_MODE_SILENT == mode)
+    {
+        ok = (IBCS_OK == sendS08Observation(resultChannel, log, profile,
+                                            IBCS_CONTROL_S08_INSTANCE_X,
+                                            IBCS_CONTROL_S08_RUN,
+                                            IBCS_CONTROL_S08_REUSED_SEQ, 7007U,
+                                            true, IBCS_RESULT_IO_TIMEOUT_MS));
+        if (ok)
+        {
+            ok = (IBCS_OK ==
+                  sendS08Observation(
+                      resultChannel, log, profile, IBCS_CONTROL_S08_INSTANCE_Y,
+                      IBCS_CONTROL_S08_RUN, IBCS_CONTROL_S08_REUSED_SEQ, 8007U,
+                      false, IBCS_RESULT_IO_TIMEOUT_MS));
+        }
+    }
+    std::uint32_t queryIndex = 0U;
+    while (ok && (queryIndex < expectedQueries))
+    {
+        IBCS_RESULT_S08_REQUEST_T request;
+        if (!receiveS08ControlRequest(ctrlChannel, log, profile,
+                                      IBCS_CONTROL_S08_MARKER_WAIT_MS,
+                                      request) ||
+            !request.decoded)
+        {
+            ok = false;
+            break;
+        }
+        const std::uint64_t expectedCommand =
+            IBCS_CONTROL_S08_FIRST_QUERY_ID + queryIndex;
+        if ((IBCS_CONTROL_ACTION_QUERY == request.action) &&
+            (0U == request.mode) && (request.commandId == expectedCommand))
+        {
+            queryIndex += 1U;
+            const IBCS_CONTROL_S08_REPLY_T reply =
+                s08CardQueryReply(mode, queryIndex, request.commandId);
+            logS08CardState(log, profile, IBCS_CONTROL_S08_INSTANCE_Y,
+                            request.commandId, reply, queryIndex);
+            if (IBCS_OK != sendS08CardReply(ctrlChannel, log, profile,
+                                            request.event, reply))
+            {
+                ok = false;
+                break;
+            }
+            if (!sendS08CardYBatch(mode, queryIndex, resultChannel, log,
+                                   profile))
+            {
+                ok = false;
+                break;
+            }
+        }
+        else
+        {
+            logS08CardUnexpected(log, profile, request, queryIndex);
+            IBCS_CONTROL_S08_REPLY_T rejected{};
+            rejected.result = IBCS_CONTROL_RESULT_REJECTED;
+            rejected.action = request.action;
+            rejected.state = IBCS_CONTROL_STATE_IDLE;
+            rejected.ready = 1U;
+            rejected.commandId = request.commandId;
+            rejected.instance = IBCS_CONTROL_S08_INSTANCE_Y;
+            rejected.run = 0U;
+            rejected.owner = 0U;
+            if (IBCS_OK != sendS08CardReply(ctrlChannel, log, profile,
+                                            request.event, rejected))
+            {
+                ok = false;
+                break;
+            }
+        }
+    }
+    if (ok)
+    {
+        const bool done = waitMarkerFile(profilePath + ".s08.host.done",
+                                         IBCS_CONTROL_S08_MARKER_WAIT_MS);
+        IBCS_RESULT_S08_RECORD_T waitRecord = {};
+        waitRecord.instance = IBCS_CONTROL_S08_INSTANCE_Y;
+        waitRecord.run = IBCS_CONTROL_S08_RUN;
+        waitRecord.source = profile.source;
+        waitRecord.seq = queryIndex;
+        logS08FrameRecord(log, "wait", profile, IBCS_CONTROL_S08_INSTANCE_Y,
+                          IBCS_CONTROL_S08_RUN, queryIndex, 0U, waitRecord);
+        if (!done)
+        {
+            ok = false;
+        }
+    }
+    return ok;
+}
+
+/*
+ * Function Name:    runResultS08Host
+ * Input:            profilePath - shared profile path;
+ *                   profile - validated S08 profile;
+ *                   ctrlEndpoint - card CTRL endpoint;
+ *                   resultEndpoint - card RESULT endpoint.
+ * Output:           host event file, marker and diagnostics.
+ * Returns:          Zero when the S08 host script completed cleanly.
+ * Description:      Run the S08 host restart isolation state machine over
+ *                   public IBCS channels and record discovery, recovery,
+ *                   accepted windows and replay counters.
+ */
+int runResultS08Host(const std::string &profilePath,
+                     const IBCS_SCENARIO_PROFILE_T &profile,
+                     const std::string &ctrlEndpoint,
+                     const std::string &resultEndpoint)
+{
+    std::uint8_t action = 0U;
+    std::uint8_t mode = 0U;
+    std::uint64_t commandId = 0U;
+    if (!decodeS08Request(profile.payload, action, mode, commandId) ||
+        (action != IBCS_CONTROL_ACTION_START) ||
+        (commandId != IBCS_CONTROL_S08_COMMAND_ID) ||
+        ((mode != IBCS_CONTROL_S08_MODE_EXEC_EXIT) &&
+         (mode != IBCS_CONTROL_S08_MODE_SILENT)))
+    {
+        std::cerr << "[scenario_host] S08 profile template invalid\n";
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    IBCS_RESULT_LOG_T log;
+    std::string error;
+    if (!log.open(profilePath + ".host.events", "host", profile.caseName,
+                  error))
+    {
+        std::cerr << "[scenario_host] " << error << "\n";
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    logDecodeVectors(log.log, profile);
+    const std::uint64_t owner = threadId();
+    const Bytes ownerBytes = ownerPayload(owner);
+    const Event contextEvent =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, profile.instance, 0U,
+                        profile.source, 0U, ownerBytes);
+    IBCS_CHANNEL_T *resultChannel = nullptr;
+    IBCS_STATUS_E openStatus =
+        ibcsOpenChannel(&resultChannel, IBCS_STREAM_RX, resultEndpoint.c_str());
+    log.write("open_result", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
+    bool ok = (IBCS_OK == openStatus) && (nullptr != resultChannel);
+    IBCS_CHANNEL_T *ctrlChannel = nullptr;
+    if (ok)
+    {
+        openStatus = ibcsOpenChannel(&ctrlChannel, IBCS_RPC_CLIENT,
+                                     ctrlEndpoint.c_str());
+        log.write("open_ctrl", 0U, contextEvent, 0U,
+                  static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
+        ok = (IBCS_OK == openStatus) && (nullptr != ctrlChannel);
+    }
+    if (!ok)
+    {
+        std::cerr << "[scenario_host] S08 open failed status=" << openStatus
+                  << "\n";
+        if (nullptr != ctrlChannel)
+        {
+            const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&ctrlChannel);
+            log.write("close_ctrl", 0U, contextEvent, 0U,
+                      static_cast<std::int64_t>(closeStatus), Bytes(),
+                      ownerBytes);
+        }
+        if (nullptr != resultChannel)
+        {
+            const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&resultChannel);
+            log.write("close_result", 0U, contextEvent, 0U,
+                      static_cast<std::int64_t>(closeStatus), Bytes(),
+                      ownerBytes);
+        }
+        log.close();
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    IBCS_CONTROL_S08_HOST_T host{};
+    s08InitHost(host, profile.instance, IBCS_CONTROL_S08_RUN,
+                IBCS_CONTROL_S08_OWNER);
+    IBCS_RESULT_S08_RX_T rx{};
+    initS08Rx(rx, profile.instance, IBCS_CONTROL_S08_RUN, profile.source);
+    bool scriptOk = false;
+    if (IBCS_CONTROL_S08_MODE_EXEC_EXIT == mode)
+    {
+        scriptOk = runS08HostExecute(resultChannel, ctrlChannel, log, profile,
+                                     host, rx);
+    }
+    else
+    {
+        scriptOk = runS08HostSilent(profilePath, resultChannel, ctrlChannel,
+                                    log, profile, host, rx);
+    }
+    logS08Done(log, profile, host, rx);
+    IBCS_STATUS_E closeStatus = ibcsCloseChannel(&ctrlChannel);
+    log.write("close_ctrl", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
+    ok = scriptOk && (IBCS_OK == closeStatus);
+    closeStatus = ibcsCloseChannel(&resultChannel);
+    log.write("close_result", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
+    if (IBCS_OK != closeStatus)
+    {
+        ok = false;
+    }
+    const bool markerOk = writeMarkerFile(profilePath + ".s08.host.done");
+    IBCS_RESULT_S08_RECORD_T markerRecord = {};
+    markerRecord.flags =
+        s08RecordFlags(false, host.resultUnknown, host.recovered, false);
+    markerRecord.instance = host.serviceInstance;
+    markerRecord.run = host.serviceRun;
+    markerRecord.source = profile.source;
+    logS08FrameRecord(log, "marker", profile, host.serviceInstance,
+                      host.serviceRun, 0U, 0U, markerRecord);
+    if (!markerOk)
+    {
+        ok = false;
+        std::cerr << "[scenario_host] S08 marker write failed\n";
+    }
+    if (ok)
+    {
+        std::cout << "[scenario_host] S08 ok mode="
+                  << static_cast<uint32_t>(mode)
+                  << " recovered=" << (host.recovered ? 1 : 0)
+                  << " accepted_post=" << rx.acceptedPostRecovery
+                  << " replay=" << host.replayCount << "\n";
+    }
+    else
+    {
+        std::cerr << "[scenario_host] S08 failed mode="
+                  << static_cast<uint32_t>(mode) << "\n";
+    }
+    log.close();
+    return ok ? IBCS_RESULT_EXIT_OK : IBCS_RESULT_EXIT_FAIL;
+}
+
+/*
+ * Function Name:    runResultS08Card
+ * Input:            profilePath - shared profile path;
+ *                   profile - validated S08 profile;
+ *                   ctrlEndpoint - card CTRL endpoint;
+ *                   resultEndpoint - card RESULT endpoint.
+ * Output:           card event file, ready marker and diagnostics.
+ * Returns:          Zero when the selected S08 instance script completed.
+ * Description:      Run old instance X or new instance Y S08 card behavior
+ *                   and record every control, state, send and inject step.
+ */
+int runResultS08Card(const std::string &profilePath,
+                     const IBCS_SCENARIO_PROFILE_T &profile,
+                     const std::string &ctrlEndpoint,
+                     const std::string &resultEndpoint)
+{
+    std::uint8_t action = 0U;
+    std::uint8_t mode = 0U;
+    std::uint64_t commandId = 0U;
+    if (!decodeS08Request(profile.payload, action, mode, commandId) ||
+        (action != IBCS_CONTROL_ACTION_START) ||
+        (commandId != IBCS_CONTROL_S08_COMMAND_ID) ||
+        ((mode != IBCS_CONTROL_S08_MODE_EXEC_EXIT) &&
+         (mode != IBCS_CONTROL_S08_MODE_SILENT)))
+    {
+        std::cerr << "[scenario_card] S08 profile template invalid\n";
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    const bool isX = (profile.instance == IBCS_CONTROL_S08_INSTANCE_X);
+    const bool isY = (profile.instance == IBCS_CONTROL_S08_INSTANCE_Y);
+    if ((!isX && !isY))
+    {
+        std::cerr << "[scenario_card] S08 instance must be X or Y\n";
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    IBCS_RESULT_LOG_T log;
+    std::string error;
+    const std::string suffix = isX ? ".card.x.events" : ".card.y.events";
+    if (!log.open(profilePath + suffix, "card", profile.caseName, error))
+    {
+        std::cerr << "[scenario_card] " << error << "\n";
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    logDecodeVectors(log.log, profile);
+    const std::uint64_t owner = threadId();
+    const Bytes ownerBytes = ownerPayload(owner);
+    const Event contextEvent =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, profile.instance, 0U,
+                        profile.source, 0U, ownerBytes);
+    IBCS_CHANNEL_T *resultChannel = nullptr;
+    IBCS_STATUS_E openStatus =
+        ibcsOpenChannel(&resultChannel, IBCS_STREAM_TX, resultEndpoint.c_str());
+    log.write("open_result", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
+    bool ok = (IBCS_OK == openStatus) && (nullptr != resultChannel);
+    IBCS_CHANNEL_T *ctrlChannel = nullptr;
+    if (ok)
+    {
+        openStatus = ibcsOpenChannel(&ctrlChannel, IBCS_RPC_SERVER,
+                                     ctrlEndpoint.c_str());
+        log.write("open_ctrl", 0U, contextEvent, 0U,
+                  static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
+        ok = (IBCS_OK == openStatus) && (nullptr != ctrlChannel);
+    }
+    const std::string readyPath = profilePath + ".card.ready";
+    const bool readyWritten = ok && writeMarkerFile(readyPath);
+    log.write("ready", 0U, contextEvent, 0U, readyWritten ? 0 : -1, Bytes(),
+              Bytes());
+    if (!ok || !readyWritten)
+    {
+        std::cerr << "[scenario_card] S08 open or ready failed\n";
+        if (nullptr != ctrlChannel)
+        {
+            const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&ctrlChannel);
+            log.write("close_ctrl", 0U, contextEvent, 0U,
+                      static_cast<std::int64_t>(closeStatus), Bytes(),
+                      ownerBytes);
+        }
+        if (nullptr != resultChannel)
+        {
+            const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&resultChannel);
+            log.write("close_result", 0U, contextEvent, 0U,
+                      static_cast<std::int64_t>(closeStatus), Bytes(),
+                      ownerBytes);
+        }
+        log.close();
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    std::cout << "[scenario_card] ready case=" << profile.caseName
+              << " instance=" << profile.instance << " ctrl=" << ctrlEndpoint
+              << " result=" << resultEndpoint << std::endl;
+    bool scriptOk = false;
+    if (isX)
+    {
+        scriptOk = runS08CardX(profilePath, profile, mode, resultChannel,
+                               ctrlChannel, log);
+    }
+    else
+    {
+        scriptOk = runS08CardY(profilePath, profile, mode, resultChannel,
+                               ctrlChannel, log);
+    }
+    IBCS_STATUS_E closeStatus = ibcsCloseChannel(&resultChannel);
+    log.write("close_result", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
+    bool closesOk = (IBCS_OK == closeStatus);
+    closeStatus = ibcsCloseChannel(&ctrlChannel);
+    log.write("close_ctrl", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
+    if (IBCS_OK != closeStatus)
+    {
+        closesOk = false;
+    }
+    ok = scriptOk && closesOk;
+    if (ok)
+    {
+        std::cout << "[scenario_card] S08 ok instance=" << profile.instance
+                  << " mode=" << static_cast<uint32_t>(mode) << "\n";
+    }
+    else
+    {
+        std::cerr << "[scenario_card] S08 failed instance=" << profile.instance
+                  << " mode=" << static_cast<uint32_t>(mode) << "\n";
+    }
+    log.close();
+    return ok ? IBCS_RESULT_EXIT_OK : IBCS_RESULT_EXIT_FAIL;
+}
+
 }  // namespace
 
 /*
@@ -5235,6 +7302,8 @@ bool validateResultProfile(const IBCS_SCENARIO_PROFILE_T &profile,
                            std::string &error)
 {
     std::uint64_t expectedCount = 0U;
+    std::uint64_t expectedOutputBytes =
+        static_cast<std::uint64_t>(IBCS_RESULT_CONTROL_REPLY_BYTES);
     if (profile.caseName == "S02")
     {
         expectedCount =
@@ -5249,9 +7318,47 @@ bool validateResultProfile(const IBCS_SCENARIO_PROFILE_T &profile,
         expectedCount =
             static_cast<std::uint64_t>(IBCS_RESULT_S07_TOTAL_OBSERVATIONS);
     }
+    else if (profile.caseName == "S08")
+    {
+        std::uint8_t s08Action = 0U;
+        std::uint8_t s08Mode = 0U;
+        std::uint64_t s08Command = 0U;
+        if (!decodeS08Request(profile.payload, s08Action, s08Mode,
+                              s08Command) ||
+            (s08Action !=
+             static_cast<std::uint8_t>(IBCS_CONTROL_ACTION_START)) ||
+            (s08Command != IBCS_CONTROL_S08_COMMAND_ID))
+        {
+            error = "S08 profile payload must be the START template";
+            return false;
+        }
+        if (s08Mode == IBCS_CONTROL_S08_MODE_EXEC_EXIT)
+        {
+            expectedCount =
+                static_cast<std::uint64_t>(IBCS_CONTROL_S08_EXEC_COUNT);
+        }
+        else if (s08Mode == IBCS_CONTROL_S08_MODE_SILENT)
+        {
+            expectedCount =
+                static_cast<std::uint64_t>(IBCS_CONTROL_S08_SILENT_COUNT);
+        }
+        else
+        {
+            error = "S08 profile mode is not a restart script";
+            return false;
+        }
+        if ((profile.instance != IBCS_CONTROL_S08_INSTANCE_X) &&
+            (profile.instance != IBCS_CONTROL_S08_INSTANCE_Y))
+        {
+            error = "S08 profile requires instance X or Y";
+            return false;
+        }
+        expectedOutputBytes =
+            static_cast<std::uint64_t>(IBCS_CONTROL_S08_REPLY_BYTES);
+    }
     else
     {
-        error = "result profile requires case=S02, S05 or S07";
+        error = "result profile requires case=S02, S05, S07 or S08";
         return false;
     }
     if (profile.count != expectedCount)
@@ -5261,8 +7368,7 @@ bool validateResultProfile(const IBCS_SCENARIO_PROFILE_T &profile,
     }
     if ((profile.inputBytes !=
          static_cast<std::uint64_t>(IBCS_RESULT_CONTROL_REQUEST_BYTES)) ||
-        (profile.outputBytes !=
-         static_cast<std::uint64_t>(IBCS_RESULT_CONTROL_REPLY_BYTES)))
+        (profile.outputBytes != expectedOutputBytes))
     {
         error = "result profile byte counts do not match fixture";
         return false;
@@ -5323,6 +7429,11 @@ int runResultHost(const std::string &caseName, const std::string &ctrlEndpoint,
         return runResultS07Host(profilePath, profile, ctrlEndpoint,
                                 resultEndpoint);
     }
+    if ((caseName == "S08") && (profile.caseName == "S08"))
+    {
+        return runResultS08Host(profilePath, profile, ctrlEndpoint,
+                                resultEndpoint);
+    }
     if ((caseName == "S05") && (profile.caseName == "S05"))
     {
         return runResultS05Host(profilePath, profile, ctrlEndpoint,
@@ -5356,6 +7467,11 @@ int runResultCard(const std::string &caseName, const std::string &ctrlEndpoint,
     if ((caseName == "S07") && (profile.caseName == "S07"))
     {
         return runResultS07Card(profilePath, profile, ctrlEndpoint,
+                                resultEndpoint);
+    }
+    if ((caseName == "S08") && (profile.caseName == "S08"))
+    {
+        return runResultS08Card(profilePath, profile, ctrlEndpoint,
                                 resultEndpoint);
     }
     if ((caseName == "S05") && (profile.caseName == "S05"))

@@ -1,0 +1,363 @@
+=== T024 initial red: placeholder S08 fixture (decode/ready/done markers only) ===
+UpdateCTestConfiguration  from :/tmp/ibcs-t024-redctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t024-redctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t024-redctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 22
+    Start 22: T024
+
+22: Test command: /home/tangyp/bin/python "/tmp/ibcs-t024-redctl/tests/support/run_pair.py" "--bin-dir" "/tmp/ibcs-t024-redctl/build/host" "--case" "S08"
+22: Test timeout computed to be: 120
+22: CASE T024.Ports: phase=execute ctrl=tcp://127.0.0.1:40457 job=tcp://127.0.0.1:34243 result=tcp://127.0.0.1:48781 attempts=1
+22: CASE T024.Processes: phase=execute card_x_pid=373074 card_x_exit=0 card_y_pid=373076 card_y_exit=0 host_pid=373075 host_exit=0 ready_before_host=true
+22: FAIL: T024 S08 execute host open_result count 0 != 1
+22: FAIL: T024 S08 execute host open_ctrl count 0 != 1
+22: FAIL: T024 S08 execute host close_result count 0 != 1
+22: FAIL: T024 S08 execute host close_ctrl count 0 != 1
+22: FAIL: T024 S08 execute host sent no control requests
+22: FAIL: T024 S08 execute execute START call did not time out
+22: FAIL: T024 S08 execute execute START timeout recv missing
+22: FAIL: T024 S08 execute host successful query ids [] != [71, 72, 73, 74, 75]
+22: FAIL: T024 S08 execute host discover count 0 != 1
+22: FAIL: T024 S08 execute host revoke count 0 != 1
+22: FAIL: T024 S08 execute host recover count 0 != 1
+22: FAIL: T024 S08 execute host success decision count 0 != 5
+22: FAIL: T024 S08 execute idle branch did not record auto-start guard
+22: FAIL: T024 S08 execute host observation recv count 0 != 7
+22: FAIL: T024 S08 execute host observation decision count 0 != 7
+22: FAIL: T024 S08 execute old X/7 injection was not rejected after discovery
+22: FAIL: T024 S08 execute old X/7 injection was not rejected after recovery
+22: FAIL: T024 S08 execute not-ready Y observation was not rejected
+22: FAIL: T024 S08 execute host done count 0 != 1
+22: FAIL: T024 S08 execute Restart.Instance: no valid Y sample accepted after recovery
+22: FAIL: T024 S08 execute card_x open_result count 0 != 1
+22: FAIL: T024 S08 execute card_x open_ctrl count 0 != 1
+22: FAIL: T024 S08 execute card_x close_result count 0 != 1
+22: FAIL: T024 S08 execute card_x close_ctrl count 0 != 1
+22: FAIL: T024 S08 execute card_x recv count 0 != 1
+22: FAIL: T024 S08 execute card_x execute count 0 != 1
+22: FAIL: T024 S08 execute card_x send count 0 != 1
+22: FAIL: T024 S08 execute card_y open_result count 0 != 1
+22: FAIL: T024 S08 execute card_y open_ctrl count 0 != 1
+22: FAIL: T024 S08 execute card_y ready count 0 != 1
+22: FAIL: T024 S08 execute card_y close_result count 0 != 1
+22: FAIL: T024 S08 execute card_y close_ctrl count 0 != 1
+22: FAIL: T024 S08 execute card_y recv count 0 != 5
+22: FAIL: T024 S08 execute card_y reply count 0 != 5
+22: FAIL: T024 S08 execute card_y send count 0 != 6
+22: FAIL: T024 S08 execute card_y inject count 0 != 3
+22: FAIL: T024 S08 execute host summary old_operation_unknown 0 != expected 1
+22: FAIL: T024 S08 execute host summary recovered 0 != expected 1
+22: FAIL: T024 S08 execute host summary discovery_count 0 != expected 1
+22: FAIL: T024 S08 execute host summary recovered_instance 0 != expected 1496330290
+22: FAIL: T024 S08 execute host summary recovered_run 0 != expected 7
+22: FAIL: T024 S08 execute host summary recovered_owner 0 != expected 70
+22: FAIL: T024 S08 execute old operation unknown flag was not retained
+22: FAIL: T024 S08 execute host timeout recv count 0 inconsistent
+22: CASE T024.Ports: phase=silent ctrl=tcp://127.0.0.1:42841 job=tcp://127.0.0.1:51811 result=tcp://127.0.0.1:54315 attempts=1
+22: CASE T024.Processes: phase=silent card_x_pid=373077 card_x_exit=0 card_y_pid=373079 card_y_exit=0 host_pid=373078 host_exit=0 ready_before_host=true
+22: FAIL: T024 S08 silent host open_result count 0 != 1
+22: FAIL: T024 S08 silent host open_ctrl count 0 != 1
+22: FAIL: T024 S08 silent host close_result count 0 != 1
+22: FAIL: T024 S08 silent host close_ctrl count 0 != 1
+22: FAIL: T024 S08 silent host sent no control requests
+22: FAIL: T024 S08 silent silent START call did not complete
+22: FAIL: T024 S08 silent host successful query ids [] != [71, 72]
+22: FAIL: T024 S08 silent host discover count 0 != 1
+22: FAIL: T024 S08 silent host revoke count 0 != 1
+22: FAIL: T024 S08 silent host recover count 0 != 1
+22: FAIL: T024 S08 silent silent activate count 0 != 1
+22: FAIL: T024 S08 silent host success decision count 0 != 2
+22: FAIL: T024 S08 silent host observation recv count 0 != 8
+22: FAIL: T024 S08 silent host observation decision count 0 != 8
+22: FAIL: T024 S08 silent old X/7 injection was not rejected after discovery
+22: FAIL: T024 S08 silent old X/7 injection was not rejected after recovery
+22: FAIL: T024 S08 silent silent pre-discovery injected old X/7 window missing
+22: FAIL: T024 S08 silent not-ready Y observation was not rejected
+22: FAIL: T024 S08 silent host done count 0 != 1
+22: FAIL: T024 S08 silent Restart.Instance: no valid Y sample accepted after recovery
+22: FAIL: T024 S08 silent card_x open_result count 0 != 1
+22: FAIL: T024 S08 silent card_x open_ctrl count 0 != 1
+22: FAIL: T024 S08 silent card_x close_result count 0 != 1
+22: FAIL: T024 S08 silent card_x close_ctrl count 0 != 1
+22: FAIL: T024 S08 silent card_x recv count 0 != 1
+22: FAIL: T024 S08 silent card_x reply count 0 != 1
+22: FAIL: T024 S08 silent card_x silent_exit missing
+22: FAIL: T024 S08 silent card_x send count 0 != 2
+22: FAIL: T024 S08 silent card_y open_result count 0 != 1
+22: FAIL: T024 S08 silent card_y open_ctrl count 0 != 1
+22: FAIL: T024 S08 silent card_y ready count 0 != 1
+22: FAIL: T024 S08 silent card_y close_result count 0 != 1
+22: FAIL: T024 S08 silent card_y close_ctrl count 0 != 1
+22: FAIL: T024 S08 silent card_y recv count 0 != 2
+22: FAIL: T024 S08 silent card_y reply count 0 != 2
+22: FAIL: T024 S08 silent card_y send count 0 != 6
+22: FAIL: T024 S08 silent card_y inject count 0 != 2
+22: FAIL: T024 S08 silent host summary recovered 0 != expected 1
+22: FAIL: T024 S08 silent host summary discovery_count 0 != expected 1
+22: FAIL: T024 S08 silent host summary recovered_instance 0 != expected 1496330290
+22: FAIL: T024 S08 silent host summary recovered_run 0 != expected 7
+22: FAIL: T024 S08 silent host summary recovered_owner 0 != expected 70
+22: FAIL: T024 case=S08 pair verification failed
+1/1 Test #22: T024 .............................***Failed    0.59 sec
+CASE T024.Ports: phase=execute ctrl=tcp://127.0.0.1:40457 job=tcp://127.0.0.1:34243 result=tcp://127.0.0.1:48781 attempts=1
+CASE T024.Processes: phase=execute card_x_pid=373074 card_x_exit=0 card_y_pid=373076 card_y_exit=0 host_pid=373075 host_exit=0 ready_before_host=true
+FAIL: T024 S08 execute host open_result count 0 != 1
+FAIL: T024 S08 execute host open_ctrl count 0 != 1
+FAIL: T024 S08 execute host close_result count 0 != 1
+FAIL: T024 S08 execute host close_ctrl count 0 != 1
+FAIL: T024 S08 execute host sent no control requests
+FAIL: T024 S08 execute execute START call did not time out
+FAIL: T024 S08 execute execute START timeout recv missing
+FAIL: T024 S08 execute host successful query ids [] != [71, 72, 73, 74, 75]
+FAIL: T024 S08 execute host discover count 0 != 1
+FAIL: T024 S08 execute host revoke count 0 != 1
+FAIL: T024 S08 execute host recover count 0 != 1
+FAIL: T024 S08 execute host success decision count 0 != 5
+FAIL: T024 S08 execute idle branch did not record auto-start guard
+FAIL: T024 S08 execute host observation recv count 0 != 7
+FAIL: T024 S08 execute host observation decision count 0 != 7
+FAIL: T024 S08 execute old X/7 injection was not rejected after discovery
+FAIL: T024 S08 execute old X/7 injection was not rejected after recovery
+FAIL: T024 S08 execute not-ready Y observation was not rejected
+FAIL: T024 S08 execute host done count 0 != 1
+FAIL: T024 S08 execute Restart.Instance: no valid Y sample accepted after recovery
+FAIL: T024 S08 execute card_x open_result count 0 != 1
+FAIL: T024 S08 execute card_x open_ctrl count 0 != 1
+FAIL: T024 S08 execute card_x close_result count 0 != 1
+FAIL: T024 S08 execute card_x close_ctrl count 0 != 1
+FAIL: T024 S08 execute card_x recv count 0 != 1
+FAIL: T024 S08 execute card_x execute count 0 != 1
+FAIL: T024 S08 execute card_x send count 0 != 1
+FAIL: T024 S08 execute card_y open_result count 0 != 1
+FAIL: T024 S08 execute card_y open_ctrl count 0 != 1
+FAIL: T024 S08 execute card_y ready count 0 != 1
+FAIL: T024 S08 execute card_y close_result count 0 != 1
+FAIL: T024 S08 execute card_y close_ctrl count 0 != 1
+FAIL: T024 S08 execute card_y recv count 0 != 5
+FAIL: T024 S08 execute card_y reply count 0 != 5
+FAIL: T024 S08 execute card_y send count 0 != 6
+FAIL: T024 S08 execute card_y inject count 0 != 3
+FAIL: T024 S08 execute host summary old_operation_unknown 0 != expected 1
+FAIL: T024 S08 execute host summary recovered 0 != expected 1
+FAIL: T024 S08 execute host summary discovery_count 0 != expected 1
+FAIL: T024 S08 execute host summary recovered_instance 0 != expected 1496330290
+FAIL: T024 S08 execute host summary recovered_run 0 != expected 7
+FAIL: T024 S08 execute host summary recovered_owner 0 != expected 70
+FAIL: T024 S08 execute old operation unknown flag was not retained
+FAIL: T024 S08 execute host timeout recv count 0 inconsistent
+CASE T024.Ports: phase=silent ctrl=tcp://127.0.0.1:42841 job=tcp://127.0.0.1:51811 result=tcp://127.0.0.1:54315 attempts=1
+CASE T024.Processes: phase=silent card_x_pid=373077 card_x_exit=0 card_y_pid=373079 card_y_exit=0 host_pid=373078 host_exit=0 ready_before_host=true
+FAIL: T024 S08 silent host open_result count 0 != 1
+FAIL: T024 S08 silent host open_ctrl count 0 != 1
+FAIL: T024 S08 silent host close_result count 0 != 1
+FAIL: T024 S08 silent host close_ctrl count 0 != 1
+FAIL: T024 S08 silent host sent no control requests
+FAIL: T024 S08 silent silent START call did not complete
+FAIL: T024 S08 silent host successful query ids [] != [71, 72]
+FAIL: T024 S08 silent host discover count 0 != 1
+FAIL: T024 S08 silent host revoke count 0 != 1
+FAIL: T024 S08 silent host recover count 0 != 1
+FAIL: T024 S08 silent silent activate count 0 != 1
+FAIL: T024 S08 silent host success decision count 0 != 2
+FAIL: T024 S08 silent host observation recv count 0 != 8
+FAIL: T024 S08 silent host observation decision count 0 != 8
+FAIL: T024 S08 silent old X/7 injection was not rejected after discovery
+FAIL: T024 S08 silent old X/7 injection was not rejected after recovery
+FAIL: T024 S08 silent silent pre-discovery injected old X/7 window missing
+FAIL: T024 S08 silent not-ready Y observation was not rejected
+FAIL: T024 S08 silent host done count 0 != 1
+FAIL: T024 S08 silent Restart.Instance: no valid Y sample accepted after recovery
+FAIL: T024 S08 silent card_x open_result count 0 != 1
+FAIL: T024 S08 silent card_x open_ctrl count 0 != 1
+FAIL: T024 S08 silent card_x close_result count 0 != 1
+FAIL: T024 S08 silent card_x close_ctrl count 0 != 1
+FAIL: T024 S08 silent card_x recv count 0 != 1
+FAIL: T024 S08 silent card_x reply count 0 != 1
+FAIL: T024 S08 silent card_x silent_exit missing
+FAIL: T024 S08 silent card_x send count 0 != 2
+FAIL: T024 S08 silent card_y open_result count 0 != 1
+FAIL: T024 S08 silent card_y open_ctrl count 0 != 1
+FAIL: T024 S08 silent card_y ready count 0 != 1
+FAIL: T024 S08 silent card_y close_result count 0 != 1
+FAIL: T024 S08 silent card_y close_ctrl count 0 != 1
+FAIL: T024 S08 silent card_y recv count 0 != 2
+FAIL: T024 S08 silent card_y reply count 0 != 2
+FAIL: T024 S08 silent card_y send count 0 != 6
+FAIL: T024 S08 silent card_y inject count 0 != 2
+FAIL: T024 S08 silent host summary recovered 0 != expected 1
+FAIL: T024 S08 silent host summary discovery_count 0 != expected 1
+FAIL: T024 S08 silent host summary recovered_instance 0 != expected 1496330290
+FAIL: T024 S08 silent host summary recovered_run 0 != expected 7
+FAIL: T024 S08 silent host summary recovered_owner 0 != expected 70
+FAIL: T024 case=S08 pair verification failed
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.59 sec
+
+The following tests FAILED:
+	 22 - T024 (Failed)
+Errors while running CTest
+
+
+=== T024 negative controls: /tmp/ibcs-t024-negctl baseline + nine mutations ===
+baseline build_exit=0 check_exit=0
+=== MUTATION accept_old_x_after_discovery ===
+APPLIED accept_old_x_after_discovery
+apply_exit=0
+mutation=accept_old_x_after_discovery build_exit=0
+mutation=accept_old_x_after_discovery check_exit=8
+22: FAIL: T024 S08 execute host observation 4 operation accept != reject
+22: FAIL: T024 S08 execute host observation 4 decision mismatch: {'outcome': 0, 'window': 3, 'state': 3, 'ready': 1, 'flags': 15, 'command_id': 0, 'instance': 1479553073, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 7007, 'extra': 7}
+22: FAIL: T024 S08 execute host observation 6 operation accept != reject
+22: FAIL: T024 S08 execute host observation 6 decision mismatch: {'outcome': 0, 'window': 3, 'state': 3, 'ready': 1, 'flags': 15, 'command_id': 0, 'instance': 1479553073, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 7007, 'extra': 8}
+22: FAIL: T024 S08 execute accepted_after_recovery contains old instance X
+22: FAIL: T024 S08 execute old X/7 injection was not rejected after recovery
+22: FAIL: T024 S08 execute Restart.Instance: accepted_after_recovery has non-Y entries: [('Y', 7, 7, 8007), ('X', 7, 7, 7007), ('Y', 7, 8, 8008), ('X', 7, 7, 7007)]
+22: FAIL: T024 S08 execute Restart.Instance: accepted_after_recovery has foreign run or target
+22: FAIL: T024 S08 silent host observation 6 operation accept != reject
+22: FAIL: T024 S08 silent host observation 6 decision mismatch: {'outcome': 0, 'window': 3, 'state': 3, 'ready': 1, 'flags': 13, 'command_id': 0, 'instance': 1479553073, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 7007, 'extra': 7}
+22: FAIL: T024 S08 silent accepted_after_recovery contains old instance X
+22: FAIL: T024 S08 silent old X/7 injection was not rejected after discovery
+=== MUTATION accept_before_recovery ===
+APPLIED accept_before_recovery
+apply_exit=0
+mutation=accept_before_recovery build_exit=0
+mutation=accept_before_recovery check_exit=8
+22: FAIL: T024 S08 execute host observation 1 operation accept != reject
+22: FAIL: T024 S08 execute host observation 1 decision mismatch: {'outcome': 0, 'window': 2, 'state': 0, 'ready': 0, 'flags': 15, 'command_id': 0, 'instance': 1496330290, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 8007, 'extra': 0}
+22: FAIL: T024 S08 execute host accepted observation 1 in forbidden window POST_DISCOVERY_PRE_RECOVERY
+22: FAIL: T024 S08 execute pre-recovery accepted observation recorded
+22: FAIL: T024 S08 execute not-ready Y observation was not rejected
+22: FAIL: T024 S08 execute host summary accepted_post_discovery_pre_recovery 1 != expected 0
+22: FAIL: T024 S08 silent host observation 4 operation accept != reject
+22: FAIL: T024 S08 silent host observation 4 decision mismatch: {'outcome': 0, 'window': 2, 'state': 0, 'ready': 0, 'flags': 13, 'command_id': 0, 'instance': 1496330290, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 8007, 'extra': 0}
+22: FAIL: T024 S08 silent host accepted observation 4 in forbidden window POST_DISCOVERY_PRE_RECOVERY
+22: FAIL: T024 S08 silent pre-recovery accepted observation recorded
+22: FAIL: T024 S08 silent not-ready Y observation was not rejected
+22: FAIL: T024 S08 silent host summary accepted_post_discovery_pre_recovery 1 != expected 0
+=== MUTATION recovery_at_discovery ===
+APPLIED recovery_at_discovery
+apply_exit=0
+mutation=recovery_at_discovery build_exit=0
+mutation=recovery_at_discovery check_exit=8
+22: CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+22: FAIL: T024 S08 silent host observation 4 decision mismatch: {'outcome': 8, 'window': 3, 'state': 5, 'ready': 0, 'flags': 12, 'command_id': 0, 'instance': 1496330290, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 8007, 'extra': 0}
+22: FAIL: T024 S08 silent not-ready Y observation was not rejected
+22: FAIL: T024 case=S08 pair verification failed
+CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+FAIL: T024 S08 silent host observation 4 decision mismatch: {'outcome': 8, 'window': 3, 'state': 5, 'ready': 0, 'flags': 12, 'command_id': 0, 'instance': 1496330290, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 8007, 'extra': 0}
+FAIL: T024 S08 silent not-ready Y observation was not rejected
+FAIL: T024 case=S08 pair verification failed
+Errors while running CTest
+=== MUTATION auto_replay_start ===
+APPLIED auto_replay_start
+apply_exit=0
+mutation=auto_replay_start build_exit=0
+mutation=auto_replay_start check_exit=8
+22: FAIL: T024 S08 execute host sent non-query commands after START: [(1, 70)]
+22: FAIL: T024 S08 execute Restart.Instance assertion replay_count == 0 failed: 4
+22: FAIL: T024 S08 execute card_y received unexpected control requests
+22: FAIL: T024 S08 execute card_y recv count 6 != 5
+22: FAIL: T024 S08 execute card_y reply count 6 != 5
+22: FAIL: T024 S08 execute card_y query 73 request mismatch
+22: FAIL: T024 S08 execute card_y query 73 reply mismatch
+22: FAIL: T024 S08 execute card_y query 74 request mismatch
+22: FAIL: T024 S08 execute card_y query 74 reply mismatch
+22: FAIL: T024 S08 execute card_y query 75 request mismatch
+22: FAIL: T024 S08 execute card_y query 75 reply mismatch
+22: FAIL: T024 S08 execute host query recv 2 frame mismatch
+=== MUTATION accept_not_ready ===
+APPLIED accept_not_ready
+apply_exit=0
+mutation=accept_not_ready build_exit=0
+mutation=accept_not_ready check_exit=8
+22: FAIL: T024 S08 execute host recover count 2 != 1
+22: FAIL: T024 S08 execute recover record mismatch: {'outcome': 0, 'window': 0, 'state': 5, 'ready': 0, 'flags': 6, 'command_id': 71, 'instance': 1496330290, 'run': 0, 'owner': 0, 'source': 1, 'seq': 71, 'target': 0, 'extra': 0}
+22: FAIL: T024 S08 execute host decision query 71 mismatch: {'outcome': 0, 'window': 3, 'state': 5, 'ready': 0, 'flags': 6, 'command_id': 71, 'instance': 1496330290, 'run': 0, 'owner': 0, 'source': 1, 'seq': 71, 'target': 0, 'extra': 1}
+22: FAIL: T024 S08 execute host decision query 71 window POST_RECOVERY != POST_DISCOVERY_PRE_RECOVERY
+22: FAIL: T024 S08 execute decision query 72 preceded recovery
+22: FAIL: T024 S08 execute decision query 73 preceded recovery
+22: FAIL: T024 S08 execute decision query 74 preceded recovery
+22: FAIL: T024 S08 execute verified decision did not precede recover record
+22: FAIL: T024 S08 execute host observation 1 decision mismatch: {'outcome': 6, 'window': 3, 'state': 5, 'ready': 0, 'flags': 14, 'command_id': 0, 'instance': 1496330290, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 8007, 'extra': 0}
+22: FAIL: T024 S08 execute host observation 2 decision mismatch: {'outcome': 2, 'window': 3, 'state': 1, 'ready': 1, 'flags': 10, 'command_id': 0, 'instance': 1479553073, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 7007, 'extra': 0}
+22: FAIL: T024 S08 execute not-ready Y observation was not rejected
+22: FAIL: T024 S08 silent host recover count 2 != 1
+=== MUTATION silent_skip_discovery_wait ===
+APPLIED silent_skip_discovery_wait
+apply_exit=0
+mutation=silent_skip_discovery_wait build_exit=0
+mutation=silent_skip_discovery_wait check_exit=8
+22: CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+22: FAIL: T024 S08 silent host successful query ids [71, 71, 72] != [71, 72]
+22: FAIL: T024 S08 silent host observation recv count 6 != 8
+22: FAIL: T024 S08 silent host observation decision count 6 != 8
+22: FAIL: T024 S08 silent host observation 5 operation reject != accept
+22: FAIL: T024 S08 silent host observation 5 decision mismatch: {'outcome': 4, 'window': 2, 'state': 0, 'ready': 0, 'flags': 12, 'command_id': 0, 'instance': 1496330290, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 8007, 'extra': 0}
+22: FAIL: T024 S08 silent old X/7 injection was not rejected after discovery
+22: FAIL: T024 S08 silent old X/7 injection was not rejected after recovery
+22: FAIL: T024 S08 silent Restart.Instance: no valid Y sample accepted after recovery
+22: FAIL: T024 S08 silent host query send 0 frame not received by card
+22: FAIL: T024 S08 silent host query recv 1 frame mismatch
+22: FAIL: T024 S08 silent host summary recovered 0 != expected 1
+=== MUTATION pre_discovery_as_post_recovery ===
+APPLIED pre_discovery_as_post_recovery
+apply_exit=0
+mutation=pre_discovery_as_post_recovery build_exit=0
+mutation=pre_discovery_as_post_recovery check_exit=8
+22: CASE T024.Restart.Instance: phase=execute accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=[] replay_count=0 old_operation_unknown=1 assertions=all(instance==Y),replay_count==0 pass=true
+22: FAIL: T024 S08 silent host observation 0 decision mismatch: {'outcome': 0, 'window': 3, 'state': 3, 'ready': 1, 'flags': 1, 'command_id': 0, 'instance': 1479553073, 'run': 7, 'owner': 0, 'source': 1, 'seq': 5, 'target': 7005, 'extra': 0}
+22: FAIL: T024 S08 silent host observation 1 decision mismatch: {'outcome': 0, 'window': 3, 'state': 3, 'ready': 1, 'flags': 1, 'command_id': 0, 'instance': 1479553073, 'run': 7, 'owner': 0, 'source': 1, 'seq': 6, 'target': 7006, 'extra': 5}
+22: FAIL: T024 S08 silent host observation 2 decision mismatch: {'outcome': 0, 'window': 3, 'state': 3, 'ready': 1, 'flags': 9, 'command_id': 0, 'instance': 1479553073, 'run': 7, 'owner': 0, 'source': 1, 'seq': 7, 'target': 7007, 'extra': 6}
+22: FAIL: T024 S08 silent post-recovery accept before recover record
+22: FAIL: T024 S08 silent post-recovery accept before recover record
+22: FAIL: T024 S08 silent post-recovery accept before recover record
+22: FAIL: T024 S08 silent accepted_after_recovery contains old instance X
+22: FAIL: T024 S08 silent silent pre-discovery injected old X/7 window missing
+22: FAIL: T024 S08 silent Restart.Instance: accepted_after_recovery has non-Y entries: [('X', 7, 5, 7005), ('X', 7, 6, 7006), ('X', 7, 7, 7007), ('Y', 7, 7, 8007), ('Y', 7, 8, 8008)]
+22: FAIL: T024 S08 silent Restart.Instance: accepted_after_recovery has foreign run or target
+22: FAIL: T024 S08 silent host summary accepted_pre_discovery 3 != expected 0
+=== MUTATION clear_old_unknown_on_recovery ===
+APPLIED clear_old_unknown_on_recovery
+apply_exit=0
+mutation=clear_old_unknown_on_recovery build_exit=0
+mutation=clear_old_unknown_on_recovery check_exit=8
+22: FAIL: T024 S08 execute recover record mismatch: {'outcome': 0, 'window': 0, 'state': 3, 'ready': 1, 'flags': 4, 'command_id': 75, 'instance': 1496330290, 'run': 7, 'owner': 70, 'source': 1, 'seq': 75, 'target': 0, 'extra': 0}
+22: FAIL: T024 S08 execute host decision query 75 dropped old unknown flag
+22: FAIL: T024 S08 execute host summary old_operation_unknown 0 != expected 1
+22: FAIL: T024 S08 execute old operation unknown flag was not retained
+22: CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+22: FAIL: T024 case=S08 pair verification failed
+FAIL: T024 S08 execute recover record mismatch: {'outcome': 0, 'window': 0, 'state': 3, 'ready': 1, 'flags': 4, 'command_id': 75, 'instance': 1496330290, 'run': 7, 'owner': 70, 'source': 1, 'seq': 75, 'target': 0, 'extra': 0}
+FAIL: T024 S08 execute host decision query 75 dropped old unknown flag
+FAIL: T024 S08 execute host summary old_operation_unknown 0 != expected 1
+FAIL: T024 S08 execute old operation unknown flag was not retained
+CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+FAIL: T024 case=S08 pair verification failed
+=== MUTATION skip_batch_owner_verify ===
+APPLIED skip_batch_owner_verify
+apply_exit=0
+mutation=skip_batch_owner_verify build_exit=0
+mutation=skip_batch_owner_verify check_exit=8
+22: FAIL: T024 S08 execute host recover count 3 != 1
+22: FAIL: T024 S08 execute recover record mismatch: {'outcome': 0, 'window': 0, 'state': 3, 'ready': 1, 'flags': 6, 'command_id': 73, 'instance': 1496330290, 'run': 8, 'owner': 70, 'source': 1, 'seq': 73, 'target': 0, 'extra': 0}
+22: FAIL: T024 S08 execute host decision query 73 mismatch: {'outcome': 0, 'window': 3, 'state': 3, 'ready': 1, 'flags': 6, 'command_id': 73, 'instance': 1496330290, 'run': 8, 'owner': 70, 'source': 1, 'seq': 73, 'target': 0, 'extra': 3}
+22: FAIL: T024 S08 execute host decision query 73 window POST_RECOVERY != POST_DISCOVERY_PRE_RECOVERY
+22: FAIL: T024 S08 execute host decision query 74 mismatch: {'outcome': 0, 'window': 3, 'state': 3, 'ready': 1, 'flags': 6, 'command_id': 74, 'instance': 1496330290, 'run': 7, 'owner': 99, 'source': 1, 'seq': 74, 'target': 0, 'extra': 4}
+22: FAIL: T024 S08 execute host decision query 74 window POST_RECOVERY != POST_DISCOVERY_PRE_RECOVERY
+22: FAIL: T024 S08 execute decision query 74 preceded recovery
+22: FAIL: T024 S08 execute verified decision did not precede recover record
+22: CASE T024.Restart.Instance: phase=silent accepted_after_recovery=['Y:7:7:8007', 'Y:7:8:8008'] pre_discovery_window=['X:7:5:7005', 'X:7:6:7006', 'X:7:7:7007'] replay_count=0 old_operation_unknown=0 assertions=all(instance==Y),replay_count==0 pass=true
+22: FAIL: T024 case=S08 pair verification failed
+FAIL: T024 S08 execute host recover count 3 != 1
+FAIL: T024 S08 execute recover record mismatch: {'outcome': 0, 'window': 0, 'state': 3, 'ready': 1, 'flags': 6, 'command_id': 73, 'instance': 1496330290, 'run': 8, 'owner': 70, 'source': 1, 'seq': 73, 'target': 0, 'extra': 0}
+=== RESTORED ===
+
