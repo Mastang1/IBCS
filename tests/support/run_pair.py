@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T018/T019/T020/T021/T022 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
+"""T018/T019/T020/T021/T022/T023 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
 
 用法：
   python3 tests/support/run_pair.py --bin-dir BUILD --case loop
@@ -11,6 +11,7 @@
   python3 tests/support/run_pair.py --bin-dir BUILD --case S06
   python3 tests/support/run_pair.py --bin-dir BUILD --case S03 --case S06
   python3 tests/support/run_pair.py --bin-dir BUILD --case S02 --case S05
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S07
 
 断言：
 - 可选 --protocol-binary：先运行 Fixture.Decode GTest 并核对退出码、用例名
@@ -32,6 +33,9 @@
   覆盖空段按约定拒绝、等长容量、少 1 哨兵不变、本地 M+1 超限不计算、非法头/
   长度/维度相乘溢出与上限、服务端接收区不足通用拒绝、合法请求后不同长度
   向量不复用旧响应，以及逆序循环到目标长度的非等长主控独立重算。
+- S07 双配置慢消费与背压：同批次 1 至 5 后升级负载直到出现发送超时背压证据，
+  默认策略按有限批次择新并记录缺口/覆盖，顺序策略不跳过、暂停上游并经 CTRL
+  回复显式反馈过载；并行 CTRL 查询核对 rpc_missing == 0，记录等待、延迟与内存。
 - S06 时序子例：复用 T016 双连接延迟逻辑（延迟请求到达、旧连接断开后延迟
   回复），记录提交/到达/执行/回复/重建次序，旧回复不串入 B，空闲采样不消除
   未决状态且不自动重发；夹具仅用于故障实验，不作直连证据。
@@ -334,6 +338,32 @@ RESULT_S05_TARGET_BASE = 1000
 RESULT_S05_TARGET_STEP = 10
 RESULT_S02_CONTROL_REQUESTS = 4
 RESULT_S05_CLOSE_QUERIES = 3
+S07_TASK = "T023"
+S07_POLICY_LATEST = 1
+S07_POLICY_SEQUENTIAL = 0
+S07_RUN = 1
+S07_INITIAL_OBSERVATIONS = 5
+S07_TOTAL_OBSERVATIONS = 25
+S07_DRAIN_BATCH = 4
+S07_TARGET_BASE = 1000
+S07_META_BYTES = 16
+S07_CONTROL_REPLY_BYTES = 112
+S07_QUERY_RECORD_BYTES = S07_CONTROL_REPLY_BYTES + 24
+S07_REPLY_FIELDS = (
+    "command_id",
+    "instance",
+    "run",
+    "query_counter",
+    "backpressure_hits",
+    "overload_count",
+    "upstream_paused_count",
+    "overwrite_count",
+    "retry_count",
+    "generated_count",
+    "sent_count",
+    "last_sent_seq",
+    "peak_rss_kib",
+)
 BINARY_TASK = "T022"
 BINARY_META_BYTES = 16
 BINARY_META_VERSION = 1
@@ -4988,11 +5018,16 @@ def result_expected_s05_targets(seq):
 
 
 def write_result_profile(path, case_name, vectors):
-    """Create the shared S02/S05 profile with template and vectors."""
+    """Create the shared S02/S05/S07 profile with template and vectors."""
     template = struct.pack(
         ">BBBBQ", 1, RESULT_ACTION_START, 0, 0, 0
     )
-    count = RESULT_S02_CONTROL_REQUESTS if case_name == "S02" else 0
+    if case_name == "S02":
+        count = RESULT_S02_CONTROL_REQUESTS
+    elif case_name == "S07":
+        count = S07_TOTAL_OBSERVATIONS
+    else:
+        count = 0
     lines = [
         "case={}".format(case_name),
         "source={}".format(RESULT_SOURCE),
@@ -6283,6 +6318,1212 @@ def expected_adopt_pairs_s05_batch1():
     }
 
 
+def s07_payload_bytes(seq):
+    """Return expected S07 observation payload bytes for one sequence."""
+    if seq <= S07_INITIAL_OBSERVATIONS:
+        return 32
+    if seq <= 8:
+        return 256 * 1024
+    if seq <= 12:
+        return 512 * 1024
+    if seq <= 16:
+        return 1024 * 1024
+    if seq <= 20:
+        return 2 * 1024 * 1024
+    return 3 * 1024 * 1024
+
+
+def s07_meta_bytes(seq):
+    """Return the 16-byte S07 observation meta blob for one sequence."""
+    return struct.pack(
+        ">BBHIQ", 2, 0, 0, 1, S07_TARGET_BASE + seq
+    )
+
+
+def s07_record_data(record):
+    """Return raw data bytes carried by one event record."""
+    if not record["data_hex"]:
+        return b""
+    try:
+        return bytes.fromhex(record["data_hex"])
+    except ValueError:
+        return b""
+
+
+def decode_s07_meta(data, seq=None):
+    """Decode and validate the 16-byte S07 observation meta blob."""
+    if len(data) != S07_META_BYTES:
+        return None
+    version, flags, reserved, count, target = struct.unpack(
+        ">BBHIQ", data
+    )
+    if version != 2 or flags != 0 or reserved != 0 or count != 1:
+        return None
+    if seq is not None and target != S07_TARGET_BASE + seq:
+        return None
+    return {"target": target, "count": count}
+
+
+def decode_s07_u64s(data, count):
+    """Decode a fixed count of network-order unsigned 64-bit fields."""
+    if len(data) != 8 * count:
+        return None
+    return list(struct.unpack(">{}Q".format(count), data))
+
+
+def decode_s07_control_reply(data):
+    """Decode and validate one S07 control reply payload."""
+    if len(data) != S07_CONTROL_REPLY_BYTES:
+        return None
+    fields = struct.unpack(">BBBBI13Q", data)
+    version, result, action, state, reserved = fields[:5]
+    values = fields[5:]
+    if (
+        version != 1
+        or reserved != 0
+        or result not in (RESULT_REPLY_OK, RESULT_REPLY_REJECTED)
+        or action not in RESULT_ACTION_OPS
+        or state not in (RESULT_STATE_IDLE, RESULT_STATE_RUNNING)
+    ):
+        return None
+    reply = {
+        "result": result,
+        "action": action,
+        "state": state,
+    }
+    for name, value in zip(S07_REPLY_FIELDS, values):
+        reply[name] = value
+    return reply
+
+
+def decode_s07_query_record(data):
+    """Decode one S07 host query decision record."""
+    if len(data) != S07_QUERY_RECORD_BYTES:
+        return None
+    reply = decode_s07_control_reply(data[:S07_CONTROL_REPLY_BYTES])
+    if reply is None:
+        return None
+    query_index, owner, latency_us = struct.unpack(
+        ">QQQ", data[S07_CONTROL_REPLY_BYTES:]
+    )
+    return {
+        "reply": reply,
+        "query_index": query_index,
+        "owner": owner,
+        "latency_us": latency_us,
+    }
+
+
+def expected_policy_for_bin_dir(bin_dir):
+    """Read the configured IBCS_RESULT_PREFER_LATEST value from the build."""
+    cache = Path(bin_dir) / "CMakeCache.txt"
+    value = None
+    if cache.is_file():
+        for line in cache.read_text(
+            encoding="utf-8", errors="replace"
+        ).splitlines():
+            if line.startswith("IBCS_RESULT_PREFER_LATEST:"):
+                if "=" in line:
+                    value = line.split("=", 1)[1].strip()
+    if value == "0":
+        return S07_POLICY_SEQUENTIAL
+    if value in (None, "", "1"):
+        return S07_POLICY_LATEST
+    return None
+
+
+def verify_s07_events(
+    host_events,
+    card_events,
+    vectors,
+    expected_verdicts,
+    expected_policy,
+    profile_path,
+    host_path,
+    card_path,
+):
+    """Validate S07 slow-consumer policy, backpressure, RPC and resources."""
+    failures = []
+    for index, record in enumerate(host_events):
+        record["_index"] = index
+    for index, record in enumerate(card_events):
+        record["_index"] = index
+
+    def check(condition, message):
+        if not condition:
+            failures.append(message)
+        return condition
+
+    def find(records, operation):
+        return [r for r in records if r["operation"] == operation]
+
+    expected_latest = expected_policy == S07_POLICY_LATEST
+    result_verify_prefix(
+        "host", host_events, vectors, expected_verdicts, failures
+    )
+    result_verify_prefix(
+        "card", card_events, vectors, expected_verdicts, failures
+    )
+
+    profile_string = str(profile_path)
+    pressure_marker = Path(profile_string + ".s07.pressure")
+    failed_marker = Path(profile_string + ".s07.pressure_failed")
+    done_marker = Path(profile_string + ".s07.done")
+    control_done_marker = Path(profile_string + ".s07.control_done")
+    check(
+        pressure_marker.is_file(),
+        "backpressure pressure marker file missing",
+    )
+    check(done_marker.is_file(), "done marker file missing")
+    check(
+        control_done_marker.is_file(),
+        "control done marker file missing",
+    )
+    check(
+        not failed_marker.is_file(),
+        "pressure failed marker exists",
+    )
+
+    # Policy compiled into both scenario processes.
+    host_policy_records = find(host_events, "policy")
+    card_policy_records = find(card_events, "policy")
+    check(
+        len(host_policy_records) == 1,
+        "host policy record count {} != 1".format(
+            len(host_policy_records)
+        ),
+    )
+    check(
+        len(card_policy_records) == 1,
+        "card policy record count {} != 1".format(
+            len(card_policy_records)
+        ),
+    )
+    host_policy = None
+    card_policy = None
+    if host_policy_records:
+        values = decode_s07_u64s(
+            s07_record_data(host_policy_records[0]), 1
+        )
+        if values is not None:
+            host_policy = values[0]
+    if card_policy_records:
+        values = decode_s07_u64s(
+            s07_record_data(card_policy_records[0]), 1
+        )
+        if values is not None:
+            card_policy = values[0]
+    check(
+        host_policy is not None
+        and card_policy is not None
+        and host_policy == card_policy,
+        "policy mismatch host={} card={}".format(host_policy, card_policy),
+    )
+    check(
+        host_policy == expected_policy,
+        "policy {} != configured build policy {}".format(
+            host_policy, expected_policy
+        ),
+    )
+
+    # Owner and open/close structure on both processes.
+    host_open_ctrl = find(host_events, "open_ctrl")
+    host_close_ctrl = find(host_events, "close_ctrl")
+    host_open_result = find(host_events, "open_result")
+    host_close_result = find(host_events, "close_result")
+    card_open_ctrl = find(card_events, "open_ctrl")
+    card_close_ctrl = find(card_events, "close_ctrl")
+    card_open_result = find(card_events, "open_result")
+    card_close_result = find(card_events, "close_result")
+    card_ready = find(card_events, "ready")
+    check(
+        len(host_open_ctrl) == 1 and host_open_ctrl[0]["status"] == 0,
+        "host open_ctrl count/status",
+    )
+    check(
+        len(host_close_ctrl) == 1 and host_close_ctrl[0]["status"] == 0,
+        "host close_ctrl count/status",
+    )
+    check(
+        len(host_open_result) == 1
+        and host_open_result[0]["status"] == 0,
+        "host open_result count/status",
+    )
+    check(
+        len(host_close_result) == 1
+        and host_close_result[0]["status"] == 0,
+        "host close_result count/status",
+    )
+    check(
+        len(card_open_ctrl) == 1 and card_open_ctrl[0]["status"] == 0,
+        "card open_ctrl count/status",
+    )
+    check(
+        len(card_close_ctrl) == 1 and card_close_ctrl[0]["status"] == 0,
+        "card close_ctrl count/status",
+    )
+    check(
+        len(card_open_result) == 1
+        and card_open_result[0]["status"] == 0,
+        "card open_result count/status",
+    )
+    check(
+        len(card_close_result) == 1
+        and card_close_result[0]["status"] == 0,
+        "card close_result count/status",
+    )
+    check(
+        len(card_ready) == 1 and card_ready[0]["status"] == 0,
+        "card ready count/status",
+    )
+    if card_ready and card_open_ctrl and card_open_result:
+        check(
+            card_ready[0]["_index"] > card_open_ctrl[0]["_index"]
+            and card_ready[0]["_index"] > card_open_result[0]["_index"],
+            "card ready not after opens",
+        )
+    host_ctrl_owner = None
+    host_result_owner = None
+    if host_open_ctrl and host_close_ctrl:
+        open_owner = result_record_owner(host_open_ctrl[0])
+        close_owner = result_record_owner(host_close_ctrl[0])
+        host_ctrl_owner = open_owner
+        check(
+            open_owner is not None and open_owner == close_owner,
+            "host CTRL owner mismatch",
+        )
+    if host_open_result and host_close_result:
+        open_owner = result_record_owner(host_open_result[0])
+        close_owner = result_record_owner(host_close_result[0])
+        host_result_owner = open_owner
+        check(
+            open_owner is not None and open_owner == close_owner,
+            "host RESULT owner mismatch",
+        )
+    check(
+        host_ctrl_owner is not None
+        and host_result_owner is not None
+        and host_ctrl_owner != host_result_owner,
+        "host CTRL/RESULT owners not distinct",
+    )
+    check(
+        host_open_result
+        and host_close_result
+        and host_open_result[0]["_index"] < host_close_result[0]["_index"],
+        "host RESULT open/close order mismatch",
+    )
+    card_ctrl_owner = None
+    card_result_owner = None
+    if card_open_ctrl and card_close_ctrl:
+        open_owner = result_record_owner(card_open_ctrl[0])
+        close_owner = result_record_owner(card_close_ctrl[0])
+        card_ctrl_owner = open_owner
+        check(
+            open_owner is not None and open_owner == close_owner,
+            "card CTRL owner mismatch",
+        )
+    if card_open_result and card_close_result:
+        open_owner = result_record_owner(card_open_result[0])
+        close_owner = result_record_owner(card_close_result[0])
+        card_result_owner = open_owner
+        check(
+            open_owner is not None and open_owner == close_owner,
+            "card RESULT owner mismatch",
+        )
+    check(
+        card_ctrl_owner is not None
+        and card_result_owner is not None
+        and card_ctrl_owner != card_result_owner,
+        "card CTRL/RESULT owners not distinct",
+    )
+
+    # Card producer generation, send attempts and pressure evidence.
+    card_generates = find(card_events, "generate")
+    card_sends = find(card_events, "send")
+    card_overwrites = find(card_events, "overwrite")
+    card_overloads = find(card_events, "overload")
+    card_pauses = find(card_events, "pause_upstream")
+    card_retries = find(card_events, "retry")
+    card_done = find(card_events, "done")
+    card_memory = find(card_events, "memory")
+    gen_seqs = [r["event_seq"] for r in card_generates]
+    check(
+        gen_seqs == list(range(1, S07_TOTAL_OBSERVATIONS + 1)),
+        "card generate seqs {} != 1..{}".format(
+            gen_seqs, S07_TOTAL_OBSERVATIONS
+        ),
+    )
+    for record in card_generates:
+        seq = record["event_seq"]
+        event = result_record_event(record)
+        check(
+            record["len"] == s07_payload_bytes(seq),
+            "card generate seq {} len {} != {}".format(
+                seq, record["len"], s07_payload_bytes(seq)
+            ),
+        )
+        check(
+            event["kind"] == RESULT_KIND_OBSERVATION
+            and event["op"] == RESULT_OP_RESULT
+            and event["instance"] == RESULT_INSTANCE
+            and event["run"] == S07_RUN
+            and event["source"] == RESULT_SOURCE
+            and event["status"] == RESULT_STATUS_OK,
+            "card generate seq {} header mismatch".format(seq),
+        )
+        check(
+            decode_s07_meta(s07_record_data(record), seq) is not None,
+            "card generate seq {} meta invalid".format(seq),
+        )
+
+    send_ok_seqs = []
+    send_timeout_seqs = []
+    for record in card_sends:
+        seq = record["event_seq"]
+        event = result_record_event(record)
+        check(
+            record["status"] in (0, -3),
+            "card send seq {} unexpected status {}".format(
+                seq, record["status"]
+            ),
+        )
+        check(
+            record["len"] == 46 + s07_payload_bytes(seq),
+            "card send seq {} frame len {} mismatch".format(
+                seq, record["len"]
+            ),
+        )
+        check(
+            event["kind"] == RESULT_KIND_OBSERVATION
+            and event["op"] == RESULT_OP_RESULT
+            and event["instance"] == RESULT_INSTANCE
+            and event["run"] == S07_RUN
+            and event["source"] == RESULT_SOURCE
+            and event["status"] == RESULT_STATUS_OK,
+            "card send seq {} header mismatch".format(seq),
+        )
+        check(
+            decode_s07_meta(s07_record_data(record), seq) is not None,
+            "card send seq {} meta invalid".format(seq),
+        )
+        if record["status"] == 0:
+            send_ok_seqs.append(seq)
+        else:
+            send_timeout_seqs.append(seq)
+    check(
+        len(send_timeout_seqs) >= 1,
+        "backpressure evidence missing: no card send status -3",
+    )
+    check(
+        send_ok_seqs == sorted(set(send_ok_seqs)),
+        "card successful sent seqs not strictly increasing: {}".format(
+            send_ok_seqs
+        ),
+    )
+    check(
+        len(card_done) == 1,
+        "card done record count {} != 1".format(len(card_done)),
+    )
+    if card_done:
+        values = decode_s07_u64s(s07_record_data(card_done[0]), 1)
+        check(
+            values is not None and values[0] == len(send_ok_seqs),
+            "card done sent count mismatch: {}".format(values),
+        )
+    check(
+        len(card_memory) == 1,
+        "card memory record count {} != 1".format(len(card_memory)),
+    )
+    card_peak_rss = 0
+    if card_memory:
+        values = decode_s07_u64s(s07_record_data(card_memory[0]), 1)
+        check(values is not None, "card memory record decode failed")
+        if values is not None:
+            card_peak_rss = values[0]
+            check(
+                card_peak_rss > 0,
+                "card memory peak rss {} not positive".format(
+                    card_peak_rss
+                ),
+            )
+
+    overwritten_old = []
+    for record in card_overwrites:
+        values = decode_s07_u64s(s07_record_data(record), 2)
+        check(values is not None, "card overwrite record decode failed")
+        if values is None:
+            continue
+        old_seq, new_seq = values
+        overwritten_old.append(old_seq)
+        check(
+            new_seq == old_seq + 1,
+            "card overwrite {} -> {} not adjacent".format(
+                old_seq, new_seq
+            ),
+        )
+        check(
+            old_seq >= 1 and new_seq <= S07_TOTAL_OBSERVATIONS,
+            "card overwrite {} -> {} out of range".format(
+                old_seq, new_seq
+            ),
+        )
+        check(
+            old_seq not in send_ok_seqs,
+            "card overwrite old seq {} was already sent".format(old_seq),
+        )
+        check(
+            old_seq in send_timeout_seqs,
+            "card overwrite old seq {} has no send timeout".format(
+                old_seq
+            ),
+        )
+
+    if expected_latest:
+        check(
+            len(card_overwrites) >= 1,
+            "latest card overwrite evidence missing",
+        )
+        check(
+            len(card_overloads) == 0 and len(card_pauses) == 0,
+            "latest card unexpectedly logged overload/pause",
+        )
+        check(
+            send_ok_seqs and send_ok_seqs[-1] == S07_TOTAL_OBSERVATIONS,
+            "latest last sent seq {} != {}".format(
+                send_ok_seqs[-1] if send_ok_seqs else None,
+                S07_TOTAL_OBSERVATIONS,
+            ),
+        )
+        check(
+            set(send_ok_seqs) | set(overwritten_old)
+            == set(range(1, S07_TOTAL_OBSERVATIONS + 1)),
+            "latest generated seqs not partitioned into sent/overwritten: "
+            "sent={} overwritten={}".format(send_ok_seqs, overwritten_old),
+        )
+    else:
+        check(
+            len(card_overwrites) == 0,
+            "sequential card overwrote {} pending tasks".format(
+                len(card_overwrites)
+            ),
+        )
+        check(
+            len(card_overloads) >= 1,
+            "sequential explicit overload feedback missing",
+        )
+        check(
+            len(card_pauses) >= 1,
+            "sequential upstream pause evidence missing",
+        )
+        check(
+            len(card_retries) >= 1,
+            "sequential retry evidence missing",
+        )
+        check(
+            send_ok_seqs == list(range(1, S07_TOTAL_OBSERVATIONS + 1)),
+            "sequential sent seqs {} != 1..{}".format(
+                send_ok_seqs, S07_TOTAL_OBSERVATIONS
+            ),
+        )
+        timeout_counts = {}
+        for seq in send_timeout_seqs:
+            timeout_counts[seq] = timeout_counts.get(seq, 0) + 1
+        retry_seqs = [r["event_seq"] for r in card_retries]
+        retry_counts = {}
+        for seq in retry_seqs:
+            retry_counts[seq] = retry_counts.get(seq, 0) + 1
+        check(
+            timeout_counts == retry_counts,
+            "sequential retry counts {} != timeout counts {}".format(
+                retry_counts, timeout_counts
+            ),
+        )
+        check(
+            len(card_overloads) == len(send_timeout_seqs),
+            "sequential overload count {} != timeouts {}".format(
+                len(card_overloads), len(send_timeout_seqs)
+            ),
+        )
+        pause_seqs = [r["event_seq"] for r in card_pauses]
+        check(
+            len(pause_seqs) == len(set(pause_seqs))
+            and all(seq in timeout_counts for seq in pause_seqs),
+            "sequential pause seqs {} mismatch timeouts {}".format(
+                pause_seqs, sorted(timeout_counts)
+            ),
+        )
+
+    # Host wait, resume and observation qualification.
+    host_pause = find(host_events, "pause")
+    host_resume = find(host_events, "resume")
+    check(
+        len(host_pause) == 1 and len(host_resume) == 1,
+        "host pause/resume count {}/{} != 1/1".format(
+            len(host_pause), len(host_resume)
+        ),
+    )
+    waited_ms = None
+    resume_values = None
+    if host_pause and host_resume:
+        check(
+            host_pause[0]["_index"] < host_resume[0]["_index"],
+            "host pause after resume",
+        )
+        between = [
+            r
+            for r in host_events
+            if host_pause[0]["_index"] < r["_index"] < host_resume[0]["_index"]
+            and r["operation"] == "recv"
+            and r["kind"] == RESULT_KIND_OBSERVATION
+        ]
+        check(
+            not between,
+            "host consumed {} observations while paused".format(
+                len(between)
+            ),
+        )
+        resume_values = decode_s07_u64s(
+            s07_record_data(host_resume[0]), 8
+        )
+        check(
+            resume_values is not None,
+            "host resume record decode failed",
+        )
+        if resume_values is not None:
+            waited_ms = resume_values[0]
+            check(
+                waited_ms > 0,
+                "host pause wait {} ms not positive".format(waited_ms),
+            )
+            feedback_values = resume_values[1:]
+            check(
+                feedback_values[0] > 0,
+                "host resume backpressure feedback missing",
+            )
+            if expected_latest:
+                check(
+                    feedback_values[3] > 0 and feedback_values[2] == 0,
+                    "latest resume feedback overwrite/pause mismatch: "
+                    "{}".format(resume_values),
+                )
+            else:
+                check(
+                    feedback_values[1] > 0
+                    and feedback_values[2] > 0
+                    and feedback_values[3] == 0,
+                    "sequential resume overload/pause/overwrite mismatch: "
+                    "{}".format(resume_values),
+                )
+
+    host_obs_recvs = [
+        r
+        for r in find(host_events, "recv")
+        if r["kind"] == RESULT_KIND_OBSERVATION
+    ]
+    valid_recvs = []
+    invalid_recvs = 0
+    for record in host_obs_recvs:
+        if record["status"] != 0:
+            invalid_recvs += 1
+            continue
+        seq = record["event_seq"]
+        event = result_record_event(record)
+        data = s07_record_data(record)
+        meta = decode_s07_meta(data[:16], seq) if len(data) >= 16 else None
+        round_id = None
+        if len(data) >= 24:
+            round_values = struct.unpack(">Q", data[16:24])
+            round_id = round_values[0]
+        valid = (
+            meta is not None
+            and round_id is not None
+            and event["kind"] == RESULT_KIND_OBSERVATION
+            and event["op"] == RESULT_OP_RESULT
+            and event["instance"] == RESULT_INSTANCE
+            and event["run"] == S07_RUN
+            and event["source"] == RESULT_SOURCE
+            and event["status"] == RESULT_STATUS_OK
+            and record["len"] == 46 + s07_payload_bytes(seq)
+        )
+        if not valid:
+            invalid_recvs += 1
+            continue
+        valid_recvs.append(
+            {
+                "record": record,
+                "seq": seq,
+                "round_id": round_id,
+            }
+        )
+    check(
+        invalid_recvs == 0,
+        "host invalid observation recv count {} != 0".format(
+            invalid_recvs
+        ),
+    )
+    valid_recv_seqs = [item["seq"] for item in valid_recvs]
+    check(
+        set(valid_recv_seqs) == set(send_ok_seqs),
+        "host received seqs {} != card sent seqs {}".format(
+            sorted(valid_recv_seqs), send_ok_seqs
+        ),
+    )
+
+    host_adopts = find(host_events, "adopt")
+    host_supersedes = find(host_events, "supersede")
+    accepted_seq = [r["event_seq"] for r in host_adopts]
+    check(
+        bool(accepted_seq)
+        and accepted_seq == sorted(set(accepted_seq)),
+        "SlowConsumer.Order assertion accepted_seq == "
+        "sorted(set(accepted_seq)) failed: {}".format(accepted_seq),
+    )
+    adopt_records = []
+    for index, record in enumerate(host_adopts):
+        seq = record["event_seq"]
+        event = result_record_event(record)
+        values = decode_s07_u64s(s07_record_data(record), 5)
+        check(
+            values is not None,
+            "host adopt {} record decode failed".format(index),
+        )
+        check(
+            event["kind"] == RESULT_KIND_OBSERVATION
+            and event["op"] == RESULT_OP_RESULT
+            and event["instance"] == RESULT_INSTANCE
+            and event["run"] == S07_RUN
+            and event["source"] == RESULT_SOURCE
+            and event["status"] == RESULT_STATUS_OK
+            and record["len"] == 46 + s07_payload_bytes(seq),
+            "host adopt {} header/len mismatch".format(index),
+        )
+        check(
+            seq in valid_recv_seqs,
+            "host adopt seq {} was not a valid recv".format(seq),
+        )
+        if values is not None:
+            round_id, valid_count, round_max, gap_delta, payload_bytes = values
+            check(
+                payload_bytes == s07_payload_bytes(seq),
+                "host adopt seq {} payload bytes mismatch".format(seq),
+            )
+            adopt_records.append(
+                {
+                    "record": record,
+                    "seq": seq,
+                    "round_id": round_id,
+                    "valid_count": valid_count,
+                    "round_max": round_max,
+                    "gap_delta": gap_delta,
+                }
+            )
+    check(
+        len(adopt_records) == len(host_adopts),
+        "host adopt record decode count mismatch",
+    )
+    check(
+        accepted_seq == sorted(set(accepted_seq))
+        and all(
+            accepted_seq[i] > accepted_seq[i - 1]
+            for i in range(1, len(accepted_seq))
+        ),
+        "host accepted seq not strictly increasing: {}".format(
+            accepted_seq
+        ),
+    )
+
+    rejection_ops = (
+        "reject_decode",
+        "reject_source",
+        "reject_stale",
+        "reject_seq",
+        "reject_payload",
+        "reject_old",
+        "reject_failure",
+    )
+    rejection_counts = {
+        op: len(find(host_events, op)) for op in rejection_ops
+    }
+    check(
+        all(count == 0 for count in rejection_counts.values()),
+        "host unexpected rejections {}".format(rejection_counts),
+    )
+
+    if expected_latest:
+        valid_seqs_by_round = {}
+        for item in valid_recvs:
+            valid_seqs_by_round.setdefault(item["round_id"], []).append(
+                item["seq"]
+            )
+        supersede_by_round = {}
+        for record in host_supersedes:
+            values = decode_s07_u64s(s07_record_data(record), 2)
+            check(
+                values is not None,
+                "host supersede record decode failed",
+            )
+            if values is None:
+                continue
+            round_id, payload_bytes = values
+            seq = record["event_seq"]
+            check(
+                payload_bytes == s07_payload_bytes(seq),
+                "host supersede seq {} payload bytes mismatch".format(seq),
+            )
+            supersede_by_round.setdefault(round_id, []).append(seq)
+        check(
+            len(host_supersedes) >= 1,
+            "latest host superseded count missing",
+        )
+        check(
+            len(accepted_seq) < len(valid_recv_seqs),
+            "latest host did not skip any visible observation",
+        )
+        check(
+            accepted_seq
+            and accepted_seq[-1] == S07_TOTAL_OBSERVATIONS
+            and valid_recv_seqs
+            and max(valid_recv_seqs) == S07_TOTAL_OBSERVATIONS,
+            "latest final state {} is not newest received {}".format(
+                accepted_seq[-1] if accepted_seq else None,
+                max(valid_recv_seqs) if valid_recv_seqs else None,
+            ),
+        )
+        previous_seq = 0
+        gap_total = 0
+        for adopt in adopt_records:
+            seq = adopt["seq"]
+            round_id = adopt["round_id"]
+            round_seqs = valid_seqs_by_round.get(round_id, [])
+            round_supers = supersede_by_round.get(round_id, [])
+            check(
+                round_id >= 1,
+                "latest adopt seq {} round {} invalid".format(seq, round_id),
+            )
+            check(
+                round_seqs
+                and seq == max(round_seqs)
+                and adopt["round_max"] == seq,
+                "latest round {} adopted {} is not newest {}".format(
+                    round_id, seq, round_seqs
+                ),
+            )
+            check(
+                adopt["valid_count"] == len(round_seqs),
+                "latest round {} valid count {} != {}".format(
+                    round_id, adopt["valid_count"], len(round_seqs)
+                ),
+            )
+            check(
+                len(round_supers) == len(round_seqs) - 1
+                and all(old_seq < seq for old_seq in round_supers),
+                "latest round {} superseded {} not older than {}".format(
+                    round_id, round_supers, seq
+                ),
+            )
+            expected_delta = max(seq - previous_seq - 1, 0)
+            check(
+                adopt["gap_delta"] == expected_delta,
+                "latest adopt seq {} gap delta {} != {}".format(
+                    seq, adopt["gap_delta"], expected_delta
+                ),
+            )
+            gap_total += expected_delta
+            previous_seq = seq
+        check(
+            gap_total > 0,
+            "latest host gap total {} not positive".format(gap_total),
+        )
+    else:
+        check(
+            accepted_seq
+            == list(range(1, S07_TOTAL_OBSERVATIONS + 1)),
+            "SlowConsumer.Order sequential accepted seq {} != 1..{}".format(
+                accepted_seq, S07_TOTAL_OBSERVATIONS
+            ),
+        )
+        check(
+            valid_recv_seqs == accepted_seq,
+            "sequential host received {} not all accepted {}".format(
+                valid_recv_seqs, accepted_seq
+            ),
+        )
+        check(
+            len(host_supersedes) == 0,
+            "sequential host superseded {} observations".format(
+                len(host_supersedes)
+            ),
+        )
+        for adopt in adopt_records:
+            check(
+                adopt["round_id"] == 0
+                and adopt["valid_count"] == 1
+                and adopt["round_max"] == adopt["seq"]
+                and adopt["gap_delta"] == 0,
+                "sequential adopt {} metadata invalid".format(adopt),
+            )
+
+    # Control RPC completeness, association and CTRL query latency.
+    host_ctrl_sends = [
+        r for r in find(host_events, "send") if r["kind"] == KIND_REQUEST
+    ]
+    host_ctrl_recvs = [
+        r for r in find(host_events, "recv") if r["kind"] == KIND_REPLY
+    ]
+    card_ctrl_recvs = [
+        r for r in find(card_events, "recv") if r["kind"] == KIND_REQUEST
+    ]
+    card_ctrl_replies = find(card_events, "reply")
+    queries = find(host_events, "query")
+    matched_replies = 0
+    check(
+        len(host_ctrl_sends) == len(card_ctrl_recvs),
+        "host CTRL sends {} != card recvs {}".format(
+            len(host_ctrl_sends), len(card_ctrl_recvs)
+        ),
+    )
+    check(
+        len(card_ctrl_replies) == len(card_ctrl_recvs),
+        "card CTRL replies {} != recvs {}".format(
+            len(card_ctrl_replies), len(card_ctrl_recvs)
+        ),
+    )
+    if host_open_result and host_ctrl_sends:
+        check(
+            host_open_result[0]["_index"] < host_ctrl_sends[0]["_index"],
+            "host RESULT not opened before first CTRL request",
+        )
+    actions = []
+    control_replies = []
+    for index, send in enumerate(host_ctrl_sends):
+        event = result_record_event(send)
+        req = decode_result_control_request(event["data"])
+        action = req["action"] if req is not None else None
+        actions.append(action)
+        check(
+            send["status"] == 0
+            and event["kind"] == KIND_REQUEST
+            and event["seq"] == index
+            and event["instance"] == RESULT_INSTANCE
+            and event["source"] == RESULT_SOURCE
+            and req is not None
+            and req["command_id"] == index
+            and event["op"] == RESULT_ACTION_OPS.get(action),
+            "host CTRL send {} mismatch".format(index),
+        )
+        result_check_frame(send, "host CTRL send {}".format(index), failures)
+        if index < len(card_ctrl_recvs):
+            recv_record = card_ctrl_recvs[index]
+            check(
+                send["frame_hex"] == recv_record["frame_hex"]
+                and send["data_hex"] == recv_record["data_hex"],
+                "host CTRL send {} differs from card recv".format(index),
+            )
+        if index < len(host_ctrl_recvs):
+            recv_record = host_ctrl_recvs[index]
+            recv_event = result_record_event(recv_record)
+            reply_payload = decode_s07_control_reply(
+                recv_event["data"]
+            )
+            control_replies.append(reply_payload)
+            check(
+                recv_record["status"] == 0
+                and recv_event["kind"] == KIND_REPLY
+                and recv_event["seq"] == index
+                and recv_event["instance"] == RESULT_INSTANCE
+                and recv_event["source"] == RESULT_SOURCE
+                and recv_event["op"] == RESULT_ACTION_OPS.get(action)
+                and reply_payload is not None,
+                "host CTRL recv {} mismatch".format(index),
+            )
+            result_check_frame(
+                recv_record,
+                "host CTRL recv {}".format(index),
+                failures,
+            )
+            if index < len(card_ctrl_replies):
+                reply_record = card_ctrl_replies[index]
+                check(
+                    reply_record["frame_hex"] == recv_record["frame_hex"]
+                    and reply_record["data_hex"] == recv_record["data_hex"],
+                    "card reply {} differs from host recv".format(index),
+                )
+            if reply_payload is not None:
+                expected_state = RESULT_STATE_IDLE
+                expected_run = 0
+                if action == RESULT_ACTION_START:
+                    expected_state = RESULT_STATE_RUNNING
+                    expected_run = S07_RUN
+                elif action == RESULT_ACTION_QUERY:
+                    expected_state = RESULT_STATE_RUNNING
+                    expected_run = S07_RUN
+                reply_valid = (
+                    recv_record["status"] == 0
+                    and recv_event["kind"] == KIND_REPLY
+                    and recv_event["seq"] == index
+                    and recv_event["instance"] == RESULT_INSTANCE
+                    and recv_event["source"] == RESULT_SOURCE
+                    and recv_event["op"] == RESULT_ACTION_OPS.get(action)
+                    and reply_payload["result"] == RESULT_REPLY_OK
+                    and reply_payload["action"] == action
+                    and reply_payload["command_id"] == index
+                    and reply_payload["instance"] == RESULT_INSTANCE
+                    and reply_payload["state"] == expected_state
+                    and reply_payload["run"] == expected_run
+                )
+                check(
+                    reply_valid,
+                    "host CTRL reply {} association mismatch: {}".format(
+                        index, reply_payload
+                    ),
+                )
+                if reply_valid:
+                    matched_replies += 1
+    rpc_missing = len(host_ctrl_sends) - matched_replies
+    check(
+        rpc_missing == 0,
+        "SlowConsumer.Order assertion rpc_missing == 0 failed: "
+        "{} sends, {} matched replies".format(
+            len(host_ctrl_sends), matched_replies
+        ),
+    )
+    check(
+        bool(actions)
+        and actions[0] == RESULT_ACTION_START
+        and actions[-1] == RESULT_ACTION_STOP
+        and actions.count(RESULT_ACTION_QUERY) >= 2,
+        "host CTRL action sequence mismatch {}".format(actions),
+    )
+    query_actions = [
+        i for i, action in enumerate(actions) if action == RESULT_ACTION_QUERY
+    ]
+    check(
+        len(queries) == len(query_actions),
+        "query record count {} != QUERY sends {}".format(
+            len(queries), len(query_actions)
+        ),
+    )
+    ctrl_latencies = []
+    queries_during_pause = 0
+    paused_feedback_query = False
+    pause_index = host_pause[0]["_index"] if host_pause else None
+    resume_index = host_resume[0]["_index"] if host_resume else None
+    for index, record in enumerate(queries):
+        event = result_record_event(record)
+        decoded = decode_s07_query_record(event["data"])
+        check(
+            record["status"] == 0
+            and event["op"] == RESULT_OP_QUERY
+            and event["instance"] == RESULT_INSTANCE
+            and event["source"] == RESULT_SOURCE
+            and decoded is not None,
+            "query {} record mismatch".format(index),
+        )
+        if decoded is None:
+            continue
+        reply = decoded["reply"]
+        ctrl_latencies.append(decoded["latency_us"])
+        check(
+            decoded["query_index"] == index
+            and decoded["owner"] == host_ctrl_owner
+            and reply["result"] == RESULT_REPLY_OK
+            and reply["action"] == RESULT_ACTION_QUERY
+            and reply["state"] == RESULT_STATE_RUNNING
+            and reply["run"] == S07_RUN
+            and reply["instance"] == RESULT_INSTANCE
+            and reply["command_id"] == query_actions[index],
+            "query {} association mismatch: {}".format(index, decoded),
+        )
+        if (
+            pause_index is not None
+            and resume_index is not None
+            and pause_index < record["_index"] < resume_index
+        ):
+            queries_during_pause += 1
+            if expected_latest:
+                if (
+                    reply["backpressure_hits"] > 0
+                    and reply["overwrite_count"] > 0
+                ):
+                    paused_feedback_query = True
+            else:
+                if (
+                    reply["backpressure_hits"] > 0
+                    and reply["overload_count"] > 0
+                    and reply["upstream_paused_count"] > 0
+                    and reply["overwrite_count"] == 0
+                ):
+                    paused_feedback_query = True
+        if index < len(query_actions) and query_actions[index] < len(
+            host_ctrl_recvs
+        ):
+            recv_event = result_record_event(
+                host_ctrl_recvs[query_actions[index]]
+            )
+            check(
+                decode_s07_control_reply(recv_event["data"]) == reply,
+                "query {} record != host recv reply".format(index),
+            )
+    check(
+        queries_during_pause >= 1,
+        "CTRL queries during pause {} < 1".format(queries_during_pause),
+    )
+    check(
+        paused_feedback_query,
+        "no CTRL query during pause carried backpressure/overload feedback",
+    )
+    if queries:
+        last_record = queries[-1]
+        last_event = result_record_event(last_record)
+        last_decoded = decode_s07_query_record(last_event["data"])
+        if last_decoded is not None:
+            final_reply = last_decoded["reply"]
+            expected_reply_counts = {
+                "generated_count": len(card_generates),
+                "sent_count": len(send_ok_seqs),
+                "backpressure_hits": len(send_timeout_seqs),
+                "overload_count": len(card_overloads),
+                "upstream_paused_count": len(card_pauses),
+                "overwrite_count": len(card_overwrites),
+                "retry_count": len(card_retries),
+                "last_sent_seq": send_ok_seqs[-1] if send_ok_seqs else 0,
+            }
+            for key, value in expected_reply_counts.items():
+                check(
+                    final_reply[key] == value,
+                    "final query reply {} {} != {}".format(
+                        key, final_reply[key], value
+                    ),
+                )
+            check(
+                final_reply["peak_rss_kib"] == card_peak_rss,
+                "final query peak rss {} != card memory {}".format(
+                    final_reply["peak_rss_kib"], card_peak_rss
+                ),
+            )
+
+    host_memory = find(host_events, "memory")
+    check(
+        len(host_memory) == 1,
+        "host memory record count {} != 1".format(len(host_memory)),
+    )
+    host_peak_rss = 0
+    if host_memory:
+        values = decode_s07_u64s(s07_record_data(host_memory[0]), 1)
+        check(values is not None, "host memory record decode failed")
+        if values is not None:
+            host_peak_rss = values[0]
+            check(
+                host_peak_rss > 0,
+                "host memory peak rss {} not positive".format(
+                    host_peak_rss
+                ),
+            )
+    host_done = find(host_events, "done")
+    check(
+        len(host_done) == 1,
+        "host done record count {} != 1".format(len(host_done)),
+    )
+    if host_done:
+        values = decode_s07_u64s(s07_record_data(host_done[0]), 2)
+        check(
+            values is not None
+            and values[0] == len(accepted_seq)
+            and values[1] == (accepted_seq[-1] if accepted_seq else 0),
+            "host done summary mismatch: {}".format(values),
+        )
+
+    if failures:
+        for item in failures:
+            print("FAIL: T023 S07 {}".format(item))
+        return False
+
+    arrival_intervals_ms = []
+    recv_times = [item["record"]["time_ns"] for item in valid_recvs]
+    for i in range(1, len(recv_times)):
+        arrival_intervals_ms.append(
+            (recv_times[i] - recv_times[i - 1]) / 1000000.0
+        )
+    latency_max = max(ctrl_latencies) if ctrl_latencies else 0
+    latency_avg = (
+        sum(ctrl_latencies) / len(ctrl_latencies)
+        if ctrl_latencies
+        else 0.0
+    )
+    gap_total = sum(a["gap_delta"] for a in adopt_records)
+    rejections = sum(rejection_counts.values())
+    policy_name = "latest" if expected_latest else "sequential"
+    print(
+        "CASE T023.SlowConsumer.Order: policy={} accepted_seq={} "
+        "accepted_seq_sorted_unique=true rpc_missing={} gaps={} "
+        "rejections={} superseded={} backpressure_hits={} overload={} "
+        "paused={} overwrites={} retries={} waited_ms={} "
+        "ctrl_queries={} ctrl_queries_during_pause={} "
+        "ctrl_latency_max_us={} ctrl_latency_avg_us={:.1f} "
+        "peak_rss_kib=host:{}/card:{}".format(
+            policy_name,
+            accepted_seq,
+            rpc_missing,
+            gap_total,
+            rejections,
+            len(host_supersedes),
+            len(send_timeout_seqs),
+            len(card_overloads),
+            len(card_pauses),
+            len(card_overwrites),
+            len(card_retries),
+            waited_ms,
+            len(queries),
+            queries_during_pause,
+            latency_max,
+            latency_avg,
+            host_peak_rss,
+            card_peak_rss,
+        )
+    )
+    print(
+        "CASE T023.S07.Policy: build_policy={} host_policy={} "
+        "card_policy={} observed_strategy={} latest_skips={} "
+        "ordered_contiguous={}".format(
+            expected_policy,
+            host_policy,
+            card_policy,
+            policy_name,
+            expected_latest,
+            not expected_latest,
+        )
+    )
+    if arrival_intervals_ms:
+        print(
+            "CASE T023.S07.Intervals: host_recv_count={} "
+            "arrival_interval_ms_max={:.3f} arrival_interval_ms_avg={:.3f} "
+            "pause_wait_ms={} no_cross_board_clock=true".format(
+                len(valid_recvs),
+                max(arrival_intervals_ms),
+                sum(arrival_intervals_ms) / len(arrival_intervals_ms),
+                waited_ms,
+            )
+        )
+    else:
+        print(
+            "CASE T023.S07.Intervals: host_recv_count={} "
+            "no_cross_board_clock=true".format(len(valid_recvs))
+        )
+    print(
+        "CASE T023.S07.Resources: host_peak_rss_kib={} "
+        "card_peak_rss_kib={} ctrl_latency_max_us={} "
+        "gap_total={} rejections={}".format(
+            host_peak_rss,
+            card_peak_rss,
+            latency_max,
+            gap_total,
+            rejections,
+        )
+    )
+    print("CASE T023.S07.Events: host={} card={}".format(host_path, card_path))
+    return True
+
+
 def run_result_pair(work_dir, bin_dir, case_name):
     """Spawn card then host, run S02 or S05 fixture and verify records."""
     card_bin = bin_dir / "ibcs_scenario_card"
@@ -6298,6 +7539,11 @@ def run_result_pair(work_dir, bin_dir, case_name):
     marker_paths = [
         Path(str(profile_path) + ".s05.started"),
         Path(str(profile_path) + ".s05.batch6.started"),
+        Path(str(profile_path) + ".s07.started"),
+        Path(str(profile_path) + ".s07.pressure"),
+        Path(str(profile_path) + ".s07.pressure_failed"),
+        Path(str(profile_path) + ".s07.done"),
+        Path(str(profile_path) + ".s07.control_done"),
     ]
     card_stdout = work_dir / "card.stdout.log"
     card_stderr = work_dir / "card.stderr.log"
@@ -6316,6 +7562,15 @@ def run_result_pair(work_dir, bin_dir, case_name):
         FUNCTIONAL_PAYLOAD
     )
     del valid_request
+    expected_policy = expected_policy_for_bin_dir(bin_dir)
+    if expected_policy is None:
+        print(
+            "FAIL: unsupported IBCS_RESULT_PREFER_LATEST value in {}".format(
+                bin_dir
+            )
+        )
+        return False
+    task_label = S07_TASK if case_name == "S07" else "T021"
     write_result_profile(profile_path, case_name, vectors)
     ports, port_attempts = allocate_distinct_ports()
     endpoints = ["tcp://127.0.0.1:{}".format(port) for port in ports]
@@ -6324,8 +7579,13 @@ def run_result_pair(work_dir, bin_dir, case_name):
         return False
     ctrl_endpoint, job_endpoint, result_endpoint = endpoints
     print(
-        "CASE T021.Ports: case={} ctrl={} job={} result={} attempts={}".format(
-            case_name, ctrl_endpoint, job_endpoint, result_endpoint, port_attempts
+        "CASE {}.Ports: case={} ctrl={} job={} result={} attempts={}".format(
+            task_label,
+            case_name,
+            ctrl_endpoint,
+            job_endpoint,
+            result_endpoint,
+            port_attempts,
         )
     )
     card_files = []
@@ -6390,8 +7650,9 @@ def run_result_pair(work_dir, bin_dir, case_name):
         host_out.close()
         host_err.close()
         print(
-            "CASE T021.Processes: case={} card_pid={} card_exit={} "
+            "CASE {}.Processes: case={} card_pid={} card_exit={} "
             "host_pid={} host_exit={} ready_before_host=true".format(
+                task_label,
                 case_name,
                 card_proc.pid,
                 card_code,
@@ -6429,6 +7690,17 @@ def run_result_pair(work_dir, bin_dir, case_name):
                 card_events,
                 vectors,
                 expected_verdicts,
+                host_events_path,
+                card_events_path,
+            )
+        if case_name == "S07":
+            return verify_s07_events(
+                host_events,
+                card_events,
+                vectors,
+                expected_verdicts,
+                expected_policy,
+                profile_path,
                 host_events_path,
                 card_events_path,
             )
@@ -7543,7 +8815,7 @@ def run_pair(work_dir, bin_dir, case_name):
         return run_s01_pair(work_dir, bin_dir, case_name)
     if case_name in ("S03", "S06"):
         return run_control_pair(work_dir, bin_dir, case_name)
-    if case_name in ("S02", "S05"):
+    if case_name in ("S02", "S05", "S07"):
         return run_result_pair(work_dir, bin_dir, case_name)
     if case_name == "S04":
         return run_s04_pair(work_dir, bin_dir, case_name)
@@ -7832,7 +9104,7 @@ def main(argv=None):
             return 1
 
     cases = args.case if args.case else ["loop"]
-    supported = ("loop", "S01", "S02", "S03", "S04", "S05", "S06")
+    supported = ("loop", "S01", "S02", "S03", "S04", "S05", "S06", "S07")
     for case_name in cases:
         if case_name not in supported:
             print("FAIL: unsupported case {}".format(case_name))
@@ -7868,12 +9140,16 @@ def main(argv=None):
                     "T019"
                     if case_name == "S01"
                     else (
-                        "T021"
-                        if case_name in ("S02", "S05")
+                        "T023"
+                        if case_name == "S07"
                         else (
-                            "T022"
-                            if case_name == "S04"
-                            else "T020"
+                            "T021"
+                            if case_name in ("S02", "S05")
+                            else (
+                                "T022"
+                                if case_name == "S04"
+                                else "T020"
+                            )
                         )
                     )
                 )

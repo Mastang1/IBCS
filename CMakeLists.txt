@@ -33,6 +33,13 @@ if("${IBCS_MAX_MESSAGE_BYTES}" STREQUAL "38")
   set(IBCS_SMALL_LIMIT_TREE TRUE)
 endif()
 
+# T023 顺序策略树：IBCS_RESULT_PREFER_LATEST=0 的独立构建只注册策略用例
+# T023；与最小限额树或配置覆盖树共用时按各树自身范围处理，不共用缓存或二进制。
+set(IBCS_ORDERED_RESULT_TREE FALSE)
+if("${IBCS_RESULT_PREFER_LATEST}" STREQUAL "0" AND NOT IBCS_SMALL_LIMIT_TREE)
+  set(IBCS_ORDERED_RESULT_TREE TRUE)
+endif()
+
 # 依赖只允许来自 CMAKE_PREFIX_PATH 指向的隔离前缀，禁止回退系统包。
 set(IBCS_DEPS_PATHS ${CMAKE_PREFIX_PATH})
 
@@ -224,13 +231,15 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/IBCSConfig.cmake"
 if(IBCS_BUILD_TESTS)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
-  add_executable(ibcs_peer tests/tools/peer.cpp)
-  target_link_libraries(ibcs_peer PRIVATE cppzmq)
-  ibcs_enable_project_warnings(ibcs_peer)
+  if(NOT IBCS_ORDERED_RESULT_TREE)
+    add_executable(ibcs_peer tests/tools/peer.cpp)
+    target_link_libraries(ibcs_peer PRIVATE cppzmq)
+    ibcs_enable_project_warnings(ibcs_peer)
+  endif()
 
   # T014：仅测试构建的 LD_PRELOAD 故障注入 shim；单独链接 dl 以转发真实
   # libzmq 符号，不链接、不安装进产品或安装前缀。
-  if(NOT IBCS_SMALL_LIMIT_TREE)
+  if(NOT IBCS_SMALL_LIMIT_TREE AND NOT IBCS_ORDERED_RESULT_TREE)
     add_library(ibcs_fault_shim SHARED tests/support/fault_shim.cpp)
     target_include_directories(ibcs_fault_shim PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/tests
@@ -253,7 +262,7 @@ if(IBCS_BUILD_TESTS)
     ibcs_enable_project_warnings(ibcs_config_override_tests)
   endif()
 
-  if(NOT IBCS_SMALL_LIMIT_TREE)
+  if(NOT IBCS_SMALL_LIMIT_TREE AND NOT IBCS_ORDERED_RESULT_TREE)
     add_executable(ibcs_unit_tests tests/unit/endpoint.cpp
                                    tests/unit/deadline.cpp
                                    tests/unit/context.cpp
@@ -283,36 +292,38 @@ if(IBCS_BUILD_TESTS)
   # 集成测试：IBCS 角色经公开头与共享库，对端为独立构建、不链接 ibcs
   # 的 cppzmq 可执行文件 ibcs_peer。最小限额树只构建 Frame 边界用例，不编译
   # 依赖默认上限大载荷的 Wire 用例。
-  if(IBCS_SMALL_LIMIT_TREE)
-    add_executable(ibcs_integration_tests tests/integration/frame.cpp
-                                            tests/support/peer_process.cpp)
-  else()
-    add_executable(ibcs_integration_tests tests/integration/wire.cpp
-                                            tests/integration/frame.cpp
-                                            tests/integration/fault.cpp
-                                            tests/integration/budget.cpp
-                                            tests/integration/rebuild.cpp
-                                            tests/integration/concurrency.cpp
-                                            tests/support/ports.cpp
-                                            tests/support/peer_process.cpp
-                                            tests/support/delay_peer.cpp)
+  if(NOT IBCS_ORDERED_RESULT_TREE)
+    if(IBCS_SMALL_LIMIT_TREE)
+      add_executable(ibcs_integration_tests tests/integration/frame.cpp
+                                              tests/support/peer_process.cpp)
+    else()
+      add_executable(ibcs_integration_tests tests/integration/wire.cpp
+                                              tests/integration/frame.cpp
+                                              tests/integration/fault.cpp
+                                              tests/integration/budget.cpp
+                                              tests/integration/rebuild.cpp
+                                              tests/integration/concurrency.cpp
+                                              tests/support/ports.cpp
+                                              tests/support/peer_process.cpp
+                                              tests/support/delay_peer.cpp)
+    endif()
+    target_include_directories(ibcs_integration_tests PRIVATE
+                               ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(ibcs_integration_tests PRIVATE ibcs GTest::gtest_main)
+    target_compile_definitions(
+      ibcs_integration_tests PRIVATE
+      "IBCS_PEER_PATH=\"$<TARGET_FILE:ibcs_peer>\"")
+    add_dependencies(ibcs_integration_tests ibcs_peer)
+    if(NOT IBCS_SMALL_LIMIT_TREE)
+      target_link_libraries(ibcs_integration_tests PRIVATE ${CMAKE_DL_LIBS})
+      add_dependencies(ibcs_integration_tests ibcs_fault_shim)
+    endif()
+    ibcs_enable_project_warnings(ibcs_integration_tests)
   endif()
-  target_include_directories(ibcs_integration_tests PRIVATE
-                             ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-  target_link_libraries(ibcs_integration_tests PRIVATE ibcs GTest::gtest_main)
-  target_compile_definitions(
-    ibcs_integration_tests PRIVATE
-    "IBCS_PEER_PATH=\"$<TARGET_FILE:ibcs_peer>\"")
-  add_dependencies(ibcs_integration_tests ibcs_peer)
-  if(NOT IBCS_SMALL_LIMIT_TREE)
-    target_link_libraries(ibcs_integration_tests PRIVATE ${CMAKE_DL_LIBS})
-    add_dependencies(ibcs_integration_tests ibcs_fault_shim)
-  endif()
-  ibcs_enable_project_warnings(ibcs_integration_tests)
 
   enable_testing()
 
-  if(NOT IBCS_SMALL_LIMIT_TREE)
+  if(NOT IBCS_SMALL_LIMIT_TREE AND NOT IBCS_ORDERED_RESULT_TREE)
     add_test(
       NAME T001
       COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/deps.py
@@ -488,12 +499,25 @@ if(IBCS_BUILD_TESTS)
     set_tests_properties(T022 PROPERTIES TIMEOUT 120)
   endif()
 
-  add_test(
-    NAME T013
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/small_limit.py
-            --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
-            --binary $<TARGET_FILE:ibcs_integration_tests>)
-  set_tests_properties(T013 PROPERTIES TIMEOUT 180)
+  # T023：双配置慢消费与背压（S07）；默认树与 ordered 树分别配置并显式构建
+  # 各自场景目标后运行本用例，ordered 树仅注册并执行本项。
+  if(NOT IBCS_SMALL_LIMIT_TREE)
+    add_test(
+      NAME T023
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/support/run_pair.py
+              --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --case S07)
+    set_tests_properties(T023 PROPERTIES TIMEOUT 120)
+  endif()
+
+  if(NOT IBCS_ORDERED_RESULT_TREE)
+    add_test(
+      NAME T013
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/small_limit.py
+              --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --binary $<TARGET_FILE:ibcs_integration_tests>)
+    set_tests_properties(T013 PROPERTIES TIMEOUT 180)
+  endif()
 endif()
 
 # T018 场景程序：仅包含公开头并链接共享库 ibcs，不依赖 GTest，不接触内部头。

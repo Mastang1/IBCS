@@ -1,0 +1,9 @@
+CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:41993 job=tcp://127.0.0.1:47335 result=tcp://127.0.0.1:52149 attempts=1
+CASE T023.Processes: case=S07 card_pid=355023 card_exit=0 host_pid=355028 host_exit=0 ready_before_host=true
+CASE T023.SlowConsumer.Order: policy=sequential accepted_seq=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] accepted_seq_sorted_unique=true rpc_missing=0 gaps=0 rejections=0 superseded=0 backpressure_hits=1 overload=1 paused=1 overwrites=0 retries=1 waited_ms=133 ctrl_queries=129 ctrl_queries_during_pause=34 ctrl_latency_max_us=2558 ctrl_latency_avg_us=764.3 peak_rss_kib=host:24280/card:22428
+CASE T023.S07.Policy: build_policy=0 host_policy=0 card_policy=0 observed_strategy=sequential latest_skips=False ordered_contiguous=True
+CASE T023.S07.Intervals: host_recv_count=25 arrival_interval_ms_max=40.704 arrival_interval_ms_avg=13.550 pause_wait_ms=133 no_cross_board_clock=true
+CASE T023.S07.Resources: host_peak_rss_kib=24280 card_peak_rss_kib=22428 ctrl_latency_max_us=2558 gap_total=0 rejections=0
+CASE T023.S07.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-10/2026-12-23-dev/T023/01/s07-ordered/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-10/2026-12-23-dev/T023/01/s07-ordered/profile.txt.card.events
+CASE T023.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-10/2026-12-23-dev/T023/01/s07-ordered
+PASS: T023 case=S07 pair completed and verified

@@ -9,8 +9,9 @@
  * Subsystem:   IBCS
  * File:        result.cpp
  * Author:      IBCS Team
- * Description: Test-only S02/S05 result host and card fixtures.
+ * Description: Test-only S02/S05/S07 result host and card fixtures.
  * History:     2026-12-23  T021  initial result fixture.
+ *              2026-12-23  T023  add S07 slow-consumer and backpressure.
  **********************************************************************/
 /*
  * Business observations, control payloads, observers and markers are
@@ -1021,7 +1022,8 @@ IBCS_STATUS_E sendControlReply(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
 /*
  * Function Name:    receiveControlRequest
  * Input:            channel - card CTRL server channel;
- *                   log - event recorder.
+ *                   log - event recorder;
+ *                   timeoutMs - receive wait budget in milliseconds.
  * Output:           requestEvent - decoded request event;
  *                   action - decoded action byte; commandId - command id.
  * Returns:          True when a valid control request was received.
@@ -1029,15 +1031,15 @@ IBCS_STATUS_E sendControlReply(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
  *                   request from the host fixture.
  */
 bool receiveControlRequest(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
-                           Event &requestEvent, std::uint8_t &action,
-                           std::uint64_t &commandId)
+                           std::uint32_t timeoutMs, Event &requestEvent,
+                           std::uint8_t &action, std::uint64_t &commandId)
 {
     Bytes buffer(static_cast<std::size_t>(IBCS_RESULT_MAX_REQUEST_FRAME_BYTES),
                  0U);
     std::uint32_t actualLen = 0U;
     const IBCS_STATUS_E recvStatus = ibcsRecvMessage(
         channel, buffer.data(), IBCS_RESULT_MAX_REQUEST_FRAME_BYTES, &actualLen,
-        IBCS_RESULT_IO_TIMEOUT_MS);
+        timeoutMs);
     Bytes frame;
     Event decoded{};
     bool eventDecoded = false;
@@ -1358,8 +1360,8 @@ int runResultS02Card(const std::string &profilePath,
         Event requestEvent{};
         std::uint8_t action = 0U;
         std::uint64_t commandId = 0U;
-        if (!receiveControlRequest(ctrlChannel, log, requestEvent, action,
-                                   commandId) ||
+        if (!receiveControlRequest(ctrlChannel, log, IBCS_RESULT_IO_TIMEOUT_MS,
+                                   requestEvent, action, commandId) ||
             (commandId != static_cast<std::uint64_t>(requestIndex)))
         {
             ok = false;
@@ -1893,8 +1895,8 @@ bool s05CardControl(IBCS_RESULT_S05_CARD_T &shared, IBCS_RESULT_LOG_T &log,
         Event requestEvent{};
         std::uint8_t action = 0U;
         std::uint64_t commandId = 0U;
-        if (!receiveControlRequest(channel, log, requestEvent, action,
-                                   commandId))
+        if (!receiveControlRequest(channel, log, IBCS_RESULT_IO_TIMEOUT_MS,
+                                   requestEvent, action, commandId))
         {
             ok = false;
             break;
@@ -2875,6 +2877,2350 @@ int runResultS05Host(const std::string &profilePath,
     return ok ? IBCS_RESULT_EXIT_OK : IBCS_RESULT_EXIT_FAIL;
 }
 
+/*
+ * S07 slow-consumer fixtures: the compile-time consumption policy selects
+ * between bounded newest-first draining and sequential delivery with
+ * explicit overload feedback. All state below belongs to the test fixture.
+ */
+constexpr bool IBCS_RESULT_S07_LATEST_POLICY = (IBCS_RESULT_PREFER_LATEST != 0);
+
+/* S07 control reply fields shared between card and host fixtures. */
+struct IBCS_RESULT_S07_REPLY_T
+{
+    std::uint8_t result;               /* Business result byte. */
+    std::uint8_t action;               /* Echoed action byte. */
+    std::uint8_t state;                /* Service state byte. */
+    std::uint64_t commandId;           /* Echoed command identifier. */
+    std::uint64_t instance;            /* Service instance identifier. */
+    std::uint64_t run;                 /* Active run batch or zero. */
+    std::uint64_t queryCounter;        /* Card query counter. */
+    std::uint64_t backpressureHits;    /* Send timeout count. */
+    std::uint64_t overloadCount;       /* Explicit overload feedback count. */
+    std::uint64_t upstreamPausedCount; /* Upstream pause transitions. */
+    std::uint64_t overwriteCount;      /* Pending overwrite count. */
+    std::uint64_t retryCount;          /* Retry attempt count. */
+    std::uint64_t generatedCount;      /* Observations generated. */
+    std::uint64_t sentCount;           /* Observations accepted by send. */
+    std::uint64_t lastSentSeq;         /* Last successfully sent sequence. */
+    std::uint64_t peakRssKiB;          /* Card peak resident memory in KiB. */
+};
+
+/* Shared state for the S07 card control and result producer threads. */
+struct IBCS_RESULT_S07_CARD_T
+{
+    std::mutex mutex;                  /* Protects shared service fields. */
+    std::condition_variable cond;      /* Signals opens and state changes. */
+    bool ctrlReady;                    /* Control channel open completed. */
+    bool resultReady;                  /* Result channel open completed. */
+    bool ctrlOk;                       /* Control thread completed cleanup. */
+    bool producerOk;                   /* Producer thread completed cleanup. */
+    bool shutdown;                     /* Producer should abort. */
+    bool stopRequested;                /* STOP received from host. */
+    bool producerDone;                 /* Producer finished sending. */
+    std::uint8_t state;                /* Current service state byte. */
+    std::uint64_t activeRun;           /* Active run batch or zero. */
+    std::uint64_t generation;          /* START generation counter. */
+    std::uint64_t startCount;          /* START commands handled. */
+    std::uint64_t stopCount;           /* STOP commands handled. */
+    std::uint64_t queryCount;          /* QUERY commands handled. */
+    std::uint64_t requestCount;        /* All control requests handled. */
+    std::uint64_t generatedCount;      /* Generated observation count. */
+    std::uint64_t sentCount;           /* Successfully submitted sends. */
+    std::uint64_t backpressureHits;    /* Timed out sends. */
+    std::uint64_t overloadCount;       /* Explicit overload feedbacks. */
+    std::uint64_t upstreamPausedCount; /* Upstream pause transitions. */
+    std::uint64_t overwriteCount;      /* Latest pending overwrites. */
+    std::uint64_t retryCount;          /* Retry attempts. */
+    std::uint64_t lastSentSeq;         /* Last sent sequence number. */
+    std::uint64_t maxSendElapsedMs;    /* Largest observed send duration. */
+    std::uint64_t peakRssKiB;          /* Peak resident memory in KiB. */
+};
+
+/* Shared state for the S07 host control and result receiver threads. */
+struct IBCS_RESULT_S07_HOST_T
+{
+    std::mutex mutex;             /* Protects shared host state. */
+    std::condition_variable cond; /* Signals phase and feedback changes. */
+    bool controlOk;               /* Control thread completed cleanup. */
+    bool resultOk;                /* Result thread completed cleanup. */
+    bool controlFailed;           /* Control thread observed failure. */
+    bool resultDone;              /* Result thread finished. */
+    bool resultOpened;            /* RESULT channel opened. */
+    bool started;                 /* START accepted and marker written. */
+    bool pauseActive;             /* Host consumption pause window. */
+    bool backpressureObserved;    /* Backpressure reported via CTRL. */
+    bool overloadObserved;        /* Overload feedback observed. */
+    bool upstreamPausedObserved;  /* Upstream pause observed. */
+    bool overwriteObserved;       /* Pending overwrite observed. */
+    bool retryObserved;           /* Retry observed. */
+    std::uint64_t controlOwner;   /* Control thread identifier. */
+    std::uint64_t resultOwner;    /* Result thread identifier. */
+    std::uint64_t cardBackpressureHits; /* Latest card backpressure count. */
+    std::uint64_t cardOverloadCount;    /* Latest card overload count. */
+    std::uint64_t cardUpstreamPaused;   /* Latest upstream pause count. */
+    std::uint64_t cardOverwriteCount;   /* Latest overwrite count. */
+    std::uint64_t cardRetryCount;       /* Latest retry count. */
+    std::uint64_t cardGeneratedCount;   /* Latest generated count. */
+    std::uint64_t cardSentCount;        /* Latest sent count. */
+    std::uint64_t cardLastSentSeq;      /* Latest last sent sequence. */
+    std::uint64_t cardPeakRssKiB;       /* Latest card peak RSS in KiB. */
+    std::uint64_t acceptedTotal;        /* Adopted observation count. */
+    std::uint64_t firstAcceptedSeq;     /* First adopted sequence number. */
+    std::uint64_t lastAcceptedSeq;      /* Last adopted sequence number. */
+    std::uint64_t latestCurrentSeq;     /* Current visible state sequence. */
+    std::uint64_t gapTotal;             /* Sum of reported sequence gaps. */
+    std::uint64_t pauseWaitMs;          /* Observed pause wait in ms. */
+    std::uint64_t peakRssKiB;           /* Host peak resident memory KiB. */
+    std::uint64_t rpcRequests;          /* Control requests sent. */
+    std::uint64_t rpcReplies;           /* Matched control replies. */
+    std::uint64_t rpcMissing;           /* Missing or mismatched replies. */
+    std::uint64_t ctrlLatencyMaxUs;     /* Maximum observed CTRL query us. */
+    std::uint64_t ctrlLatencyTotalUs;   /* Sum of CTRL query latency us. */
+    std::uint64_t queriesDuringPause;   /* CTRL queries sent during pause. */
+};
+
+/* One received S07 observation frame and its decode outcome. */
+struct IBCS_RESULT_S07_RECEIVED_T
+{
+    IBCS_STATUS_E status;   /* Receive status code. */
+    Event event;            /* Decoded event fields. */
+    Bytes meta;             /* Small observation meta bytes. */
+    std::uint64_t frameLen; /* Full frame length in bytes. */
+    bool eventDecoded;      /* Scenario event header decoded. */
+    bool payloadValid;      /* S07 observation payload validated. */
+};
+
+/* Classification result for one incoming S07 observation. */
+enum IBCS_RESULT_S07_CHECK_E : std::uint8_t
+{
+    IBCS_RESULT_S07_CHECK_OK = 0U,
+    IBCS_RESULT_S07_CHECK_DECODE = 1U,
+    IBCS_RESULT_S07_CHECK_PAYLOAD = 2U,
+    IBCS_RESULT_S07_CHECK_SOURCE = 3U,
+    IBCS_RESULT_S07_CHECK_BATCH = 4U,
+    IBCS_RESULT_S07_CHECK_STATUS = 5U
+};
+
+/*
+ * Function Name:    s07PayloadBytes
+ * Input:            seq - observation sequence number.
+ * Output:           none
+ * Returns:          Payload size in bytes for that sequence class.
+ * Description:      Escalate observation payload size from five small
+ *                   initial observations to finite pressure frames.
+ */
+std::uint32_t s07PayloadBytes(std::uint64_t seq) noexcept
+{
+    if (seq <= static_cast<std::uint64_t>(IBCS_RESULT_S07_INITIAL_OBSERVATIONS))
+    {
+        return IBCS_RESULT_S07_SMALL_PAYLOAD_BYTES;
+    }
+    if (seq <= 8U)
+    {
+        return 256U * 1024U;
+    }
+    if (seq <= 12U)
+    {
+        return 512U * 1024U;
+    }
+    if (seq <= 16U)
+    {
+        return 1024U * 1024U;
+    }
+    if (seq <= 20U)
+    {
+        return 2U * 1024U * 1024U;
+    }
+    return 3U * 1024U * 1024U;
+}
+
+/*
+ * Function Name:    encodeS07U64List
+ * Input:            values - unsigned 64-bit fields to encode.
+ * Output:           none
+ * Returns:          Network-order concatenation of the fields.
+ * Description:      Encode a short list of fixture metadata fields.
+ */
+Bytes encodeS07U64List(const std::vector<std::uint64_t> &values)
+{
+    Bytes out;
+    out.reserve(values.size() *
+                static_cast<std::size_t>(IBCS_RESULT_U64_BYTES));
+    for (std::size_t i = 0U; i < values.size(); ++i)
+    {
+        appendU64(values[i], out);
+    }
+    return out;
+}
+
+/*
+ * Function Name:    encodeS07Meta
+ * Input:            seq - observation sequence number.
+ * Output:           none
+ * Returns:          Sixteen-byte observation meta blob.
+ * Description:      Encode the small header and one target for logging.
+ */
+Bytes encodeS07Meta(std::uint64_t seq)
+{
+    Bytes out;
+    out.reserve(static_cast<std::size_t>(IBCS_RESULT_S07_META_BYTES));
+    out.push_back(2U);
+    out.push_back(0U);
+    appendU16(0U, out);
+    appendU32(IBCS_RESULT_S07_TARGET_COUNT, out);
+    appendU64(IBCS_RESULT_S07_TARGET_BASE + seq, out);
+    return out;
+}
+
+/*
+ * Function Name:    encodeS07ObservationPayload
+ * Input:            seq - observation sequence number.
+ * Output:           none
+ * Returns:          Version-2 S07 observation payload with padding.
+ * Description:      Build the test-only slow-consumer observation payload;
+ *                   padding bytes follow a deterministic sequence pattern.
+ */
+Bytes encodeS07ObservationPayload(std::uint64_t seq)
+{
+    const std::uint32_t totalBytes = s07PayloadBytes(seq);
+    Bytes out;
+    out.reserve(static_cast<std::size_t>(totalBytes));
+    out.push_back(2U);
+    out.push_back(0U);
+    appendU16(0U, out);
+    appendU32(IBCS_RESULT_S07_TARGET_COUNT, out);
+    appendU64(IBCS_RESULT_S07_TARGET_BASE + seq, out);
+    std::uint32_t paddingIndex = 0U;
+    while (out.size() < static_cast<std::size_t>(totalBytes))
+    {
+        const std::uint8_t fill = static_cast<std::uint8_t>(
+            (seq + static_cast<std::uint64_t>(paddingIndex)) & 0xFFU);
+        out.push_back(fill);
+        paddingIndex += 1U;
+    }
+    return out;
+}
+
+/*
+ * Function Name:    decodeS07ObservationPayload
+ * Input:            data - observation payload bytes;
+ *                   seq - observation sequence number;
+ * Output:           meta - small meta bytes on success.
+ * Returns:          True when size, header, target and padding match.
+ * Description:      Validate one S07 observation payload completely
+ *                   without writing large payload hex into event logs.
+ */
+bool decodeS07ObservationPayload(const Bytes &data, std::uint64_t seq,
+                                 Bytes &meta)
+{
+    meta.clear();
+    if (seq < 1U ||
+        seq > static_cast<std::uint64_t>(IBCS_RESULT_S07_TOTAL_OBSERVATIONS))
+    {
+        return false;
+    }
+    if (data.size() != static_cast<std::size_t>(s07PayloadBytes(seq)))
+    {
+        return false;
+    }
+    if (data.size() < static_cast<std::size_t>(IBCS_RESULT_S07_META_BYTES))
+    {
+        return false;
+    }
+    if ((2U != data[0]) || (0U != data[1]) || (0U != readU16(data, 2U)) ||
+        (IBCS_RESULT_S07_TARGET_COUNT != readU32(data, 4U)) ||
+        ((IBCS_RESULT_S07_TARGET_BASE + seq) != readU64(data, 8U)))
+    {
+        return false;
+    }
+    const std::size_t prefix =
+        static_cast<std::size_t>(IBCS_RESULT_S07_META_BYTES);
+    for (std::size_t offset = 0U; (prefix + offset) < data.size(); ++offset)
+    {
+        const std::uint8_t expected = static_cast<std::uint8_t>(
+            (seq + static_cast<std::uint64_t>(offset)) & 0xFFU);
+        if (data[prefix + offset] != expected)
+        {
+            return false;
+        }
+    }
+    meta.assign(data.begin(), data.begin() + IBCS_RESULT_S07_META_BYTES);
+    return true;
+}
+
+/*
+ * Function Name:    encodeS07ControlReply
+ * Input:            reply - S07 control reply fields.
+ * Output:           none
+ * Returns:          Fixed 112-byte control reply payload.
+ * Description:      Encode the test-only S07 control reply snapshot.
+ */
+Bytes encodeS07ControlReply(const IBCS_RESULT_S07_REPLY_T &reply)
+{
+    Bytes out;
+    out.reserve(static_cast<std::size_t>(IBCS_RESULT_S07_CONTROL_REPLY_BYTES));
+    out.push_back(1U);
+    out.push_back(reply.result);
+    out.push_back(reply.action);
+    out.push_back(reply.state);
+    appendU32(0U, out);
+    appendU64(reply.commandId, out);
+    appendU64(reply.instance, out);
+    appendU64(reply.run, out);
+    appendU64(reply.queryCounter, out);
+    appendU64(reply.backpressureHits, out);
+    appendU64(reply.overloadCount, out);
+    appendU64(reply.upstreamPausedCount, out);
+    appendU64(reply.overwriteCount, out);
+    appendU64(reply.retryCount, out);
+    appendU64(reply.generatedCount, out);
+    appendU64(reply.sentCount, out);
+    appendU64(reply.lastSentSeq, out);
+    appendU64(reply.peakRssKiB, out);
+    return out;
+}
+
+/*
+ * Function Name:    decodeS07ControlReply
+ * Input:            data - reply payload bytes.
+ * Output:           reply - decoded S07 reply fields.
+ * Returns:          True when header fields and length are valid.
+ * Description:      Validate and decode one S07 control reply payload.
+ */
+bool decodeS07ControlReply(const Bytes &data, IBCS_RESULT_S07_REPLY_T &reply)
+{
+    if (data.size() !=
+        static_cast<std::size_t>(IBCS_RESULT_S07_CONTROL_REPLY_BYTES))
+    {
+        return false;
+    }
+    const std::uint8_t version = data[0];
+    const std::uint8_t result = data[1];
+    const std::uint8_t action = data[2];
+    const std::uint8_t state = data[3];
+    const std::uint32_t reserved = readU32(data, 4U);
+    if ((version != 1U) || (reserved != 0U) ||
+        ((result != IBCS_RESULT_REPLY_OK) &&
+         (result != IBCS_RESULT_REPLY_REJECTED)) ||
+        (0U == opForAction(action)) ||
+        ((state != IBCS_RESULT_STATE_IDLE) &&
+         (state != IBCS_RESULT_STATE_RUNNING)))
+    {
+        return false;
+    }
+    IBCS_RESULT_S07_REPLY_T parsed{};
+    parsed.result = result;
+    parsed.action = action;
+    parsed.state = state;
+    parsed.commandId = readU64(data, 8U);
+    parsed.instance = readU64(data, 16U);
+    parsed.run = readU64(data, 24U);
+    parsed.queryCounter = readU64(data, 32U);
+    parsed.backpressureHits = readU64(data, 40U);
+    parsed.overloadCount = readU64(data, 48U);
+    parsed.upstreamPausedCount = readU64(data, 56U);
+    parsed.overwriteCount = readU64(data, 64U);
+    parsed.retryCount = readU64(data, 72U);
+    parsed.generatedCount = readU64(data, 80U);
+    parsed.sentCount = readU64(data, 88U);
+    parsed.lastSentSeq = readU64(data, 96U);
+    parsed.peakRssKiB = readU64(data, 104U);
+    reply = parsed;
+    return true;
+}
+
+/*
+ * Function Name:    s07ReadPeakRssKiB
+ * Input:            none
+ * Output:           none
+ * Returns:          Process VmHWM in KiB or zero when unavailable.
+ * Description:      Read the Linux peak resident set size for memory
+ *                   records without inventing any target limit.
+ */
+std::uint64_t s07ReadPeakRssKiB()
+{
+    std::ifstream input("/proc/self/status");
+    std::string line;
+    while (std::getline(input, line))
+    {
+        if (0U != line.compare(0U, 6U, "VmHWM:"))
+        {
+            continue;
+        }
+        std::uint64_t value = 0U;
+        bool haveDigit = false;
+        for (std::size_t i = 6U; i < line.size(); ++i)
+        {
+            const char ch = line[i];
+            if ((ch >= '0') && (ch <= '9'))
+            {
+                value = (value * 10U) + static_cast<std::uint64_t>(ch - '0');
+                haveDigit = true;
+            }
+            else if (haveDigit)
+            {
+                break;
+            }
+            else
+            {
+                /* Skip whitespace and label padding before the digits. */
+            }
+        }
+        return haveDigit ? value : 0U;
+    }
+    return 0U;
+}
+
+/*
+ * Function Name:    s07FileExists
+ * Input:            path - marker file path to inspect.
+ * Output:           none
+ * Returns:          True when the marker file can be opened.
+ * Description:      Non-blocking marker presence check for phase polling.
+ */
+bool s07FileExists(const std::string &path)
+{
+    std::ifstream input(path.c_str());
+    return input.good();
+}
+
+/*
+ * Function Name:    s07ElapsedMs
+ * Input:            start - monotonic start time.
+ * Output:           none
+ * Returns:          Elapsed whole milliseconds since start.
+ * Description:      Measure a same-process interval in milliseconds.
+ */
+std::uint64_t s07ElapsedMs(const std::chrono::steady_clock::time_point &start)
+{
+    const auto now = std::chrono::steady_clock::now();
+    return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(now - start)
+            .count());
+}
+
+/*
+ * Function Name:    s07ElapsedUs
+ * Input:            start - monotonic start time.
+ * Output:           none
+ * Returns:          Elapsed microseconds since start.
+ * Description:      Measure one same-process control call latency.
+ */
+std::uint64_t s07ElapsedUs(const std::chrono::steady_clock::time_point &start)
+{
+    const auto now = std::chrono::steady_clock::now();
+    return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::microseconds>(now - start)
+            .count());
+}
+
+/*
+ * Function Name:    logS07Policy
+ * Input:            log - event recorder;
+ *                   profile - shared profile with source identifier.
+ * Output:           log - policy record appended.
+ * Returns:          none
+ * Description:      Record the compile-time RESULT consumption policy.
+ */
+void logS07Policy(IBCS_RESULT_LOG_T &log,
+                  const IBCS_SCENARIO_PROFILE_T &profile)
+{
+    const Event event =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                        IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+    const std::vector<std::uint64_t> values = {
+        static_cast<std::uint64_t>(IBCS_RESULT_PREFER_LATEST)};
+    log.write("policy", 0U, event, 0U, 0, Bytes(), encodeS07U64List(values));
+}
+
+/*
+ * Function Name:    logS07Memory
+ * Input:            log - event recorder; profile - shared profile;
+ *                   peakKib - peak resident memory in KiB.
+ * Output:           log - memory record appended.
+ * Returns:          none
+ * Description:      Record one process peak memory observation.
+ */
+void logS07Memory(IBCS_RESULT_LOG_T &log,
+                  const IBCS_SCENARIO_PROFILE_T &profile, std::uint64_t peakKib)
+{
+    const Event event =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                        IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+    const std::vector<std::uint64_t> values = {peakKib};
+    log.write("memory", 0U, event, 0U, 0, Bytes(), encodeS07U64List(values));
+}
+
+/*
+ * Function Name:    fillS07ReplyCounters
+ * Input:            shared - card shared state; reply - reply to fill.
+ * Output:           reply - counters snapshotted from shared state.
+ * Returns:          none
+ * Description:      Copy card producer and service counters into reply.
+ */
+void fillS07ReplyCounters(const IBCS_RESULT_S07_CARD_T &shared,
+                          IBCS_RESULT_S07_REPLY_T &reply)
+{
+    reply.backpressureHits = shared.backpressureHits;
+    reply.overloadCount = shared.overloadCount;
+    reply.upstreamPausedCount = shared.upstreamPausedCount;
+    reply.overwriteCount = shared.overwriteCount;
+    reply.retryCount = shared.retryCount;
+    reply.generatedCount = shared.generatedCount;
+    reply.sentCount = shared.sentCount;
+    reply.lastSentSeq = shared.lastSentSeq;
+    reply.peakRssKiB = shared.peakRssKiB;
+}
+
+/*
+ * Function Name:    sendS07ControlReply
+ * Input:            channel - card CTRL server channel;
+ *                   log - event recorder; requestEvent - request event;
+ *                   reply - reply business fields.
+ * Output:           log - reply record appended.
+ * Returns:          Send status code.
+ * Description:      Build, encode, send and record one S07 reply.
+ */
+IBCS_STATUS_E sendS07ControlReply(IBCS_CHANNEL_T *channel,
+                                  IBCS_RESULT_LOG_T &log,
+                                  const Event &requestEvent,
+                                  const IBCS_RESULT_S07_REPLY_T &reply)
+{
+    const Bytes payload = encodeS07ControlReply(reply);
+    const Event replyEvent = makeResultEvent(
+        IBCS_SCENARIO_KIND_REPLY, reply.result, requestEvent.op, reply.instance,
+        reply.run, requestEvent.source, requestEvent.seq, payload);
+    const Bytes frame = encode(replyEvent);
+    const IBCS_STATUS_E sendStatus = ibcsSendMessage(
+        channel, frame.data(), static_cast<std::uint32_t>(frame.size()),
+        IBCS_RESULT_IO_TIMEOUT_MS);
+    log.write("reply", replyEvent.seq, replyEvent, frame.size(),
+              static_cast<std::int64_t>(sendStatus), frame, payload);
+    return sendStatus;
+}
+
+/*
+ * Function Name:    callS07Control
+ * Input:            channel - host CTRL client channel;
+ *                   log - event recorder; profile - shared profile;
+ *                   action - control action byte; commandId - command id;
+ *                   timeoutMs - call budget in milliseconds.
+ * Output:           reply - decoded S07 reply fields;
+ *                   callStatus - M1 call status;
+ *                   latencyUs - measured call latency in microseconds.
+ * Returns:          True when call and reply association succeeded.
+ * Description:      Send one S07 control command, record send/recv and
+ *                   verify reply header and business association.
+ */
+bool callS07Control(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
+                    const IBCS_SCENARIO_PROFILE_T &profile, std::uint8_t action,
+                    std::uint64_t commandId, std::uint32_t timeoutMs,
+                    IBCS_RESULT_S07_REPLY_T &reply, IBCS_STATUS_E &callStatus,
+                    std::uint64_t &latencyUs)
+{
+    const Bytes requestPayload = encodeControlRequest(action, 0U, commandId);
+    const Event requestEvent = makeResultEvent(
+        IBCS_SCENARIO_KIND_REQUEST, 0U, opForAction(action),
+        IBCS_RESULT_INSTANCE, 0U, profile.source, commandId, requestPayload);
+    const Bytes requestFrame = encode(requestEvent);
+    Bytes replyBuffer(
+        static_cast<std::size_t>(IBCS_RESULT_S07_MAX_REPLY_FRAME_BYTES), 0U);
+    std::uint32_t replyLen = 0U;
+    const auto callStart = std::chrono::steady_clock::now();
+    callStatus = ibcsCallChannel(
+        channel, requestFrame.data(),
+        static_cast<std::uint32_t>(requestFrame.size()), replyBuffer.data(),
+        IBCS_RESULT_S07_MAX_REPLY_FRAME_BYTES, &replyLen, timeoutMs);
+    latencyUs = s07ElapsedUs(callStart);
+    log.write("send", commandId, requestEvent, requestFrame.size(),
+              static_cast<std::int64_t>(callStatus), requestFrame,
+              requestPayload);
+    Bytes replyFrame;
+    Event replyEvent{};
+    bool replyDecoded = false;
+    if ((IBCS_OK == callStatus) &&
+        (replyLen <= IBCS_RESULT_S07_MAX_REPLY_FRAME_BYTES))
+    {
+        replyFrame.assign(replyBuffer.begin(), replyBuffer.begin() + replyLen);
+        replyDecoded = decode(replyFrame, replyEvent);
+    }
+    if (replyDecoded)
+    {
+        log.write("recv", replyEvent.seq, replyEvent, replyFrame.size(),
+                  static_cast<std::int64_t>(callStatus), replyFrame,
+                  replyEvent.data);
+    }
+    else
+    {
+        log.write("recv", 0U, Event{}, replyFrame.size(),
+                  static_cast<std::int64_t>(callStatus), replyFrame, Bytes());
+    }
+    if ((IBCS_OK != callStatus) || !replyDecoded)
+    {
+        return false;
+    }
+    IBCS_RESULT_S07_REPLY_T decodedReply{};
+    if (!decodeS07ControlReply(replyEvent.data, decodedReply))
+    {
+        return false;
+    }
+    const bool headerOk = (replyEvent.kind == IBCS_SCENARIO_KIND_REPLY) &&
+                          (replyEvent.op == opForAction(action)) &&
+                          (replyEvent.seq == commandId) &&
+                          (replyEvent.instance == IBCS_RESULT_INSTANCE) &&
+                          (replyEvent.source == profile.source) &&
+                          (decodedReply.action == action) &&
+                          (decodedReply.commandId == commandId) &&
+                          (decodedReply.instance == IBCS_RESULT_INSTANCE);
+    if (!headerOk)
+    {
+        return false;
+    }
+    reply = decodedReply;
+    return true;
+}
+
+/*
+ * Function Name:    updateS07Observed
+ * Input:            shared - host shared state; reply - card reply snapshot.
+ * Output:           shared - observed feedback flags updated; caller holds
+ *                   the host mutex.
+ * Returns:          none
+ * Description:      Track card backpressure, overload and overwrite state
+ *                   reported through control replies.
+ */
+void updateS07Observed(IBCS_RESULT_S07_HOST_T &shared,
+                       const IBCS_RESULT_S07_REPLY_T &reply)
+{
+    shared.cardBackpressureHits = reply.backpressureHits;
+    shared.cardOverloadCount = reply.overloadCount;
+    shared.cardUpstreamPaused = reply.upstreamPausedCount;
+    shared.cardOverwriteCount = reply.overwriteCount;
+    shared.cardRetryCount = reply.retryCount;
+    shared.cardGeneratedCount = reply.generatedCount;
+    shared.cardSentCount = reply.sentCount;
+    shared.cardLastSentSeq = reply.lastSentSeq;
+    shared.cardPeakRssKiB = reply.peakRssKiB;
+    if (reply.backpressureHits > 0U)
+    {
+        shared.backpressureObserved = true;
+    }
+    if (reply.overloadCount > 0U)
+    {
+        shared.overloadObserved = true;
+    }
+    if (reply.upstreamPausedCount > 0U)
+    {
+        shared.upstreamPausedObserved = true;
+    }
+    if (reply.overwriteCount > 0U)
+    {
+        shared.overwriteObserved = true;
+    }
+    if (reply.retryCount > 0U)
+    {
+        shared.retryObserved = true;
+    }
+}
+
+/*
+ * Function Name:    s07CardControl
+ * Input:            shared - shared card state;
+ *                   log - event recorder; profile - shared profile;
+ *                   profilePath - shared profile path for markers;
+ *                   ctrlEndpoint - card CTRL endpoint.
+ * Output:           shared - service state and counters updated;
+ *                   log - control events appended.
+ * Returns:          True when control cleanup completed.
+ * Description:      Own the CTRL REP handle, serve START/QUERY/STOP and
+ *                   report producer counters and overload feedback.
+ */
+bool s07CardControl(IBCS_RESULT_S07_CARD_T &shared, IBCS_RESULT_LOG_T &log,
+                    const IBCS_SCENARIO_PROFILE_T &profile,
+                    const std::string &profilePath,
+                    const std::string &ctrlEndpoint)
+{
+    const std::uint64_t owner = threadId();
+    const Bytes ownerBytes = ownerPayload(owner);
+    const Event contextEvent =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                        IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+    IBCS_CHANNEL_T *channel = nullptr;
+    const IBCS_STATUS_E openStatus =
+        ibcsOpenChannel(&channel, IBCS_RPC_SERVER, ctrlEndpoint.c_str());
+    log.write("open_ctrl", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.ctrlReady = true;
+        shared.ctrlOk = (IBCS_OK == openStatus) && (nullptr != channel);
+        shared.cond.notify_all();
+    }
+    if ((IBCS_OK != openStatus) || (nullptr == channel))
+    {
+        return false;
+    }
+    bool ok = true;
+    bool stopDone = false;
+    const auto deadline =
+        std::chrono::steady_clock::now() +
+        std::chrono::milliseconds(IBCS_RESULT_S07_DEADLINE_MS);
+    while (ok && !stopDone && (std::chrono::steady_clock::now() < deadline))
+    {
+        Event requestEvent{};
+        std::uint8_t action = 0U;
+        std::uint64_t commandId = 0U;
+        if (!receiveControlRequest(channel, log, 200U, requestEvent, action,
+                                   commandId))
+        {
+            bool shutdown = false;
+            {
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                shutdown = shared.shutdown;
+                if (shared.producerDone && shared.stopRequested)
+                {
+                    stopDone = true;
+                }
+            }
+            if (shutdown)
+            {
+                ok = false;
+                break;
+            }
+            if (stopDone)
+            {
+                break;
+            }
+            continue;
+        }
+        IBCS_RESULT_S07_REPLY_T reply{};
+        reply.result = IBCS_RESULT_REPLY_OK;
+        reply.action = action;
+        reply.instance = IBCS_RESULT_INSTANCE;
+        reply.commandId = commandId;
+        bool stopComplete = false;
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            shared.requestCount += 1U;
+            if (IBCS_RESULT_ACTION_START == action)
+            {
+                shared.activeRun = IBCS_RESULT_S07_RUN;
+                shared.state = IBCS_RESULT_STATE_RUNNING;
+                shared.generation += 1U;
+                shared.startCount += 1U;
+                reply.state = IBCS_RESULT_STATE_RUNNING;
+                reply.run = IBCS_RESULT_S07_RUN;
+                shared.cond.notify_all();
+            }
+            else if (IBCS_RESULT_ACTION_QUERY == action)
+            {
+                shared.queryCount += 1U;
+                reply.state = shared.state;
+                reply.run = (IBCS_RESULT_STATE_RUNNING == shared.state)
+                                ? shared.activeRun
+                                : 0U;
+                reply.queryCounter = shared.queryCount;
+            }
+            else if (IBCS_RESULT_ACTION_STOP == action)
+            {
+                shared.stopCount += 1U;
+                shared.state = IBCS_RESULT_STATE_IDLE;
+                shared.activeRun = 0U;
+                shared.stopRequested = true;
+                if (!shared.producerDone)
+                {
+                    shared.shutdown = true;
+                }
+                reply.state = IBCS_RESULT_STATE_IDLE;
+                reply.run = 0U;
+                stopComplete = true;
+                shared.cond.notify_all();
+            }
+            else
+            {
+                reply.result = IBCS_RESULT_REPLY_REJECTED;
+                reply.state = shared.state;
+                reply.run = shared.activeRun;
+            }
+            fillS07ReplyCounters(shared, reply);
+        }
+        if (IBCS_OK != sendS07ControlReply(channel, log, requestEvent, reply))
+        {
+            ok = false;
+            break;
+        }
+        if (stopComplete)
+        {
+            stopDone = true;
+            break;
+        }
+    }
+    if (stopDone)
+    {
+        /*
+         * Wait for the host to confirm it received the final STOP reply before
+         * closing CTRL, so fixture shutdown cannot race the last reply.
+         */
+        static_cast<void>(waitMarkerFile(profilePath + ".s07.control_done",
+                                         IBCS_RESULT_S07_CONTROL_DONE_WAIT_MS));
+    }
+    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    log.write("close_ctrl", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
+    if (IBCS_OK != closeStatus)
+    {
+        ok = false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.ctrlOk = ok;
+        if (!ok)
+        {
+            shared.shutdown = true;
+            shared.cond.notify_all();
+        }
+    }
+    return ok;
+}
+
+/*
+ * Function Name:    s07CardProduce
+ * Input:            shared - shared card state;
+ *                   log - event recorder; profile - shared profile;
+ *                   profilePath - shared profile path for markers;
+ *                   resultEndpoint - card RESULT endpoint.
+ * Output:           shared - producer counters updated;
+ *                   log - generate, send, policy and resource records.
+ * Returns:          True when producer cleanup completed.
+ * Description:      Own the RESULT PUSH handle, apply the configured
+ *                   latest or sequential policy under backpressure, and
+ *                   record explicit overload or overwrite events.
+ */
+bool s07CardProduce(IBCS_RESULT_S07_CARD_T &shared, IBCS_RESULT_LOG_T &log,
+                    const IBCS_SCENARIO_PROFILE_T &profile,
+                    const std::string &profilePath,
+                    const std::string &resultEndpoint)
+{
+    const std::uint64_t owner = threadId();
+    const Bytes ownerBytes = ownerPayload(owner);
+    const Event contextEvent =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                        IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+    IBCS_CHANNEL_T *channel = nullptr;
+    const IBCS_STATUS_E openStatus =
+        ibcsOpenChannel(&channel, IBCS_STREAM_TX, resultEndpoint.c_str());
+    log.write("open_result", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.resultReady = true;
+        shared.producerOk = (IBCS_OK == openStatus) && (nullptr != channel);
+        shared.cond.notify_all();
+    }
+    if ((IBCS_OK != openStatus) || (nullptr == channel))
+    {
+        return false;
+    }
+    bool ok = true;
+    {
+        std::unique_lock<std::mutex> lock(shared.mutex);
+        const auto startDeadline =
+            std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(IBCS_RESULT_S07_MARKER_WAIT_MS);
+        while (!shared.shutdown && (0U == shared.generation) &&
+               (std::chrono::steady_clock::now() < startDeadline))
+        {
+            shared.cond.wait_until(lock, startDeadline);
+        }
+        ok = !shared.shutdown && (shared.generation > 0U);
+    }
+    if (ok && !waitMarkerFile(profilePath + ".s07.started",
+                              IBCS_RESULT_S07_MARKER_WAIT_MS))
+    {
+        ok = false;
+    }
+    bool pressureMarkerWritten = false;
+    bool doneMarkerWritten = false;
+    bool stalled = false;
+    std::uint64_t seq = 1U;
+    const auto deadline =
+        std::chrono::steady_clock::now() +
+        std::chrono::milliseconds(IBCS_RESULT_S07_DEADLINE_MS);
+    while (ok && (seq <= IBCS_RESULT_S07_TOTAL_OBSERVATIONS) &&
+           (std::chrono::steady_clock::now() < deadline))
+    {
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            if (shared.shutdown)
+            {
+                ok = false;
+                break;
+            }
+        }
+        const Bytes payload = encodeS07ObservationPayload(seq);
+        const Event event =
+            makeResultEvent(IBCS_RESULT_KIND_OBSERVATION, IBCS_RESULT_STATUS_OK,
+                            IBCS_RESULT_OP_RESULT, IBCS_RESULT_INSTANCE,
+                            IBCS_RESULT_S07_RUN, profile.source, seq, payload);
+        const Bytes frame = encode(event);
+        const Bytes meta = encodeS07Meta(seq);
+        log.write("generate", seq, event, payload.size(), 0, Bytes(), meta);
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            shared.generatedCount += 1U;
+            shared.cond.notify_all();
+        }
+        bool sent = false;
+        bool overwrote = false;
+        while (ok && !sent)
+        {
+            if (std::chrono::steady_clock::now() >= deadline)
+            {
+                ok = false;
+                break;
+            }
+            {
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                if (shared.shutdown)
+                {
+                    ok = false;
+                    break;
+                }
+            }
+            const auto sendStart = std::chrono::steady_clock::now();
+            const IBCS_STATUS_E sendStatus = ibcsSendMessage(
+                channel, frame.data(), static_cast<std::uint32_t>(frame.size()),
+                IBCS_RESULT_S07_SEND_TIMEOUT_MS);
+            const std::uint64_t elapsedMs = s07ElapsedMs(sendStart);
+            log.write("send", seq, event, frame.size(),
+                      static_cast<std::int64_t>(sendStatus), Bytes(), meta);
+            if (IBCS_OK == sendStatus)
+            {
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                shared.sentCount += 1U;
+                shared.lastSentSeq = seq;
+                if (elapsedMs > shared.maxSendElapsedMs)
+                {
+                    shared.maxSendElapsedMs = elapsedMs;
+                }
+                shared.cond.notify_all();
+                sent = true;
+                stalled = false;
+                break;
+            }
+            if (IBCS_TIMEOUT != sendStatus)
+            {
+                ok = false;
+                break;
+            }
+            {
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                shared.backpressureHits += 1U;
+                if (elapsedMs > shared.maxSendElapsedMs)
+                {
+                    shared.maxSendElapsedMs = elapsedMs;
+                }
+                shared.cond.notify_all();
+            }
+            if (IBCS_RESULT_S07_LATEST_POLICY)
+            {
+                if (seq < static_cast<std::uint64_t>(
+                              IBCS_RESULT_S07_TOTAL_OBSERVATIONS))
+                {
+                    const std::uint64_t newSeq = seq + 1U;
+                    {
+                        std::lock_guard<std::mutex> lock(shared.mutex);
+                        shared.overwriteCount += 1U;
+                        shared.cond.notify_all();
+                    }
+                    const std::vector<std::uint64_t> values = {seq, newSeq};
+                    log.write("overwrite", seq, event, 0U, 0, Bytes(),
+                              encodeS07U64List(values));
+                    if (!pressureMarkerWritten)
+                    {
+                        if (!writeMarkerFile(profilePath + ".s07.pressure"))
+                        {
+                            ok = false;
+                            break;
+                        }
+                        pressureMarkerWritten = true;
+                    }
+                    seq = newSeq;
+                    overwrote = true;
+                    break;
+                }
+                if (!pressureMarkerWritten)
+                {
+                    if (!writeMarkerFile(profilePath + ".s07.pressure"))
+                    {
+                        ok = false;
+                        break;
+                    }
+                    pressureMarkerWritten = true;
+                }
+                {
+                    std::lock_guard<std::mutex> lock(shared.mutex);
+                    shared.retryCount += 1U;
+                    shared.cond.notify_all();
+                }
+                const std::vector<std::uint64_t> values = {seq};
+                log.write("retry", seq, event, 0U, 0, Bytes(),
+                          encodeS07U64List(values));
+                continue;
+            }
+            {
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                shared.overloadCount += 1U;
+                if (!stalled)
+                {
+                    shared.upstreamPausedCount += 1U;
+                }
+                shared.retryCount += 1U;
+                shared.cond.notify_all();
+            }
+            const std::vector<std::uint64_t> values = {seq};
+            const Bytes valueBytes = encodeS07U64List(values);
+            log.write("overload", seq, event, 0U, 0, Bytes(), valueBytes);
+            if (!stalled)
+            {
+                log.write("pause_upstream", seq, event, 0U, 0, Bytes(),
+                          valueBytes);
+                stalled = true;
+            }
+            if (!pressureMarkerWritten)
+            {
+                if (!writeMarkerFile(profilePath + ".s07.pressure"))
+                {
+                    ok = false;
+                    break;
+                }
+                pressureMarkerWritten = true;
+            }
+            log.write("retry", seq, event, 0U, 0, Bytes(), valueBytes);
+        }
+        if (!ok)
+        {
+            break;
+        }
+        if (overwrote)
+        {
+            stalled = false;
+            continue;
+        }
+        if (sent)
+        {
+            ++seq;
+            stalled = false;
+        }
+    }
+    if (ok && !pressureMarkerWritten)
+    {
+        ok = false;
+        const Event failEvent = makeResultEvent(
+            IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+            IBCS_RESULT_S07_RUN, profile.source, seq, Bytes());
+        const std::vector<std::uint64_t> values = {seq};
+        log.write("no_pressure", seq, failEvent, 0U, 0, Bytes(),
+                  encodeS07U64List(values));
+    }
+    std::uint64_t sentTotal = 0U;
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        sentTotal = shared.sentCount;
+    }
+    const std::uint64_t peakKib = s07ReadPeakRssKiB();
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.peakRssKiB = peakKib;
+    }
+    logS07Memory(log, profile, peakKib);
+    if (ok)
+    {
+        if (!writeMarkerFile(profilePath + ".s07.done"))
+        {
+            ok = false;
+        }
+        else
+        {
+            doneMarkerWritten = true;
+        }
+    }
+    if (ok)
+    {
+        const Event doneEvent = makeResultEvent(
+            IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+            IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+        const std::vector<std::uint64_t> values = {sentTotal};
+        log.write("done", 0U, doneEvent, 0U, 0, Bytes(),
+                  encodeS07U64List(values));
+    }
+    else if (!doneMarkerWritten)
+    {
+        static_cast<void>(
+            writeMarkerFile(profilePath + ".s07.pressure_failed"));
+    }
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.producerDone = true;
+        if (!ok)
+        {
+            shared.shutdown = true;
+        }
+        shared.cond.notify_all();
+    }
+    if (ok)
+    {
+        std::unique_lock<std::mutex> lock(shared.mutex);
+        const auto stopDeadline =
+            std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(IBCS_RESULT_S07_MARKER_WAIT_MS);
+        while (!shared.stopRequested && !shared.shutdown &&
+               (std::chrono::steady_clock::now() < stopDeadline))
+        {
+            shared.cond.wait_until(lock, stopDeadline);
+        }
+    }
+    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    log.write("close_result", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
+    const bool cleanupOk = (IBCS_OK == closeStatus);
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.producerOk = shared.producerOk && cleanupOk;
+    }
+    return cleanupOk;
+}
+
+/*
+ * Function Name:    runResultS07Card
+ * Input:            profilePath - shared profile path;
+ *                   profile - validated S07 profile;
+ *                   ctrlEndpoint - card CTRL endpoint;
+ *                   resultEndpoint - card RESULT endpoint.
+ * Output:           card event file, ready marker and diagnostics.
+ * Returns:          Zero when both card owner threads completed cleanup.
+ * Description:      Open CTRL and RESULT on separate owner threads, wait
+ *                   for both, publish readiness and join cleanly.
+ */
+int runResultS07Card(const std::string &profilePath,
+                     const IBCS_SCENARIO_PROFILE_T &profile,
+                     const std::string &ctrlEndpoint,
+                     const std::string &resultEndpoint)
+{
+    IBCS_RESULT_LOG_T log;
+    std::string error;
+    if (!log.open(profilePath + ".card.events", "card", profile.caseName,
+                  error))
+    {
+        std::cerr << "[scenario_card] " << error << "\n";
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    logDecodeVectors(log.log, profile);
+    logS07Policy(log, profile);
+    IBCS_RESULT_S07_CARD_T shared{};
+    shared.ctrlReady = false;
+    shared.resultReady = false;
+    shared.ctrlOk = false;
+    shared.producerOk = false;
+    shared.shutdown = false;
+    shared.stopRequested = false;
+    shared.producerDone = false;
+    shared.state = IBCS_RESULT_STATE_IDLE;
+    shared.activeRun = 0U;
+    shared.generation = 0U;
+    shared.startCount = 0U;
+    shared.stopCount = 0U;
+    shared.queryCount = 0U;
+    shared.requestCount = 0U;
+    shared.generatedCount = 0U;
+    shared.sentCount = 0U;
+    shared.backpressureHits = 0U;
+    shared.overloadCount = 0U;
+    shared.upstreamPausedCount = 0U;
+    shared.overwriteCount = 0U;
+    shared.retryCount = 0U;
+    shared.lastSentSeq = 0U;
+    shared.maxSendElapsedMs = 0U;
+    shared.peakRssKiB = 0U;
+    std::thread controlThread;
+    std::thread producerThread;
+    bool readyOk = false;
+    {
+        std::unique_lock<std::mutex> lock(shared.mutex);
+        controlThread = std::thread([&shared, &log, &profile, &profilePath,
+                                     &ctrlEndpoint]() {
+            const bool ok =
+                s07CardControl(shared, log, profile, profilePath, ctrlEndpoint);
+            std::lock_guard<std::mutex> guard(shared.mutex);
+            shared.ctrlOk = shared.ctrlOk && ok;
+        });
+        producerThread = std::thread(
+            [&shared, &log, &profile, &profilePath, &resultEndpoint]() {
+                const bool ok = s07CardProduce(shared, log, profile,
+                                               profilePath, resultEndpoint);
+                std::lock_guard<std::mutex> guard(shared.mutex);
+                shared.producerOk = shared.producerOk && ok;
+            });
+        const auto deadline =
+            std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(IBCS_RESULT_S05_DEADLINE_MS);
+        while ((!shared.ctrlReady || !shared.resultReady) &&
+               (std::chrono::steady_clock::now() < deadline))
+        {
+            shared.cond.wait_until(lock, deadline);
+        }
+        readyOk = shared.ctrlReady && shared.resultReady && shared.ctrlOk &&
+                  shared.producerOk;
+        if (!readyOk)
+        {
+            shared.shutdown = true;
+            shared.cond.notify_all();
+        }
+    }
+    if (!readyOk)
+    {
+        controlThread.join();
+        producerThread.join();
+        std::cerr << "[scenario_card] S07 open failed\n";
+        log.close();
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    const Event contextEvent =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                        IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+    const std::string readyPath = profilePath + ".card.ready";
+    const bool readyWritten = writeMarkerFile(readyPath);
+    log.write("ready", 0U, contextEvent, 0U, readyWritten ? 0 : -1, Bytes(),
+              Bytes());
+    if (!readyWritten)
+    {
+        std::cerr << "[scenario_card] cannot write ready marker\n";
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.shutdown = true;
+        shared.cond.notify_all();
+        controlThread.join();
+        producerThread.join();
+        log.close();
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    std::cout << "[scenario_card] ready case=" << profile.caseName
+              << " ctrl=" << ctrlEndpoint << " result=" << resultEndpoint
+              << std::endl;
+    controlThread.join();
+    producerThread.join();
+    bool controlResult = false;
+    bool producerResult = false;
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        controlResult = shared.ctrlOk;
+        producerResult = shared.producerOk;
+    }
+    log.close();
+    if (!controlResult || !producerResult)
+    {
+        std::cerr << "[scenario_card] S07 failed control=" << controlResult
+                  << " producer=" << producerResult << "\n";
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    std::cout << "[scenario_card] S07 ok generated=" << shared.generatedCount
+              << " sent=" << shared.sentCount
+              << " backpressure=" << shared.backpressureHits
+              << " overload=" << shared.overloadCount
+              << " overwritten=" << shared.overwriteCount
+              << " retries=" << shared.retryCount << "\n";
+    return IBCS_RESULT_EXIT_OK;
+}
+
+/*
+ * Function Name:    logS07QueryRecord
+ * Input:            log - event recorder; profile - shared profile;
+ *                   reply - decoded control reply; queryIndex - query index;
+ *                   owner - control thread identifier;
+ *                   latencyUs - measured call latency in microseconds.
+ * Output:           log - query decision record appended.
+ * Returns:          none
+ * Description:      Record one S07 CTRL query reply and latency.
+ */
+void logS07QueryRecord(IBCS_RESULT_LOG_T &log,
+                       const IBCS_SCENARIO_PROFILE_T &profile,
+                       const IBCS_RESULT_S07_REPLY_T &reply,
+                       std::uint64_t queryIndex, std::uint64_t owner,
+                       std::uint64_t latencyUs)
+{
+    Bytes record = encodeS07ControlReply(reply);
+    appendU64(queryIndex, record);
+    appendU64(owner, record);
+    appendU64(latencyUs, record);
+    const Event event = makeResultEvent(
+        IBCS_RESULT_KIND_DECISION, reply.result, IBCS_RESULT_OP_QUERY,
+        reply.instance, reply.run, profile.source, reply.commandId, Bytes());
+    log.write("query", reply.commandId, event, record.size(), 0, Bytes(),
+              record);
+}
+
+/*
+ * Function Name:    s07HostQuery
+ * Input:            shared - shared host state;
+ *                   log - event recorder; profile - shared profile;
+ *                   channel - host CTRL client channel;
+ *                   commandId - query command identifier;
+ *                   queryIndex - host query index; owner - control thread.
+ * Output:           shared - RPC and observed feedback counters updated;
+ *                   log - query record appended on success.
+ * Returns:          True when the QUERY received a matched reply.
+ * Description:      Execute one CTRL QUERY, record reply and latency,
+ *                   update observed feedback flags and count failures.
+ */
+bool s07HostQuery(IBCS_RESULT_S07_HOST_T &shared, IBCS_RESULT_LOG_T &log,
+                  const IBCS_SCENARIO_PROFILE_T &profile,
+                  IBCS_CHANNEL_T *channel, std::uint64_t commandId,
+                  std::uint64_t queryIndex, std::uint64_t owner)
+{
+    IBCS_RESULT_S07_REPLY_T reply{};
+    IBCS_STATUS_E callStatus = IBCS_INVALID;
+    std::uint64_t latencyUs = 0U;
+    const bool called = callS07Control(
+        channel, log, profile, IBCS_RESULT_ACTION_QUERY, commandId,
+        IBCS_RESULT_S07_CONTROL_TIMEOUT_MS, reply, callStatus, latencyUs);
+    const bool valid = called && (IBCS_RESULT_REPLY_OK == reply.result) &&
+                       (IBCS_RESULT_ACTION_QUERY == reply.action) &&
+                       (IBCS_RESULT_STATE_RUNNING == reply.state) &&
+                       (IBCS_RESULT_S07_RUN == reply.run);
+    if (valid)
+    {
+        logS07QueryRecord(log, profile, reply, queryIndex, owner, latencyUs);
+    }
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.rpcRequests += 1U;
+        if (valid)
+        {
+            shared.rpcReplies += 1U;
+            updateS07Observed(shared, reply);
+            if (shared.pauseActive)
+            {
+                shared.queriesDuringPause += 1U;
+            }
+            if (latencyUs > shared.ctrlLatencyMaxUs)
+            {
+                shared.ctrlLatencyMaxUs = latencyUs;
+            }
+            shared.ctrlLatencyTotalUs += latencyUs;
+        }
+        else
+        {
+            shared.rpcMissing += 1U;
+            shared.controlFailed = true;
+        }
+        shared.cond.notify_all();
+    }
+    if (!valid)
+    {
+        const Event failEvent = makeResultEvent(
+            IBCS_RESULT_KIND_DECISION, 0U, IBCS_RESULT_OP_QUERY,
+            IBCS_RESULT_INSTANCE, 0U, profile.source, commandId, Bytes());
+        const std::vector<std::uint64_t> values = {commandId};
+        log.write("rpc_missing", commandId, failEvent, 0U,
+                  static_cast<std::int64_t>(callStatus), Bytes(),
+                  encodeS07U64List(values));
+    }
+    return valid;
+}
+
+/*
+ * Function Name:    classifyS07Received
+ * Input:            received - received frame decode outcome;
+ *                   profile - shared profile with source identifier.
+ * Output:           none
+ * Returns:          Classification code describing validity.
+ * Description:      Check S07 observation header, source, batch and status
+ *                   before sequence eligibility is applied.
+ */
+IBCS_RESULT_S07_CHECK_E classifyS07Received(
+    const IBCS_RESULT_S07_RECEIVED_T &received,
+    const IBCS_SCENARIO_PROFILE_T &profile)
+{
+    if (!received.eventDecoded)
+    {
+        return IBCS_RESULT_S07_CHECK_DECODE;
+    }
+    if (!received.payloadValid)
+    {
+        return IBCS_RESULT_S07_CHECK_PAYLOAD;
+    }
+    if ((received.event.kind != IBCS_RESULT_KIND_OBSERVATION) ||
+        (received.event.op != IBCS_RESULT_OP_RESULT) ||
+        (received.event.instance != IBCS_RESULT_INSTANCE))
+    {
+        return IBCS_RESULT_S07_CHECK_DECODE;
+    }
+    if (received.event.source != profile.source)
+    {
+        return IBCS_RESULT_S07_CHECK_SOURCE;
+    }
+    if (received.event.run != IBCS_RESULT_S07_RUN)
+    {
+        return IBCS_RESULT_S07_CHECK_BATCH;
+    }
+    if (received.event.status != IBCS_RESULT_STATUS_OK)
+    {
+        return IBCS_RESULT_S07_CHECK_STATUS;
+    }
+    return IBCS_RESULT_S07_CHECK_OK;
+}
+
+/*
+ * Function Name:    logS07Reject
+ * Input:            log - event recorder; check - classification code;
+ *                   received - received frame outcome.
+ * Output:           log - rejection record appended.
+ * Returns:          none
+ * Description:      Record a classification rejection with stable label.
+ */
+void logS07Reject(IBCS_RESULT_LOG_T &log, IBCS_RESULT_S07_CHECK_E check,
+                  const IBCS_RESULT_S07_RECEIVED_T &received)
+{
+    const char *operation = "reject_decode";
+    if (IBCS_RESULT_S07_CHECK_PAYLOAD == check)
+    {
+        operation = "reject_payload";
+    }
+    else if (IBCS_RESULT_S07_CHECK_SOURCE == check)
+    {
+        operation = "reject_source";
+    }
+    else if (IBCS_RESULT_S07_CHECK_BATCH == check)
+    {
+        operation = "reject_stale";
+    }
+    else if (IBCS_RESULT_S07_CHECK_STATUS == check)
+    {
+        operation = "reject_failure";
+    }
+    else
+    {
+        /* Decode and unknown mismatch labels both use reject_decode. */
+    }
+    const std::uint64_t seq = received.eventDecoded ? received.event.seq : 0U;
+    const Event event = received.eventDecoded ? received.event : Event{};
+    log.write(operation, seq, event, received.frameLen, 0, Bytes(), Bytes());
+}
+
+/*
+ * Function Name:    logS07RuleReject
+ * Input:            log - event recorder; operation - stable label;
+ *                   received - received frame outcome.
+ * Output:           log - rejection record appended.
+ * Returns:          none
+ * Description:      Record an old, duplicate or reordered observation.
+ */
+void logS07RuleReject(IBCS_RESULT_LOG_T &log, const char *operation,
+                      const IBCS_RESULT_S07_RECEIVED_T &received)
+{
+    const std::uint64_t seq = received.eventDecoded ? received.event.seq : 0U;
+    const Event event = received.eventDecoded ? received.event : Event{};
+    log.write(operation, seq, event, received.frameLen, 0, Bytes(), Bytes());
+}
+
+/*
+ * Function Name:    receiveS07Observation
+ * Input:            channel - host RESULT receive channel;
+ *                   log - event recorder; buffer - reusable frame buffer;
+ *                   timeoutMs - receive wait budget; roundId - drain round.
+ * Output:           received - receive status and decoded fields.
+ * Returns:          True when status is OK and event header decoded.
+ * Description:      Receive one frame, validate the S07 payload and log
+ *                   only the small meta blob plus round identifier.
+ */
+bool receiveS07Observation(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
+                           Bytes &buffer, std::uint32_t timeoutMs,
+                           std::uint64_t roundId,
+                           IBCS_RESULT_S07_RECEIVED_T &received)
+{
+    IBCS_RESULT_S07_RECEIVED_T out{};
+    out.status = IBCS_INVALID;
+    std::uint32_t actualLen = 0U;
+    const IBCS_STATUS_E recvStatus = ibcsRecvMessage(
+        channel, buffer.data(), static_cast<std::uint32_t>(buffer.size()),
+        &actualLen, timeoutMs);
+    out.status = recvStatus;
+    Bytes frame;
+    Event event{};
+    bool eventDecoded = false;
+    Bytes meta;
+    bool payloadValid = false;
+    if ((IBCS_OK == recvStatus) && (actualLen <= buffer.size()))
+    {
+        frame.assign(buffer.begin(), buffer.begin() + actualLen);
+        eventDecoded = decode(frame, event);
+        if (eventDecoded)
+        {
+            out.event = event;
+            out.frameLen = actualLen;
+            out.eventDecoded = true;
+            if (IBCS_RESULT_KIND_OBSERVATION == event.kind)
+            {
+                payloadValid =
+                    decodeS07ObservationPayload(event.data, event.seq, meta);
+            }
+            out.payloadValid = payloadValid;
+            out.meta = meta;
+        }
+    }
+    if (eventDecoded)
+    {
+        Bytes logData;
+        if (payloadValid)
+        {
+            logData = meta;
+            appendU64(roundId, logData);
+        }
+        log.write("recv", out.event.seq, out.event, out.frameLen,
+                  static_cast<std::int64_t>(recvStatus), Bytes(), logData);
+    }
+    else
+    {
+        log.write("recv", 0U, Event{}, frame.size(),
+                  static_cast<std::int64_t>(recvStatus), Bytes(), Bytes());
+    }
+    received = out;
+    return (IBCS_OK == recvStatus) && eventDecoded;
+}
+
+/*
+ * Function Name:    s07HostReceiveLatest
+ * Input:            shared - shared host state; log - event recorder;
+ *                   profile - shared profile; channel - RESULT channel;
+ *                   profilePath - shared profile path for done markers;
+ *                   buffer - reusable receive buffer.
+ * Output:           shared - adoption state updated;
+ *                   log - recv, supersede and adopt records appended.
+ * Returns:          True when the drain finished cleanly.
+ * Description:      Drain received observations in bounded rounds, adopt
+ *                   only the newest valid observation per round, record
+ *                   superseded old values and never rewrite old state.
+ */
+bool s07HostReceiveLatest(IBCS_RESULT_S07_HOST_T &shared,
+                          IBCS_RESULT_LOG_T &log,
+                          const IBCS_SCENARIO_PROFILE_T &profile,
+                          IBCS_CHANNEL_T *channel,
+                          const std::string &profilePath, Bytes &buffer)
+{
+    bool ok = true;
+    bool doneSeen = false;
+    bool finished = false;
+    std::uint64_t roundId = 0U;
+    const auto deadline =
+        std::chrono::steady_clock::now() +
+        std::chrono::milliseconds(IBCS_RESULT_S07_DEADLINE_MS);
+    while (ok && (std::chrono::steady_clock::now() < deadline))
+    {
+        if (!doneSeen && s07FileExists(profilePath + ".s07.done"))
+        {
+            doneSeen = true;
+        }
+        if (!doneSeen && s07FileExists(profilePath + ".s07.pressure_failed"))
+        {
+            ok = false;
+            break;
+        }
+        roundId += 1U;
+        struct IBCS_RESULT_S07_ENTRY_T
+        {
+            IBCS_RESULT_S07_RECEIVED_T received; /* Received frame data. */
+            std::uint64_t seq;                   /* Observation sequence. */
+        };
+        std::vector<IBCS_RESULT_S07_ENTRY_T> valid;
+        bool firstTimedOut = false;
+        for (std::uint32_t slot = 0U;
+             slot < static_cast<std::uint32_t>(IBCS_RESULT_S07_DRAIN_BATCH);
+             ++slot)
+        {
+            const std::uint32_t timeoutMs =
+                (0U == slot) ? IBCS_RESULT_S07_RECV_TIMEOUT_MS
+                             : IBCS_RESULT_S07_ROUND_GAP_MS;
+            IBCS_RESULT_S07_RECEIVED_T received{};
+            const bool got = receiveS07Observation(
+                channel, log, buffer, timeoutMs, roundId, received);
+            if (IBCS_TIMEOUT == received.status)
+            {
+                if (0U == slot)
+                {
+                    firstTimedOut = true;
+                }
+                break;
+            }
+            if (IBCS_OK != received.status)
+            {
+                ok = false;
+                break;
+            }
+            if (!got)
+            {
+                logS07Reject(log, IBCS_RESULT_S07_CHECK_DECODE, received);
+                continue;
+            }
+            const IBCS_RESULT_S07_CHECK_E check =
+                classifyS07Received(received, profile);
+            if (IBCS_RESULT_S07_CHECK_OK != check)
+            {
+                logS07Reject(log, check, received);
+                continue;
+            }
+            std::uint64_t currentSeq = 0U;
+            {
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                currentSeq = shared.latestCurrentSeq;
+            }
+            if (received.event.seq <= currentSeq)
+            {
+                logS07RuleReject(log, "reject_old", received);
+                continue;
+            }
+            bool duplicate = false;
+            for (std::size_t i = 0U; i < valid.size(); ++i)
+            {
+                if (valid[i].seq == received.event.seq)
+                {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (duplicate)
+            {
+                logS07RuleReject(log, "reject_seq", received);
+                continue;
+            }
+            IBCS_RESULT_S07_ENTRY_T entry{};
+            entry.received = received;
+            entry.seq = received.event.seq;
+            valid.push_back(entry);
+        }
+        if (!ok)
+        {
+            break;
+        }
+        if (valid.empty())
+        {
+            if (doneSeen && firstTimedOut)
+            {
+                finished = true;
+                break;
+            }
+            continue;
+        }
+        std::size_t best = 0U;
+        for (std::size_t i = 1U; i < valid.size(); ++i)
+        {
+            if (valid[i].seq > valid[best].seq)
+            {
+                best = i;
+            }
+        }
+        const std::uint64_t maxSeq = valid[best].seq;
+        for (std::size_t i = 0U; i < valid.size(); ++i)
+        {
+            if (i == best)
+            {
+                continue;
+            }
+            const std::vector<std::uint64_t> values = {
+                roundId,
+                static_cast<std::uint64_t>(s07PayloadBytes(valid[i].seq))};
+            log.write("supersede", valid[i].seq, valid[i].received.event,
+                      valid[i].received.frameLen, 0, Bytes(),
+                      encodeS07U64List(values));
+        }
+        std::uint64_t previousSeq = 0U;
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            previousSeq = shared.latestCurrentSeq;
+        }
+        std::uint64_t gapDelta = 0U;
+        if (maxSeq > (previousSeq + 1U))
+        {
+            gapDelta = maxSeq - previousSeq - 1U;
+        }
+        const std::vector<std::uint64_t> adoptValues = {
+            roundId, static_cast<std::uint64_t>(valid.size()), maxSeq, gapDelta,
+            static_cast<std::uint64_t>(s07PayloadBytes(maxSeq))};
+        log.write("adopt", maxSeq, valid[best].received.event,
+                  valid[best].received.frameLen, 0, Bytes(),
+                  encodeS07U64List(adoptValues));
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            if (0U == shared.acceptedTotal)
+            {
+                shared.firstAcceptedSeq = maxSeq;
+            }
+            shared.acceptedTotal += 1U;
+            shared.lastAcceptedSeq = maxSeq;
+            shared.latestCurrentSeq = maxSeq;
+            shared.gapTotal += gapDelta;
+            shared.cond.notify_all();
+        }
+    }
+    return ok && finished;
+}
+
+/*
+ * Function Name:    s07HostReceiveOrdered
+ * Input:            shared - shared host state; log - event recorder;
+ *                   profile - shared profile; channel - RESULT channel;
+ *                   profilePath - shared profile path for done markers;
+ *                   buffer - reusable receive buffer.
+ * Output:           shared - adoption state updated;
+ *                   log - recv, gap_report and adopt records appended.
+ * Returns:          True when the ordered drain finished cleanly.
+ * Description:      Receive every observation sequentially without
+ *                   skipping or reordering; report numbering gaps and
+ *                   keep ownership of every received task.
+ */
+bool s07HostReceiveOrdered(IBCS_RESULT_S07_HOST_T &shared,
+                           IBCS_RESULT_LOG_T &log,
+                           const IBCS_SCENARIO_PROFILE_T &profile,
+                           IBCS_CHANNEL_T *channel,
+                           const std::string &profilePath, Bytes &buffer)
+{
+    bool ok = true;
+    bool doneSeen = false;
+    bool finished = false;
+    std::uint64_t expected = 1U;
+    const auto deadline =
+        std::chrono::steady_clock::now() +
+        std::chrono::milliseconds(IBCS_RESULT_S07_DEADLINE_MS);
+    while (ok && (std::chrono::steady_clock::now() < deadline))
+    {
+        if (!doneSeen && s07FileExists(profilePath + ".s07.done"))
+        {
+            doneSeen = true;
+        }
+        if (!doneSeen && s07FileExists(profilePath + ".s07.pressure_failed"))
+        {
+            ok = false;
+            break;
+        }
+        std::uint64_t acceptedNow = 0U;
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            acceptedNow = shared.acceptedTotal;
+        }
+        const bool drainingTail =
+            doneSeen && (acceptedNow >= IBCS_RESULT_S07_TOTAL_OBSERVATIONS);
+        const std::uint32_t timeoutMs =
+            drainingTail ? 50U : IBCS_RESULT_S07_RECV_TIMEOUT_MS;
+        IBCS_RESULT_S07_RECEIVED_T received{};
+        const bool got = receiveS07Observation(channel, log, buffer, timeoutMs,
+                                               0U, received);
+        if (IBCS_TIMEOUT == received.status)
+        {
+            if (doneSeen)
+            {
+                finished = true;
+                break;
+            }
+            continue;
+        }
+        if (IBCS_OK != received.status)
+        {
+            ok = false;
+            break;
+        }
+        if (!got)
+        {
+            logS07Reject(log, IBCS_RESULT_S07_CHECK_DECODE, received);
+            continue;
+        }
+        const IBCS_RESULT_S07_CHECK_E check =
+            classifyS07Received(received, profile);
+        if (IBCS_RESULT_S07_CHECK_OK != check)
+        {
+            logS07Reject(log, check, received);
+            continue;
+        }
+        const std::uint64_t seq = received.event.seq;
+        if (seq < expected)
+        {
+            logS07RuleReject(log, "reject_seq", received);
+            continue;
+        }
+        const std::uint64_t gap = (seq > expected) ? (seq - expected) : 0U;
+        if (gap > 0U)
+        {
+            const Event gapEvent = makeResultEvent(
+                IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                IBCS_RESULT_S07_RUN, profile.source, seq, Bytes());
+            const std::vector<std::uint64_t> gapValues = {expected, seq, gap};
+            log.write("gap_report", seq, gapEvent, 0U, 0, Bytes(),
+                      encodeS07U64List(gapValues));
+        }
+        const std::vector<std::uint64_t> adoptValues = {
+            0ULL, 1ULL, seq, gap,
+            static_cast<std::uint64_t>(s07PayloadBytes(seq))};
+        log.write("adopt", seq, received.event, received.frameLen, 0, Bytes(),
+                  encodeS07U64List(adoptValues));
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            if (0U == shared.acceptedTotal)
+            {
+                shared.firstAcceptedSeq = seq;
+            }
+            shared.acceptedTotal += 1U;
+            shared.lastAcceptedSeq = seq;
+            shared.latestCurrentSeq = seq;
+            shared.gapTotal += gap;
+            shared.cond.notify_all();
+        }
+        expected = seq + 1U;
+    }
+    return ok && finished;
+}
+
+/*
+ * Function Name:    s07HostReceive
+ * Input:            shared - shared host state;
+ *                   log - event recorder; profile - shared profile;
+ *                   profilePath - shared profile path for markers;
+ *                   resultEndpoint - card RESULT endpoint.
+ * Output:           shared - receive flags and stats updated;
+ *                   log - pause, resume, recv, adopt and resource records.
+ * Returns:          True when RESULT cleanup completed.
+ * Description:      Own the RESULT PULL handle in one thread, pause
+ *                   consumption until backpressure feedback is observed,
+ *                   resume under the compiled policy and close cleanly.
+ */
+bool s07HostReceive(IBCS_RESULT_S07_HOST_T &shared, IBCS_RESULT_LOG_T &log,
+                    const IBCS_SCENARIO_PROFILE_T &profile,
+                    const std::string &profilePath,
+                    const std::string &resultEndpoint)
+{
+    const std::uint64_t owner = threadId();
+    const Bytes ownerBytes = ownerPayload(owner);
+    const Event contextEvent =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                        IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+    IBCS_CHANNEL_T *channel = nullptr;
+    const IBCS_STATUS_E openStatus =
+        ibcsOpenChannel(&channel, IBCS_STREAM_RX, resultEndpoint.c_str());
+    log.write("open_result", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
+    bool cleanupOk = (IBCS_OK == openStatus) && (nullptr != channel);
+    bool ok = cleanupOk;
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.resultOwner = owner;
+        shared.resultOpened = cleanupOk;
+        if (!cleanupOk)
+        {
+            shared.controlFailed = true;
+        }
+        shared.cond.notify_all();
+    }
+    bool startedOk = false;
+    if (cleanupOk)
+    {
+        std::unique_lock<std::mutex> lock(shared.mutex);
+        const auto startDeadline =
+            std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(IBCS_RESULT_S07_MARKER_WAIT_MS);
+        while (!shared.started && !shared.controlFailed &&
+               (std::chrono::steady_clock::now() < startDeadline))
+        {
+            shared.cond.wait_until(lock, startDeadline);
+        }
+        startedOk = shared.started && !shared.controlFailed;
+    }
+    if (!startedOk)
+    {
+        ok = false;
+    }
+    if (ok)
+    {
+        const auto pauseStart = std::chrono::steady_clock::now();
+        const Event decisionEvent = makeResultEvent(
+            IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+            IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+        const std::vector<std::uint64_t> zero = {0ULL};
+        log.write("pause", 0U, decisionEvent, 0U, 0, Bytes(),
+                  encodeS07U64List(zero));
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            shared.pauseActive = true;
+        }
+        bool ready = false;
+        const auto waitDeadline =
+            pauseStart +
+            std::chrono::milliseconds(IBCS_RESULT_S07_MARKER_WAIT_MS);
+        while (ok && (std::chrono::steady_clock::now() < waitDeadline))
+        {
+            if (s07FileExists(profilePath + ".s07.pressure_failed"))
+            {
+                ok = false;
+                break;
+            }
+            const bool marker = s07FileExists(profilePath + ".s07.pressure");
+            {
+                std::unique_lock<std::mutex> lock(shared.mutex);
+                if (shared.controlFailed)
+                {
+                    ok = false;
+                    break;
+                }
+                const bool feedback = IBCS_RESULT_S07_LATEST_POLICY
+                                          ? (shared.backpressureObserved &&
+                                             shared.overwriteObserved)
+                                          : (shared.backpressureObserved &&
+                                             shared.overloadObserved &&
+                                             shared.upstreamPausedObserved);
+                if (marker && feedback)
+                {
+                    ready = true;
+                    break;
+                }
+                shared.cond.wait_for(
+                    lock, std::chrono::milliseconds(
+                              static_cast<int>(IBCS_RESULT_POLL_SLICE_MS)));
+            }
+        }
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            shared.pauseActive = false;
+        }
+        if (!ready)
+        {
+            ok = false;
+        }
+        else
+        {
+            const std::uint64_t waitMs = s07ElapsedMs(pauseStart);
+            std::uint64_t bp = 0U;
+            std::uint64_t ov = 0U;
+            std::uint64_t up = 0U;
+            std::uint64_t ow = 0U;
+            std::uint64_t rt = 0U;
+            std::uint64_t gen = 0U;
+            std::uint64_t sent = 0U;
+            {
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                bp = shared.cardBackpressureHits;
+                ov = shared.cardOverloadCount;
+                up = shared.cardUpstreamPaused;
+                ow = shared.cardOverwriteCount;
+                rt = shared.cardRetryCount;
+                gen = shared.cardGeneratedCount;
+                sent = shared.cardSentCount;
+                shared.pauseWaitMs = waitMs;
+            }
+            const std::vector<std::uint64_t> resumeValues = {
+                waitMs, bp, ov, up, ow, rt, gen, sent};
+            log.write("resume", 0U, decisionEvent, 0U, 0, Bytes(),
+                      encodeS07U64List(resumeValues));
+            Bytes buffer(
+                static_cast<std::size_t>(IBCS_SCENARIO_MAX_FRAME_BYTES), 0U);
+            if (IBCS_RESULT_S07_LATEST_POLICY)
+            {
+                ok = s07HostReceiveLatest(shared, log, profile, channel,
+                                          profilePath, buffer);
+            }
+            else
+            {
+                ok = s07HostReceiveOrdered(shared, log, profile, channel,
+                                           profilePath, buffer);
+            }
+        }
+    }
+    const std::uint64_t peakKib = s07ReadPeakRssKiB();
+    logS07Memory(log, profile, peakKib);
+    std::uint64_t acceptedTotal = 0U;
+    std::uint64_t acceptedLast = 0U;
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.peakRssKiB = peakKib;
+        acceptedTotal = shared.acceptedTotal;
+        acceptedLast = shared.lastAcceptedSeq;
+    }
+    const std::vector<std::uint64_t> doneValues = {acceptedTotal, acceptedLast};
+    const Event doneEvent =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                        IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+    log.write("done", 0U, doneEvent, 0U, 0, Bytes(),
+              encodeS07U64List(doneValues));
+    if (nullptr != channel)
+    {
+        const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+        log.write("close_result", 0U, contextEvent, 0U,
+                  static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
+        if (IBCS_OK != closeStatus)
+        {
+            cleanupOk = false;
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.resultOk = cleanupOk;
+        shared.resultDone = true;
+        if (!ok)
+        {
+            shared.controlFailed = true;
+        }
+        shared.cond.notify_all();
+    }
+    return cleanupOk;
+}
+
+/*
+ * Function Name:    s07HostControl
+ * Input:            shared - shared host state;
+ *                   log - event recorder; profile - shared profile;
+ *                   profilePath - shared profile path for markers;
+ *                   ctrlEndpoint - card CTRL endpoint.
+ * Output:           shared - phase and RPC counters updated;
+ *                   log - control send/recv, query and state records.
+ * Returns:          True when CTRL cleanup completed.
+ * Description:      Own the CTRL REQ handle, send START after RESULT is
+ *                   ready, issue periodic QUERYs during pause and drain,
+ *                   then send a final QUERY and STOP.
+ */
+bool s07HostControl(IBCS_RESULT_S07_HOST_T &shared, IBCS_RESULT_LOG_T &log,
+                    const IBCS_SCENARIO_PROFILE_T &profile,
+                    const std::string &profilePath,
+                    const std::string &ctrlEndpoint)
+{
+    const std::uint64_t owner = threadId();
+    const Bytes ownerBytes = ownerPayload(owner);
+    const Event contextEvent =
+        makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
+                        IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
+    IBCS_CHANNEL_T *channel = nullptr;
+    const IBCS_STATUS_E openStatus =
+        ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, ctrlEndpoint.c_str());
+    log.write("open_ctrl", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
+    bool cleanupOk = (IBCS_OK == openStatus) && (nullptr != channel);
+    if (!cleanupOk)
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.controlFailed = true;
+        shared.cond.notify_all();
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.controlOwner = owner;
+    }
+    bool ready = false;
+    {
+        std::unique_lock<std::mutex> lock(shared.mutex);
+        const auto deadline =
+            std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(IBCS_RESULT_S07_MARKER_WAIT_MS);
+        while (!shared.resultOpened && !shared.controlFailed &&
+               (std::chrono::steady_clock::now() < deadline))
+        {
+            shared.cond.wait_until(lock, deadline);
+        }
+        ready = shared.resultOpened && !shared.controlFailed;
+    }
+    bool startOk = false;
+    IBCS_RESULT_S07_REPLY_T reply{};
+    IBCS_STATUS_E callStatus = IBCS_INVALID;
+    std::uint64_t latencyUs = 0U;
+    bool called = false;
+    if (ready)
+    {
+        called = callS07Control(channel, log, profile, IBCS_RESULT_ACTION_START,
+                                0U, IBCS_RESULT_IO_TIMEOUT_MS, reply,
+                                callStatus, latencyUs);
+        startOk = called && (IBCS_RESULT_REPLY_OK == reply.result) &&
+                  (IBCS_RESULT_ACTION_START == reply.action) &&
+                  (IBCS_RESULT_STATE_RUNNING == reply.state) &&
+                  (IBCS_RESULT_S07_RUN == reply.run);
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            shared.rpcRequests += 1U;
+            if (startOk)
+            {
+                shared.rpcReplies += 1U;
+                updateS07Observed(shared, reply);
+            }
+            else
+            {
+                shared.rpcMissing += 1U;
+                shared.controlFailed = true;
+            }
+            shared.cond.notify_all();
+        }
+        if (startOk)
+        {
+            const Event activateEvent = makeResultEvent(
+                IBCS_RESULT_KIND_DECISION, 0U, IBCS_RESULT_OP_START,
+                IBCS_RESULT_INSTANCE, IBCS_RESULT_S07_RUN, profile.source, 0U,
+                Bytes());
+            const Bytes replyPayload = encodeS07ControlReply(reply);
+            log.write("activate", 0U, activateEvent, replyPayload.size(), 0,
+                      Bytes(), replyPayload);
+            if (!writeMarkerFile(profilePath + ".s07.started"))
+            {
+                startOk = false;
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                shared.controlFailed = true;
+            }
+            else
+            {
+                std::lock_guard<std::mutex> lock(shared.mutex);
+                shared.started = true;
+                shared.cond.notify_all();
+            }
+        }
+    }
+    else
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.controlFailed = true;
+        shared.cond.notify_all();
+    }
+    bool loopOk = startOk;
+    std::uint64_t commandId = 1U;
+    std::uint64_t queryIndex = 0U;
+    const auto deadline =
+        std::chrono::steady_clock::now() +
+        std::chrono::milliseconds(IBCS_RESULT_S07_DEADLINE_MS);
+    while (loopOk)
+    {
+        bool resultDone = false;
+        bool failed = false;
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            resultDone = shared.resultDone;
+            failed = shared.controlFailed;
+        }
+        if (resultDone)
+        {
+            break;
+        }
+        if (failed)
+        {
+            loopOk = false;
+            break;
+        }
+        if (std::chrono::steady_clock::now() >= deadline)
+        {
+            loopOk = false;
+            break;
+        }
+        if (!s07HostQuery(shared, log, profile, channel, commandId, queryIndex,
+                          owner))
+        {
+            loopOk = false;
+            break;
+        }
+        commandId += 1U;
+        queryIndex += 1U;
+        {
+            std::unique_lock<std::mutex> lock(shared.mutex);
+            const auto next =
+                std::chrono::steady_clock::now() +
+                std::chrono::milliseconds(IBCS_RESULT_S07_QUERY_INTERVAL_MS);
+            while (!shared.resultDone && !shared.controlFailed &&
+                   (std::chrono::steady_clock::now() < next))
+            {
+                shared.cond.wait_until(lock, next);
+            }
+            if (shared.controlFailed)
+            {
+                loopOk = false;
+            }
+        }
+    }
+    if (loopOk)
+    {
+        if (s07HostQuery(shared, log, profile, channel, commandId, queryIndex,
+                         owner))
+        {
+            commandId += 1U;
+            queryIndex += 1U;
+        }
+        else
+        {
+            loopOk = false;
+        }
+    }
+    bool stopOk = false;
+    if (ready)
+    {
+        IBCS_RESULT_S07_REPLY_T stopReply{};
+        IBCS_STATUS_E stopStatus = IBCS_INVALID;
+        std::uint64_t stopLatencyUs = 0U;
+        const bool stopCalled =
+            callS07Control(channel, log, profile, IBCS_RESULT_ACTION_STOP,
+                           commandId, IBCS_RESULT_S07_CONTROL_TIMEOUT_MS,
+                           stopReply, stopStatus, stopLatencyUs);
+        stopOk = stopCalled && (IBCS_RESULT_REPLY_OK == stopReply.result) &&
+                 (IBCS_RESULT_ACTION_STOP == stopReply.action) &&
+                 (IBCS_RESULT_STATE_IDLE == stopReply.state) &&
+                 (0U == stopReply.run);
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            shared.rpcRequests += 1U;
+            if (stopOk)
+            {
+                shared.rpcReplies += 1U;
+                updateS07Observed(shared, stopReply);
+            }
+            else
+            {
+                shared.rpcMissing += 1U;
+            }
+            shared.cond.notify_all();
+        }
+        if (stopOk)
+        {
+            const Event deactivateEvent = makeResultEvent(
+                IBCS_RESULT_KIND_DECISION, 0U, IBCS_RESULT_OP_STOP,
+                IBCS_RESULT_INSTANCE, 0U, profile.source, commandId, Bytes());
+            const Bytes stopPayload = encodeS07ControlReply(stopReply);
+            log.write("deactivate", commandId, deactivateEvent,
+                      stopPayload.size(), 0, Bytes(), stopPayload);
+        }
+        static_cast<void>(writeMarkerFile(profilePath + ".s07.control_done"));
+    }
+    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    log.write("close_ctrl", 0U, contextEvent, 0U,
+              static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
+    if (IBCS_OK != closeStatus)
+    {
+        cleanupOk = false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.controlOk = cleanupOk;
+        if (!loopOk || !stopOk)
+        {
+            shared.controlFailed = true;
+        }
+        shared.cond.notify_all();
+    }
+    return cleanupOk;
+}
+
+/*
+ * Function Name:    runResultS07Host
+ * Input:            profilePath - shared profile path;
+ *                   profile - validated S07 profile;
+ *                   ctrlEndpoint - card CTRL endpoint;
+ *                   resultEndpoint - card RESULT endpoint.
+ * Output:           host event file and diagnostics.
+ * Returns:          Zero when both host owner threads completed cleanup.
+ * Description:      Run the CTRL query thread and RESULT slow-consumer
+ *                   receive thread concurrently, then report metrics.
+ */
+int runResultS07Host(const std::string &profilePath,
+                     const IBCS_SCENARIO_PROFILE_T &profile,
+                     const std::string &ctrlEndpoint,
+                     const std::string &resultEndpoint)
+{
+    IBCS_RESULT_LOG_T log;
+    std::string error;
+    if (!log.open(profilePath + ".host.events", "host", profile.caseName,
+                  error))
+    {
+        std::cerr << "[scenario_host] " << error << "\n";
+        return IBCS_RESULT_EXIT_FAIL;
+    }
+    logDecodeVectors(log.log, profile);
+    logS07Policy(log, profile);
+    IBCS_RESULT_S07_HOST_T shared{};
+    shared.controlOk = false;
+    shared.resultOk = false;
+    shared.controlFailed = false;
+    shared.resultDone = false;
+    shared.resultOpened = false;
+    shared.started = false;
+    shared.pauseActive = false;
+    shared.backpressureObserved = false;
+    shared.overloadObserved = false;
+    shared.upstreamPausedObserved = false;
+    shared.overwriteObserved = false;
+    shared.retryObserved = false;
+    shared.controlOwner = 0U;
+    shared.resultOwner = 0U;
+    shared.cardBackpressureHits = 0U;
+    shared.cardOverloadCount = 0U;
+    shared.cardUpstreamPaused = 0U;
+    shared.cardOverwriteCount = 0U;
+    shared.cardRetryCount = 0U;
+    shared.cardGeneratedCount = 0U;
+    shared.cardSentCount = 0U;
+    shared.cardLastSentSeq = 0U;
+    shared.cardPeakRssKiB = 0U;
+    shared.acceptedTotal = 0U;
+    shared.firstAcceptedSeq = 0U;
+    shared.lastAcceptedSeq = 0U;
+    shared.latestCurrentSeq = 0U;
+    shared.gapTotal = 0U;
+    shared.pauseWaitMs = 0U;
+    shared.peakRssKiB = 0U;
+    shared.rpcRequests = 0U;
+    shared.rpcReplies = 0U;
+    shared.rpcMissing = 0U;
+    shared.ctrlLatencyMaxUs = 0U;
+    shared.ctrlLatencyTotalUs = 0U;
+    shared.queriesDuringPause = 0U;
+    std::thread controlThread(
+        [&shared, &log, &profile, &profilePath, &ctrlEndpoint]() {
+            const bool ok =
+                s07HostControl(shared, log, profile, profilePath, ctrlEndpoint);
+            std::lock_guard<std::mutex> guard(shared.mutex);
+            shared.controlOk = shared.controlOk && ok;
+        });
+    std::thread receiveThread([&shared, &log, &profile, &profilePath,
+                               &resultEndpoint]() {
+        const bool ok =
+            s07HostReceive(shared, log, profile, profilePath, resultEndpoint);
+        std::lock_guard<std::mutex> guard(shared.mutex);
+        shared.resultOk = shared.resultOk && ok;
+    });
+    controlThread.join();
+    receiveThread.join();
+    bool controlResult = false;
+    bool receiveResult = false;
+    std::uint64_t acceptedTotal = 0U;
+    std::uint64_t acceptedLast = 0U;
+    std::uint64_t rpcMissing = 0U;
+    std::uint64_t queriesDuringPause = 0U;
+    std::uint64_t pauseWaitMs = 0U;
+    std::uint64_t hostPeak = 0U;
+    {
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        controlResult = shared.controlOk;
+        receiveResult = shared.resultOk;
+        acceptedTotal = shared.acceptedTotal;
+        acceptedLast = shared.lastAcceptedSeq;
+        rpcMissing = shared.rpcMissing;
+        queriesDuringPause = shared.queriesDuringPause;
+        pauseWaitMs = shared.pauseWaitMs;
+        hostPeak = shared.peakRssKiB;
+    }
+    const bool ok = controlResult && receiveResult;
+    if (ok)
+    {
+        std::cout << "[scenario_host] S07 ok policy="
+                  << IBCS_RESULT_PREFER_LATEST << " accepted=" << acceptedTotal
+                  << " last_seq=" << acceptedLast
+                  << " rpc_missing=" << rpcMissing
+                  << " queries_during_pause=" << queriesDuringPause
+                  << " wait_ms=" << pauseWaitMs << " peak_rss_kib=" << hostPeak
+                  << "\n";
+    }
+    else
+    {
+        std::cerr << "[scenario_host] S07 failed control=" << controlResult
+                  << " receive=" << receiveResult << "\n";
+    }
+    log.close();
+    return ok ? IBCS_RESULT_EXIT_OK : IBCS_RESULT_EXIT_FAIL;
+}
+
 }  // namespace
 
 /*
@@ -2898,9 +5244,14 @@ bool validateResultProfile(const IBCS_SCENARIO_PROFILE_T &profile,
     {
         expectedCount = 0U;
     }
+    else if (profile.caseName == "S07")
+    {
+        expectedCount =
+            static_cast<std::uint64_t>(IBCS_RESULT_S07_TOTAL_OBSERVATIONS);
+    }
     else
     {
-        error = "result profile requires case=S02 or case=S05";
+        error = "result profile requires case=S02, S05 or S07";
         return false;
     }
     if (profile.count != expectedCount)
@@ -2967,6 +5318,11 @@ int runResultHost(const std::string &caseName, const std::string &ctrlEndpoint,
         return runResultS02Host(profilePath, profile, ctrlEndpoint,
                                 resultEndpoint);
     }
+    if ((caseName == "S07") && (profile.caseName == "S07"))
+    {
+        return runResultS07Host(profilePath, profile, ctrlEndpoint,
+                                resultEndpoint);
+    }
     if ((caseName == "S05") && (profile.caseName == "S05"))
     {
         return runResultS05Host(profilePath, profile, ctrlEndpoint,
@@ -2995,6 +5351,11 @@ int runResultCard(const std::string &caseName, const std::string &ctrlEndpoint,
     if ((caseName == "S02") && (profile.caseName == "S02"))
     {
         return runResultS02Card(profilePath, profile, ctrlEndpoint,
+                                resultEndpoint);
+    }
+    if ((caseName == "S07") && (profile.caseName == "S07"))
+    {
+        return runResultS07Card(profilePath, profile, ctrlEndpoint,
                                 resultEndpoint);
     }
     if ((caseName == "S05") && (profile.caseName == "S05"))

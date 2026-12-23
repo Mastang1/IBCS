@@ -1,0 +1,1 @@
+[scenario_host] S07 ok policy=0 accepted=25 last_seq=25 rpc_missing=0 queries_during_pause=34 wait_ms=133 peak_rss_kib=24280

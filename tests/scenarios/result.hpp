@@ -9,8 +9,9 @@
  * Subsystem:   IBCS
  * File:        result.hpp
  * Author:      IBCS Team
- * Description: Test-only S02/S05 result scenario fixture declarations.
+ * Description: Test-only S02/S05/S07 result scenario fixture declarations.
  * History:     2026-12-23  T021  initial S02 and S05 result fixture.
+ *              2026-12-23  T023  add S07 slow-consumer policy constants.
  **********************************************************************/
 #ifndef IBCS_TESTS_SCENARIOS_RESULT_HPP
 #define IBCS_TESTS_SCENARIOS_RESULT_HPP
@@ -97,6 +98,40 @@ inline constexpr std::uint32_t IBCS_RESULT_MARKER_WAIT_MS = 10000U;
 inline constexpr std::uint32_t IBCS_RESULT_S05_DEADLINE_MS = 6000U;
 inline constexpr std::uint32_t IBCS_RESULT_S05_FRAME_INTERVAL_MS = 8U;
 inline constexpr std::uint32_t IBCS_RESULT_S05_QUERY_INTERVAL_MS = 2U;
+/* S07 slow-consumer policy values and fixture dimensions. */
+inline constexpr std::uint32_t IBCS_RESULT_S07_POLICY_LATEST = 1U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_POLICY_SEQUENTIAL = 0U;
+inline constexpr std::uint64_t IBCS_RESULT_S07_RUN = 1ULL;
+inline constexpr std::uint32_t IBCS_RESULT_S07_INITIAL_OBSERVATIONS = 5U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_TOTAL_OBSERVATIONS = 25U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_DRAIN_BATCH = 4U;
+inline constexpr std::uint64_t IBCS_RESULT_S07_TARGET_BASE = 1000ULL;
+/* S07 observation payload: 8-byte header plus one target then padding. */
+inline constexpr std::uint32_t IBCS_RESULT_S07_PAYLOAD_HEADER_BYTES = 8U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_TARGET_COUNT = 1U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_META_BYTES =
+    IBCS_RESULT_S07_PAYLOAD_HEADER_BYTES + (8U * IBCS_RESULT_S07_TARGET_COUNT);
+inline constexpr std::uint32_t IBCS_RESULT_S07_SMALL_PAYLOAD_BYTES = 32U;
+/* S07 control reply carries thirteen fixed 64-bit fields after its header. */
+inline constexpr std::uint32_t IBCS_RESULT_S07_REPLY_U64_FIELDS = 13U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_CONTROL_REPLY_BYTES =
+    8U + (8U * IBCS_RESULT_S07_REPLY_U64_FIELDS);
+inline constexpr std::uint32_t IBCS_RESULT_S07_MAX_REQUEST_FRAME_BYTES =
+    IBCS_SCENARIO_HEADER_BYTES + IBCS_RESULT_CONTROL_REQUEST_BYTES;
+inline constexpr std::uint32_t IBCS_RESULT_S07_MAX_REPLY_FRAME_BYTES =
+    IBCS_SCENARIO_HEADER_BYTES + IBCS_RESULT_S07_CONTROL_REPLY_BYTES;
+inline constexpr std::uint32_t IBCS_RESULT_S07_QUERY_RECORD_BYTES =
+    IBCS_RESULT_S07_CONTROL_REPLY_BYTES + 24U;
+/* S07 timing budgets only bound fixture waits; they are not product targets. */
+inline constexpr std::uint32_t IBCS_RESULT_S07_SEND_TIMEOUT_MS = 40U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_RECV_TIMEOUT_MS = 200U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_ROUND_GAP_MS = 3U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_QUERY_INTERVAL_MS = 2U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_CONTROL_TIMEOUT_MS = 500U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_DEADLINE_MS = 8000U;
+inline constexpr std::uint32_t IBCS_RESULT_S07_MARKER_WAIT_MS = 8000U;
+/* Fixture wait for the host control-done marker before closing CTRL. */
+inline constexpr std::uint32_t IBCS_RESULT_S07_CONTROL_DONE_WAIT_MS = 2000U;
 
 /*
  * Function Name:    validateResultProfile

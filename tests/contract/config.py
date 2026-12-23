@@ -9,6 +9,8 @@
 - 策略 2、未定义标识符及 HWM 表达式 2 & 1 编译失败且诊断为 ibcs_config.h 配置检查；
   缺失头文件不能算负例成功。
 - CMake 缓存变量按非空字符串传播（含显式 0）；显式 0 专用编译单元经 GTest 运行通过。
+- 仅覆盖 IBCS_DEFAULT_TIMEOUT_MS=0 的独立 CMake 构建保留该值并传播到全部
+  产品编译单元，策略仍为默认值且不误建策略/超时同时为 0 的覆盖目标。
 
 用法：
   python3 tests/contract/config.py --source REPO --prefix HOST_DEPS [--cc CC] [--cxx CXX]
@@ -531,6 +533,126 @@ def check_cmake_override(args, workdir):
     return True
 
 
+def check_timeout_zero_cmake(args, workdir):
+    build_dir = Path(workdir) / "timeout-zero-cmake"
+    env = os.environ.copy()
+    env.pop("CMAKE_PREFIX_PATH", None)
+    configure = run_command(
+        [
+            "cmake",
+            "-S",
+            str(args.source),
+            "-B",
+            str(build_dir),
+            "-G",
+            "Ninja",
+            "-DCMAKE_BUILD_TYPE=Debug",
+            "-DCMAKE_PREFIX_PATH=" + str(args.prefix),
+            "-DIBCS_BUILD_TESTS=ON",
+            "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+            "-DIBCS_DEFAULT_TIMEOUT_MS=0",
+        ],
+        timeout=180,
+        env=env,
+    )
+    if configure.returncode != 0:
+        print("FAIL: 仅显式超时 0 的 CMake 配置失败")
+        print(configure.stdout[-3000:])
+        return False
+    try:
+        cache_text = (build_dir / "CMakeCache.txt").read_text(
+            encoding="utf-8", errors="replace"
+        )
+    except OSError as exc:
+        print("FAIL: 无法读取超时 0 构建缓存: {}".format(exc))
+        return False
+    cache_values = {}
+    for line in cache_text.splitlines():
+        if ":" in line and "=" in line:
+            key = line.split(":", 1)[0]
+            cache_values[key] = line.split("=", 1)[1].strip()
+    if cache_values.get("IBCS_DEFAULT_TIMEOUT_MS") != "0":
+        print(
+            "FAIL: 显式超时 0 未保留在 CMake 缓存: {!r}".format(
+                cache_values.get("IBCS_DEFAULT_TIMEOUT_MS")
+            )
+        )
+        return False
+    if cache_values.get("IBCS_RESULT_PREFER_LATEST") != "":
+        print(
+            "FAIL: 仅覆盖超时 0 时策略缓存应保持空默认值: {!r}".format(
+                cache_values.get("IBCS_RESULT_PREFER_LATEST")
+            )
+        )
+        return False
+    compile_commands_path = build_dir / "compile_commands.json"
+    try:
+        entries = json.loads(
+            compile_commands_path.read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        print("FAIL: 无法读取仅超时 0 构建的 compile_commands.json: {}".format(exc))
+        return False
+    required_suffixes = (
+        "src/api.cpp",
+        "src/channel.cpp",
+        "src/transport.cpp",
+        "src/context.cpp",
+        "src/endpoint.cpp",
+        "src/deadline.cpp",
+    )
+    found = {suffix: 0 for suffix in required_suffixes}
+    for item in entries:
+        file_path = str(item.get("file", "")).replace("\\", "/")
+        command_text = item.get("command") or " ".join(
+            item.get("arguments", [])
+        )
+        for suffix in required_suffixes:
+            if file_path.endswith(suffix):
+                found[suffix] += 1
+                if "-DIBCS_DEFAULT_TIMEOUT_MS=0" not in command_text:
+                    print(
+                        "FAIL: {} 编译命令缺少显式超时 0 定义: {}".format(
+                            suffix, command_text
+                        )
+                    )
+                    return False
+                if "-DIBCS_RESULT_PREFER_LATEST" in command_text:
+                    print(
+                        "FAIL: {} 未改策略却出现策略编译定义: {}".format(
+                            suffix, command_text
+                        )
+                    )
+                    return False
+    missing = [suffix for suffix, count in found.items() if count == 0]
+    if missing:
+        print("FAIL: compile_commands.json 缺少产品编译单元 {}".format(missing))
+        return False
+    build = run_command(
+        ["cmake", "--build", str(build_dir), "--target", "ibcs"],
+        timeout=180,
+    )
+    if build.returncode != 0:
+        print("FAIL: 显式超时 0 构建 ibcs 失败")
+        print(build.stdout[-3000:])
+        return False
+    try:
+        ninja_text = (build_dir / "build.ninja").read_text(
+            encoding="utf-8", errors="replace"
+        )
+    except OSError as exc:
+        print("FAIL: 无法读取 build.ninja: {}".format(exc))
+        return False
+    if "ibcs_config_override_tests" in ninja_text:
+        print("FAIL: 仅超时 0 时误定义了策略/超时同时为 0 的覆盖目标")
+        return False
+    print(
+        "CASE Config.TimeoutZero: 仅显式 IBCS_DEFAULT_TIMEOUT_MS=0 保留并传播到"
+        " 6 个产品编译单元，策略仍为默认值"
+    )
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", default=str(REPO_ROOT))
@@ -553,6 +675,7 @@ def main():
             lambda: check_missing_header(args, workdir),
             lambda: check_zero_override_direct(args, workdir),
             lambda: check_cmake_override(args, workdir),
+            lambda: check_timeout_zero_cmake(args, workdir),
         ]
         for check in checks:
             if not check():

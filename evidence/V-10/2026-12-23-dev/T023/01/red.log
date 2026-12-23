@@ -1,0 +1,438 @@
+=== initial T023 red run (placeholder reusing S02 behavior; missing S07 policy/backpressure) ===
+ninja: no work to do.
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 22
+    Start 22: T023
+
+22: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "S07"
+22: Test timeout computed to be: 120
+22: CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:59145 job=tcp://127.0.0.1:48709 result=tcp://127.0.0.1:40113 attempts=1
+22: CASE T023.Processes: case=S07 card_pid=334432 card_exit=0 host_pid=334435 host_exit=0 ready_before_host=true
+22: FAIL: T023 S07 backpressure pressure marker file missing
+22: FAIL: T023 S07 done marker file missing
+22: FAIL: T023 S07 host policy record count 0 != 1
+22: FAIL: T023 S07 card policy record count 0 != 1
+22: FAIL: T023 S07 policy mismatch host=None card=None
+22: FAIL: T023 S07 policy None != configured build policy 1
+22: FAIL: T023 S07 host CTRL/RESULT owners not distinct
+22: FAIL: T023 S07 card CTRL/RESULT owners not distinct
+22: FAIL: T023 S07 card generate seqs [99, 100, 101, 102, 103, 104, 105, 106, 107, 200, 201] != 1..25
+22: FAIL: T023 S07 card generate seq 99 len 16 != 3145728
+22: FAIL: T023 S07 card generate seq 99 header mismatch
+22: FAIL: T023 S07 card generate seq 99 meta invalid
+22: FAIL: T023 S07 card generate seq 100 len 24 != 3145728
+22: FAIL: T023 S07 card generate seq 100 header mismatch
+22: FAIL: T023 S07 card generate seq 100 meta invalid
+22: FAIL: T023 S07 card generate seq 101 len 8 != 3145728
+22: FAIL: T023 S07 card generate seq 101 header mismatch
+22: FAIL: T023 S07 card generate seq 101 meta invalid
+22: FAIL: T023 S07 card generate seq 102 len 8 != 3145728
+22: FAIL: T023 S07 card generate seq 102 header mismatch
+22: FAIL: T023 S07 card generate seq 102 meta invalid
+22: FAIL: T023 S07 card generate seq 103 len 32 != 3145728
+22: FAIL: T023 S07 card generate seq 103 header mismatch
+22: FAIL: T023 S07 card generate seq 103 meta invalid
+22: FAIL: T023 S07 card generate seq 104 len 8 != 3145728
+22: FAIL: T023 S07 card generate seq 104 header mismatch
+22: FAIL: T023 S07 card generate seq 104 meta invalid
+22: FAIL: T023 S07 card generate seq 105 len 16 != 3145728
+22: FAIL: T023 S07 card generate seq 105 header mismatch
+22: FAIL: T023 S07 card generate seq 105 meta invalid
+22: FAIL: T023 S07 card generate seq 106 len 16 != 3145728
+22: FAIL: T023 S07 card generate seq 106 header mismatch
+22: FAIL: T023 S07 card generate seq 106 meta invalid
+22: FAIL: T023 S07 card generate seq 107 len 16 != 3145728
+22: FAIL: T023 S07 card generate seq 107 header mismatch
+22: FAIL: T023 S07 card generate seq 107 meta invalid
+22: FAIL: T023 S07 card generate seq 200 len 24 != 3145728
+22: FAIL: T023 S07 card generate seq 200 header mismatch
+22: FAIL: T023 S07 card generate seq 200 meta invalid
+22: FAIL: T023 S07 card generate seq 201 len 8 != 3145728
+22: FAIL: T023 S07 card generate seq 201 header mismatch
+22: FAIL: T023 S07 card generate seq 201 meta invalid
+22: FAIL: T023 S07 card send seq 99 frame len 62 mismatch
+22: FAIL: T023 S07 card send seq 99 header mismatch
+22: FAIL: T023 S07 card send seq 99 meta invalid
+22: FAIL: T023 S07 card send seq 100 frame len 70 mismatch
+22: FAIL: T023 S07 card send seq 100 header mismatch
+22: FAIL: T023 S07 card send seq 100 meta invalid
+22: FAIL: T023 S07 card send seq 101 frame len 54 mismatch
+22: FAIL: T023 S07 card send seq 101 header mismatch
+22: FAIL: T023 S07 card send seq 101 meta invalid
+22: FAIL: T023 S07 card send seq 102 frame len 54 mismatch
+22: FAIL: T023 S07 card send seq 102 header mismatch
+22: FAIL: T023 S07 card send seq 102 meta invalid
+22: FAIL: T023 S07 card send seq 103 frame len 78 mismatch
+22: FAIL: T023 S07 card send seq 103 header mismatch
+22: FAIL: T023 S07 card send seq 103 meta invalid
+22: FAIL: T023 S07 card send seq 104 frame len 54 mismatch
+22: FAIL: T023 S07 card send seq 104 header mismatch
+22: FAIL: T023 S07 card send seq 104 meta invalid
+22: FAIL: T023 S07 card send seq 105 frame len 62 mismatch
+22: FAIL: T023 S07 card send seq 105 header mismatch
+22: FAIL: T023 S07 card send seq 105 meta invalid
+22: FAIL: T023 S07 card send seq 106 frame len 62 mismatch
+22: FAIL: T023 S07 card send seq 106 header mismatch
+22: FAIL: T023 S07 card send seq 106 meta invalid
+22: FAIL: T023 S07 card send seq 107 frame len 62 mismatch
+22: FAIL: T023 S07 card send seq 107 header mismatch
+22: FAIL: T023 S07 card send seq 107 meta invalid
+22: FAIL: T023 S07 card send seq 200 frame len 70 mismatch
+22: FAIL: T023 S07 card send seq 200 header mismatch
+22: FAIL: T023 S07 card send seq 200 meta invalid
+22: FAIL: T023 S07 card send seq 201 frame len 54 mismatch
+22: FAIL: T023 S07 card send seq 201 header mismatch
+22: FAIL: T023 S07 card send seq 201 meta invalid
+22: FAIL: T023 S07 backpressure evidence missing: no card send status -3
+22: FAIL: T023 S07 card done record count 0 != 1
+22: FAIL: T023 S07 card memory record count 0 != 1
+22: FAIL: T023 S07 latest card overwrite evidence missing
+22: FAIL: T023 S07 latest last sent seq 201 != 25
+22: FAIL: T023 S07 latest generated seqs not partitioned into sent/overwritten: sent=[99, 100, 101, 102, 103, 104, 105, 106, 107, 200, 201] overwritten=[]
+22: FAIL: T023 S07 host pause/resume count 0/0 != 1/1
+22: FAIL: T023 S07 host invalid observation recv count 11 != 0
+22: FAIL: T023 S07 host received seqs [] != card sent seqs [99, 100, 101, 102, 103, 104, 105, 106, 107, 200, 201]
+22: FAIL: T023 S07 host adopt 0 record decode failed
+22: FAIL: T023 S07 host adopt 0 header/len mismatch
+22: FAIL: T023 S07 host adopt seq 100 was not a valid recv
+22: FAIL: T023 S07 host adopt 1 record decode failed
+22: FAIL: T023 S07 host adopt 1 header/len mismatch
+22: FAIL: T023 S07 host adopt seq 101 was not a valid recv
+22: FAIL: T023 S07 host adopt 2 record decode failed
+22: FAIL: T023 S07 host adopt 2 header/len mismatch
+22: FAIL: T023 S07 host adopt seq 102 was not a valid recv
+22: FAIL: T023 S07 host adopt 3 record decode failed
+22: FAIL: T023 S07 host adopt 3 header/len mismatch
+22: FAIL: T023 S07 host adopt seq 103 was not a valid recv
+22: FAIL: T023 S07 host adopt 4 record decode failed
+22: FAIL: T023 S07 host adopt 4 header/len mismatch
+22: FAIL: T023 S07 host adopt seq 200 was not a valid recv
+22: FAIL: T023 S07 host adopt 5 record decode failed
+22: FAIL: T023 S07 host adopt 5 header/len mismatch
+22: FAIL: T023 S07 host adopt seq 201 was not a valid recv
+22: FAIL: T023 S07 host adopt record decode count mismatch
+22: FAIL: T023 S07 host unexpected rejections {'reject_decode': 0, 'reject_source': 1, 'reject_stale': 2, 'reject_seq': 0, 'reject_payload': 0, 'reject_old': 0, 'reject_failure': 1}
+22: FAIL: T023 S07 latest host superseded count missing
+22: FAIL: T023 S07 latest host did not skip any visible observation
+22: FAIL: T023 S07 latest final state 201 is not newest received None
+22: FAIL: T023 S07 latest host gap total 0 not positive
+22: FAIL: T023 S07 host CTRL recv 0 mismatch
+22: FAIL: T023 S07 host CTRL recv 1 mismatch
+22: FAIL: T023 S07 host CTRL recv 2 mismatch
+22: FAIL: T023 S07 host CTRL recv 3 mismatch
+22: FAIL: T023 S07 host CTRL action sequence mismatch [1, 3, 1, 3]
+22: FAIL: T023 S07 CTRL queries during pause 0 < 1
+22: FAIL: T023 S07 no CTRL query during pause carried backpressure/overload feedback
+22: FAIL: T023 S07 host memory record count 0 != 1
+22: FAIL: T023 S07 host done record count 0 != 1
+22: FAIL: T023 case=S07 pair verification failed
+1/1 Test #22: T023 .............................***Failed    0.34 sec
+CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:59145 job=tcp://127.0.0.1:48709 result=tcp://127.0.0.1:40113 attempts=1
+CASE T023.Processes: case=S07 card_pid=334432 card_exit=0 host_pid=334435 host_exit=0 ready_before_host=true
+FAIL: T023 S07 backpressure pressure marker file missing
+FAIL: T023 S07 done marker file missing
+FAIL: T023 S07 host policy record count 0 != 1
+FAIL: T023 S07 card policy record count 0 != 1
+FAIL: T023 S07 policy mismatch host=None card=None
+FAIL: T023 S07 policy None != configured build policy 1
+FAIL: T023 S07 host CTRL/RESULT owners not distinct
+FAIL: T023 S07 card CTRL/RESULT owners not distinct
+FAIL: T023 S07 card generate seqs [99, 100, 101, 102, 103, 104, 105, 106, 107, 200, 201] != 1..25
+FAIL: T023 S07 card generate seq 99 len 16 != 3145728
+FAIL: T023 S07 card generate seq 99 header mismatch
+FAIL: T023 S07 card generate seq 99 meta invalid
+FAIL: T023 S07 card generate seq 100 len 24 != 3145728
+FAIL: T023 S07 card generate seq 100 header mismatch
+FAIL: T023 S07 card generate seq 100 meta invalid
+FAIL: T023 S07 card generate seq 101 len 8 != 3145728
+FAIL: T023 S07 card generate seq 101 header mismatch
+FAIL: T023 S07 card generate seq 101 meta invalid
+FAIL: T023 S07 card generate seq 102 len 8 != 3145728
+FAIL: T023 S07 card generate seq 102 header mismatch
+FAIL: T023 S07 card generate seq 102 meta invalid
+FAIL: T023 S07 card generate seq 103 len 32 != 3145728
+FAIL: T023 S07 card generate seq 103 header mismatch
+FAIL: T023 S07 card generate seq 103 meta invalid
+FAIL: T023 S07 card generate seq 104 len 8 != 3145728
+FAIL: T023 S07 card generate seq 104 header mismatch
+FAIL: T023 S07 card generate seq 104 meta invalid
+FAIL: T023 S07 card generate seq 105 len 16 != 3145728
+FAIL: T023 S07 card generate seq 105 header mismatch
+FAIL: T023 S07 card generate seq 105 meta invalid
+FAIL: T023 S07 card generate seq 106 len 16 != 3145728
+FAIL: T023 S07 card generate seq 106 header mismatch
+FAIL: T023 S07 card generate seq 106 meta invalid
+FAIL: T023 S07 card generate seq 107 len 16 != 3145728
+FAIL: T023 S07 card generate seq 107 header mismatch
+FAIL: T023 S07 card generate seq 107 meta invalid
+FAIL: T023 S07 card generate seq 200 len 24 != 3145728
+FAIL: T023 S07 card generate seq 200 header mismatch
+FAIL: T023 S07 card generate seq 200 meta invalid
+FAIL: T023 S07 card generate seq 201 len 8 != 3145728
+FAIL: T023 S07 card generate seq 201 header mismatch
+FAIL: T023 S07 card generate seq 201 meta invalid
+FAIL: T023 S07 card send seq 99 frame len 62 mismatch
+FAIL: T023 S07 card send seq 99 header mismatch
+FAIL: T023 S07 card send seq 99 meta invalid
+FAIL: T023 S07 card send seq 100 frame len 70 mismatch
+FAIL: T023 S07 card send seq 100 header mismatch
+FAIL: T023 S07 card send seq 100 meta invalid
+FAIL: T023 S07 card send seq 101 frame len 54 mismatch
+FAIL: T023 S07 card send seq 101 header mismatch
+FAIL: T023 S07 card send seq 101 meta invalid
+FAIL: T023 S07 card send seq 102 frame len 54 mismatch
+FAIL: T023 S07 card send seq 102 header mismatch
+FAIL: T023 S07 card send seq 102 meta invalid
+FAIL: T023 S07 card send seq 103 frame len 78 mismatch
+FAIL: T023 S07 card send seq 103 header mismatch
+FAIL: T023 S07 card send seq 103 meta invalid
+FAIL: T023 S07 card send seq 104 frame len 54 mismatch
+FAIL: T023 S07 card send seq 104 header mismatch
+FAIL: T023 S07 card send seq 104 meta invalid
+FAIL: T023 S07 card send seq 105 frame len 62 mismatch
+FAIL: T023 S07 card send seq 105 header mismatch
+FAIL: T023 S07 card send seq 105 meta invalid
+FAIL: T023 S07 card send seq 106 frame len 62 mismatch
+FAIL: T023 S07 card send seq 106 header mismatch
+FAIL: T023 S07 card send seq 106 meta invalid
+FAIL: T023 S07 card send seq 107 frame len 62 mismatch
+FAIL: T023 S07 card send seq 107 header mismatch
+FAIL: T023 S07 card send seq 107 meta invalid
+FAIL: T023 S07 card send seq 200 frame len 70 mismatch
+FAIL: T023 S07 card send seq 200 header mismatch
+FAIL: T023 S07 card send seq 200 meta invalid
+FAIL: T023 S07 card send seq 201 frame len 54 mismatch
+FAIL: T023 S07 card send seq 201 header mismatch
+FAIL: T023 S07 card send seq 201 meta invalid
+FAIL: T023 S07 backpressure evidence missing: no card send status -3
+FAIL: T023 S07 card done record count 0 != 1
+FAIL: T023 S07 card memory record count 0 != 1
+FAIL: T023 S07 latest card overwrite evidence missing
+FAIL: T023 S07 latest last sent seq 201 != 25
+FAIL: T023 S07 latest generated seqs not partitioned into sent/overwritten: sent=[99, 100, 101, 102, 103, 104, 105, 106, 107, 200, 201] overwritten=[]
+FAIL: T023 S07 host pause/resume count 0/0 != 1/1
+FAIL: T023 S07 host invalid observation recv count 11 != 0
+FAIL: T023 S07 host received seqs [] != card sent seqs [99, 100, 101, 102, 103, 104, 105, 106, 107, 200, 201]
+FAIL: T023 S07 host adopt 0 record decode failed
+FAIL: T023 S07 host adopt 0 header/len mismatch
+FAIL: T023 S07 host adopt seq 100 was not a valid recv
+FAIL: T023 S07 host adopt 1 record decode failed
+FAIL: T023 S07 host adopt 1 header/len mismatch
+FAIL: T023 S07 host adopt seq 101 was not a valid recv
+FAIL: T023 S07 host adopt 2 record decode failed
+FAIL: T023 S07 host adopt 2 header/len mismatch
+FAIL: T023 S07 host adopt seq 102 was not a valid recv
+FAIL: T023 S07 host adopt 3 record decode failed
+FAIL: T023 S07 host adopt 3 header/len mismatch
+FAIL: T023 S07 host adopt seq 103 was not a valid recv
+FAIL: T023 S07 host adopt 4 record decode failed
+FAIL: T023 S07 host adopt 4 header/len mismatch
+FAIL: T023 S07 host adopt seq 200 was not a valid recv
+FAIL: T023 S07 host adopt 5 record decode failed
+FAIL: T023 S07 host adopt 5 header/len mismatch
+FAIL: T023 S07 host adopt seq 201 was not a valid recv
+FAIL: T023 S07 host adopt record decode count mismatch
+FAIL: T023 S07 host unexpected rejections {'reject_decode': 0, 'reject_source': 1, 'reject_stale': 2, 'reject_seq': 0, 'reject_payload': 0, 'reject_old': 0, 'reject_failure': 1}
+FAIL: T023 S07 latest host superseded count missing
+FAIL: T023 S07 latest host did not skip any visible observation
+FAIL: T023 S07 latest final state 201 is not newest received None
+FAIL: T023 S07 latest host gap total 0 not positive
+FAIL: T023 S07 host CTRL recv 0 mismatch
+FAIL: T023 S07 host CTRL recv 1 mismatch
+FAIL: T023 S07 host CTRL recv 2 mismatch
+FAIL: T023 S07 host CTRL recv 3 mismatch
+FAIL: T023 S07 host CTRL action sequence mismatch [1, 3, 1, 3]
+FAIL: T023 S07 CTRL queries during pause 0 < 1
+FAIL: T023 S07 no CTRL query during pause carried backpressure/overload feedback
+FAIL: T023 S07 host memory record count 0 != 1
+FAIL: T023 S07 host done record count 0 != 1
+FAIL: T023 case=S07 pair verification failed
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.36 sec
+
+The following tests FAILED:
+	 22 - T023 (Failed)
+Errors while running CTest
+
+=== /tmp/ibcs-t023-negctl temporary copy baseline and mutations ===
+baseline host_build=0 host_check=0 ordered_build=0 ordered_check=0
+=== MUTATION latest_pick_oldest trees=host ===
+APPLIED latest_pick_oldest
+apply_exit=0
+mutation=latest_pick_oldest tree=build/host build_exit=0
+mutation=latest_pick_oldest tree=build/host check_exit=8
+22: FAIL: T023 S07 latest round 1 adopted 1 is not newest [1, 2, 3, 4]
+22: FAIL: T023 S07 latest round 1 superseded [2, 3, 4] not older than 1
+22: FAIL: T023 S07 latest round 2 adopted 5 is not newest [5, 6, 7, 8]
+22: FAIL: T023 S07 latest round 2 superseded [6, 7, 8] not older than 5
+22: FAIL: T023 S07 latest round 3 adopted 9 is not newest [9, 10, 11, 12]
+22: FAIL: T023 S07 latest round 3 superseded [10, 11, 12] not older than 9
+22: FAIL: T023 S07 latest round 4 adopted 13 is not newest [13, 14, 16, 17]
+22: FAIL: T023 S07 latest round 4 superseded [14, 16, 17] not older than 13
+22: FAIL: T023 case=S07 pair verification failed
+1/1 Test #22: T023 .............................***Failed    0.82 sec
+FAIL: T023 S07 latest round 1 adopted 1 is not newest [1, 2, 3, 4]
+FAIL: T023 S07 latest round 1 superseded [2, 3, 4] not older than 1
+=== MUTATION old_result_rewrites_state trees=host ===
+APPLIED old_result_rewrites_state
+apply_exit=0
+mutation=old_result_rewrites_state tree=build/host build_exit=0
+mutation=old_result_rewrites_state tree=build/host check_exit=8
+22: FAIL: T023 S07 SlowConsumer.Order assertion accepted_seq == sorted(set(accepted_seq)) failed: [4, 1, 8, 5, 12, 9, 17, 13, 18, 19, 20, 21, 22, 23, 24, 25]
+22: FAIL: T023 S07 host adopt seq 5 payload bytes mismatch
+22: FAIL: T023 S07 host adopt seq 13 payload bytes mismatch
+22: FAIL: T023 S07 host accepted seq not strictly increasing: [4, 1, 8, 5, 12, 9, 17, 13, 18, 19, 20, 21, 22, 23, 24, 25]
+22: FAIL: T023 S07 latest round 1 adopted 1 is not newest [1, 2, 3, 4]
+22: FAIL: T023 S07 latest round 1 superseded [1, 2, 3] not older than 1
+22: FAIL: T023 S07 latest adopt seq 1 gap delta 3 != 0
+22: FAIL: T023 S07 latest adopt seq 8 gap delta 3 != 6
+22: FAIL: T023 S07 latest round 2 adopted 5 is not newest [5, 6, 7, 8]
+22: FAIL: T023 S07 latest round 2 superseded [5, 6, 7] not older than 5
+22: FAIL: T023 S07 latest adopt seq 5 gap delta 3 != 0
+22: FAIL: T023 S07 latest adopt seq 12 gap delta 3 != 6
+=== MUTATION ordered_reuse_duplicate trees=ordered ===
+APPLIED ordered_reuse_duplicate
+apply_exit=0
+mutation=ordered_reuse_duplicate tree=build/ordered build_exit=0
+mutation=ordered_reuse_duplicate tree=build/ordered check_exit=8
+1: FAIL: T023 S07 SlowConsumer.Order assertion accepted_seq == sorted(set(accepted_seq)) failed: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25]
+1: FAIL: T023 S07 host accepted seq not strictly increasing: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25]
+1: FAIL: T023 S07 SlowConsumer.Order sequential accepted seq [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25] != 1..25
+1: FAIL: T023 S07 sequential host received [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] not all accepted [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25]
+1: FAIL: T023 S07 host done summary mismatch: [25, 25]
+1: FAIL: T023 case=S07 pair verification failed
+1/1 Test #1: T023 .............................***Failed    0.66 sec
+FAIL: T023 S07 SlowConsumer.Order assertion accepted_seq == sorted(set(accepted_seq)) failed: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25]
+FAIL: T023 S07 host accepted seq not strictly increasing: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25]
+FAIL: T023 S07 SlowConsumer.Order sequential accepted seq [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25] != 1..25
+FAIL: T023 S07 sequential host received [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] not all accepted [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25]
+FAIL: T023 S07 host done summary mismatch: [25, 25]
+=== MUTATION ordered_silent_drop_no_overload trees=ordered ===
+APPLIED ordered_silent_drop_no_overload
+apply_exit=0
+mutation=ordered_silent_drop_no_overload tree=build/ordered build_exit=0
+mutation=ordered_silent_drop_no_overload tree=build/ordered check_exit=8
+1: FAIL: T023 S07 sequential explicit overload feedback missing
+1: FAIL: T023 S07 sequential upstream pause evidence missing
+1: FAIL: T023 S07 sequential retry evidence missing
+1: FAIL: T023 S07 sequential sent seqs [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] != 1..25
+1: FAIL: T023 S07 sequential retry counts {} != timeout counts {15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1}
+1: FAIL: T023 S07 sequential overload count 0 != timeouts 11
+1: FAIL: T023 S07 host pause/resume count 1/0 != 1/1
+1: FAIL: T023 S07 host received seqs [] != card sent seqs [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+1: FAIL: T023 S07 SlowConsumer.Order assertion accepted_seq == sorted(set(accepted_seq)) failed: []
+1: FAIL: T023 S07 SlowConsumer.Order sequential accepted seq [] != 1..25
+1: FAIL: T023 S07 host CTRL sends 3075 != card recvs 3073
+1: FAIL: T023 S07 host CTRL send 3073 mismatch
+=== MUTATION no_pressure_claim trees=host ordered ===
+APPLIED no_pressure_claim
+apply_exit=0
+mutation=no_pressure_claim tree=build/host build_exit=0
+mutation=no_pressure_claim tree=build/host check_exit=8
+22: FAIL: T023 S07 backpressure pressure marker file missing
+22: FAIL: T023 S07 done marker file missing
+22: FAIL: T023 S07 pressure failed marker exists
+22: FAIL: T023 S07 card generate seq 6 len 32 != 262144
+22: FAIL: T023 S07 card generate seq 7 len 32 != 262144
+22: FAIL: T023 S07 card generate seq 8 len 32 != 262144
+22: FAIL: T023 S07 card generate seq 9 len 32 != 524288
+22: FAIL: T023 S07 card generate seq 10 len 32 != 524288
+22: FAIL: T023 S07 card generate seq 11 len 32 != 524288
+22: FAIL: T023 S07 card generate seq 12 len 32 != 524288
+22: FAIL: T023 S07 card generate seq 13 len 32 != 1048576
+22: FAIL: T023 S07 card generate seq 14 len 32 != 1048576
+mutation=no_pressure_claim tree=build/ordered build_exit=0
+mutation=no_pressure_claim tree=build/ordered check_exit=8
+1: FAIL: T023 S07 backpressure pressure marker file missing
+1: FAIL: T023 S07 done marker file missing
+1: FAIL: T023 S07 pressure failed marker exists
+1: FAIL: T023 S07 card generate seq 6 len 32 != 262144
+1: FAIL: T023 S07 card generate seq 7 len 32 != 262144
+1: FAIL: T023 S07 card generate seq 8 len 32 != 262144
+1: FAIL: T023 S07 card generate seq 9 len 32 != 524288
+1: FAIL: T023 S07 card generate seq 10 len 32 != 524288
+1: FAIL: T023 S07 card generate seq 11 len 32 != 524288
+1: FAIL: T023 S07 card generate seq 12 len 32 != 524288
+1: FAIL: T023 S07 card generate seq 13 len 32 != 1048576
+1: FAIL: T023 S07 card generate seq 14 len 32 != 1048576
+=== MUTATION rpc_missing_reply trees=host ordered ===
+APPLIED rpc_missing_reply
+apply_exit=0
+mutation=rpc_missing_reply tree=build/host build_exit=0
+mutation=rpc_missing_reply tree=build/host check_exit=8
+22: FAIL: T023 S07 host CTRL reply 162 association mismatch: {'result': 1, 'action': 2, 'state': 2, 'command_id': 162, 'instance': 1229869908, 'run': 1, 'query_counter': 162, 'backpressure_hits': 1, 'overload_count': 0, 'upstream_paused_count': 0, 'overwrite_count': 1, 'retry_count': 0, 'generated_count': 25, 'sent_count': 24, 'last_sent_seq': 25, 'peak_rss_kib': 22516}
+22: FAIL: T023 S07 host CTRL send 163 mismatch
+22: FAIL: T023 S07 host CTRL recv 163 mismatch
+22: FAIL: T023 S07 host CTRL reply 163 association mismatch: {'result': 0, 'action': 3, 'state': 1, 'command_id': 162, 'instance': 1229869908, 'run': 0, 'query_counter': 0, 'backpressure_hits': 1, 'overload_count': 0, 'upstream_paused_count': 0, 'overwrite_count': 1, 'retry_count': 0, 'generated_count': 25, 'sent_count': 24, 'last_sent_seq': 25, 'peak_rss_kib': 22516}
+22: FAIL: T023 S07 SlowConsumer.Order assertion rpc_missing == 0 failed: 164 sends, 162 matched replies
+22: FAIL: T023 S07 query record count 161 != QUERY sends 162
+22: FAIL: T023 S07 final query reply sent_count 23 != 24
+22: FAIL: T023 S07 final query reply last_sent_seq 24 != 25
+22: FAIL: T023 S07 final query peak rss 0 != card memory 22516
+22: FAIL: T023 case=S07 pair verification failed
+1/1 Test #22: T023 .............................***Failed    0.78 sec
+FAIL: T023 S07 host CTRL reply 162 association mismatch: {'result': 1, 'action': 2, 'state': 2, 'command_id': 162, 'instance': 1229869908, 'run': 1, 'query_counter': 162, 'backpressure_hits': 1, 'overload_count': 0, 'upstream_paused_count': 0, 'overwrite_count': 1, 'retry_count': 0, 'generated_count': 25, 'sent_count': 24, 'last_sent_seq': 25, 'peak_rss_kib': 22516}
+mutation=rpc_missing_reply tree=build/ordered build_exit=0
+mutation=rpc_missing_reply tree=build/ordered check_exit=8
+1: FAIL: T023 S07 host CTRL reply 167 association mismatch: {'result': 1, 'action': 2, 'state': 2, 'command_id': 167, 'instance': 1229869908, 'run': 1, 'query_counter': 167, 'backpressure_hits': 1, 'overload_count': 1, 'upstream_paused_count': 1, 'overwrite_count': 0, 'retry_count': 1, 'generated_count': 25, 'sent_count': 25, 'last_sent_seq': 25, 'peak_rss_kib': 22680}
+1: FAIL: T023 S07 host CTRL send 168 mismatch
+1: FAIL: T023 S07 host CTRL recv 168 mismatch
+1: FAIL: T023 S07 host CTRL reply 168 association mismatch: {'result': 0, 'action': 3, 'state': 1, 'command_id': 167, 'instance': 1229869908, 'run': 0, 'query_counter': 0, 'backpressure_hits': 1, 'overload_count': 1, 'upstream_paused_count': 1, 'overwrite_count': 0, 'retry_count': 1, 'generated_count': 25, 'sent_count': 25, 'last_sent_seq': 25, 'peak_rss_kib': 22680}
+1: FAIL: T023 S07 SlowConsumer.Order assertion rpc_missing == 0 failed: 169 sends, 167 matched replies
+1: FAIL: T023 S07 query record count 166 != QUERY sends 167
+1: FAIL: T023 S07 final query reply sent_count 24 != 25
+1: FAIL: T023 S07 final query reply last_sent_seq 24 != 25
+1: FAIL: T023 S07 final query peak rss 0 != card memory 22680
+1: FAIL: T023 case=S07 pair verification failed
+1/1 Test #1: T023 .............................***Failed    0.64 sec
+FAIL: T023 S07 host CTRL reply 167 association mismatch: {'result': 1, 'action': 2, 'state': 2, 'command_id': 167, 'instance': 1229869908, 'run': 1, 'query_counter': 167, 'backpressure_hits': 1, 'overload_count': 1, 'upstream_paused_count': 1, 'overwrite_count': 0, 'retry_count': 1, 'generated_count': 25, 'sent_count': 25, 'last_sent_seq': 25, 'peak_rss_kib': 22680}
+=== MUTATION cross_batch_mix trees=host ===
+APPLIED cross_batch_mix
+apply_exit=0
+mutation=cross_batch_mix tree=build/host build_exit=0
+mutation=cross_batch_mix tree=build/host check_exit=8
+22: FAIL: T023 S07 card generate seq 7 header mismatch
+22: FAIL: T023 S07 card send seq 7 header mismatch
+22: FAIL: T023 S07 host invalid observation recv count 1 != 0
+22: FAIL: T023 S07 host received seqs [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] != card sent seqs [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+22: FAIL: T023 S07 latest round 2 valid count 4 != 3
+22: FAIL: T023 S07 latest round 2 superseded [5, 6, 7] not older than 8
+22: FAIL: T023 case=S07 pair verification failed
+1/1 Test #22: T023 .............................***Failed    0.82 sec
+FAIL: T023 S07 card generate seq 7 header mismatch
+FAIL: T023 S07 card send seq 7 header mismatch
+FAIL: T023 S07 host invalid observation recv count 1 != 0
+FAIL: T023 S07 host received seqs [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] != card sent seqs [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+=== MUTATION timeout_zero_dropped target=T002 tree=host ===
+APPLIED timeout_zero_dropped
+apply_exit=0
+mutation=timeout_zero_dropped tree=host check_exit=8
+2: CASE Config.Defaults: C11/C++17 默认值一致 4194304 4 4 1000 1（M7 常量一致）
+2: CASE Config.Matrix: 边界矩阵 36 组（M 37/38/2147483647/2147483648，收发 HWM 0/1/2147483646/2147483647，超时 0/4294967295/4294967296，策略 0/1/2；两种覆盖方式，C11/C++17 一致）
+2: CASE Config.Expressions: 合法覆盖表达式在 C11/C++17 与两种覆盖方式下编译通过
+2: CASE Config.Reject: 未定义标识符及 HWM 表达式 2 & 1 按配置诊断被拒绝（C11/C++17 一致）
+2: CASE Config.MissingHeader: 缺失头文件编译失败且不计为配置负例
+2: CASE Config.ZeroOverride: 显式 0 覆盖在 C11/C++17 与两种覆盖方式下静态断言与运行值一致
+2: FAIL: 显式 0 覆盖编译单元构建失败
+2: FAIL: T002 公开头与预处理配置未通过
+1/1 Test #2: T002 .............................***Failed    8.96 sec
+CASE Config.Defaults: C11/C++17 默认值一致 4194304 4 4 1000 1（M7 常量一致）
+CASE Config.Matrix: 边界矩阵 36 组（M 37/38/2147483647/2147483648，收发 HWM 0/1/2147483646/2147483647，超时 0/4294967295/4294967296，策略 0/1/2；两种覆盖方式，C11/C++17 一致）
+CASE Config.Expressions: 合法覆盖表达式在 C11/C++17 与两种覆盖方式下编译通过
+CASE Config.Reject: 未定义标识符及 HWM 表达式 2 & 1 按配置诊断被拒绝（C11/C++17 一致）
+CASE Config.MissingHeader: 缺失头文件编译失败且不计为配置负例
+CASE Config.ZeroOverride: 显式 0 覆盖在 C11/C++17 与两种覆盖方式下静态断言与运行值一致
+FAIL: 显式 0 覆盖编译单元构建失败
+=== RESTORED ===

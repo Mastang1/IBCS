@@ -1,0 +1,34 @@
+branch: main
+head: 7a2f31e11236d79787e6b2811592bc2d646eb0e1
+head_subject: T022 主控供数往返
+--- git status --short ---
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/contract/config.py
+ M tests/scenarios/card.cpp
+ M tests/scenarios/host.cpp
+ M tests/scenarios/result.cpp
+ M tests/scenarios/result.hpp
+ M tests/support/run_pair.py
+?? evidence/V-10/2026-12-23-dev/T023/
+?? evidence/V-13/
+?? evidence/V-21/2026-12-23-dev/T023/
+--- git diff --stat (tracked) ---
+ AGENTS.md                           |    4 +-
+ CMakeLists.txt                      |   98 +-
+ docs/build.md                       |   24 +-
+ docs/superpowers/handoffs/STATUS.md |    7 +-
+ docs/testing.md                     |    9 +-
+ tests/contract/config.py            |  123 ++
+ tests/scenarios/card.cpp            |    7 +-
+ tests/scenarios/host.cpp            |    7 +-
+ tests/scenarios/result.cpp          | 2529 +++++++++++++++++++++++++++++++++--
+ tests/scenarios/result.hpp          |   37 +-
+ tests/support/run_pair.py           | 1730 ++++++++++++++++++++----
+ 11 files changed, 4206 insertions(+), 369 deletions(-)
+--- protected paths diff (include src cmake scripts docs/requirements docs/superpowers/specs docs/superpowers/plans) ---
+protected_diff_exit=0
+--- protected diff name-only ---

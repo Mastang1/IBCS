@@ -1,0 +1,130 @@
+=== symbols build/host/libibcs.so ===
+ibcsCallChannel
+ibcsCloseChannel
+ibcsOpenChannel
+ibcsRecvMessage
+ibcsSendMessage
+symbol_count=5
+=== NEEDED host ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+=== NEEDED card ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+=== ldd host ===
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x000079e6dd74d000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x000079e6dd318000)
+=== ldd card ===
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007468ef9b0000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007468ef88e000)
+=== scenario source forbidden reference counts ===
+gtest=0
+zeromq=0
+internal_src=0
+=== ctest host ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T022
+  Test #22: T023
+  Test #23: T013
+
+Total Tests: 23
+=== ctest ordered ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+  Test #1: T023
+
+Total Tests: 1
+=== ctest m38 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+=== m38 scenario/build refs ===
+m38_scenario_target_refs=0
+=== ordered policy definitions ===
+ordered_policy_defs=20
+host_policy_zero_defs=0
+ordered_cache=IBCS_RESULT_PREFER_LATEST:STRING=0
+host_cache=IBCS_RESULT_PREFER_LATEST:STRING=
+ordered_build_dir=CMAKE_CACHEFILE_DIR:INTERNAL=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+host_build_dir=CMAKE_CACHEFILE_DIR:INTERNAL=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+=== scenario binary hashes ===
+c9383fba19f5f3e47d8c3fefc0b41e3301d01cdbb25735c8d4b5b581dd7eebce  build/host/ibcs_scenario_host
+3ca30a0202b39f6ef37421d4ab3e323d9701ee6355793f88c63f2a8a62762a09  build/ordered/ibcs_scenario_host
+7aee062d47cefc24cc8de66e977a92bdfd56946614928b7f569d9005fd859535  build/host/ibcs_scenario_card
+e70376ea60cac41de5b371e54d63e29c52a054147f8bd2a20492eafe533b1542  build/ordered/ibcs_scenario_card
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+6f269f6022d93e95be83c6dbc1f4092242af66edbbd0fe4c9c6c14bf24c32116  build/ordered/libibcs.so
+=== artifacts default ===
+total 540
+drwxrwxrwx 1 tangyp tangyp   4096 Dec 23 23:26 .
+drwxrwxrwx 1 tangyp tangyp   4096 Dec 23 23:26 ..
+-rwxrwxrwx 1 tangyp tangyp      0 Dec 23 23:26 card.stderr.log
+-rwxrwxrwx 1 tangyp tangyp    181 Dec 23 23:26 card.stdout.log
+-rwxrwxrwx 1 tangyp tangyp      0 Dec 23 23:26 host.stderr.log
+-rwxrwxrwx 1 tangyp tangyp    125 Dec 23 23:26 host.stdout.log
+-rwxrwxrwx 1 tangyp tangyp   1436 Dec 23 23:26 pair.log
+-rwxrwxrwx 1 tangyp tangyp    781 Dec 23 23:26 profile.txt
+-rwxrwxrwx 1 tangyp tangyp 222909 Dec 23 23:26 profile.txt.card.events
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.card.ready
+-rwxrwxrwx 1 tangyp tangyp 315681 Dec 23 23:26 profile.txt.host.events
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.s07.control_done
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.s07.done
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.s07.pressure
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.s07.started
+host_lines=581
+card_lines=405
+=== artifacts ordered ===
+total 428
+drwxrwxrwx 1 tangyp tangyp   4096 Dec 23 23:26 .
+drwxrwxrwx 1 tangyp tangyp   4096 Dec 23 23:26 ..
+-rwxrwxrwx 1 tangyp tangyp      0 Dec 23 23:26 card.stderr.log
+-rwxrwxrwx 1 tangyp tangyp    181 Dec 23 23:26 card.stdout.log
+-rwxrwxrwx 1 tangyp tangyp      0 Dec 23 23:26 host.stderr.log
+-rwxrwxrwx 1 tangyp tangyp    125 Dec 23 23:26 host.stdout.log
+-rwxrwxrwx 1 tangyp tangyp   1490 Dec 23 23:26 pair.log
+-rwxrwxrwx 1 tangyp tangyp    781 Dec 23 23:26 profile.txt
+-rwxrwxrwx 1 tangyp tangyp 176902 Dec 23 23:26 profile.txt.card.events
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.card.ready
+-rwxrwxrwx 1 tangyp tangyp 247591 Dec 23 23:26 profile.txt.host.events
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.s07.control_done
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.s07.done
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.s07.pressure
+-rwxrwxrwx 1 tangyp tangyp      2 Dec 23 23:26 profile.txt.s07.started
+host_lines=459
+card_lines=330
+=== artifact markers ===
+evidence/V-10/2026-12-23-dev/T023/01/s07-default/profile.txt.s07.control_done
+evidence/V-10/2026-12-23-dev/T023/01/s07-default/profile.txt.s07.done
+evidence/V-10/2026-12-23-dev/T023/01/s07-default/profile.txt.s07.pressure
+evidence/V-10/2026-12-23-dev/T023/01/s07-default/profile.txt.s07.started
+evidence/V-10/2026-12-23-dev/T023/01/s07-ordered/profile.txt.s07.control_done
+evidence/V-10/2026-12-23-dev/T023/01/s07-ordered/profile.txt.s07.done
+evidence/V-10/2026-12-23-dev/T023/01/s07-ordered/profile.txt.s07.pressure
+evidence/V-10/2026-12-23-dev/T023/01/s07-ordered/profile.txt.s07.started
+=== protected paths diff (include src cmake scripts docs/requirements docs/superpowers/specs docs/superpowers/plans) ===
+protected_diff_exit=0
+protected_diff_name_only:

@@ -1,0 +1,337 @@
+=== build_host ===
+CMD: build_pair build/host
+ninja: no work to do.
+EXIT_CODE=0
+=== check_t023_host ===
+CMD: check_case T023
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 22
+    Start 22: T023
+
+22: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "S07"
+22: Test timeout computed to be: 120
+22: CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:41833 job=tcp://127.0.0.1:35569 result=tcp://127.0.0.1:44907 attempts=1
+22: CASE T023.Processes: case=S07 card_pid=348215 card_exit=0 host_pid=348220 host_exit=0 ready_before_host=true
+22: CASE T023.SlowConsumer.Order: policy=latest accepted_seq=[4, 8, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25] accepted_seq_sorted_unique=true rpc_missing=0 gaps=13 rejections=0 superseded=12 backpressure_hits=1 overload=0 paused=0 overwrites=1 retries=0 waited_ms=119 ctrl_queries=262 ctrl_queries_during_pause=47 ctrl_latency_max_us=2139 ctrl_latency_avg_us=344.8 peak_rss_kib=host:24560/card:19748
+22: CASE T023.S07.Policy: build_policy=1 host_policy=1 card_policy=1 observed_strategy=latest latest_skips=True ordered_contiguous=False
+22: CASE T023.S07.Intervals: host_recv_count=24 arrival_interval_ms_max=50.935 arrival_interval_ms_avg=14.435 pause_wait_ms=119 no_cross_board_clock=true
+22: CASE T023.S07.Resources: host_peak_rss_kib=24560 card_peak_rss_kib=19748 ctrl_latency_max_us=2139 gap_total=13 rejections=0
+22: CASE T023.S07.Events: host=/tmp/ibcs-pair-S07-j3qtlxdy/profile.txt.host.events card=/tmp/ibcs-pair-S07-j3qtlxdy/profile.txt.card.events
+22: PASS: T023 case=S07 pair completed and verified
+1/1 Test #22: T023 .............................   Passed    0.90 sec
+
+The following tests passed:
+	T023
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.92 sec
+EXIT_CODE=0
+=== build_ordered ===
+CMD: build_pair build/ordered
+ninja: no work to do.
+EXIT_CODE=0
+=== check_t023_ordered ===
+CMD: check_case T023 build/ordered
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T023
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered" "--case" "S07"
+1: Test timeout computed to be: 120
+1: CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:52459 job=tcp://127.0.0.1:51487 result=tcp://127.0.0.1:42193 attempts=1
+1: CASE T023.Processes: case=S07 card_pid=348234 card_exit=0 host_pid=348239 host_exit=0 ready_before_host=true
+1: CASE T023.SlowConsumer.Order: policy=sequential accepted_seq=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] accepted_seq_sorted_unique=true rpc_missing=0 gaps=0 rejections=0 superseded=0 backpressure_hits=1 overload=1 paused=1 overwrites=0 retries=1 waited_ms=117 ctrl_queries=189 ctrl_queries_during_pause=46 ctrl_latency_max_us=2185 ctrl_latency_avg_us=362.6 peak_rss_kib=host:24496/card:22560
+1: CASE T023.S07.Policy: build_policy=0 host_policy=0 card_policy=0 observed_strategy=sequential latest_skips=False ordered_contiguous=True
+1: CASE T023.S07.Intervals: host_recv_count=25 arrival_interval_ms_max=48.688 arrival_interval_ms_avg=13.101 pause_wait_ms=117 no_cross_board_clock=true
+1: CASE T023.S07.Resources: host_peak_rss_kib=24496 card_peak_rss_kib=22560 ctrl_latency_max_us=2185 gap_total=0 rejections=0
+1: CASE T023.S07.Events: host=/tmp/ibcs-pair-S07-y8gofkyu/profile.txt.host.events card=/tmp/ibcs-pair-S07-y8gofkyu/profile.txt.card.events
+1: PASS: T023 case=S07 pair completed and verified
+1/1 Test #1: T023 .............................   Passed    0.72 sec
+
+The following tests passed:
+	T023
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.74 sec
+EXIT_CODE=0
+=== pair_s07_host ===
+CMD: pair S07
+ninja: no work to do.
+CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:54861 job=tcp://127.0.0.1:54073 result=tcp://127.0.0.1:46445 attempts=1
+CASE T023.Processes: case=S07 card_pid=348247 card_exit=0 host_pid=348252 host_exit=0 ready_before_host=true
+CASE T023.SlowConsumer.Order: policy=latest accepted_seq=[4, 8, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25] accepted_seq_sorted_unique=true rpc_missing=0 gaps=13 rejections=0 superseded=12 backpressure_hits=1 overload=0 paused=0 overwrites=1 retries=0 waited_ms=117 ctrl_queries=248 ctrl_queries_during_pause=46 ctrl_latency_max_us=2196 ctrl_latency_avg_us=363.1 peak_rss_kib=host:24372/card:22548
+CASE T023.S07.Policy: build_policy=1 host_policy=1 card_policy=1 observed_strategy=latest latest_skips=True ordered_contiguous=False
+CASE T023.S07.Intervals: host_recv_count=24 arrival_interval_ms_max=43.954 arrival_interval_ms_avg=13.240 pause_wait_ms=117 no_cross_board_clock=true
+CASE T023.S07.Resources: host_peak_rss_kib=24372 card_peak_rss_kib=22548 ctrl_latency_max_us=2196 gap_total=13 rejections=0
+CASE T023.S07.Events: host=/tmp/ibcs-pair-S07-16sj8vw8/profile.txt.host.events card=/tmp/ibcs-pair-S07-16sj8vw8/profile.txt.card.events
+PASS: T023 case=S07 pair completed and verified
+EXIT_CODE=0
+=== pair_s07_ordered ===
+CMD: pair S07 build/ordered
+ninja: no work to do.
+CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:57505 job=tcp://127.0.0.1:55987 result=tcp://127.0.0.1:58945 attempts=1
+CASE T023.Processes: case=S07 card_pid=348260 card_exit=0 host_pid=348265 host_exit=0 ready_before_host=true
+CASE T023.SlowConsumer.Order: policy=sequential accepted_seq=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] accepted_seq_sorted_unique=true rpc_missing=0 gaps=0 rejections=0 superseded=0 backpressure_hits=1 overload=1 paused=1 overwrites=0 retries=1 waited_ms=121 ctrl_queries=187 ctrl_queries_during_pause=47 ctrl_latency_max_us=2161 ctrl_latency_avg_us=360.8 peak_rss_kib=host:24504/card:22556
+CASE T023.S07.Policy: build_policy=0 host_policy=0 card_policy=0 observed_strategy=sequential latest_skips=False ordered_contiguous=True
+CASE T023.S07.Intervals: host_recv_count=25 arrival_interval_ms_max=43.164 arrival_interval_ms_avg=12.795 pause_wait_ms=121 no_cross_board_clock=true
+CASE T023.S07.Resources: host_peak_rss_kib=24504 card_peak_rss_kib=22556 ctrl_latency_max_us=2161 gap_total=0 rejections=0
+CASE T023.S07.Events: host=/tmp/ibcs-pair-S07-t3_hfayv/profile.txt.host.events card=/tmp/ibcs-pair-S07-t3_hfayv/profile.txt.card.events
+PASS: T023 case=S07 pair completed and verified
+EXIT_CODE=0
+=== pair_s07_host_artifacts ===
+CMD: python3 tests/support/run_pair.py --bin-dir build/host --case S07 --artifacts-dir /tmp/t023-final/s07-default
+CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:59241 job=tcp://127.0.0.1:45981 result=tcp://127.0.0.1:37247 attempts=1
+CASE T023.Processes: case=S07 card_pid=348272 card_exit=0 host_pid=348277 host_exit=0 ready_before_host=true
+CASE T023.SlowConsumer.Order: policy=latest accepted_seq=[4, 8, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25] accepted_seq_sorted_unique=true rpc_missing=0 gaps=13 rejections=0 superseded=12 backpressure_hits=1 overload=0 paused=0 overwrites=1 retries=0 waited_ms=116 ctrl_queries=255 ctrl_queries_during_pause=46 ctrl_latency_max_us=2038 ctrl_latency_avg_us=342.9 peak_rss_kib=host:24376/card:22432
+CASE T023.S07.Policy: build_policy=1 host_policy=1 card_policy=1 observed_strategy=latest latest_skips=True ordered_contiguous=False
+CASE T023.S07.Intervals: host_recv_count=24 arrival_interval_ms_max=44.007 arrival_interval_ms_avg=14.378 pause_wait_ms=116 no_cross_board_clock=true
+CASE T023.S07.Resources: host_peak_rss_kib=24376 card_peak_rss_kib=22432 ctrl_latency_max_us=2038 gap_total=13 rejections=0
+CASE T023.S07.Events: host=/tmp/t023-final/s07-default/profile.txt.host.events card=/tmp/t023-final/s07-default/profile.txt.card.events
+CASE T023.Artifacts: dir=/tmp/t023-final/s07-default
+PASS: T023 case=S07 pair completed and verified
+EXIT_CODE=0
+=== pair_s07_ordered_artifacts ===
+CMD: python3 tests/support/run_pair.py --bin-dir build/ordered --case S07 --artifacts-dir /tmp/t023-final/s07-ordered
+CASE T023.Ports: case=S07 ctrl=tcp://127.0.0.1:52513 job=tcp://127.0.0.1:55085 result=tcp://127.0.0.1:38079 attempts=1
+CASE T023.Processes: case=S07 card_pid=348283 card_exit=0 host_pid=348288 host_exit=0 ready_before_host=true
+CASE T023.SlowConsumer.Order: policy=sequential accepted_seq=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] accepted_seq_sorted_unique=true rpc_missing=0 gaps=0 rejections=0 superseded=0 backpressure_hits=1 overload=1 paused=1 overwrites=0 retries=1 waited_ms=119 ctrl_queries=186 ctrl_queries_during_pause=47 ctrl_latency_max_us=2433 ctrl_latency_avg_us=369.9 peak_rss_kib=host:24416/card:22384
+CASE T023.S07.Policy: build_policy=0 host_policy=0 card_policy=0 observed_strategy=sequential latest_skips=False ordered_contiguous=True
+CASE T023.S07.Intervals: host_recv_count=25 arrival_interval_ms_max=44.762 arrival_interval_ms_avg=12.861 pause_wait_ms=119 no_cross_board_clock=true
+CASE T023.S07.Resources: host_peak_rss_kib=24416 card_peak_rss_kib=22384 ctrl_latency_max_us=2433 gap_total=0 rejections=0
+CASE T023.S07.Events: host=/tmp/t023-final/s07-ordered/profile.txt.host.events card=/tmp/t023-final/s07-ordered/profile.txt.card.events
+CASE T023.Artifacts: dir=/tmp/t023-final/s07-ordered
+PASS: T023 case=S07 pair completed and verified
+EXIT_CODE=0
+=== stability_host_ctest_repeat ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 22: T023
+    Test #22: T023 .............................   Passed    0.85 sec
+    Start 22: T023
+    Test #22: T023 .............................   Passed    0.86 sec
+    Start 22: T023
+    Test #22: T023 .............................   Passed    0.83 sec
+    Start 22: T023
+    Test #22: T023 .............................   Passed    0.84 sec
+    Start 22: T023
+1/1 Test #22: T023 .............................   Passed    0.90 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   4.32 sec
+EXIT_CODE=0
+=== stability_ordered_ctest_repeat ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+    Start 1: T023
+    Test #1: T023 .............................   Passed    0.75 sec
+    Start 1: T023
+    Test #1: T023 .............................   Passed    0.70 sec
+    Start 1: T023
+    Test #1: T023 .............................   Passed    0.72 sec
+    Start 1: T023
+    Test #1: T023 .............................   Passed    0.71 sec
+    Start 1: T023
+1/1 Test #1: T023 .............................   Passed    0.72 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.65 sec
+EXIT_CODE=0
+=== t002 ===
+CMD: check_case T002
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 2
+    Start 2: T002
+
+2: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/config.py" "--source" "/mnt/c/tangyapeng/wsl_workspace/ibcs" "--prefix" "/home/tangyp/ibcs-deps/host" "--cc" "/usr/bin/cc" "--cxx" "/usr/bin/c++"
+2: Test timeout computed to be: 300
+2: CASE Config.Defaults: C11/C++17 默认值一致 4194304 4 4 1000 1（M7 常量一致）
+2: CASE Config.Matrix: 边界矩阵 36 组（M 37/38/2147483647/2147483648，收发 HWM 0/1/2147483646/2147483647，超时 0/4294967295/4294967296，策略 0/1/2；两种覆盖方式，C11/C++17 一致）
+2: CASE Config.Expressions: 合法覆盖表达式在 C11/C++17 与两种覆盖方式下编译通过
+2: CASE Config.Reject: 未定义标识符及 HWM 表达式 2 & 1 按配置诊断被拒绝（C11/C++17 一致）
+2: CASE Config.MissingHeader: 缺失头文件编译失败且不计为配置负例
+2: CASE Config.ZeroOverride: 显式 0 覆盖在 C11/C++17 与两种覆盖方式下静态断言与运行值一致
+2: CASE Config.CMakeOverride: 缓存变量含显式 0 传播为编译定义，Config.ZeroOverride GTest 通过
+2: CASE Config.TimeoutZero: 仅显式 IBCS_DEFAULT_TIMEOUT_MS=0 保留并传播到 6 个产品编译单元，策略仍为默认值
+2: PASS: T002 公开头与预处理配置
+1/1 Test #2: T002 .............................   Passed   17.26 sec
+
+The following tests passed:
+	T002
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  17.28 sec
+EXIT_CODE=0
+=== regress_host ===
+CMD: regress_host
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T022
+  Test #22: T023
+  Test #23: T013
+
+Total Tests: 23
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/23 Test  #1: T001 .............................   Passed    4.21 sec
+      Start  2: T002
+ 2/23 Test  #2: T002 .............................   Passed   17.20 sec
+      Start  3: T003
+ 3/23 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/23 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/23 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/23 Test  #6: T006 .............................   Passed    0.03 sec
+      Start  7: T007
+ 7/23 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/23 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/23 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/23 Test #10: T010 .............................   Passed    0.13 sec
+      Start 11: T011
+11/23 Test #11: T011 .............................   Passed   13.88 sec
+      Start 12: T012
+12/23 Test #12: T012 .............................   Passed    0.51 sec
+      Start 13: T014
+13/23 Test #13: T014 .............................   Passed    0.22 sec
+      Start 14: T015
+14/23 Test #14: T015 .............................   Passed    1.13 sec
+      Start 15: T016
+15/23 Test #15: T016 .............................   Passed    1.96 sec
+      Start 16: T017
+16/23 Test #16: T017 .............................   Passed    0.07 sec
+      Start 17: T018
+17/23 Test #17: T018 .............................   Passed    0.19 sec
+      Start 18: T019
+18/23 Test #18: T019 .............................   Passed    0.18 sec
+      Start 19: T020
+19/23 Test #19: T020 .............................   Passed    1.75 sec
+      Start 20: T021
+20/23 Test #20: T021 .............................   Passed    0.64 sec
+      Start 21: T022
+21/23 Test #21: T022 .............................   Passed    0.19 sec
+      Start 22: T023
+22/23 Test #22: T023 .............................   Passed    0.85 sec
+      Start 23: T013
+23/23 Test #23: T013 .............................   Passed    3.32 sec
+
+100% tests passed, 0 tests failed out of 23
+
+Total Test time (real) =  46.99 sec
+EXIT_CODE=0
+=== m38_configure ===
+CMD: configure_host build/m38 -DIBCS_MAX_MESSAGE_BYTES=38
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+EXIT_CODE=0
+=== m38_check ===
+CMD: check_case T013 build/m38
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (403 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (313 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (701 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (713 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (512 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (261 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (345 ms)
+1: [----------] 7 tests from Frame (3251 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3251 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.36 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.38 sec
+EXIT_CODE=0

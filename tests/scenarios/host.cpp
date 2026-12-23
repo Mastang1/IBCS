@@ -15,6 +15,7 @@
  *              2026-12-23  T020  S03/S06 control host fixture.
  *              2026-12-23  T021  S02/S05 result host fixture.
  *              2026-12-23  T022  S04 binary input host fixture.
+ *              2026-12-23  T023  S07 slow-consumer host fixture.
  **********************************************************************/
 /*
  * Usage: ibcs_scenario_host CASE CTRL JOB RESULT PROFILE
@@ -52,7 +53,7 @@ constexpr int IBCS_HOST_ARG_COUNT = 5;
 void printUsage()
 {
     std::cerr << "usage: ibcs_scenario_host CASE CTRL JOB RESULT PROFILE\n";
-    std::cerr << "  CASE: loop, S01, S02, S03, S04, S05 or S06\n";
+    std::cerr << "  CASE: loop, S01, S02, S03, S04, S05, S06 or S07\n";
 }
 
 /*
@@ -212,7 +213,7 @@ int main(int argc, char **argv)
     const std::string profilePath = argv[5];
     if (((caseName != "loop") && (caseName != "S01") && (caseName != "S02") &&
          (caseName != "S03") && (caseName != "S04") && (caseName != "S05") &&
-         (caseName != "S06")) ||
+         (caseName != "S06") && (caseName != "S07")) ||
         ctrlEndpoint.empty() || jobEndpoint.empty() || resultEndpoint.empty() ||
         profilePath.empty())
     {
@@ -253,7 +254,7 @@ int main(int argc, char **argv)
         return ibcstest::runControlHost(caseName, jobEndpoint, resultEndpoint,
                                         profilePath, profile);
     }
-    if ((caseName == "S02") || (caseName == "S05"))
+    if ((caseName == "S02") || (caseName == "S05") || (caseName == "S07"))
     {
         if (!ibcstest::validateResultProfile(profile, error))
         {

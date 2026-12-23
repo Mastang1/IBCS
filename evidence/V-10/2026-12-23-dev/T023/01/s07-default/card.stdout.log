@@ -1,0 +1,2 @@
+[scenario_card] ready case=S07 ctrl=tcp://127.0.0.1:45121 result=tcp://127.0.0.1:52259
+[scenario_card] S07 ok generated=25 sent=24 backpressure=1 overload=0 overwritten=1 retries=0
