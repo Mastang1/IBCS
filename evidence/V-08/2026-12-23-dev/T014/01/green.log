@@ -1,0 +1,182 @@
+command: T014 green host verification
+timestamp_utc: 2026-12-23T11:21:11Z
+base_commit: bd36b9bd06c796fe71b46b666719a8b7e3b4856e
+
+=== configure_host build/host ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+
+=== check_case T014 ===
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: T014
+
+13: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs_fault_shim.so" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests" "--gtest_filter=Fault.*"
+13: Test timeout computed to be: 120
+13: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+13: Note: Google Test filter = Fault.*
+13: [==========] Running 6 tests from 1 test suite.
+13: [----------] Global test environment set-up.
+13: [----------] 6 tests from Fault
+13: [ RUN      ] Fault.Close
+13: [       OK ] Fault.Close (0 ms)
+13: [ RUN      ] Fault.OpenSocket
+13: [       OK ] Fault.OpenSocket (0 ms)
+13: [ RUN      ] Fault.RecvFault
+13: [       OK ] Fault.RecvFault (0 ms)
+13: [ RUN      ] Fault.CtrlSurvives
+13: [       OK ] Fault.CtrlSurvives (199 ms)
+13: [ RUN      ] Fault.Selectors
+13: [       OK ] Fault.Selectors (0 ms)
+13: [ RUN      ] Fault.ReplSend
+13: [       OK ] Fault.ReplSend (5 ms)
+13: [----------] 6 tests from Fault (207 ms total)
+13: 
+13: [----------] Global test environment tear-down
+13: [==========] 6 tests from 1 test suite ran. (207 ms total)
+13: [  PASSED  ] 6 tests.
+1/1 Test #13: T014 .............................   Passed    0.23 sec
+
+The following tests passed:
+	T014
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.25 sec
+check_case_T014_exit=0
+
+=== repeat T014 five times ===
+repeat_1_exit=0
+repeat_2_exit=0
+repeat_3_exit=0
+repeat_4_exit=0
+repeat_5_exit=0
+
+=== regress_host ===
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T013
+
+Total Tests: 14
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/14 Test  #1: T001 .............................   Passed    4.13 sec
+      Start  2: T002
+ 2/14 Test  #2: T002 .............................   Passed   13.81 sec
+      Start  3: T003
+ 3/14 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/14 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/14 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/14 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/14 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/14 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/14 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/14 Test #10: T010 .............................   Passed    0.13 sec
+      Start 11: T011
+11/14 Test #11: T011 .............................   Passed   13.92 sec
+      Start 12: T012
+12/14 Test #12: T012 .............................   Passed    0.52 sec
+      Start 13: T014
+13/14 Test #13: T014 .............................   Passed    0.22 sec
+      Start 14: T013
+14/14 Test #14: T013 .............................   Passed    3.25 sec
+
+100% tests passed, 0 tests failed out of 14
+
+Total Test time (real) =  36.48 sec
+regress_host_exit=0
+
+=== configure_host build/m38 and check_case T013 build/m38 ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+m38_configure_exit=0
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (409 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (311 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (688 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (741 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (538 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (260 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (334 ms)
+1: [----------] 7 tests from Frame (3286 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3286 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.40 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.42 sec
+m38_check_case_T013_exit=0

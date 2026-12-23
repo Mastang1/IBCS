@@ -228,6 +228,17 @@ if(IBCS_BUILD_TESTS)
   target_link_libraries(ibcs_peer PRIVATE cppzmq)
   ibcs_enable_project_warnings(ibcs_peer)
 
+  # T014：仅测试构建的 LD_PRELOAD 故障注入 shim；单独链接 dl 以转发真实
+  # libzmq 符号，不链接、不安装进产品或安装前缀。
+  if(NOT IBCS_SMALL_LIMIT_TREE)
+    add_library(ibcs_fault_shim SHARED tests/support/fault_shim.cpp)
+    target_include_directories(ibcs_fault_shim PRIVATE
+                               ${CMAKE_CURRENT_SOURCE_DIR}/tests
+                               ${ZeroMQ_INCLUDE_DIR})
+    target_link_libraries(ibcs_fault_shim PRIVATE ${CMAKE_DL_LIBS})
+    ibcs_enable_project_warnings(ibcs_fault_shim)
+  endif()
+
   # T002：显式 0 覆盖的专用编译单元。仅当两个宏被显式覆盖为 0 时定义，其静态断言要求
   # 两者为 0；config.py 以覆盖缓存变量配置独立构建并运行 Config.ZeroOverride。
   if("${IBCS_RESULT_PREFER_LATEST}" STREQUAL "0"
@@ -276,6 +287,7 @@ if(IBCS_BUILD_TESTS)
   else()
     add_executable(ibcs_integration_tests tests/integration/wire.cpp
                                             tests/integration/frame.cpp
+                                            tests/integration/fault.cpp
                                             tests/support/peer_process.cpp)
   endif()
   target_include_directories(ibcs_integration_tests PRIVATE
@@ -285,6 +297,10 @@ if(IBCS_BUILD_TESTS)
     ibcs_integration_tests PRIVATE
     "IBCS_PEER_PATH=\"$<TARGET_FILE:ibcs_peer>\"")
   add_dependencies(ibcs_integration_tests ibcs_peer)
+  if(NOT IBCS_SMALL_LIMIT_TREE)
+    target_link_libraries(ibcs_integration_tests PRIVATE ${CMAKE_DL_LIBS})
+    add_dependencies(ibcs_integration_tests ibcs_fault_shim)
+  endif()
   ibcs_enable_project_warnings(ibcs_integration_tests)
 
   enable_testing()
@@ -369,6 +385,18 @@ if(IBCS_BUILD_TESTS)
       COMMAND $<TARGET_FILE:ibcs_integration_tests>
               --gtest_filter=Wire.*)
     set_tests_properties(T012 PROPERTIES TIMEOUT 120)
+
+    # T014：仅在 WSL 测试子进程通过 LD_PRELOAD 加载故障 shim；其余调用转发
+    # 给真实 libzmq。
+    add_test(
+      NAME T014
+      COMMAND ${CMAKE_COMMAND} -E env
+              "LD_PRELOAD=$<TARGET_FILE:ibcs_fault_shim>"
+              $<TARGET_FILE:ibcs_integration_tests>
+              --gtest_filter=Fault.*)
+    set_tests_properties(T014 PROPERTIES TIMEOUT 120
+                         FAIL_REGULAR_EXPRESSION
+                         "Running 0 tests|SKIPPED|DISABLED")
   endif()
 
   add_test(

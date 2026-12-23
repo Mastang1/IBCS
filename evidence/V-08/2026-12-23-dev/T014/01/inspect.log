@@ -1,0 +1,163 @@
+command: T014 build, symbol and isolation inspection
+timestamp_utc: 2026-12-23T11:22:36Z
+base_commit: bd36b9bd06c796fe71b46b666719a8b7e3b4856e
+
+=== git status ===
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-08/2026-12-23-dev/T014/01/environment.txt
+?? evidence/V-08/2026-12-23-dev/T014/01/git-state.txt
+?? evidence/V-08/2026-12-23-dev/T014/01/green.log
+?? evidence/V-08/2026-12-23-dev/T014/01/inspect.log
+?? evidence/V-08/2026-12-23-dev/T014/01/red.log
+?? evidence/V-08/2026-12-23-dev/T014/01/self-test.log
+?? evidence/V-08/2026-12-23-dev/T014/01/summary.md
+?? evidence/V-08/2026-12-23-dev/T014/01/verify.log
+?? evidence/V-09/2026-12-23-dev/T014/01/summary.md
+?? evidence/V-20/2026-12-23-dev/T014/01/summary.md
+?? tests/integration/fault.cpp
+?? tests/support/fault_shim.cpp
+?? tests/support/fault_shim.hpp
+
+=== git diff --stat ===
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 28 ++++++++++++++++++++++++++++
+ docs/build.md                       |  9 +++++----
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 56 insertions(+), 17 deletions(-)
+
+=== protected paths diff against HEAD ===
+protected_diff_exit=0
+
+=== fault references in product and public headers ===
+(none above means product and public headers do not reference the shim)
+
+=== CMake shim/T014/dl lines ===
+231:  # T014：仅测试构建的 LD_PRELOAD 故障注入 shim；单独链接 dl 以转发真实
+234:    add_library(ibcs_fault_shim SHARED tests/support/fault_shim.cpp)
+235:    target_include_directories(ibcs_fault_shim PRIVATE
+238:    target_link_libraries(ibcs_fault_shim PRIVATE ${CMAKE_DL_LIBS})
+239:    ibcs_enable_project_warnings(ibcs_fault_shim)
+301:    target_link_libraries(ibcs_integration_tests PRIVATE ${CMAKE_DL_LIBS})
+302:    add_dependencies(ibcs_integration_tests ibcs_fault_shim)
+389:    # T014：仅在 WSL 测试子进程通过 LD_PRELOAD 加载故障 shim；其余调用转发
+392:      NAME T014
+394:              "LD_PRELOAD=$<TARGET_FILE:ibcs_fault_shim>"
+397:    set_tests_properties(T014 PROPERTIES TIMEOUT 120
+398:                         FAIL_REGULAR_EXPRESSION
+
+=== link commands ===
+: && /usr/bin/c++ -fPIC -g   -shared -Wl,-soname,libibcs_fault_shim.so -o libibcs_fault_shim.so CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o  -ldl && :
+: && /usr/bin/c++ -g  CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/integration/fault.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o -o ibcs_integration_tests  -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host  libibcs.so  /home/tangyp/ibcs-deps/host/lib/libgtest_main.a  -ldl  /home/tangyp/ibcs-deps/host/lib/libgtest.a && :
+
+=== shim ldd and dynamic section ===
+	linux-vdso.so.1 (0x00007602ad70e000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007602ad400000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007602ad000000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007602ad710000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007602ad319000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007602ad6c5000)
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libibcs_fault_shim.so]
+
+=== shim defined dynamic symbols ===
+0000000000002c40 T ibcs_fault_arm
+0000000000002d80 T ibcs_fault_call_count
+0000000000002d54 T ibcs_fault_current_thread
+0000000000002be6 T ibcs_fault_disarm
+0000000000002e05 T ibcs_fault_hit_count
+0000000000002e67 T ibcs_fault_last_hit
+0000000000002d63 T ibcs_fault_last_socket
+0000000000002a93 T ibcs_fault_reset
+0000000000002d2d T ibcs_fault_set_phase
+00000000000029f3 T zmq_msg_recv
+000000000000294e T zmq_send
+000000000000286c T zmq_setsockopt
+00000000000027b3 T zmq_socket
+
+=== integration test ldd and dynamic section ===
+	linux-vdso.so.1 (0x00007128ebe08000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007128ebd3c000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007128eba00000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007128ebc3b000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007128eb9e0000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007128eb600000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007128eb8f8000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007128ebe0a000)
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+
+=== libibcs.so dynamic exports ===
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+
+=== CTest file T014 command and properties ===
+31:add_test(T014 "/usr/bin/cmake" "-E" "env" "LD_PRELOAD=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs_fault_shim.so" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests" "--gtest_filter=Fault.*")
+32:set_tests_properties(T014 PROPERTIES  FAIL_REGULAR_EXPRESSION "Running 0 tests|SKIPPED|DISABLED" TIMEOUT "120" _BACKTRACE_TRIPLES "/mnt/c/tangyapeng/wsl_workspace/ibcs/CMakeLists.txt;391;add_test;/mnt/c/tangyapeng/wsl_workspace/ibcs/CMakeLists.txt;0;")
+
+=== default tree registered tests ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T013
+
+Total Tests: 14
+
+=== minimum-limit tree fault/T014 targets and tests ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+
+=== fresh install prefix contents ===
+./include/ibcs.h
+./include/ibcs_config.h
+./lib/cmake/IBCS/IBCSConfig.cmake
+./lib/cmake/IBCS/IBCSTargets-debug.cmake
+./lib/cmake/IBCS/IBCSTargets.cmake
+./lib/libibcs.so
+
+=== harness environment LD_PRELOAD check ===
+ld_preload_parent_absent
+
+=== build artifact sha256 ===
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+d185997d0106064731a4e7bfc12f6b55824854ed7d4cae0e9c0b54621f6547bc  build/host/libibcs_fault_shim.so
+5d21027bce28d4cf8308b3eaca262dc5dba3bc9782aee603e3adc83722ee3190  build/host/ibcs_peer
+372a79e393a7ac0d70d1aa23e777cbe1726ec03b5d4db72038c47a7d20f1cd35  build/host/ibcs_integration_tests
+
+=== changed/new source sha256 ===
+a1e9dec2866954b139cbb3844944d3dbe92428a4991afa3254fc59390cc42f3f  CMakeLists.txt
+8a1feb4cb8a73ad5e1e93e3c3ca53d94d5e8296128d8012818025649afa4b2b1  AGENTS.md
+2f2da9281569a726c6f64247f387c2a59333fbf876bb807662a1080adff1675b  docs/build.md
+7240f712ee47208aa9a26313b01cd13d4c74ad2cb4fa107aa4c9640b7c698601  docs/testing.md
+6b94e16210a65b212eab5e6534e9dd31041b2961fac2a0cec85beef173812f50  docs/superpowers/handoffs/STATUS.md
+d1f55a9919383b8e6be7b2f16736d628bd7abcb4c1ec514918d7bb04cbaebb05  tests/support/fault_shim.hpp
+8fb3a0e3d16a043ab3f60be8861f9602ebc76b9e68f49e24eba2572d9feb0536  tests/support/fault_shim.cpp
+075c76070c5aeb92d2411901de8a091bec8edaa7be84c065be1da62fc4905296  tests/integration/fault.cpp

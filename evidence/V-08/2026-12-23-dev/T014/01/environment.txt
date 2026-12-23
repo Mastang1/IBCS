@@ -1,0 +1,69 @@
+task: T014 关闭及分配故障
+timestamp_utc: 2026-12-23T11:22:34Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: bd36b9bd06c796fe71b46b666719a8b7e3b4856e
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- changed/new source files sha256 ---
+a1e9dec2866954b139cbb3844944d3dbe92428a4991afa3254fc59390cc42f3f  CMakeLists.txt
+8a1feb4cb8a73ad5e1e93e3c3ca53d94d5e8296128d8012818025649afa4b2b1  AGENTS.md
+2f2da9281569a726c6f64247f387c2a59333fbf876bb807662a1080adff1675b  docs/build.md
+7240f712ee47208aa9a26313b01cd13d4c74ad2cb4fa107aa4c9640b7c698601  docs/testing.md
+6b94e16210a65b212eab5e6534e9dd31041b2961fac2a0cec85beef173812f50  docs/superpowers/handoffs/STATUS.md
+d1f55a9919383b8e6be7b2f16736d628bd7abcb4c1ec514918d7bb04cbaebb05  tests/support/fault_shim.hpp
+8fb3a0e3d16a043ab3f60be8861f9602ebc76b9e68f49e24eba2572d9feb0536  tests/support/fault_shim.cpp
+075c76070c5aeb92d2411901de8a091bec8edaa7be84c065be1da62fc4905296  tests/integration/fault.cpp
+--- unchanged public/product files sha256 ---
+56139648937b458489ebfea97f531b90644c7d67f6a643ff63e2a16cb6fe2e1d  include/ibcs.h
+b0b97d4eac574ef3a4da50e3c1d4e04803fa064a06efbb5b6d19ac5c7ff70564  include/ibcs_config.h
+fc4b32bca49cfbee0048f867e9f26ccbd3d4f1011ab8481663cc222eff1fdfb8  src/api.cpp
+e1647c300a77822d84b468ee5919d8ed68f7d1706af1ce5a9c268977f971fef7  src/channel.cpp
+110bc66900ab1e4b501f04effcc9deeac9fdbbe55aae76d97e4ece885bc1c96e  src/channel.hpp
+49c3fdf2785fcf2197162a1e5717029fd096bce9de2b078c493c92ee943f96c0  src/config.hpp
+600441bb0cca91bdefed150b17a01e0511bc30b7208a32302d81216616547c1a  src/context.cpp
+d5928c8277a526325255bf8ee4988c6ba7cab09d1d0e3967903e6a4710da5085  src/context.hpp
+48b5ad878f1eab22d4fcd64da38d7ae1bc2840bd0f8090223a6e952d2f795fd7  src/deadline.cpp
+11a5162c1d1c4ccf87e99fee74ac4c19101b271ccfac8193a79f71995febab39  src/deadline.hpp
+150394e0974dcfb553d5cf0d61df4246ae268d6c75b5052f9dc4176fab7e1596  src/endpoint.cpp
+4d6e5c07d33f84a06501fb1f278510f7a8b9295c1e321171f6adf32cc912d11e  src/endpoint.hpp
+b7e2a9fd43bbbfb404c2167b6deebcc88fe4a5938bc002836707b36647e315e2  src/ibcs.map
+a1fc7e0fa182f0358962b065ad3798c6a75832c39259cc1ae4d589890f7fe927  src/transport.cpp
+cbd3c05c4ccf89894d622f6dd5a1efeda46ce3bee16075d95d7e1cdf7eb901f1  src/transport.hpp
+--- build artifacts sha256 ---
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+d185997d0106064731a4e7bfc12f6b55824854ed7d4cae0e9c0b54621f6547bc  build/host/libibcs_fault_shim.so
+5d21027bce28d4cf8308b3eaca262dc5dba3bc9782aee603e3adc83722ee3190  build/host/ibcs_peer
+372a79e393a7ac0d70d1aa23e777cbe1726ec03b5d4db72038c47a7d20f1cd35  build/host/ibcs_integration_tests
+50853c1f7b63c26663e5be9e9fb8fa5a702bb54e022f93b31a66cf9d7464a6a4  build/m38/libibcs.so
+9e568645422f6702a2b509c6111bffaa53ce631d2bd33a42e734dfff3518f78b  build/m38/ibcs_integration_tests
+--- shim wiring summary ---
+shim link: : && /usr/bin/c++ -fPIC -g   -shared -Wl,-soname,libibcs_fault_shim.so -o libibcs_fault_shim.so CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o  -ldl && :
+test link: : && /usr/bin/c++ -g  CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/integration/fault.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o -o ibcs_integration_tests  -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host  libibcs.so  /home/tangyp/ibcs-deps/host/lib/libgtest_main.a  -ldl  /home/tangyp/ibcs-deps/host/lib/libgtest.a && :
+shim NEEDED: \1 \1 \1 
+test NEEDED: \1 \1 \1 \1 \1 
+ld_preload_parent_absent
+installed files:
+./include/ibcs.h
+./include/ibcs_config.h
+./lib/cmake/IBCS/IBCSConfig.cmake
+./lib/cmake/IBCS/IBCSTargets-debug.cmake
+./lib/cmake/IBCS/IBCSTargets.cmake
+./lib/libibcs.so
+default tests: 14
+m38 tests: 1
+--- temporary negative control ---
+tmp_copy=/tmp/ibcs-t014-negctl (removed after red.log capture)

@@ -1,0 +1,35 @@
+task: T014 关闭及分配故障
+timestamp_utc: 2026-12-23T11:22:34Z
+command: git -c core.autocrlf=true rev-parse HEAD
+bd36b9bd06c796fe71b46b666719a8b7e3b4856e
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-08/2026-12-23-dev/T014/01/environment.txt
+?? evidence/V-08/2026-12-23-dev/T014/01/git-state.txt
+?? evidence/V-08/2026-12-23-dev/T014/01/green.log
+?? evidence/V-08/2026-12-23-dev/T014/01/inspect.log
+?? evidence/V-08/2026-12-23-dev/T014/01/red.log
+?? evidence/V-08/2026-12-23-dev/T014/01/self-test.log
+?? evidence/V-08/2026-12-23-dev/T014/01/summary.md
+?? evidence/V-08/2026-12-23-dev/T014/01/verify.log
+?? evidence/V-09/2026-12-23-dev/T014/01/summary.md
+?? evidence/V-20/2026-12-23-dev/T014/01/summary.md
+?? tests/integration/fault.cpp
+?? tests/support/fault_shim.cpp
+?? tests/support/fault_shim.hpp
+command: git -c core.autocrlf=true diff --stat
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 28 ++++++++++++++++++++++++++++
+ docs/build.md                       |  9 +++++----
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 56 insertions(+), 17 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+note: working tree uncommitted; base commit bd36b9bd06c796fe71b46b666719a8b7e3b4856e; public headers, product C++ sources, version script, requirements, specs, plans and verification scripts unchanged

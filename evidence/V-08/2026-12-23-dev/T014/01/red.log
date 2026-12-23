@@ -1,0 +1,989 @@
+command: T014 negative controls in temporary copy
+timestamp_utc: 2026-12-23T11:21:03Z
+base_commit: bd36b9bd06c796fe71b46b666719a8b7e3b4856e
+tmp_copy=/tmp/ibcs-t014-negctl (removed after capture)
+note: initial pass-through red run before full injection failed
+      Fault.Close/OpenSocket/CtrlSurvives/ReplSend with hits=0;
+      negative controls below reproduce un-hit and product faults.
+
+=== baseline copy build and T014 ===
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /home/tangyp/bin/python (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t014-negctl/build
+[1/17] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/17] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/17] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[4/17] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[5/17] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[6/17] Linking CXX shared library libibcs_fault_shim.so
+[7/17] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[8/17] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[9/17] Linking CXX static library libibcs_core.a
+[10/17] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[11/17] Linking CXX shared library libibcs.so
+[12/17] Linking CXX executable ibcs_peer
+[13/17] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o
+[14/17] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o
+[15/17] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/fault.cpp.o
+[16/17] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+[17/17] Linking CXX executable ibcs_integration_tests
+UpdateCTestConfiguration  from :/tmp/ibcs-t014-negctl/build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t014-negctl/build/DartConfiguration.tcl
+Test project /tmp/ibcs-t014-negctl/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: T014
+
+13: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t014-negctl/build/libibcs_fault_shim.so" "/tmp/ibcs-t014-negctl/build/ibcs_integration_tests" "--gtest_filter=Fault.*"
+13: Test timeout computed to be: 120
+13: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+13: Note: Google Test filter = Fault.*
+13: [==========] Running 6 tests from 1 test suite.
+13: [----------] Global test environment set-up.
+13: [----------] 6 tests from Fault
+13: [ RUN      ] Fault.Close
+13: [       OK ] Fault.Close (0 ms)
+13: [ RUN      ] Fault.OpenSocket
+13: [       OK ] Fault.OpenSocket (0 ms)
+13: [ RUN      ] Fault.RecvFault
+13: [       OK ] Fault.RecvFault (0 ms)
+13: [ RUN      ] Fault.CtrlSurvives
+13: [       OK ] Fault.CtrlSurvives (197 ms)
+13: [ RUN      ] Fault.Selectors
+13: [       OK ] Fault.Selectors (0 ms)
+13: [ RUN      ] Fault.ReplSend
+13: [       OK ] Fault.ReplSend (3 ms)
+13: [----------] 6 tests from Fault (202 ms total)
+13: 
+13: [----------] Global test environment tear-down
+13: [==========] 6 tests from 1 test suite ran. (202 ms total)
+13: [  PASSED  ] 6 tests.
+1/1 Test #13: T014 .............................   Passed    0.21 sec
+
+The following tests passed:
+	T014
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.22 sec
+negctl_baseline_exit=0
+
+=== negative control A: injection match disabled (un-hit must fail) ===
+[1/2] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[2/2] Linking CXX shared library libibcs_fault_shim.so
+UpdateCTestConfiguration  from :/tmp/ibcs-t014-negctl/build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t014-negctl/build/DartConfiguration.tcl
+Test project /tmp/ibcs-t014-negctl/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: T014
+
+13: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t014-negctl/build/libibcs_fault_shim.so" "/tmp/ibcs-t014-negctl/build/ibcs_integration_tests" "--gtest_filter=Fault.*"
+13: Test timeout computed to be: 120
+13: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+13: Note: Google Test filter = Fault.*
+13: [==========] Running 6 tests from 1 test suite.
+13: [----------] Global test environment set-up.
+13: [----------] 6 tests from Fault
+13: [ RUN      ] Fault.Close
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:481: Failure
+13: Expected equality of these values:
+13:   closeStatus
+13:     Which is: 0
+13:   IBCS_IO
+13:     Which is: -6
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:483: Failure
+13: Expected equality of these values:
+13:   hits
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:486: Failure
+13: Value of: api.lastHitOp(&hit)
+13:   Actual: false
+13: Expected: true
+13: 
+13: [  FAILED  ] Fault.Close (0 ms)
+13: [ RUN      ] Fault.OpenSocket
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:372: Failure
+13: Expected equality of these values:
+13:   status
+13:     Which is: 0
+13:   expectedStatus
+13:     Which is: -8
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:373: Failure
+13: Value of: slotEmpty
+13:   Actual: false
+13: Expected: true
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:374: Failure
+13: Expected equality of these values:
+13:   hits
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:375: Failure
+13: Value of: haveHit
+13:   Actual: false
+13: Expected: true
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:372: Failure
+13: Expected equality of these values:
+13:   status
+13:     Which is: 0
+13:   expectedStatus
+13:     Which is: -6
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:373: Failure
+13: Value of: slotEmpty
+13:   Actual: false
+13: Expected: true
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:374: Failure
+13: Expected equality of these values:
+13:   hits
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:375: Failure
+13: Value of: haveHit
+13:   Actual: false
+13: Expected: true
+13: 
+13: [  FAILED  ] Fault.OpenSocket (0 ms)
+13: [ RUN      ] Fault.RecvFault
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:423: Failure
+13: Expected equality of these values:
+13:   recvStatus
+13:     Which is: -3
+13:   expectedStatus
+13:     Which is: -8
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:426: Failure
+13: Expected equality of these values:
+13:   hits
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:427: Failure
+13: Value of: haveHit
+13:   Actual: false
+13: Expected: true
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:439: Failure
+13: Expected equality of these values:
+13:   ibcsRecvMessage(server, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &actualLen, 0U)
+13:     Which is: -3
+13:   IBCS_STATE
+13:     Which is: -2
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:447: Failure
+13: Expected equality of these values:
+13:   recvStatus
+13:     Which is: -3
+13:   expectedStatus
+13:     Which is: -8
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:448: Failure
+13: Expected equality of these values:
+13:   api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT)
+13:     Which is: 1
+13:   0U
+13:     Which is: 0
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:449: Failure
+13: Expected equality of these values:
+13:   api.hitCountOp()
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:423: Failure
+13: Expected equality of these values:
+13:   recvStatus
+13:     Which is: -3
+13:   expectedStatus
+13:     Which is: -6
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:426: Failure
+13: Expected equality of these values:
+13:   hits
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:427: Failure
+13: Value of: haveHit
+13:   Actual: false
+13: Expected: true
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:439: Failure
+13: Expected equality of these values:
+13:   ibcsRecvMessage(server, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &actualLen, 0U)
+13:     Which is: -3
+13:   IBCS_STATE
+13:     Which is: -2
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:447: Failure
+13: Expected equality of these values:
+13:   recvStatus
+13:     Which is: -3
+13:   expectedStatus
+13:     Which is: -6
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:448: Failure
+13: Expected equality of these values:
+13:   api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT)
+13:     Which is: 1
+13:   0U
+13:     Which is: 0
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:449: Failure
+13: Expected equality of these values:
+13:   api.hitCountOp()
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: [  FAILED  ] Fault.RecvFault (0 ms)
+13: [ RUN      ] Fault.CtrlSurvives
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:595: Failure
+13: Expected equality of these values:
+13:   closeStatus
+13:     Which is: 0
+13:   IBCS_IO
+13:     Which is: -6
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:597: Failure
+13: Expected equality of these values:
+13:   hits
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:599: Failure
+13: Value of: api.lastHitOp(&hit)
+13:   Actual: false
+13: Expected: true
+13: 
+13: [  FAILED  ] Fault.CtrlSurvives (201 ms)
+13: [ RUN      ] Fault.Selectors
+13: [       OK ] Fault.Selectors (0 ms)
+13: [ RUN      ] Fault.ReplSend
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:803: Failure
+13: Expected equality of these values:
+13:   sendStatus
+13:     Which is: 0
+13:   IBCS_TIMEOUT
+13:     Which is: -3
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:804: Failure
+13: Expected equality of these values:
+13:   hits
+13:     Which is: 0
+13:   1U
+13:     Which is: 1
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:806: Failure
+13: Value of: api.lastHitOp(&hit)
+13:   Actual: false
+13: Expected: true
+13: 
+13: [  FAILED  ] Fault.ReplSend (3 ms)
+13: [----------] 6 tests from Fault (207 ms total)
+13: 
+13: [----------] Global test environment tear-down
+13: [==========] 6 tests from 1 test suite ran. (207 ms total)
+13: [  PASSED  ] 1 test.
+13: [  FAILED  ] 5 tests, listed below:
+13: [  FAILED  ] Fault.Close
+13: [  FAILED  ] Fault.OpenSocket
+13: [  FAILED  ] Fault.RecvFault
+13: [  FAILED  ] Fault.CtrlSurvives
+13: [  FAILED  ] Fault.ReplSend
+13: 
+13:  5 FAILED TESTS
+1/1 Test #13: T014 .............................***Failed    0.23 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Fault.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from Fault
+[ RUN      ] Fault.Close
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:481: Failure
+Expected equality of these values:
+  closeStatus
+    Which is: 0
+  IBCS_IO
+    Which is: -6
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:483: Failure
+Expected equality of these values:
+  hits
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:486: Failure
+Value of: api.lastHitOp(&hit)
+  Actual: false
+Expected: true
+
+[  FAILED  ] Fault.Close (0 ms)
+[ RUN      ] Fault.OpenSocket
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:372: Failure
+Expected equality of these values:
+  status
+    Which is: 0
+  expectedStatus
+    Which is: -8
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:373: Failure
+Value of: slotEmpty
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:374: Failure
+Expected equality of these values:
+  hits
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:375: Failure
+Value of: haveHit
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:372: Failure
+Expected equality of these values:
+  status
+    Which is: 0
+  expectedStatus
+    Which is: -6
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:373: Failure
+Value of: slotEmpty
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:374: Failure
+Expected equality of these values:
+  hits
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:375: Failure
+Value of: haveHit
+  Actual: false
+Expected: true
+
+[  FAILED  ] Fault.OpenSocket (0 ms)
+[ RUN      ] Fault.RecvFault
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:423: Failure
+Expected equality of these values:
+  recvStatus
+    Which is: -3
+  expectedStatus
+    Which is: -8
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:426: Failure
+Expected equality of these values:
+  hits
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:427: Failure
+Value of: haveHit
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:439: Failure
+Expected equality of these values:
+  ibcsRecvMessage(server, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &actualLen, 0U)
+    Which is: -3
+  IBCS_STATE
+    Which is: -2
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:447: Failure
+Expected equality of these values:
+  recvStatus
+    Which is: -3
+  expectedStatus
+    Which is: -8
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:448: Failure
+Expected equality of these values:
+  api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT)
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:449: Failure
+Expected equality of these values:
+  api.hitCountOp()
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:423: Failure
+Expected equality of these values:
+  recvStatus
+    Which is: -3
+  expectedStatus
+    Which is: -6
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:426: Failure
+Expected equality of these values:
+  hits
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:427: Failure
+Value of: haveHit
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:439: Failure
+Expected equality of these values:
+  ibcsRecvMessage(server, buffer.data(), static_cast<std::uint32_t>(buffer.size()), &actualLen, 0U)
+    Which is: -3
+  IBCS_STATE
+    Which is: -2
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:447: Failure
+Expected equality of these values:
+  recvStatus
+    Which is: -3
+  expectedStatus
+    Which is: -6
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:448: Failure
+Expected equality of these values:
+  api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT)
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:449: Failure
+Expected equality of these values:
+  api.hitCountOp()
+    Which is: 0
+  1U
+    Which is: 1
+
+[  FAILED  ] Fault.RecvFault (0 ms)
+[ RUN      ] Fault.CtrlSurvives
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:595: Failure
+Expected equality of these values:
+  closeStatus
+    Which is: 0
+  IBCS_IO
+    Which is: -6
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:597: Failure
+Expected equality of these values:
+  hits
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:599: Failure
+Value of: api.lastHitOp(&hit)
+  Actual: false
+Expected: true
+
+[  FAILED  ] Fault.CtrlSurvives (201 ms)
+[ RUN      ] Fault.Selectors
+[       OK ] Fault.Selectors (0 ms)
+[ RUN      ] Fault.ReplSend
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:803: Failure
+Expected equality of these values:
+  sendStatus
+    Which is: 0
+  IBCS_TIMEOUT
+    Which is: -3
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:804: Failure
+Expected equality of these values:
+  hits
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:806: Failure
+Value of: api.lastHitOp(&hit)
+  Actual: false
+Expected: true
+
+[  FAILED  ] Fault.ReplSend (3 ms)
+[----------] 6 tests from Fault (207 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (207 ms total)
+[  PASSED  ] 1 test.
+[  FAILED  ] 5 tests, listed below:
+[  FAILED  ] Fault.Close
+[  FAILED  ] Fault.OpenSocket
+[  FAILED  ] Fault.RecvFault
+[  FAILED  ] Fault.CtrlSurvives
+[  FAILED  ] Fault.ReplSend
+
+ 5 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.24 sec
+
+The following tests FAILED:
+	 13 - T014 (Failed)
+Errors while running CTest
+negctl_unhit_exit=8
+
+=== negative control B: closeNormal swallows LINGER failure ===
+[1/6] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[2/6] Linking CXX shared library libibcs_fault_shim.so
+[3/6] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[4/6] Linking CXX static library libibcs_core.a
+[5/6] Linking CXX shared library libibcs.so
+[6/6] Linking CXX executable ibcs_integration_tests
+UpdateCTestConfiguration  from :/tmp/ibcs-t014-negctl/build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t014-negctl/build/DartConfiguration.tcl
+Test project /tmp/ibcs-t014-negctl/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: T014
+
+13: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t014-negctl/build/libibcs_fault_shim.so" "/tmp/ibcs-t014-negctl/build/ibcs_integration_tests" "--gtest_filter=Fault.*"
+13: Test timeout computed to be: 120
+13: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+13: Note: Google Test filter = Fault.*
+13: [==========] Running 6 tests from 1 test suite.
+13: [----------] Global test environment set-up.
+13: [----------] 6 tests from Fault
+13: [ RUN      ] Fault.Close
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:481: Failure
+13: Expected equality of these values:
+13:   closeStatus
+13:     Which is: 0
+13:   IBCS_IO
+13:     Which is: -6
+13: 
+13: [  FAILED  ] Fault.Close (0 ms)
+13: [ RUN      ] Fault.OpenSocket
+13: [       OK ] Fault.OpenSocket (0 ms)
+13: [ RUN      ] Fault.RecvFault
+13: [       OK ] Fault.RecvFault (0 ms)
+13: [ RUN      ] Fault.CtrlSurvives
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:595: Failure
+13: Expected equality of these values:
+13:   closeStatus
+13:     Which is: 0
+13:   IBCS_IO
+13:     Which is: -6
+13: 
+13: [  FAILED  ] Fault.CtrlSurvives (202 ms)
+13: [ RUN      ] Fault.Selectors
+13: [       OK ] Fault.Selectors (0 ms)
+13: [ RUN      ] Fault.ReplSend
+13: [       OK ] Fault.ReplSend (2 ms)
+13: [----------] 6 tests from Fault (207 ms total)
+13: 
+13: [----------] Global test environment tear-down
+13: [==========] 6 tests from 1 test suite ran. (207 ms total)
+13: [  PASSED  ] 4 tests.
+13: [  FAILED  ] 2 tests, listed below:
+13: [  FAILED  ] Fault.Close
+13: [  FAILED  ] Fault.CtrlSurvives
+13: 
+13:  2 FAILED TESTS
+1/1 Test #13: T014 .............................***Failed    0.22 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Fault.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from Fault
+[ RUN      ] Fault.Close
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:481: Failure
+Expected equality of these values:
+  closeStatus
+    Which is: 0
+  IBCS_IO
+    Which is: -6
+
+[  FAILED  ] Fault.Close (0 ms)
+[ RUN      ] Fault.OpenSocket
+[       OK ] Fault.OpenSocket (0 ms)
+[ RUN      ] Fault.RecvFault
+[       OK ] Fault.RecvFault (0 ms)
+[ RUN      ] Fault.CtrlSurvives
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:595: Failure
+Expected equality of these values:
+  closeStatus
+    Which is: 0
+  IBCS_IO
+    Which is: -6
+
+[  FAILED  ] Fault.CtrlSurvives (202 ms)
+[ RUN      ] Fault.Selectors
+[       OK ] Fault.Selectors (0 ms)
+[ RUN      ] Fault.ReplSend
+[       OK ] Fault.ReplSend (2 ms)
+[----------] 6 tests from Fault (207 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (207 ms total)
+[  PASSED  ] 4 tests.
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] Fault.Close
+[  FAILED  ] Fault.CtrlSurvives
+
+ 2 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.23 sec
+
+The following tests FAILED:
+	 13 - T014 (Failed)
+Errors while running CTest
+negctl_close_swallow_exit=8
+
+=== negative control C: closeChannel leaves slot occupied ===
+[1/5] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[2/5] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[3/5] Linking CXX static library libibcs_core.a
+[4/5] Linking CXX shared library libibcs.so
+[5/5] Linking CXX executable ibcs_integration_tests
+UpdateCTestConfiguration  from :/tmp/ibcs-t014-negctl/build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t014-negctl/build/DartConfiguration.tcl
+Test project /tmp/ibcs-t014-negctl/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: T014
+
+13: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t014-negctl/build/libibcs_fault_shim.so" "/tmp/ibcs-t014-negctl/build/ibcs_integration_tests" "--gtest_filter=Fault.*"
+13: Test timeout computed to be: 120
+13: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+13: Note: Google Test filter = Fault.*
+13: [==========] Running 6 tests from 1 test suite.
+13: [----------] Global test environment set-up.
+13: [----------] 6 tests from Fault
+13: [ RUN      ] Fault.Close
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:482: Failure
+13: Expected equality of these values:
+13:   channel
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:499: Failure
+13: Expected equality of these values:
+13:   second
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: [  FAILED  ] Fault.Close (0 ms)
+13: [ RUN      ] Fault.OpenSocket
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:530: Failure
+13: Expected equality of these values:
+13:   channel
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: [  FAILED  ] Fault.OpenSocket (0 ms)
+13: [ RUN      ] Fault.RecvFault
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:446: Failure
+13: Expected equality of these values:
+13:   server
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:446: Failure
+13: Expected equality of these values:
+13:   server
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: [  FAILED  ] Fault.RecvFault (0 ms)
+13: [ RUN      ] Fault.CtrlSurvives
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:596: Failure
+13: Expected equality of these values:
+13:   result
+13:     Which is: 0x5ce09f77b660
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:626: Failure
+13: Expected equality of these values:
+13:   result
+13:     Which is: 0x5ce09f77b660
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:634: Failure
+13: Expected equality of these values:
+13:   ctrl
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: [  FAILED  ] Fault.CtrlSurvives (200 ms)
+13: [ RUN      ] Fault.Selectors
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:673: Failure
+13: Expected equality of these values:
+13:   channel
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:692: Failure
+13: Expected equality of these values:
+13:   channel
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:711: Failure
+13: Expected equality of these values:
+13:   channel
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:729: Failure
+13: Expected equality of these values:
+13:   channel
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:747: Failure
+13: Expected equality of these values:
+13:   channel
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: [  FAILED  ] Fault.Selectors (1 ms)
+13: [ RUN      ] Fault.ReplSend
+13: /tmp/ibcs-t014-negctl/tests/integration/fault.cpp:827: Failure
+13: Expected equality of these values:
+13:   server
+13:     Which is: 0x5ce09f770ed0
+13:   nullptr
+13:     Which is: (nullptr)
+13: 
+13: [  FAILED  ] Fault.ReplSend (3 ms)
+13: [----------] 6 tests from Fault (206 ms total)
+13: 
+13: [----------] Global test environment tear-down
+13: [==========] 6 tests from 1 test suite ran. (206 ms total)
+13: [  PASSED  ] 0 tests.
+13: [  FAILED  ] 6 tests, listed below:
+13: [  FAILED  ] Fault.Close
+13: [  FAILED  ] Fault.OpenSocket
+13: [  FAILED  ] Fault.RecvFault
+13: [  FAILED  ] Fault.CtrlSurvives
+13: [  FAILED  ] Fault.Selectors
+13: [  FAILED  ] Fault.ReplSend
+13: 
+13:  6 FAILED TESTS
+1/1 Test #13: T014 .............................***Failed    0.23 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Fault.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from Fault
+[ RUN      ] Fault.Close
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:482: Failure
+Expected equality of these values:
+  channel
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:499: Failure
+Expected equality of these values:
+  second
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+[  FAILED  ] Fault.Close (0 ms)
+[ RUN      ] Fault.OpenSocket
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:530: Failure
+Expected equality of these values:
+  channel
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+[  FAILED  ] Fault.OpenSocket (0 ms)
+[ RUN      ] Fault.RecvFault
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:446: Failure
+Expected equality of these values:
+  server
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:446: Failure
+Expected equality of these values:
+  server
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+[  FAILED  ] Fault.RecvFault (0 ms)
+[ RUN      ] Fault.CtrlSurvives
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:596: Failure
+Expected equality of these values:
+  result
+    Which is: 0x5ce09f77b660
+  nullptr
+    Which is: (nullptr)
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:626: Failure
+Expected equality of these values:
+  result
+    Which is: 0x5ce09f77b660
+  nullptr
+    Which is: (nullptr)
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:634: Failure
+Expected equality of these values:
+  ctrl
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+[  FAILED  ] Fault.CtrlSurvives (200 ms)
+[ RUN      ] Fault.Selectors
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:673: Failure
+Expected equality of these values:
+  channel
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:692: Failure
+Expected equality of these values:
+  channel
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:711: Failure
+Expected equality of these values:
+  channel
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:729: Failure
+Expected equality of these values:
+  channel
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:747: Failure
+Expected equality of these values:
+  channel
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+[  FAILED  ] Fault.Selectors (1 ms)
+[ RUN      ] Fault.ReplSend
+/tmp/ibcs-t014-negctl/tests/integration/fault.cpp:827: Failure
+Expected equality of these values:
+  server
+    Which is: 0x5ce09f770ed0
+  nullptr
+    Which is: (nullptr)
+
+[  FAILED  ] Fault.ReplSend (3 ms)
+[----------] 6 tests from Fault (206 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (206 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 6 tests, listed below:
+[  FAILED  ] Fault.Close
+[  FAILED  ] Fault.OpenSocket
+[  FAILED  ] Fault.RecvFault
+[  FAILED  ] Fault.CtrlSurvives
+[  FAILED  ] Fault.Selectors
+[  FAILED  ] Fault.ReplSend
+
+ 6 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.24 sec
+
+The following tests FAILED:
+	 13 - T014 (Failed)
+Errors while running CTest
+negctl_slot_not_cleared_exit=8
+
+summary: baseline_exit=0 unhit_exit=8 close_swallow_exit=8 slot_not_cleared_exit=8
