@@ -165,7 +165,7 @@ function(ibcs_enable_project_warnings target)
 endfunction()
 
 # M2-M6 内部实现静态库：PIC、默认隐藏符号，仅由测试与共享库私有链接。
-add_library(ibcs_core STATIC src/endpoint.cpp)
+add_library(ibcs_core STATIC src/endpoint.cpp src/deadline.cpp)
 set_target_properties(ibcs_core PROPERTIES
                       POSITION_INDEPENDENT_CODE ON
                       CXX_VISIBILITY_PRESET hidden
@@ -183,7 +183,8 @@ if(IBCS_BUILD_TESTS)
   target_link_libraries(ibcs_peer PRIVATE cppzmq)
   ibcs_enable_project_warnings(ibcs_peer)
 
-  add_executable(ibcs_unit_tests tests/unit/endpoint.cpp)
+  add_executable(ibcs_unit_tests tests/unit/endpoint.cpp
+                                 tests/unit/deadline.cpp)
   target_include_directories(ibcs_unit_tests PRIVATE
                              ${CMAKE_CURRENT_SOURCE_DIR}/src
                              ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -227,4 +228,10 @@ if(IBCS_BUILD_TESTS)
     COMMAND $<TARGET_FILE:ibcs_unit_tests>
             --gtest_filter=IBCS_ENDPOINT_T.*)
   set_tests_properties(T003 PROPERTIES TIMEOUT 120)
+
+  add_test(
+    NAME T004
+    COMMAND $<TARGET_FILE:ibcs_unit_tests>
+            --gtest_filter=IBCS_DEADLINE_T.*)
+  set_tests_properties(T004 PROPERTIES TIMEOUT 120)
 endif()

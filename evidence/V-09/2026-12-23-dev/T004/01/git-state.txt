@@ -1,0 +1,23 @@
+task: T004 单调等待预算
+timestamp_utc: 2026-12-23T07:28:59Z
+command: git rev-parse HEAD
+eb1f639eda5bde0e5a50f17f908ea133f2e02aad
+command: git status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-09/
+?? evidence/V-21/2026-12-23-dev/T004/
+?? src/deadline.cpp
+?? src/deadline.hpp
+?? tests/unit/deadline.cpp
+command: git diff --stat
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 11 +++++++++--
+ docs/build.md                       |  7 ++++---
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 36 insertions(+), 18 deletions(-)
+note: working tree uncommitted; base commit eb1f639eda5bde0e5a50f17f908ea133f2e02aad

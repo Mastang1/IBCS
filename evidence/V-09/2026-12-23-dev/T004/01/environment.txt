@@ -1,0 +1,25 @@
+task: T004 单调等待预算
+timestamp_utc: 2026-12-23T07:27:30Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: eb1f639eda5bde0e5a50f17f908ea133f2e02aad
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- source files sha256 ---
+3e674c8204c956994fcaae8365b94068e91211a7ad86c336cbb7b3eddb72a832  CMakeLists.txt
+11a5162c1d1c4ccf87e99fee74ac4c19101b271ccfac8193a79f71995febab39  src/deadline.hpp
+48b5ad878f1eab22d4fcd64da38d7ae1bc2840bd0f8090223a6e952d2f795fd7  src/deadline.cpp
+af359eeb689ccd4a6d60ea91c0dfea169a0d54a980aaf7cd0f2e5cd5fe74d3cd  tests/unit/deadline.cpp

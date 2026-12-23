@@ -1,6 +1,6 @@
 # IBCS · 检查范围与测试
 
-2026-12-23 · 当前阶段为实现与验证（六份设计文档与 [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已获批，范围 T001–T036）。T001 已建立主机依赖前缀、CMake 主机构建与 CTest 入口；T002 已创建公开头 `include/ibcs.h`、`include/ibcs_config.h`、内部 M7 配置常量 `src/config.hpp` 与配置矩阵主机测试；T003 已实现 M4 端点解析与复制、隐藏 PIC 的 `ibcs_core` 静态库与单元测试 `tests/unit/endpoint.cpp`。通信库其余单元与产品测试尚未创建。本页记录测试环境、当前检查范围、尚未验证的事项与缺口，以及后续产品测试的接入方式。
+2026-12-23 · 当前阶段为实现与验证（六份设计文档与 [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已获批，范围 T001–T036）。T001 已建立主机依赖前缀、CMake 主机构建与 CTest 入口；T002 已创建公开头 `include/ibcs.h`、`include/ibcs_config.h`、内部 M7 配置常量 `src/config.hpp` 与配置矩阵主机测试；T003 已实现 M4 端点解析与复制、隐藏 PIC 的 `ibcs_core` 静态库与单元测试 `tests/unit/endpoint.cpp`；T004 已实现 M5 单调等待预算 `IBCS_DEADLINE_T` 与单元测试 `tests/unit/deadline.cpp`。通信库其余单元与产品测试尚未创建。本页记录测试环境、当前检查范围、尚未验证的事项与缺口，以及后续产品测试的接入方式。
 
 ## 测试环境
 
@@ -18,10 +18,10 @@
 3. `CLAUDE.md` 只写一行 `@AGENTS.md`；`.cursor/rules/project.mdc` 设置 `alwaysApply: true` 且只引用仓库根目录 `AGENTS.md`。
 4. 若 `docs/superpowers/plans/` 存在 `README.md` 以外的文件，则 `docs/superpowers/specs/*.md` 中必须至少有一份文件顶部元数据含唯一的 `status: approved`。正文示例、草稿和已替代版本不计。
 5. 设计文档（`docs/superpowers/specs/*.md`）元数据与职责边界检查：顶部元数据须含 `date` 与唯一 `status`（`draft`/`approved`/`superseded`）；不得包含后续计划、任务清单、进度/交接、评审要点等设计职责外内容（代码块内示例除外）。规则见 [conventions.md](conventions.md) “编写或修改设计文档（Superpowers 规范）”。
-6. 发现自写 C/C++ 源码时检查基础静态规则：禁止 TAB；禁止定义以 `__` 或 `_` 加大写字母开头的保留宏名。排除 `.git/`、`refs/`、`build/`、`third_party/`、`third-party/`、`3rdparty/`、`vendor/`、`external/`、`generated/`、`node_modules/`、`dist/`、`out/`、缓存目录及生成代码文件（`*.generated.*`、`*_generated.*`、`*.g.*`、`*.pb.*`）。当前自写 C/C++ 源码为 `include/ibcs.h`、`include/ibcs_config.h`、`src/config.hpp`、`src/endpoint.hpp`、`src/endpoint.cpp`、`tests/tools/deps.cpp`、`tests/unit/config.cpp`、`tests/unit/endpoint.cpp`（8 个文件）。同一组文件还执行强制格式检查：以仓库根 `.clang-format`（4 空格、80 列、Allman、无 TAB）运行 `clang-format --dry-run --Werror`，任一文件不合规失败；并由 `scripts/check_coding_standard.py` 检查《辰至半导体嵌入式软件编程规范 V0.3》可机检规则：单行不超过 80 字符、禁止直接调用 `printf`/`assert`、禁止 `union`、C 文件禁止 `//` 注释。
+6. 发现自写 C/C++ 源码时检查基础静态规则：禁止 TAB；禁止定义以 `__` 或 `_` 加大写字母开头的保留宏名。排除 `.git/`、`refs/`、`build/`、`third_party/`、`third-party/`、`3rdparty/`、`vendor/`、`external/`、`generated/`、`node_modules/`、`dist/`、`out/`、缓存目录及生成代码文件（`*.generated.*`、`*_generated.*`、`*.g.*`、`*.pb.*`）。当前自写 C/C++ 源码为 `include/ibcs.h`、`include/ibcs_config.h`、`src/config.hpp`、`src/endpoint.hpp`、`src/endpoint.cpp`、`src/deadline.hpp`、`src/deadline.cpp`、`tests/tools/deps.cpp`、`tests/unit/config.cpp`、`tests/unit/endpoint.cpp`、`tests/unit/deadline.cpp`（11 个文件）。同一组文件还执行强制格式检查：以仓库根 `.clang-format`（4 空格、80 列、Allman、无 TAB）运行 `clang-format --dry-run --Werror`，任一文件不合规失败；并由 `scripts/check_coding_standard.py` 检查《辰至半导体嵌入式软件编程规范 V0.3》可机检规则：单行不超过 80 字符、禁止直接调用 `printf`/`assert`、禁止 `union`、C 文件禁止 `//` 注释。
 7. 设计文档（`docs/superpowers/specs/*.md`）中标记为 `c`、`cpp`、`c++`、`h`、`hpp`、`cc` 的围栏代码块同样以仓库根 `.clang-format` 执行 `clang-format --dry-run --Werror`，并检查行宽不超过 80、禁止直接调用 `printf`/`assert`、禁止 `union`、C 代码块禁止 `//` 注释（`scripts/check_doc_code_format.py`），不合规失败。`clang-format` 依次取 `CLANG_FORMAT`、PATH、`$HOME/.local/bin`，缺失时退出码 2。
 8. 需求追溯检查 `python docs/requirements/check.py`：只校验记录、引用与矩阵一致性。
-9. 发现 `CMakeLists.txt` 时执行产品构建与主机测试：要求 `HOST_DEPS`（默认 `$HOME/ibcs-deps/host`）含 ZeroMQ 4.3.5、cppzmq 4.10.0、GTest 1.14.0 包配置及 `cmake`、`ctest`、`ninja`，缺失时退出码 2；在 `build/verify` 配置并构建，运行全部 CTest 并核对注册数、实际执行数、失败数与跳过/禁用/未运行项。当前注册 3 项：`T001`（`tests/contract/deps.py` 正反配置检查 + `ibcs_peer` 探针）、`T002`（`tests/contract/config.py` 配置矩阵与覆盖构建 `Config.ZeroOverride` GTest）、`T003`（`ibcs_unit_tests` 运行 `IBCS_ENDPOINT_T.*` GTest：端点解析、独立固定缓冲复制、失败保持不变与边界表驱动）。
+9. 发现 `CMakeLists.txt` 时执行产品构建与主机测试：要求 `HOST_DEPS`（默认 `$HOME/ibcs-deps/host`）含 ZeroMQ 4.3.5、cppzmq 4.10.0、GTest 1.14.0 包配置及 `cmake`、`ctest`、`ninja`，缺失时退出码 2；在 `build/verify` 配置并构建，运行全部 CTest 并核对注册数、实际执行数、失败数与跳过/禁用/未运行项。当前注册 4 项：`T001`（`tests/contract/deps.py` 正反配置检查 + `ibcs_peer` 探针）、`T002`（`tests/contract/config.py` 配置矩阵与覆盖构建 `Config.ZeroOverride` GTest）、`T003`（`ibcs_unit_tests` 运行 `IBCS_ENDPOINT_T.*` GTest：端点解析、独立固定缓冲复制、失败保持不变与边界表驱动）、`T004`（`ibcs_unit_tests` 运行 `IBCS_DEADLINE_T.*` GTest：向上取整与截断、分片共享截止点、显式 0 与正预算耗尽区分、饱和加法与 `steady_clock` 纳秒换算）。
 10. 自测 `./scripts/verify.sh --self-test`：在临时目录模拟文件缺失、错误引用、参数错误、不同审批状态、设计文档元数据与职责边界、C/C++ 静态规则、强制格式检查（源码与设计文档代码块）、编码规范机检（行宽、printf/assert、union、C 文件 `//` 注释）、clang-format 缺失、排除目录，以及产品构建缺依赖、零测试、跳过用例、原文档副本与单测试通过（50 项）。
 
 脚本只能检查状态标记与结构；执行前仍须人工核实用户批准记录、规格类型、版本，以及计划与设计的对应关系。
@@ -32,10 +32,11 @@
 - T001 主机依赖与测试入口已通过主机验证：`Deps.Exact` 正反配置检查与 `ibcs_peer` PUSH/PULL 本地 TCP 探针（`41 00 42`）成功；证据保存于 `evidence/V-03/2026-12-23-dev/T001/01/` 与 `evidence/V-18/2026-12-23-dev/T001/01/`。该结果仅为主机预验证，V-03、V-18 仍未通过。
 - T002 公开头与预处理配置已通过主机预验证：C11/C++17 默认值与覆盖值一致，M 37/38/2147483647/2147483648、HWM 0/1/2147483646/2147483647、超时 0/4294967295/4294967296、策略 0/1/2 及 `2 & 1`、未定义标识符按配置诊断接受或拒绝，缺失头文件不计为负例成功；CMake 缓存变量（含显式 0）传播到编译定义，`Config.ZeroOverride` GTest 通过。证据保存于 `evidence/V-21/2026-12-23-dev/T002/01/`（V-12、V-17 为同目录索引）。该结果仅为主机预验证，V-12、V-17、V-21 仍未通过。
 - T003 端点解析与复制已通过主机预验证：`parseEndpoint` 仅接受规范 `tcp://<IPv4>:<port>`，32 字节固定缓冲最多检查 28 字节，先验证后复制；表驱动覆盖空串、通配、主机名、IPv6、首段 0/224、段值 256、端口 0/080/65536、超长/未终止与前后缀异常，失败逐字节比对输出不变，接受回环与边界正例；`ibcs_core` 为隐藏符号（`-fvisibility=hidden -fvisibility-inlines-hidden`）的 PIC 静态库并接收一致的配置编译定义。证据保存于 `evidence/V-12/2026-12-23-dev/T003/01/`（V-02、V-18 为同目录索引）。该结果仅为主机预验证，V-02、V-12、V-18 仍未通过。
+- T004 单调等待预算已通过主机预验证：`IBCS_DEADLINE_T` 以 `steady_clock` 纳秒与饱和加法构造截止点，`remainingMs` 先除后按余数上取整并截到 `INT32_MAX`；固定起点剩 1 ns 为 1 ms、恰好到期为 0，分片与中断共享同一截止点，显式 0 与正预算已耗尽可区分，`UINT64_MAX−5` 起点不溢出。证据保存于 `evidence/V-09/2026-12-23-dev/T004/01/`（V-21 为同目录索引）。该结果仅为主机预验证，V-09、V-21 仍未通过。
 - 2026-12-23 按用户指示统一设计文档 C/C++ 代码块与公开头格式，并在 `verify.sh` 强制 clang-format 检查（自写 C/C++ 源码与设计文档代码块）；验证见 `evidence/V-21/2026-12-23-dev/T002/02/`。
 - 2026-12-23 按用户 U12（IN-47）指示将[辰至半导体嵌入式软件编程规范 V0.3](coding-standard.md)设为唯一编码规范：公开接口名称、类型与排版按规范调整（五函数改为 `ibcsOpenChannel` 等），设计/计划/需求/测试同步；格式基线改为 80 列、Allman 大括号并重新格式化；`verify.sh` 新增 `scripts/check_coding_standard.py` 并扩展 `scripts/check_doc_code_format.py`，自测 50 项；验证见 `evidence/V-21/2026-12-23-dev/T002/03/`。V-12、V-17、V-21 仍为“未执行”（仅主机预验证）。
 - V-01 至 V-14、V-17 至 V-22 未执行。V-23 为 Q3 采集条件评审。
-- 通信库仅实现 M4 端点单元与 `ibcs_core` 静态库；其余单元与产品测试尚未创建；零测试、全部禁用或全部跳过不能作为产品测试通过的证据。
+- 通信库仅实现 M4 端点单元、M5 预算单元与 `ibcs_core` 静态库；其余单元与产品测试尚未创建；零测试、全部禁用或全部跳过不能作为产品测试通过的证据。
 
 ## 四场景产品门禁与职责检查
 
@@ -46,7 +47,7 @@
 ## 尚未验证与缺口
 
 - 通信功能、性能、双板运行与真实算法联调均未验证。
-- 方案 A 已确定 C ABI 与 C++ 实现；工具链与依赖版本见 [06 详细设计](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)（已获批）。T001 已接入主机构建与 CTest 入口，T002 已创建公开头与配置常量，T003 已实现端点解析与复制及 `ibcs_core`；通信库其余实现、静态分析目标与其余产品测试尚未创建。
+- 方案 A 已确定 C ABI 与 C++ 实现；工具链与依赖版本见 [06 详细设计](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)（已获批）。T001 已接入主机构建与 CTest 入口，T002 已创建公开头与配置常量，T003 已实现端点解析与复制及 `ibcs_core`，T004 已实现单调等待预算；通信库其余实现、静态分析目标与其余产品测试尚未创建。
 - V-13、V-14 分别测试慢消费双配置和有效空集合。V-21、V-22 复核宏覆盖与透明传输。
 - Harness 检查通过不代表设计已批准或产品通过；主机探针与构建检查不代表 V-03、V-18 已通过或双板已验证。
 

@@ -1,0 +1,435 @@
+task: T004 单调等待预算
+timestamp_utc: 2026-12-23T07:24:48Z
+base_commit: eb1f639eda5bde0e5a50f17f908ea133f2e02aad
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T004
+[1/4] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[2/4] Linking CXX static library libibcs_core.a
+[3/4] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/deadline.cpp.o
+[4/4] Linking CXX executable ibcs_unit_tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 4
+    Start 4: T004
+
+4: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_unit_tests "--gtest_filter=IBCS_DEADLINE_T.*"
+4: Test timeout computed to be: 120
+4: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+4: Note: Google Test filter = IBCS_DEADLINE_T.*
+4: [==========] Running 5 tests from 1 test suite.
+4: [----------] Global test environment set-up.
+4: [----------] 5 tests from IBCS_DEADLINE_T
+4: [ RUN      ] IBCS_DEADLINE_T.Slice
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:46: Failure
+4: Expected equality of these values:
+4:   IBCS_DEADLINE_T(0U, 100U).remainingMs(70000000U)
+4:     Which is: 0
+4:   30
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:47: Failure
+4: Expected equality of these values:
+4:   IBCS_DEADLINE_T(0U, IBCS_TEST_TIMEOUT_MS_MAX).remainingMs(0U)
+4:     Which is: 0
+4:   IBCS_TEST_REMAIN_MS_MAX
+4:     Which is: 2147483647
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:52: Failure
+4: Value of: budget.expired(0U)
+4:   Actual: true
+4: Expected: false
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:53: Failure
+4: Expected equality of these values:
+4:   budget.remainingMs(0U)
+4:     Which is: 0
+4:   100
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:54: Failure
+4: Expected equality of these values:
+4:   budget.remainingMs(1U)
+4:     Which is: 0
+4:   100
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:55: Failure
+4: Expected equality of these values:
+4:   budget.remainingMs(25000000U)
+4:     Which is: 0
+4:   75
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:56: Failure
+4: Expected equality of these values:
+4:   budget.remainingMs(70000000U)
+4:     Which is: 0
+4:   30
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:57: Failure
+4: Expected equality of these values:
+4:   budget.remainingMs(99999999U)
+4:     Which is: 0
+4:   1
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:58: Failure
+4: Value of: budget.expired(99999999U)
+4:   Actual: true
+4: Expected: false
+4: 
+4: [  FAILED  ] IBCS_DEADLINE_T.Slice (1 ms)
+4: [ RUN      ] IBCS_DEADLINE_T.InterruptedSlices
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+4: Expected equality of these values:
+4:   remaining
+4:     Which is: 0
+4:   expected[i]
+4:     Which is: 50
+4: Google Test trace:
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1000000000
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+4: Expected equality of these values:
+4:   remaining
+4:     Which is: 0
+4:   expected[i]
+4:     Which is: 50
+4: Google Test trace:
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1000000001
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+4: Expected equality of these values:
+4:   remaining
+4:     Which is: 0
+4:   expected[i]
+4:     Which is: 40
+4: Google Test trace:
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1010000000
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+4: Expected equality of these values:
+4:   remaining
+4:     Which is: 0
+4:   expected[i]
+4:     Which is: 25
+4: Google Test trace:
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1025000000
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+4: Expected equality of these values:
+4:   remaining
+4:     Which is: 0
+4:   expected[i]
+4:     Which is: 1
+4: Google Test trace:
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1049999999
+4: 
+4: [  FAILED  ] IBCS_DEADLINE_T.InterruptedSlices (0 ms)
+4: [ RUN      ] IBCS_DEADLINE_T.ZeroBudget
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:98: Failure
+4: Value of: positive.expired(500U)
+4:   Actual: true
+4: Expected: false
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:99: Failure
+4: Expected equality of these values:
+4:   positive.remainingMs(500U)
+4:     Which is: 0
+4:   1
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:100: Failure
+4: Value of: positive.expired(1000499U)
+4:   Actual: true
+4: Expected: false
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:101: Failure
+4: Expected equality of these values:
+4:   positive.remainingMs(1000499U)
+4:     Which is: 0
+4:   1
+4: 
+4: [  FAILED  ] IBCS_DEADLINE_T.ZeroBudget (0 ms)
+4: [ RUN      ] IBCS_DEADLINE_T.Saturate
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:118: Failure
+4: Value of: budget.expired(start)
+4:   Actual: true
+4: Expected: false
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:119: Failure
+4: Expected equality of these values:
+4:   budget.remainingMs(start)
+4:     Which is: 0
+4:   1
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:120: Failure
+4: Value of: budget.expired(IBCS_TEST_NS_MAX - 1U)
+4:   Actual: true
+4: Expected: false
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:121: Failure
+4: Expected equality of these values:
+4:   budget.remainingMs(IBCS_TEST_NS_MAX - 1U)
+4:     Which is: 0
+4:   1
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:126: Failure
+4: Value of: huge.expired(0U)
+4:   Actual: true
+4: Expected: false
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:127: Failure
+4: Expected equality of these values:
+4:   huge.remainingMs(0U)
+4:     Which is: 0
+4:   IBCS_TEST_REMAIN_MS_MAX
+4:     Which is: 2147483647
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:128: Failure
+4: Expected equality of these values:
+4:   huge.remainingMs(1U)
+4:     Which is: 0
+4:   IBCS_TEST_REMAIN_MS_MAX
+4:     Which is: 2147483647
+4: 
+4: [  FAILED  ] IBCS_DEADLINE_T.Saturate (0 ms)
+4: [ RUN      ] IBCS_DEADLINE_T.MonotonicNow
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:140: Failure
+4: Value of: budget.expired(IBCS_DEADLINE_T::nowNs())
+4:   Actual: true
+4: Expected: false
+4: 
+4: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:142: Failure
+4: Expected: (remaining) > (0), actual: 0 vs 0
+4: 
+4: [  FAILED  ] IBCS_DEADLINE_T.MonotonicNow (0 ms)
+4: [----------] 5 tests from IBCS_DEADLINE_T (1 ms total)
+4: 
+4: [----------] Global test environment tear-down
+4: [==========] 5 tests from 1 test suite ran. (1 ms total)
+4: [  PASSED  ] 0 tests.
+4: [  FAILED  ] 5 tests, listed below:
+4: [  FAILED  ] IBCS_DEADLINE_T.Slice
+4: [  FAILED  ] IBCS_DEADLINE_T.InterruptedSlices
+4: [  FAILED  ] IBCS_DEADLINE_T.ZeroBudget
+4: [  FAILED  ] IBCS_DEADLINE_T.Saturate
+4: [  FAILED  ] IBCS_DEADLINE_T.MonotonicNow
+4: 
+4:  5 FAILED TESTS
+1/1 Test #4: T004 .............................***Failed    0.08 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = IBCS_DEADLINE_T.*
+[==========] Running 5 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 5 tests from IBCS_DEADLINE_T
+[ RUN      ] IBCS_DEADLINE_T.Slice
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:46: Failure
+Expected equality of these values:
+  IBCS_DEADLINE_T(0U, 100U).remainingMs(70000000U)
+    Which is: 0
+  30
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:47: Failure
+Expected equality of these values:
+  IBCS_DEADLINE_T(0U, IBCS_TEST_TIMEOUT_MS_MAX).remainingMs(0U)
+    Which is: 0
+  IBCS_TEST_REMAIN_MS_MAX
+    Which is: 2147483647
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:52: Failure
+Value of: budget.expired(0U)
+  Actual: true
+Expected: false
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:53: Failure
+Expected equality of these values:
+  budget.remainingMs(0U)
+    Which is: 0
+  100
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:54: Failure
+Expected equality of these values:
+  budget.remainingMs(1U)
+    Which is: 0
+  100
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:55: Failure
+Expected equality of these values:
+  budget.remainingMs(25000000U)
+    Which is: 0
+  75
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:56: Failure
+Expected equality of these values:
+  budget.remainingMs(70000000U)
+    Which is: 0
+  30
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:57: Failure
+Expected equality of these values:
+  budget.remainingMs(99999999U)
+    Which is: 0
+  1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:58: Failure
+Value of: budget.expired(99999999U)
+  Actual: true
+Expected: false
+
+[  FAILED  ] IBCS_DEADLINE_T.Slice (1 ms)
+[ RUN      ] IBCS_DEADLINE_T.InterruptedSlices
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+Expected equality of these values:
+  remaining
+    Which is: 0
+  expected[i]
+    Which is: 50
+Google Test trace:
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1000000000
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+Expected equality of these values:
+  remaining
+    Which is: 0
+  expected[i]
+    Which is: 50
+Google Test trace:
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1000000001
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+Expected equality of these values:
+  remaining
+    Which is: 0
+  expected[i]
+    Which is: 40
+Google Test trace:
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1010000000
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+Expected equality of these values:
+  remaining
+    Which is: 0
+  expected[i]
+    Which is: 25
+Google Test trace:
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1025000000
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:79: Failure
+Expected equality of these values:
+  remaining
+    Which is: 0
+  expected[i]
+    Which is: 1
+Google Test trace:
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:77: 1049999999
+
+[  FAILED  ] IBCS_DEADLINE_T.InterruptedSlices (0 ms)
+[ RUN      ] IBCS_DEADLINE_T.ZeroBudget
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:98: Failure
+Value of: positive.expired(500U)
+  Actual: true
+Expected: false
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:99: Failure
+Expected equality of these values:
+  positive.remainingMs(500U)
+    Which is: 0
+  1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:100: Failure
+Value of: positive.expired(1000499U)
+  Actual: true
+Expected: false
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:101: Failure
+Expected equality of these values:
+  positive.remainingMs(1000499U)
+    Which is: 0
+  1
+
+[  FAILED  ] IBCS_DEADLINE_T.ZeroBudget (0 ms)
+[ RUN      ] IBCS_DEADLINE_T.Saturate
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:118: Failure
+Value of: budget.expired(start)
+  Actual: true
+Expected: false
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:119: Failure
+Expected equality of these values:
+  budget.remainingMs(start)
+    Which is: 0
+  1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:120: Failure
+Value of: budget.expired(IBCS_TEST_NS_MAX - 1U)
+  Actual: true
+Expected: false
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:121: Failure
+Expected equality of these values:
+  budget.remainingMs(IBCS_TEST_NS_MAX - 1U)
+    Which is: 0
+  1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:126: Failure
+Value of: huge.expired(0U)
+  Actual: true
+Expected: false
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:127: Failure
+Expected equality of these values:
+  huge.remainingMs(0U)
+    Which is: 0
+  IBCS_TEST_REMAIN_MS_MAX
+    Which is: 2147483647
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:128: Failure
+Expected equality of these values:
+  huge.remainingMs(1U)
+    Which is: 0
+  IBCS_TEST_REMAIN_MS_MAX
+    Which is: 2147483647
+
+[  FAILED  ] IBCS_DEADLINE_T.Saturate (0 ms)
+[ RUN      ] IBCS_DEADLINE_T.MonotonicNow
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:140: Failure
+Value of: budget.expired(IBCS_DEADLINE_T::nowNs())
+  Actual: true
+Expected: false
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/deadline.cpp:142: Failure
+Expected: (remaining) > (0), actual: 0 vs 0
+
+[  FAILED  ] IBCS_DEADLINE_T.MonotonicNow (0 ms)
+[----------] 5 tests from IBCS_DEADLINE_T (1 ms total)
+
+[----------] Global test environment tear-down
+[==========] 5 tests from 1 test suite ran. (1 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 5 tests, listed below:
+[  FAILED  ] IBCS_DEADLINE_T.Slice
+[  FAILED  ] IBCS_DEADLINE_T.InterruptedSlices
+[  FAILED  ] IBCS_DEADLINE_T.ZeroBudget
+[  FAILED  ] IBCS_DEADLINE_T.Saturate
+[  FAILED  ] IBCS_DEADLINE_T.MonotonicNow
+
+ 5 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.10 sec
+
+The following tests FAILED:
+	  4 - T004 (Failed)
+Errors while running CTest
+check_case_exit=8
