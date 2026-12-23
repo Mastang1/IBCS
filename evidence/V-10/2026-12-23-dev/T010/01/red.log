@@ -1,0 +1,1032 @@
+task: T010 参数和后置条件矩阵
+timestamp_utc: 2026-12-23T10:02:17Z
+base_commit: e346a6b576c4a3debb734aa947efab7d9469c648
+method: T007-T009 already implement the required M1/M2 argument and phase guards; per plan execution convention #2 the correct implementation was not broken to manufacture a red; negative controls were run in a /tmp scratch copy with product sources unchanged.
+--- baseline: unmodified current tree (expected pass, not a red light) ---
+command: check_case T010
+ninja: no work to do.
+build_exit=0
+count_check_exit=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 10
+    Start 10: T010
+
+10: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=Arguments.*"
+10: Test timeout computed to be: 120
+10: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+10: Note: Google Test filter = Arguments.*
+10: [==========] Running 6 tests from 1 test suite.
+10: [----------] Global test environment set-up.
+10: [----------] 6 tests from Arguments
+10: [ RUN      ] Arguments.Guard
+10: [       OK ] Arguments.Guard (1 ms)
+10: [ RUN      ] Arguments.ParameterGuards
+10: [       OK ] Arguments.ParameterGuards (0 ms)
+10: [ RUN      ] Arguments.RoleSequences
+10: [       OK ] Arguments.RoleSequences (5 ms)
+10: [ RUN      ] Arguments.Limit
+10: [       OK ] Arguments.Limit (3 ms)
+10: [ RUN      ] Arguments.Capacity
+10: [       OK ] Arguments.Capacity (2 ms)
+10: [ RUN      ] Arguments.RebuildPhase
+10: [       OK ] Arguments.RebuildPhase (108 ms)
+10: [----------] 6 tests from Arguments (122 ms total)
+10: 
+10: [----------] Global test environment tear-down
+10: [==========] 6 tests from 1 test suite ran. (122 ms total)
+10: [  PASSED  ] 6 tests.
+1/1 Test #10: T010 .............................   Passed    0.14 sec
+
+The following tests passed:
+	T010
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.16 sec
+check_case_exit=0
+--- negative controls: /tmp scratch copy (mutations A, B and C with diffs and ctest outputs) ---
+=== scratch tree: /tmp/ibcs-t010-negctl (unmodified baseline) ===
+configure_exit=0
+baseline_build_exit=0
+UpdateCTestConfiguration  from :/tmp/ibcs-t010-negctl/negbuild/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t010-negctl/negbuild/DartConfiguration.tcl
+Test project /tmp/ibcs-t010-negctl/negbuild
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 10
+    Start 10: T010
+
+10: Test command: /tmp/ibcs-t010-negctl/negbuild/ibcs_contract_tests "--gtest_filter=Arguments.*"
+10: Test timeout computed to be: 120
+10: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+10: Note: Google Test filter = Arguments.*
+10: [==========] Running 6 tests from 1 test suite.
+10: [----------] Global test environment set-up.
+10: [----------] 6 tests from Arguments
+10: [ RUN      ] Arguments.Guard
+10: [       OK ] Arguments.Guard (0 ms)
+10: [ RUN      ] Arguments.ParameterGuards
+10: [       OK ] Arguments.ParameterGuards (0 ms)
+10: [ RUN      ] Arguments.RoleSequences
+10: [       OK ] Arguments.RoleSequences (4 ms)
+10: [ RUN      ] Arguments.Limit
+10: [       OK ] Arguments.Limit (3 ms)
+10: [ RUN      ] Arguments.Capacity
+10: [       OK ] Arguments.Capacity (2 ms)
+10: [ RUN      ] Arguments.RebuildPhase
+10: [       OK ] Arguments.RebuildPhase (103 ms)
+10: [----------] 6 tests from Arguments (115 ms total)
+10: 
+10: [----------] Global test environment tear-down
+10: [==========] 6 tests from 1 test suite ran. (115 ms total)
+10: [  PASSED  ] 6 tests.
+1/1 Test #10: T010 .............................   Passed    0.12 sec
+
+The following tests passed:
+	T010
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.12 sec
+baseline_ctest_exit=0
+
+=== NEGCTL A: remove *actualLen clear in src/api.cpp ibcsRecvMessage ===
+--- /mnt/c/tangyapeng/wsl_workspace/ibcs/src/api.cpp	2026-12-23 17:43:57.775895900 +0800
++++ src/api.cpp	2026-12-23 18:01:15.518295546 +0800
+@@ -160,7 +160,7 @@
+         {
+             return IBCS_INVALID;
+         }
+-        *actualLen = 0U;
++        /* negctl A: length slot clear removed */
+         if (nullptr == channel)
+         {
+             return IBCS_INVALID;
+mutation_a_build_exit=0
+UpdateCTestConfiguration  from :/tmp/ibcs-t010-negctl/negbuild/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t010-negctl/negbuild/DartConfiguration.tcl
+Test project /tmp/ibcs-t010-negctl/negbuild
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 10
+    Start 10: T010
+
+10: Test command: /tmp/ibcs-t010-negctl/negbuild/ibcs_contract_tests "--gtest_filter=Arguments.*"
+10: Test timeout computed to be: 120
+10: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+10: Note: Google Test filter = Arguments.*
+10: [==========] Running 6 tests from 1 test suite.
+10: [----------] Global test environment set-up.
+10: [----------] 6 tests from Arguments
+10: [ RUN      ] Arguments.Guard
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:666: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:721: Failure
+10: Expected equality of these values:
+10:   received
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:755: Failure
+10: Expected equality of these values:
+10:   received
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:721: Failure
+10: Expected equality of these values:
+10:   received
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:755: Failure
+10: Expected equality of these values:
+10:   received
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: [  FAILED  ] Arguments.Guard (1 ms)
+10: [ RUN      ] Arguments.ParameterGuards
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:806: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:811: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:853: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:857: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:876: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:880: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: [  FAILED  ] Arguments.ParameterGuards (0 ms)
+10: [ RUN      ] Arguments.RoleSequences
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:925: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:949: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:975: Failure
+10: Expected equality of these values:
+10:   result.awaitBadRecv.length
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:987: Failure
+10: Expected equality of these values:
+10:   result.repeatRecv.length
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:990: Failure
+10: Expected equality of these values:
+10:   result.zeroRecv.length
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1027: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1044: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: [  FAILED  ] Arguments.RoleSequences (4 ms)
+10: [ RUN      ] Arguments.Limit
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1132: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: [  FAILED  ] Arguments.Limit (3 ms)
+10: [ RUN      ] Arguments.Capacity
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: [  FAILED  ] Arguments.Capacity (2 ms)
+10: [ RUN      ] Arguments.RebuildPhase
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1442: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 99
+10:   0U
+10:     Which is: 0
+10: 
+10: [  FAILED  ] Arguments.RebuildPhase (102 ms)
+10: [----------] 6 tests from Arguments (114 ms total)
+10: 
+10: [----------] Global test environment tear-down
+10: [==========] 6 tests from 1 test suite ran. (114 ms total)
+10: [  PASSED  ] 0 tests.
+10: [  FAILED  ] 6 tests, listed below:
+10: [  FAILED  ] Arguments.Guard
+10: [  FAILED  ] Arguments.ParameterGuards
+10: [  FAILED  ] Arguments.RoleSequences
+10: [  FAILED  ] Arguments.Limit
+10: [  FAILED  ] Arguments.Capacity
+10: [  FAILED  ] Arguments.RebuildPhase
+10: 
+10:  6 FAILED TESTS
+1/1 Test #10: T010 .............................***Failed    0.12 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Arguments.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from Arguments
+[ RUN      ] Arguments.Guard
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:666: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:721: Failure
+Expected equality of these values:
+  received
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:755: Failure
+Expected equality of these values:
+  received
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:721: Failure
+Expected equality of these values:
+  received
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:755: Failure
+Expected equality of these values:
+  received
+    Which is: 99
+  0U
+    Which is: 0
+
+[  FAILED  ] Arguments.Guard (1 ms)
+[ RUN      ] Arguments.ParameterGuards
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:806: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:811: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:853: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:857: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:876: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:880: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+[  FAILED  ] Arguments.ParameterGuards (0 ms)
+[ RUN      ] Arguments.RoleSequences
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:925: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:949: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:975: Failure
+Expected equality of these values:
+  result.awaitBadRecv.length
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:987: Failure
+Expected equality of these values:
+  result.repeatRecv.length
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:990: Failure
+Expected equality of these values:
+  result.zeroRecv.length
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1027: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1044: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+[  FAILED  ] Arguments.RoleSequences (4 ms)
+[ RUN      ] Arguments.Limit
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1132: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+[  FAILED  ] Arguments.Limit (3 ms)
+[ RUN      ] Arguments.Capacity
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1280: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+[  FAILED  ] Arguments.Capacity (2 ms)
+[ RUN      ] Arguments.RebuildPhase
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1442: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 99
+  0U
+    Which is: 0
+
+[  FAILED  ] Arguments.RebuildPhase (102 ms)
+[----------] 6 tests from Arguments (114 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (114 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 6 tests, listed below:
+[  FAILED  ] Arguments.Guard
+[  FAILED  ] Arguments.ParameterGuards
+[  FAILED  ] Arguments.RoleSequences
+[  FAILED  ] Arguments.Limit
+[  FAILED  ] Arguments.Capacity
+[  FAILED  ] Arguments.RebuildPhase
+
+ 6 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.12 sec
+
+The following tests FAILED:
+	 10 - T010 (Failed)
+Errors while running CTest
+mutation_a_ctest_exit=8
+
+=== NEGCTL B: check M+1 limit before role/phase guard in src/channel.cpp sendMessage ===
+--- /mnt/c/tangyapeng/wsl_workspace/ibcs/src/channel.cpp	2026-12-23 17:43:57.770142600 +0800
++++ src/channel.cpp	2026-12-23 18:01:16.267260368 +0800
+@@ -316,14 +316,14 @@
+                               (IBCS_CHANNEL_PHASE_SENDABLE == channel->phase);
+     const bool rpcReplier = (IBCS_RPC_SERVER == channel->role) &&
+                             (IBCS_CHANNEL_PHASE_AWAIT_REPLY == channel->phase);
+-    if (!streamSender && !rpcReplier)
+-    {
+-        return IBCS_STATE;
+-    }
+     if (len > static_cast<std::uint32_t>(IBCS_CONFIG_MAX_MESSAGE_BYTES))
+     {
+         return IBCS_LIMIT;
+     }
++    if (!streamSender && !rpcReplier)
++    {
++        return IBCS_STATE;
++    }
+ 
+     try
+     {
+mutation_b_build_exit=0
+UpdateCTestConfiguration  from :/tmp/ibcs-t010-negctl/negbuild/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t010-negctl/negbuild/DartConfiguration.tcl
+Test project /tmp/ibcs-t010-negctl/negbuild
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 10
+    Start 10: T010
+
+10: Test command: /tmp/ibcs-t010-negctl/negbuild/ibcs_contract_tests "--gtest_filter=Arguments.*"
+10: Test timeout computed to be: 120
+10: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+10: Note: Google Test filter = Arguments.*
+10: [==========] Running 6 tests from 1 test suite.
+10: [----------] Global test environment set-up.
+10: [----------] 6 tests from Arguments
+10: [ RUN      ] Arguments.Guard
+10: [       OK ] Arguments.Guard (0 ms)
+10: [ RUN      ] Arguments.ParameterGuards
+10: [       OK ] Arguments.ParameterGuards (0 ms)
+10: [ RUN      ] Arguments.RoleSequences
+10: [       OK ] Arguments.RoleSequences (4 ms)
+10: [ RUN      ] Arguments.Limit
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1105: Failure
+10: Expected equality of these values:
+10:   ibcsSendMessage(rx, overLimitBuffer.data(), overLimit, 0U)
+10:     Which is: -5
+10:   IBCS_STATE
+10:     Which is: -2
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1181: Failure
+10: Expected equality of these values:
+10:   ibcsSendMessage(client, overLimitBuffer.data(), overLimit, 0U)
+10:     Which is: -5
+10:   IBCS_STATE
+10:     Which is: -2
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1207: Failure
+10: Expected equality of these values:
+10:   result.earlySend
+10:     Which is: -5
+10:   IBCS_STATE
+10:     Which is: -2
+10: 
+10: [  FAILED  ] Arguments.Limit (3 ms)
+10: [ RUN      ] Arguments.Capacity
+10: [       OK ] Arguments.Capacity (2 ms)
+10: [ RUN      ] Arguments.RebuildPhase
+10: [       OK ] Arguments.RebuildPhase (102 ms)
+10: [----------] 6 tests from Arguments (113 ms total)
+10: 
+10: [----------] Global test environment tear-down
+10: [==========] 6 tests from 1 test suite ran. (113 ms total)
+10: [  PASSED  ] 5 tests.
+10: [  FAILED  ] 1 test, listed below:
+10: [  FAILED  ] Arguments.Limit
+10: 
+10:  1 FAILED TEST
+1/1 Test #10: T010 .............................***Failed    0.12 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Arguments.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from Arguments
+[ RUN      ] Arguments.Guard
+[       OK ] Arguments.Guard (0 ms)
+[ RUN      ] Arguments.ParameterGuards
+[       OK ] Arguments.ParameterGuards (0 ms)
+[ RUN      ] Arguments.RoleSequences
+[       OK ] Arguments.RoleSequences (4 ms)
+[ RUN      ] Arguments.Limit
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1105: Failure
+Expected equality of these values:
+  ibcsSendMessage(rx, overLimitBuffer.data(), overLimit, 0U)
+    Which is: -5
+  IBCS_STATE
+    Which is: -2
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1181: Failure
+Expected equality of these values:
+  ibcsSendMessage(client, overLimitBuffer.data(), overLimit, 0U)
+    Which is: -5
+  IBCS_STATE
+    Which is: -2
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1207: Failure
+Expected equality of these values:
+  result.earlySend
+    Which is: -5
+  IBCS_STATE
+    Which is: -2
+
+[  FAILED  ] Arguments.Limit (3 ms)
+[ RUN      ] Arguments.Capacity
+[       OK ] Arguments.Capacity (2 ms)
+[ RUN      ] Arguments.RebuildPhase
+[       OK ] Arguments.RebuildPhase (102 ms)
+[----------] 6 tests from Arguments (113 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (113 ms total)
+[  PASSED  ] 5 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Arguments.Limit
+
+ 1 FAILED TEST
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.12 sec
+
+The following tests FAILED:
+	 10 - T010 (Failed)
+Errors while running CTest
+mutation_b_ctest_exit=8
+
+=== NEGCTL C: accept STREAM_TX in M2 recvMessage phase guard ===
+--- /mnt/c/tangyapeng/wsl_workspace/ibcs/src/channel.cpp	2026-12-23 17:43:57.770142600 +0800
++++ src/channel.cpp	2026-12-23 18:01:17.214304440 +0800
+@@ -391,9 +391,8 @@
+     {
+         return IBCS_INVALID;
+     }
+-    const bool streamReceiver =
+-        (IBCS_STREAM_RX == channel->role) &&
+-        (IBCS_CHANNEL_PHASE_RECEIVABLE == channel->phase);
++    const bool streamReceiver = (IBCS_STREAM_RX == channel->role) ||
++                                (IBCS_STREAM_TX == channel->role);
+     const bool rpcReceiver = (IBCS_RPC_SERVER == channel->role) &&
+                              (IBCS_CHANNEL_PHASE_AWAIT_RECV == channel->phase);
+     if (!streamReceiver && !rpcReceiver)
+mutation_c_build_exit=0
+UpdateCTestConfiguration  from :/tmp/ibcs-t010-negctl/negbuild/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t010-negctl/negbuild/DartConfiguration.tcl
+Test project /tmp/ibcs-t010-negctl/negbuild
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 10
+    Start 10: T010
+
+10: Test command: /tmp/ibcs-t010-negctl/negbuild/ibcs_contract_tests "--gtest_filter=Arguments.*"
+10: Test timeout computed to be: 120
+10: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+10: Note: Google Test filter = Arguments.*
+10: [==========] Running 6 tests from 1 test suite.
+10: [----------] Global test environment set-up.
+10: [----------] 6 tests from Arguments
+10: [ RUN      ] Arguments.Guard
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:664: Failure
+10: Expected equality of these values:
+10:   ibcsRecvMessage(tx, buffer.data(), 4U, &actualLen, 0U)
+10:     Which is: -6
+10:   IBCS_STATE
+10:     Which is: -2
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:718: Failure
+10: Expected equality of these values:
+10:   ibcsRecvMessage(channel, receive.data(), IBCS_ARG_BUFFER_BYTES, &received, 0U)
+10:     Which is: -6
+10:   IBCS_STATE
+10:     Which is: -2
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:744: Failure
+10: Expected equality of these values:
+10:   ibcsSendMessage(channel, payload, payloadSize, 0U)
+10:     Which is: -2
+10:   IBCS_TIMEOUT
+10:     Which is: -3
+10: 
+10: [  FAILED  ] Arguments.Guard (1 ms)
+10: [ RUN      ] Arguments.ParameterGuards
+10: [       OK ] Arguments.ParameterGuards (0 ms)
+10: [ RUN      ] Arguments.RoleSequences
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1024: Failure
+10: Expected equality of these values:
+10:   ibcsRecvMessage(tx, buffer.data(), IBCS_ARG_BUFFER_BYTES, &actualLen, 0U)
+10:     Which is: -6
+10:   IBCS_STATE
+10:     Which is: -2
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1046: Failure
+10: Expected equality of these values:
+10:   ibcsSendMessage(tx, payload, 4U, ms)
+10:     Which is: -2
+10:   IBCS_OK
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1049: Failure
+10: Expected equality of these values:
+10:   ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES, &actualLen, ms)
+10:     Which is: -3
+10:   IBCS_OK
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1052: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 0
+10:   4U
+10:     Which is: 4
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1053: Failure
+10: Expected equality of these values:
+10:   buffer[0]
+10:     Which is: '\xA5' (165)
+10:   0x41U
+10:     Which is: 65
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1054: Failure
+10: Expected equality of these values:
+10:   buffer[1]
+10:     Which is: '\xA5' (165)
+10:   0x00U
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1055: Failure
+10: Expected equality of these values:
+10:   buffer[2]
+10:     Which is: '\xA5' (165)
+10:   0xFFU
+10:     Which is: 255
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1056: Failure
+10: Expected equality of these values:
+10:   buffer[3]
+10:     Which is: '\xA5' (165)
+10:   0x42U
+10:     Which is: 66
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1061: Failure
+10: Expected equality of these values:
+10:   ibcsSendMessage(tx, secondPayload, 2U, ms)
+10:     Which is: -2
+10:   IBCS_OK
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1064: Failure
+10: Expected equality of these values:
+10:   ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES, &actualLen, ms)
+10:     Which is: -3
+10:   IBCS_OK
+10:     Which is: 0
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1067: Failure
+10: Expected equality of these values:
+10:   actualLen
+10:     Which is: 0
+10:   2U
+10:     Which is: 2
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1068: Failure
+10: Expected equality of these values:
+10:   buffer[0]
+10:     Which is: '\xA5' (165)
+10:   0x10U
+10:     Which is: 16
+10: 
+10: /tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1069: Failure
+10: Expected equality of these values:
+10:   buffer[1]
+10:     Which is: '\xA5' (165)
+10:   0x20U
+10:     Which is: 32
+10: 
+10: [  FAILED  ] Arguments.RoleSequences (4102 ms)
+10: [ RUN      ] Arguments.Limit
+10: [       OK ] Arguments.Limit (3 ms)
+10: [ RUN      ] Arguments.Capacity
+10: [       OK ] Arguments.Capacity (2 ms)
+10: [ RUN      ] Arguments.RebuildPhase
+10: [       OK ] Arguments.RebuildPhase (105 ms)
+10: [----------] 6 tests from Arguments (4215 ms total)
+10: 
+10: [----------] Global test environment tear-down
+10: [==========] 6 tests from 1 test suite ran. (4215 ms total)
+10: [  PASSED  ] 4 tests.
+10: [  FAILED  ] 2 tests, listed below:
+10: [  FAILED  ] Arguments.Guard
+10: [  FAILED  ] Arguments.RoleSequences
+10: 
+10:  2 FAILED TESTS
+1/1 Test #10: T010 .............................***Failed    4.22 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Arguments.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from Arguments
+[ RUN      ] Arguments.Guard
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:664: Failure
+Expected equality of these values:
+  ibcsRecvMessage(tx, buffer.data(), 4U, &actualLen, 0U)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:718: Failure
+Expected equality of these values:
+  ibcsRecvMessage(channel, receive.data(), IBCS_ARG_BUFFER_BYTES, &received, 0U)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:744: Failure
+Expected equality of these values:
+  ibcsSendMessage(channel, payload, payloadSize, 0U)
+    Which is: -2
+  IBCS_TIMEOUT
+    Which is: -3
+
+[  FAILED  ] Arguments.Guard (1 ms)
+[ RUN      ] Arguments.ParameterGuards
+[       OK ] Arguments.ParameterGuards (0 ms)
+[ RUN      ] Arguments.RoleSequences
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1024: Failure
+Expected equality of these values:
+  ibcsRecvMessage(tx, buffer.data(), IBCS_ARG_BUFFER_BYTES, &actualLen, 0U)
+    Which is: -6
+  IBCS_STATE
+    Which is: -2
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1046: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, payload, 4U, ms)
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1049: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES, &actualLen, ms)
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1052: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 0
+  4U
+    Which is: 4
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1053: Failure
+Expected equality of these values:
+  buffer[0]
+    Which is: '\xA5' (165)
+  0x41U
+    Which is: 65
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1054: Failure
+Expected equality of these values:
+  buffer[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1055: Failure
+Expected equality of these values:
+  buffer[2]
+    Which is: '\xA5' (165)
+  0xFFU
+    Which is: 255
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1056: Failure
+Expected equality of these values:
+  buffer[3]
+    Which is: '\xA5' (165)
+  0x42U
+    Which is: 66
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1061: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, secondPayload, 2U, ms)
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1064: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES, &actualLen, ms)
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1067: Failure
+Expected equality of these values:
+  actualLen
+    Which is: 0
+  2U
+    Which is: 2
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1068: Failure
+Expected equality of these values:
+  buffer[0]
+    Which is: '\xA5' (165)
+  0x10U
+    Which is: 16
+
+/tmp/ibcs-t010-negctl/tests/contract/arguments.cpp:1069: Failure
+Expected equality of these values:
+  buffer[1]
+    Which is: '\xA5' (165)
+  0x20U
+    Which is: 32
+
+[  FAILED  ] Arguments.RoleSequences (4102 ms)
+[ RUN      ] Arguments.Limit
+[       OK ] Arguments.Limit (3 ms)
+[ RUN      ] Arguments.Capacity
+[       OK ] Arguments.Capacity (2 ms)
+[ RUN      ] Arguments.RebuildPhase
+[       OK ] Arguments.RebuildPhase (105 ms)
+[----------] 6 tests from Arguments (4215 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (4215 ms total)
+[  PASSED  ] 4 tests.
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] Arguments.Guard
+[  FAILED  ] Arguments.RoleSequences
+
+ 2 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   4.22 sec
+
+The following tests FAILED:
+	 10 - T010 (Failed)
+Errors while running CTest
+mutation_c_ctest_exit=8
+=== negative-control scratch tree removed ===

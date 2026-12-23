@@ -1,0 +1,149 @@
+task: T010 参数和后置条件矩阵
+timestamp_utc: 2026-12-23T10:01:57Z
+base_commit: e346a6b576c4a3debb734aa947efab7d9469c648
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T010
+ninja: no work to do.
+build_exit=0
+count_check_exit=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 10
+    Start 10: T010
+
+10: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=Arguments.*"
+10: Test timeout computed to be: 120
+10: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+10: Note: Google Test filter = Arguments.*
+10: [==========] Running 6 tests from 1 test suite.
+10: [----------] Global test environment set-up.
+10: [----------] 6 tests from Arguments
+10: [ RUN      ] Arguments.Guard
+10: [       OK ] Arguments.Guard (1 ms)
+10: [ RUN      ] Arguments.ParameterGuards
+10: [       OK ] Arguments.ParameterGuards (0 ms)
+10: [ RUN      ] Arguments.RoleSequences
+10: [       OK ] Arguments.RoleSequences (4 ms)
+10: [ RUN      ] Arguments.Limit
+10: [       OK ] Arguments.Limit (3 ms)
+10: [ RUN      ] Arguments.Capacity
+10: [       OK ] Arguments.Capacity (2 ms)
+10: [ RUN      ] Arguments.RebuildPhase
+10: [       OK ] Arguments.RebuildPhase (109 ms)
+10: [----------] 6 tests from Arguments (122 ms total)
+10: 
+10: [----------] Global test environment tear-down
+10: [==========] 6 tests from 1 test suite ran. (122 ms total)
+10: [  PASSED  ] 6 tests.
+1/1 Test #10: T010 .............................   Passed    0.14 sec
+
+The following tests passed:
+	T010
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.16 sec
+check_case_exit=0
+command: ctest -R '^T010$' --repeat until-fail:20 --output-on-failure
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.14 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.14 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+    Test #10: T010 .............................   Passed    0.13 sec
+    Start 10: T010
+1/1 Test #10: T010 .............................   Passed    0.14 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   2.82 sec
+repeat_exit=0
+command: regress_host
+ninja: no work to do.
+regress_build_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+
+Total Tests: 10
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/10 Test  #1: T001 .............................   Passed    4.17 sec
+      Start  2: T002
+ 2/10 Test  #2: T002 .............................   Passed   14.04 sec
+      Start  3: T003
+ 3/10 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/10 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/10 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/10 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/10 Test  #7: T007 .............................   Passed    0.03 sec
+      Start  8: T008
+ 8/10 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/10 Test  #9: T009 .............................   Passed    0.27 sec
+      Start 10: T010
+10/10 Test #10: T010 .............................   Passed    0.14 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) =  18.82 sec
+regress_exit=0

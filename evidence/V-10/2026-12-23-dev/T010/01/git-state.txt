@@ -1,0 +1,23 @@
+task: T010 参数和后置条件矩阵
+timestamp_utc: 2026-12-23T10:03:29Z
+command: git rev-parse HEAD
+e346a6b576c4a3debb734aa947efab7d9469c648
+command: git -c core.autocrlf=true status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-10/2026-12-23-dev/T010/
+?? evidence/V-12/2026-12-23-dev/T010/
+?? evidence/V-17/2026-12-23-dev/T010/
+?? tests/contract/arguments.cpp
+command: git -c core.autocrlf=true diff --stat
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      |  9 ++++++++-
+ docs/build.md                       |  7 ++++---
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 35 insertions(+), 17 deletions(-)
+command: git -c core.autocrlf=true status --short -- include docs/requirements docs/superpowers/specs scripts src/api.cpp src/channel.cpp
+note: working tree uncommitted; base commit e346a6b576c4a3debb734aa947efab7d9469c648; public headers, requirements, specs, scripts and product sources unchanged
