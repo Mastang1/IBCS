@@ -1,0 +1,40 @@
+branch: main
+head: a8b75fa7e20cd1fc3f2ee2a0c751fcee1e85f335
+head_subject: T024 重启隔离
+--- git status --short ---
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M scripts/selftest_verify.py
+ M scripts/verify.sh
+ M tests/contract/consumer/main.c
+ M tests/contract/consumer/main.cpp
+ M tests/contract/install.py
+ M tests/support/run_pair.py
+?? evidence/V-03/2026-12-23-dev/T025/
+?? evidence/V-12/2026-12-23-dev/T025/
+?? evidence/V-17/2026-12-23-dev/T025/
+?? evidence/V-18/2026-12-23-dev/T025/
+?? evidence/V-20/2026-12-23-dev/T025/
+?? evidence/V-21/2026-12-23-dev/T025/
+--- git diff --stat (tracked) ---
+ AGENTS.md                           |    4 +-
+ CMakeLists.txt                      |   14 +
+ docs/build.md                       |   11 +-
+ docs/superpowers/handoffs/STATUS.md |   15 +-
+ docs/testing.md                     |   13 +-
+ scripts/selftest_verify.py          |   97 ++
+ scripts/verify.sh                   |   86 +-
+ tests/contract/consumer/main.c      | 1907 ++++++++++++++++++++++++++++++++++-
+ tests/contract/consumer/main.cpp    | 1826 ++++++++++++++++++++++++++++++++-
+ tests/contract/install.py           |  399 +++++++-
+ tests/support/run_pair.py           |  610 ++++++++++-
+ 11 files changed, 4941 insertions(+), 41 deletions(-)
+--- protected paths diff (include src cmake docs/requirements docs/superpowers/specs docs/superpowers/plans) ---
+protected_diff_exit=0
+--- protected diff name-only ---
+--- scripts diff name-only (expected verify.sh/selftest_verify.py only) ---
+scripts/selftest_verify.py
+scripts/verify.sh

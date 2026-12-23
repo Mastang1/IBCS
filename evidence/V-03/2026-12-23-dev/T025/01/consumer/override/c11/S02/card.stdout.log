@@ -1,0 +1,2 @@
+[scenario_card] ready case=S02 ctrl=tcp://127.0.0.1:40631 result=tcp://127.0.0.1:55683
+[scenario_card] S02 ok requests=4

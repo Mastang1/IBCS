@@ -1,0 +1,5 @@
+paths_c=['S01', 'S02', 'S03', 'S04']
+paths_cpp=['S01', 'S02', 'S03', 'S04']
+failed=0
+skipped=0
+local_ok={('default', 'c11'): True, ('default', 'cpp'): True, ('override', 'c11'): True, ('override', 'cpp'): True}

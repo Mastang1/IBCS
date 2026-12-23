@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T018/T019/T020/T021/T022/T023/T024 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
+"""T018/T019/T020/T021/T022/T023/T024/T025 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
 
 用法：
   python3 tests/support/run_pair.py --bin-dir BUILD --case loop
@@ -13,6 +13,9 @@
   python3 tests/support/run_pair.py --bin-dir BUILD --case S02 --case S05
   python3 tests/support/run_pair.py --bin-dir BUILD --case S07
   python3 tests/support/run_pair.py --bin-dir BUILD --case S08
+  python3 tests/support/run_pair.py --bin-dir BUILD --consumer-bin CONSUMER \
+      --consumer-lang c11 --case local --case S01 --case S02 --case S03 \
+      --case S04 [--card-ld-library-path PATH]
 
 断言：
 - 可选 --protocol-binary：先运行 Fixture.Decode GTest 并核对退出码、用例名
@@ -11034,13 +11037,618 @@ def run_loop_pair(work_dir, bin_dir, case_name):
                 pass
 
 
+CONSUMER_TASK = "T025"
+CONSUMER_CASES = ("S01", "S02", "S03", "S04", "local")
+CONSUMER_LOCAL_PROFILE = "case=local\nsource=1\n"
+CONSUMER_EXPECTED_OPS = {
+    "S01": {"open": 1, "call": 13, "recv": 0, "close": 1, "send": 0},
+    "S02": {"open": 2, "call": 4, "recv": 12, "close": 2, "send": 0},
+    "S03": {"open": 1, "call": 26, "recv": 0, "close": 1, "send": 0},
+    "S04": {"open": 1, "call": 20, "recv": 0, "close": 1, "send": 0},
+    "local": {"open": 2, "call": 0, "recv": 1, "close": 2, "send": 1},
+}
+CONSUMER_CARD_EXPECTED_OPS = {
+    "S01": {
+        "decode": 6,
+        "open": 1,
+        "ready": 1,
+        "recv": 13,
+        "reply": 13,
+        "close": 1,
+    },
+    "S02": {
+        "decode": 6,
+        "open_ctrl": 1,
+        "open_result": 1,
+        "ready": 1,
+        "recv": 4,
+        "reply": 4,
+        "generate": 11,
+        "send": 11,
+        "close_result": 1,
+        "close_ctrl": 1,
+    },
+    "S03": {
+        "decode": 6,
+        "open": 1,
+        "ready": 1,
+        "recv": 26,
+        "reply": 26,
+        "close": 1,
+    },
+    "S04": {
+        "decode": 6,
+        "open": 1,
+        "ready": 1,
+        "recv": 19,
+        "reply": 19,
+        "close": 1,
+    },
+}
+CONSUMER_OPS_KEYS = ("open", "call", "recv", "close", "send")
+
+
+def parse_consumer_fields(line, prefix):
+    """Parse one key=value consumer report line after its fixed prefix."""
+    if not line.startswith(prefix):
+        return None
+    fields = {}
+    for token in line[len(prefix) :].split():
+        if "=" not in token:
+            return None
+        key, value = token.split("=", 1)
+        if key in fields:
+            return None
+        fields[key] = value
+    return fields
+
+
+def consumer_report_lines(stdout_text):
+    """Return CONSUMER_* report lines emitted by one consumer process."""
+    return [
+        line.strip()
+        for line in stdout_text.splitlines()
+        if line.strip().startswith("CONSUMER_")
+    ]
+
+
+def emit_consumer_path(lang, case_name, status):
+    """Emit one collected T025 consumer path result line."""
+    print(
+        "CONSUMER_PATH lang={} path={} status={}".format(lang, case_name, status)
+    )
+
+
+def check_consumer_ops(lang, case_name, fields, failures):
+    """Compare observed consumer API call counters with legal-role counts."""
+    expected = CONSUMER_EXPECTED_OPS[case_name]
+    if fields is None:
+        failures.append("{} {} missing CONSUMER_OPS line".format(lang, case_name))
+        return
+    if fields.get("lang") != lang or fields.get("case") != case_name:
+        failures.append(
+            "{} {} ops lang/case mismatch: {}".format(lang, case_name, fields)
+        )
+    for key in CONSUMER_OPS_KEYS:
+        raw = fields.get(key)
+        if raw is None or not raw.isdigit():
+            failures.append(
+                "{} {} ops missing {}: {}".format(lang, case_name, key, fields)
+            )
+            continue
+        if int(raw) != expected[key]:
+            failures.append(
+                "{} {} ops {}={} != expected {}".format(
+                    lang, case_name, key, raw, expected[key]
+                )
+            )
+
+
+def verify_consumer_card_events(case_name, records, failures):
+    """Verify card-side legal open/recv/send/close operation counts."""
+    if records is None:
+        failures.append("{} card event log missing or invalid".format(case_name))
+        return
+    counts = {}
+    for record in records:
+        operation = record["operation"]
+        counts[operation] = counts.get(operation, 0) + 1
+        if operation == "decode":
+            continue
+        allowed = {0}
+        if case_name == "S04" and operation == "recv":
+            allowed = {0, -4}
+        if record["status"] not in allowed:
+            failures.append(
+                "{} card event {} status {} not in {}".format(
+                    case_name, operation, record["status"], sorted(allowed)
+                )
+            )
+    expected = CONSUMER_CARD_EXPECTED_OPS[case_name]
+    for operation, want in expected.items():
+        actual = counts.get(operation, 0)
+        if actual != want:
+            failures.append(
+                "{} card {} count {} != {}".format(
+                    case_name, operation, actual, want
+                )
+            )
+    if counts.get("unexpected", 0) != 0:
+        failures.append("{} card logged unexpected requests".format(case_name))
+
+
+def write_consumer_profile(profile_path, case_name, vectors):
+    """Create the shared profile for one consumer scenario case."""
+    if case_name == "S01":
+        write_s01_profile(profile_path, vectors)
+    elif case_name == "S02":
+        write_result_profile(profile_path, "S02", vectors)
+    elif case_name == "S03":
+        write_control_profile(profile_path, "S03", vectors)
+    elif case_name == "S04":
+        write_binary_profile(profile_path, vectors)
+    else:
+        profile_path.write_text(CONSUMER_LOCAL_PROFILE, encoding="utf-8")
+
+
+def check_consumer_config_lines(stdout_text, lang, case_name, failures):
+    """Echo consumer config report lines and require a matching record."""
+    matched = False
+    for line in consumer_report_lines(stdout_text):
+        fields = parse_consumer_fields(line, "CONSUMER_CONFIG ")
+        if fields is None:
+            continue
+        print(line)
+        if fields.get("lang") == lang and fields.get("case") == case_name:
+            matched = True
+    if not matched:
+        failures.append(
+            "{} {} missing CONSUMER_CONFIG report".format(lang, case_name)
+        )
+
+
+def run_consumer_pair(
+    work_dir, bin_dir, case_name, consumer_bin, lang, card_ld_library_path=None
+):
+    """Drive one consumer against the same scenario card and verify both."""
+    card_bin = bin_dir / "ibcs_scenario_card"
+    for path in (card_bin, consumer_bin):
+        if not (path.is_file() and os.access(str(path), os.X_OK)):
+            print("FAIL: executable missing or not executable: {}".format(path))
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+    profile_path = (work_dir / "profile.txt").resolve()
+    card_events_path = Path(str(profile_path) + ".card.events")
+    ready_path = Path(str(profile_path) + ".card.ready")
+    card_stdout = work_dir / "card.stdout.log"
+    card_stderr = work_dir / "card.stderr.log"
+    consumer_stdout = work_dir / "consumer.stdout.log"
+    consumer_stderr = work_dir / "consumer.stderr.log"
+    for stale_path in (
+        profile_path,
+        card_events_path,
+        ready_path,
+        card_stdout,
+        card_stderr,
+        consumer_stdout,
+        consumer_stderr,
+    ):
+        try:
+            stale_path.unlink()
+        except FileNotFoundError:
+            pass
+    _, vectors, _ = build_functional_vectors(FUNCTIONAL_PAYLOAD)
+    write_consumer_profile(profile_path, case_name, vectors)
+
+    ports, port_attempts = allocate_distinct_ports()
+    endpoints = ["tcp://127.0.0.1:{}".format(port) for port in ports]
+    if len(set(endpoints)) != PORT_COUNT:
+        print("FAIL: scenario endpoints are not distinct")
+        emit_consumer_path(lang, case_name, "FAIL")
+        return False
+    ctrl_endpoint, job_endpoint, result_endpoint = endpoints
+    print(
+        "CASE T025.Ports: lang={} case={} ctrl={} job={} result={} "
+        "attempts={}".format(
+            lang,
+            case_name,
+            ctrl_endpoint,
+            job_endpoint,
+            result_endpoint,
+            port_attempts,
+        )
+    )
+
+    card_files = []
+    consumer_files = []
+    card_proc = None
+    consumer_proc = None
+    try:
+        card_out = open(str(card_stdout), "wb")
+        card_err = open(str(card_stderr), "wb")
+        card_files.extend([card_out, card_err])
+        card_env = None
+        if card_ld_library_path:
+            card_env = os.environ.copy()
+            card_env["LD_LIBRARY_PATH"] = card_ld_library_path
+        card_proc = subprocess.Popen(
+            [
+                str(card_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=card_out,
+            stderr=card_err,
+            start_new_session=True,
+            env=card_env,
+        )
+        if not wait_for_ready(card_proc, ready_path, card_stdout, card_stderr):
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+        ready_seen = time.monotonic()
+        consumer_out = open(str(consumer_stdout), "wb")
+        consumer_err = open(str(consumer_stderr), "wb")
+        consumer_files.extend([consumer_out, consumer_err])
+        consumer_start = time.monotonic()
+        consumer_proc = subprocess.Popen(
+            [
+                str(consumer_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=consumer_out,
+            stderr=consumer_err,
+            start_new_session=True,
+        )
+        if (
+            consumer_proc.pid == card_proc.pid
+            or consumer_proc.pid == os.getpid()
+        ):
+            print("FAIL: scenario processes are not isolated")
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+        if consumer_start < ready_seen:
+            print("FAIL: consumer started before card readiness")
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+        try:
+            consumer_code = consumer_proc.wait(timeout=HOST_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print(
+                "FAIL: consumer timed out after {} s".format(HOST_TIMEOUT_S)
+            )
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+        consumer_out.close()
+        consumer_err.close()
+        consumer_text = read_text(consumer_stdout)
+        failures = []
+        check_consumer_config_lines(consumer_text, lang, case_name, failures)
+        if consumer_code == 77 or "status=SKIPPED" in consumer_text:
+            emit_consumer_path(lang, case_name, "SKIPPED")
+            print(
+                "CASE T025.Consumer: lang={} case={} status=SKIPPED".format(
+                    lang, case_name
+                )
+            )
+            return True
+        if consumer_code != 0:
+            print(
+                "FAIL: consumer {} case={} exited {} stdout={} stderr={}".format(
+                    lang,
+                    case_name,
+                    consumer_code,
+                    consumer_text,
+                    read_text(consumer_stderr),
+                )
+            )
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+        try:
+            card_code = card_proc.wait(timeout=CARD_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print(
+                "FAIL: card timed out after {} s: stdout={} stderr={}".format(
+                    CARD_TIMEOUT_S,
+                    read_text(card_stdout),
+                    read_text(card_stderr),
+                )
+            )
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+        card_out.close()
+        card_err.close()
+        print(
+            "CASE T025.Consumer: lang={} case={} card_pid={} card_exit={} "
+            "consumer_pid={} consumer_exit={} ready_before_consumer=true".format(
+                lang,
+                case_name,
+                card_proc.pid,
+                card_code,
+                consumer_proc.pid,
+                consumer_code,
+            )
+        )
+        if card_code != 0:
+            print(
+                "FAIL: card case={} exited {} stdout={} stderr={}".format(
+                    case_name,
+                    card_code,
+                    read_text(card_stdout),
+                    read_text(card_stderr),
+                )
+            )
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+        if card_proc.poll() != card_code or consumer_proc.poll() != consumer_code:
+            failures.append("child processes not reaped cleanly")
+        ops_fields = None
+        path_fields = None
+        for line in consumer_report_lines(consumer_text):
+            parsed_ops = parse_consumer_fields(line, "CONSUMER_OPS ")
+            if parsed_ops is not None:
+                ops_fields = parsed_ops
+            parsed_path = parse_consumer_fields(line, "CONSUMER_PATH ")
+            if parsed_path is not None:
+                path_fields = parsed_path
+        check_consumer_ops(lang, case_name, ops_fields, failures)
+        if (
+            path_fields is None
+            or path_fields.get("lang") != lang
+            or path_fields.get("path") != case_name
+            or path_fields.get("status") != "OK"
+        ):
+            failures.append(
+                "{} {} path report mismatch: {}".format(
+                    lang, case_name, path_fields
+                )
+            )
+        card_events = parse_events(
+            card_events_path, "card", card_proc.pid, case_name
+        )
+        verify_consumer_card_events(case_name, card_events, failures)
+        if failures:
+            for failure in failures:
+                print("FAIL: {}".format(failure))
+            emit_consumer_path(lang, case_name, "FAIL")
+            return False
+        print(
+            "CASE T025.ConsumerCheck: lang={} case={} card_ops={}".format(
+                lang,
+                case_name,
+                CONSUMER_CARD_EXPECTED_OPS[case_name],
+            )
+        )
+        emit_consumer_path(lang, case_name, "OK")
+        return True
+    finally:
+        terminate_process(consumer_proc)
+        terminate_process(card_proc)
+        for handle in card_files + consumer_files:
+            try:
+                handle.close()
+            except OSError:
+                pass
+
+
+def run_consumer_local(work_dir, case_name, consumer_bin, lang):
+    """Run one consumer local paired server send positive example."""
+    if not (consumer_bin.is_file() and os.access(str(consumer_bin), os.X_OK)):
+        print("FAIL: consumer executable missing: {}".format(consumer_bin))
+        print("CONSUMER_LOCAL lang={} status=FAIL".format(lang))
+        return False
+    profile_path = (work_dir / "profile.txt").resolve()
+    consumer_stdout = work_dir / "consumer.stdout.log"
+    consumer_stderr = work_dir / "consumer.stderr.log"
+    for stale_path in (profile_path, consumer_stdout, consumer_stderr):
+        try:
+            stale_path.unlink()
+        except FileNotFoundError:
+            pass
+    profile_path.write_text(CONSUMER_LOCAL_PROFILE, encoding="utf-8")
+    ports, port_attempts = allocate_distinct_ports()
+    endpoints = ["tcp://127.0.0.1:{}".format(port) for port in ports]
+    if len(set(endpoints)) != PORT_COUNT:
+        print("FAIL: local pair endpoints are not distinct")
+        print("CONSUMER_LOCAL lang={} status=FAIL".format(lang))
+        return False
+    ctrl_endpoint, job_endpoint, result_endpoint = endpoints
+    print(
+        "CASE T025.LocalPorts: lang={} pair={} attempts={}".format(
+            lang, ctrl_endpoint, port_attempts
+        )
+    )
+    consumer_out = open(str(consumer_stdout), "wb")
+    consumer_err = open(str(consumer_stderr), "wb")
+    consumer_proc = None
+    try:
+        consumer_proc = subprocess.Popen(
+            [
+                str(consumer_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=consumer_out,
+            stderr=consumer_err,
+            start_new_session=True,
+        )
+        try:
+            consumer_code = consumer_proc.wait(timeout=HOST_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print(
+                "FAIL: consumer local timed out after {} s".format(
+                    HOST_TIMEOUT_S
+                )
+            )
+            print("CONSUMER_LOCAL lang={} status=FAIL".format(lang))
+            return False
+        consumer_out.close()
+        consumer_err.close()
+        consumer_text = read_text(consumer_stdout)
+        failures = []
+        check_consumer_config_lines(consumer_text, lang, case_name, failures)
+        if consumer_code == 77 or "status=SKIPPED" in consumer_text:
+            print("CONSUMER_LOCAL lang={} status=SKIPPED".format(lang))
+            return True
+        if consumer_code != 0:
+            print(
+                "FAIL: consumer local exited {} stdout={} stderr={}".format(
+                    consumer_code,
+                    consumer_text,
+                    read_text(consumer_stderr),
+                )
+            )
+            print("CONSUMER_LOCAL lang={} status=FAIL".format(lang))
+            return False
+        ops_fields = None
+        local_fields = None
+        for line in consumer_report_lines(consumer_text):
+            parsed_ops = parse_consumer_fields(line, "CONSUMER_OPS ")
+            if parsed_ops is not None:
+                ops_fields = parsed_ops
+            parsed_local = parse_consumer_fields(line, "CONSUMER_LOCAL ")
+            if parsed_local is not None:
+                local_fields = parsed_local
+        check_consumer_ops(lang, case_name, ops_fields, failures)
+        if (
+            local_fields is None
+            or local_fields.get("lang") != lang
+            or local_fields.get("status") != "OK"
+            or local_fields.get("bytes") != "4"
+        ):
+            failures.append(
+                "{} local report mismatch: {}".format(lang, local_fields)
+            )
+        if failures:
+            for failure in failures:
+                print("FAIL: {}".format(failure))
+            print("CONSUMER_LOCAL lang={} status=FAIL".format(lang))
+            return False
+        print(
+            "CASE T025.LocalSend: lang={} tx_role=STREAM_TX payload_hex="
+            "4100ff42 bytes=4".format(lang)
+        )
+        print("CONSUMER_LOCAL lang={} status=OK bytes=4".format(lang))
+        return True
+    finally:
+        terminate_process(consumer_proc)
+        for handle in (consumer_out, consumer_err):
+            try:
+                handle.close()
+            except OSError:
+                pass
+
+
+def run_consumer_case(
+    work_dir,
+    bin_dir,
+    case_name,
+    consumer_bin,
+    lang,
+    card_ld_library_path=None,
+):
+    """Dispatch one T025 independent consumer case."""
+    work_dir.mkdir(parents=True, exist_ok=True)
+    if case_name == "local":
+        return run_consumer_local(work_dir, case_name, consumer_bin, lang)
+    if case_name not in ("S01", "S02", "S03", "S04"):
+        print("FAIL: unsupported consumer case {}".format(case_name))
+        emit_consumer_path(lang, case_name, "FAIL")
+        return False
+    return run_consumer_pair(
+        work_dir,
+        bin_dir,
+        case_name,
+        consumer_bin,
+        lang,
+        card_ld_library_path,
+    )
+
+
+def run_consumer_main(args):
+    """Run consumer-mode cases using one independent client binary."""
+    consumer_bin = Path(args.consumer_bin)
+    if not consumer_bin.is_absolute():
+        consumer_bin = (Path.cwd() / consumer_bin).resolve()
+    bin_dir = Path(args.bin_dir)
+    if not bin_dir.is_absolute():
+        bin_dir = (Path.cwd() / bin_dir).resolve()
+    cases = args.case if args.case else list(CONSUMER_CASES)
+    for case_name in cases:
+        if case_name not in CONSUMER_CASES:
+            print("FAIL: unsupported consumer case {}".format(case_name))
+            return 1
+    temp_dir = None
+    if args.artifacts_dir is not None:
+        base_dir = Path(args.artifacts_dir)
+        if not base_dir.is_absolute():
+            base_dir = (Path.cwd() / base_dir).resolve()
+        base_dir.mkdir(parents=True, exist_ok=True)
+    else:
+        temp_dir = tempfile.mkdtemp(prefix="ibcs-consumer-")
+        base_dir = Path(temp_dir)
+    all_ok = True
+    try:
+        for case_name in cases:
+            if len(cases) > 1:
+                work_dir = base_dir / case_name
+                work_dir.mkdir(parents=True, exist_ok=True)
+            else:
+                work_dir = base_dir
+            ok = run_consumer_case(
+                work_dir,
+                bin_dir,
+                case_name,
+                consumer_bin,
+                args.consumer_lang,
+                args.card_ld_library_path,
+            )
+            if args.artifacts_dir is not None:
+                print(
+                    "CASE T025.Artifacts: dir={}".format(work_dir)
+                )
+            if ok:
+                print(
+                    "PASS: {} case={} consumer lang={} completed and "
+                    "verified".format(
+                        CONSUMER_TASK, case_name, args.consumer_lang
+                    )
+                )
+            else:
+                print(
+                    "FAIL: {} case={} consumer lang={} verification failed".format(
+                        CONSUMER_TASK, case_name, args.consumer_lang
+                    )
+                )
+                all_ok = False
+    finally:
+        if temp_dir is not None:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+    return 0 if all_ok else 1
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin-dir", default="build/host")
     parser.add_argument("--case", action="append", default=None)
     parser.add_argument("--protocol-binary", default=None)
     parser.add_argument("--artifacts-dir", default=None)
+    parser.add_argument("--consumer-bin", default=None)
+    parser.add_argument("--consumer-lang", default="c11")
+    parser.add_argument("--card-ld-library-path", default=None)
     args = parser.parse_args(argv)
+
+    if args.consumer_bin is not None:
+        return run_consumer_main(args)
 
     if args.protocol_binary is not None:
         if not run_protocol_test(args.protocol_binary):

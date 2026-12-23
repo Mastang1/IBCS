@@ -325,8 +325,104 @@ case("产品构建未注册测试失败", 1,
      setup=setup_no_tests, contains="未注册任何用例", env_setup=fake_deps_env)
 case("产品构建跳过用例失败", 1,
      setup=setup_skipped_test, contains="跳过", env_setup=fake_deps_env)
+def fake_tree_test(lines, name, command, skip):
+    lines.append("  add_test(NAME {} COMMAND {})".format(name, command))
+    if skip:
+        lines.append(
+            "  set_tests_properties({} PROPERTIES SKIP_RETURN_CODE 1)".format(
+                name
+            )
+        )
+
+
+def setup_special_trees(
+    root,
+    default_tests=(("T013", False), ("T023", False)),
+    m38_tests=(("T013", False),),
+    ordered_tests=(("T023", False),),
+    default_recursive=False,
+    scenario_targets=True,
+):
+    lines = [
+        MIN_CMAKE.strip(),
+        "enable_testing()",
+        'if("${IBCS_MAX_MESSAGE_BYTES}" STREQUAL "38")',
+    ]
+    for name, skip in m38_tests:
+        command = (
+            "/bin/false"
+            if skip
+            else '"${CMAKE_COMMAND}" -E true'
+        )
+        fake_tree_test(lines, name, command, skip)
+    lines.append('elseif("${IBCS_RESULT_PREFER_LATEST}" STREQUAL "0")')
+    for name, skip in ordered_tests:
+        command = (
+            "/bin/false"
+            if skip
+            else '"${CMAKE_COMMAND}" -E true'
+        )
+        fake_tree_test(lines, name, command, skip)
+    lines.append("else()")
+    for name, skip in default_tests:
+        if default_recursive:
+            command = 'bash "${CMAKE_SOURCE_DIR}/scripts/verify.sh"'
+            skip = False
+        else:
+            command = (
+                "/bin/false"
+                if skip
+                else '"${CMAKE_COMMAND}" -E true'
+            )
+        fake_tree_test(lines, name, command, skip)
+    lines.append("endif()")
+    if scenario_targets:
+        lines.extend(
+            [
+                'if(NOT "${IBCS_MAX_MESSAGE_BYTES}" STREQUAL "38")',
+                '  add_custom_target(ibcs_scenario_host COMMAND '
+                '"${CMAKE_COMMAND}" -E true)',
+                '  add_custom_target(ibcs_scenario_card COMMAND '
+                '"${CMAKE_COMMAND}" -E true)',
+                "endif()",
+            ]
+        )
+    write_text(Path(root) / "CMakeLists.txt", "\n".join(lines) + "\n")
+    add_fake_deps(root)
+
+
 case("产品构建测试全部通过", 0,
      setup=setup_one_test, contains="主机构建与测试通过 (1 个用例全部执行)",
+     env_setup=fake_deps_env)
+case("独立树外层调度：最小限额树通过", 0,
+     setup=setup_special_trees,
+     contains="最小限额树通过 (T013 1 个用例全部执行)",
+     env_setup=fake_deps_env)
+case("独立树外层调度：顺序策略树通过", 0,
+     setup=setup_special_trees,
+     contains="顺序策略树通过 (T023 1 个用例全部执行)",
+     env_setup=fake_deps_env)
+case("独立树外层调度：顺序树构建场景目标", 0,
+     setup=setup_special_trees,
+     contains="顺序策略树已显式构建场景目标",
+     env_setup=fake_deps_env)
+case("最小限额树用例数不符失败", 1,
+     setup=lambda r: setup_special_trees(
+         r, m38_tests=(("T013", False), ("T023", False))),
+     contains="最小限额树应仅注册 1 个用例",
+     env_setup=fake_deps_env)
+case("顺序策略树跳过用例失败", 1,
+     setup=lambda r: setup_special_trees(
+         r, ordered_tests=(("T023", True),)),
+     contains="顺序策略树存在跳过",
+     env_setup=fake_deps_env)
+case("顺序策略树注册数不符失败", 1,
+     setup=lambda r: setup_special_trees(r, ordered_tests=()),
+     contains="顺序策略树应仅注册 1 个用例",
+     env_setup=fake_deps_env)
+case("嵌套验证入口被拒绝失败", 1,
+     setup=lambda r: setup_special_trees(r, default_recursive=True),
+     contains="递归",
      env_setup=fake_deps_env)
 
 
@@ -334,6 +430,7 @@ def run_verify(root, args, env_setup=None):
     command = [BASH, "scripts/verify.sh"] + list(args)
     env = os.environ.copy()
     env.pop("HOST_DEPS", None)
+    env.pop("IBCS_VERIFY_ACTIVE", None)
     if env_setup is not None:
         env.update(env_setup(root))
     proc = subprocess.run(

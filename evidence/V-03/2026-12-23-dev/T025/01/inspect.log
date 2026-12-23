@@ -1,0 +1,220 @@
+=== libibcs.so exports (build/host) ===
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+export_count=5
+=== libibcs.so dynamic section ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000e (SONAME)             Library soname: [libibcs.so]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/home/tangyp/ibcs-deps/host/lib:]
+=== scenario host/card NEEDED ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+scenario_needed_forbidden=0
+=== consumer source include scan ===
+tests/contract/consumer/main.c:26:#include <stddef.h>
+tests/contract/consumer/main.c:27:#include <stdint.h>
+tests/contract/consumer/main.c:28:#include <stdio.h>
+tests/contract/consumer/main.c:29:#include <stdlib.h>
+tests/contract/consumer/main.c:30:#include <string.h>
+tests/contract/consumer/main.c:32:#include "ibcs.h"
+tests/contract/consumer/main.cpp:24:#include <cstddef>
+tests/contract/consumer/main.cpp:25:#include <cstdint>
+tests/contract/consumer/main.cpp:26:#include <cstring>
+tests/contract/consumer/main.cpp:27:#include <fstream>
+tests/contract/consumer/main.cpp:28:#include <iostream>
+tests/contract/consumer/main.cpp:29:#include <string>
+tests/contract/consumer/main.cpp:30:#include <type_traits>
+tests/contract/consumer/main.cpp:31:#include <vector>
+tests/contract/consumer/main.cpp:33:#include "ibcs.h"
+consumer_include_forbidden=0
+=== scenario source include scan ===
+tests/scenarios/binary.cpp:20:#include "binary.hpp"
+tests/scenarios/binary.cpp:22:#include <cstddef>
+tests/scenarios/binary.cpp:23:#include <cstdint>
+tests/scenarios/binary.cpp:24:#include <fstream>
+tests/scenarios/binary.cpp:25:#include <iostream>
+tests/scenarios/binary.cpp:26:#include <limits>
+tests/scenarios/binary.cpp:27:#include <string>
+tests/scenarios/binary.cpp:28:#include <utility>
+tests/scenarios/binary.cpp:29:#include <vector>
+tests/scenarios/binary.cpp:31:#include "ibcs.h"
+tests/scenarios/card.cpp:27:#include <cstdint>
+tests/scenarios/card.cpp:28:#include <fstream>
+tests/scenarios/card.cpp:29:#include <iostream>
+tests/scenarios/card.cpp:30:#include <string>
+tests/scenarios/card.cpp:32:#include "binary.hpp"
+tests/scenarios/card.cpp:33:#include "control.hpp"
+tests/scenarios/card.cpp:34:#include "ibcs.h"
+tests/scenarios/card.cpp:35:#include "locate.hpp"
+tests/scenarios/card.cpp:36:#include "result.hpp"
+tests/scenarios/card.cpp:37:#include "wire.hpp"
+tests/scenarios/control.cpp:21:#include "control.hpp"
+tests/scenarios/control.cpp:23:#include <chrono>
+tests/scenarios/control.cpp:24:#include <cstddef>
+tests/scenarios/control.cpp:25:#include <cstdint>
+tests/scenarios/control.cpp:26:#include <fstream>
+tests/scenarios/control.cpp:27:#include <iostream>
+tests/scenarios/control.cpp:28:#include <mutex>
+tests/scenarios/control.cpp:29:#include <string>
+tests/scenarios/control.cpp:30:#include <thread>
+tests/scenarios/control.cpp:31:#include <utility>
+tests/scenarios/control.cpp:32:#include <vector>
+tests/scenarios/control.cpp:34:#include "ibcs.h"
+tests/scenarios/control.cpp:35:#include "support/delay_peer.hpp"
+tests/scenarios/host.cpp:27:#include <cstdint>
+tests/scenarios/host.cpp:28:#include <iostream>
+tests/scenarios/host.cpp:29:#include <string>
+tests/scenarios/host.cpp:31:#include "binary.hpp"
+tests/scenarios/host.cpp:32:#include "control.hpp"
+tests/scenarios/host.cpp:33:#include "ibcs.h"
+tests/scenarios/host.cpp:34:#include "locate.hpp"
+tests/scenarios/host.cpp:35:#include "result.hpp"
+tests/scenarios/host.cpp:36:#include "wire.hpp"
+tests/scenarios/locate.cpp:20:#include "locate.hpp"
+tests/scenarios/locate.cpp:22:#include <cstddef>
+tests/scenarios/locate.cpp:23:#include <cstdint>
+tests/scenarios/locate.cpp:24:#include <fstream>
+tests/scenarios/locate.cpp:25:#include <iostream>
+tests/scenarios/locate.cpp:26:#include <string>
+tests/scenarios/locate.cpp:27:#include <utility>
+tests/scenarios/locate.cpp:28:#include <vector>
+tests/scenarios/locate.cpp:30:#include "ibcs.h"
+tests/scenarios/result.cpp:22:#include "result.hpp"
+tests/scenarios/result.cpp:24:#include <chrono>
+tests/scenarios/result.cpp:25:#include <condition_variable>
+tests/scenarios/result.cpp:26:#include <cstddef>
+tests/scenarios/result.cpp:27:#include <cstdint>
+tests/scenarios/result.cpp:28:#include <fstream>
+tests/scenarios/result.cpp:29:#include <functional>
+tests/scenarios/result.cpp:30:#include <iostream>
+tests/scenarios/result.cpp:31:#include <mutex>
+scenario_include_forbidden=0
+=== consumer artifacts symbol/header/load/macro evidence ===
+paths:
+paths_c=['S01', 'S02', 'S03', 'S04']
+paths_cpp=['S01', 'S02', 'S03', 'S04']
+failed=0
+skipped=0
+local_ok={('default', 'c11'): True, ('default', 'cpp'): True, ('override', 'c11'): True, ('override', 'cpp'): True}
+default c11 consumer undefined symbols:
+                 U ibcsCallChannel
+                 U ibcsCloseChannel
+                 U ibcsOpenChannel
+                 U ibcsRecvMessage
+                 U ibcsSendMessage
+override cpp consumer undefined symbols:
+                 U ibcsCallChannel
+                 U ibcsCloseChannel
+                 U ibcsOpenChannel
+                 U ibcsRecvMessage
+                 U ibcsSendMessage
+default consumer ldd libibcs/libzmq:
+/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/ldd-default-c11.txt:	libibcs.so => /tmp/ibcs-t025-rt8ccss2/stage-default/lib/libibcs.so (0x0000739793664000)
+/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/ldd-default-c11.txt:	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x0000739793318000)
+/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/ldd-default-cpp.txt:	libibcs.so => /tmp/ibcs-t025-rt8ccss2/stage-default/lib/libibcs.so (0x00007933c1421000)
+/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/ldd-default-cpp.txt:	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007933c12ff000)
+override consumer ldd libibcs/libzmq:
+/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/ldd-override-c11.txt:	libibcs.so => /tmp/ibcs-t025-rt8ccss2/stage-override/lib/libibcs.so (0x000079037f6c6000)
+/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/ldd-override-c11.txt:	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x000079037f318000)
+/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/ldd-override-cpp.txt:	libibcs.so => /tmp/ibcs-t025-rt8ccss2/stage-override/lib/libibcs.so (0x000075edad43d000)
+/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/ldd-override-cpp.txt:	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x000075edad31b000)
+consumer ldd forbidden tokens count:
+0
+default compile commands:
+default main.c /usr/bin/cc -isystem /tmp/ibcs-t025-rt8ccss2/stage-default/include -g -Wall -Wextra -Wpedantic -Werror -std=c11 -o CMakeFiles/ibcs_consumer_c.dir/main.c.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.c
+default main.cpp /usr/bin/c++ -isystem /tmp/ibcs-t025-rt8ccss2/stage-default/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -o CMakeFiles/ibcs_consumer_cpp.dir/main.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.cpp
+override main.c /usr/bin/cc -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2 -isystem /tmp/ibcs-t025-rt8ccss2/stage-override/include -g -Wall -Wextra -Wpedantic -Werror -std=c11 -o CMakeFiles/ibcs_consumer_c.dir/main.c.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.c
+override main.cpp /usr/bin/c++ -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2 -isystem /tmp/ibcs-t025-rt8ccss2/stage-override/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -o CMakeFiles/ibcs_consumer_cpp.dir/main.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.cpp
+default/override installed library digests:
+CASE Install.Library(default): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=a2b80416bf9b11894f0e1b68b101891b227c5a2966bb35b5e991b0ef0ece8989 build_sha256=cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f
+CASE Install.Library(override): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=a16a369de6bd0753e1693981b77851027f745dbd4c2b7f6ba5d567aea65fd069 build_sha256=50b3d8ff599d489da72abb793b8fa1f7c873f815b5a38462b58e87395e404c77
+default/override exports identical five symbols:
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+exports_same=1
+=== clean install tree files ===
+default:
+include/ibcs.h
+include/ibcs_config.h
+lib/cmake/IBCS/IBCSConfig.cmake
+lib/cmake/IBCS/IBCSTargets-debug.cmake
+lib/cmake/IBCS/IBCSTargets.cmake
+lib/libibcs.so
+override:
+include/ibcs.h
+include/ibcs_config.h
+lib/cmake/IBCS/IBCSConfig.cmake
+lib/cmake/IBCS/IBCSTargets-debug.cmake
+lib/cmake/IBCS/IBCSTargets.cmake
+lib/libibcs.so
+=== test registration counts ===
+default:
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T022
+  Test #22: T024
+  Test #23: T025
+  Test #24: T023
+  Test #25: T013
+
+Total Tests: 25
+m38:
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+ordered:
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/ordered
+  Test #1: T023
+
+Total Tests: 1
+m38_scenario_target_refs=0
+ordered_scenario_target_refs=74
+m38_consumer_refs=0
+=== business payload reuse and trim checks ===
+S01 and S04 consumer outputs share installed lib (ldd above); payloads:
+CONSUMER_OPS lang=c11 case=S01 open=1 call=13 recv=0 close=1 send=0
+CONSUMER_PATH lang=c11 path=S01 status=OK
+CONSUMER_OPS lang=c11 case=S04 open=1 call=20 recv=0 close=1 send=0
+CONSUMER_PATH lang=c11 path=S04 status=OK
+public_header_exported_functions=5
+public_header_runtime_qos_tokens=0
+public_header_log_api_tokens=0
+src_scenario_payload_identifiers=0
+src_runtime_threads=0
+=== selftest case count ===
+57

@@ -1,0 +1,12 @@
+[
+{
+  "directory": "/tmp/ibcs-t025-rt8ccss2/consumer-override",
+  "command": "/usr/bin/cc -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2 -isystem /tmp/ibcs-t025-rt8ccss2/stage-override/include -g -Wall -Wextra -Wpedantic -Werror -std=c11 -o CMakeFiles/ibcs_consumer_c.dir/main.c.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.c",
+  "file": "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.c"
+},
+{
+  "directory": "/tmp/ibcs-t025-rt8ccss2/consumer-override",
+  "command": "/usr/bin/c++ -DIBCS_DEFAULT_TIMEOUT_MS=0 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RCVHWM=3 -DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_SNDHWM=2 -isystem /tmp/ibcs-t025-rt8ccss2/stage-override/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -o CMakeFiles/ibcs_consumer_cpp.dir/main.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.cpp",
+  "file": "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.cpp"
+}
+]

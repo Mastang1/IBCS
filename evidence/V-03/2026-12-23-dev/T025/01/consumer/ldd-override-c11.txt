@@ -1,0 +1,8 @@
+	linux-vdso.so.1 (0x000079037f6e4000)
+	libibcs.so => /tmp/ibcs-t025-rt8ccss2/stage-override/lib/libibcs.so (0x000079037f6c6000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000079037f400000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x000079037f318000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000079037f000000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000079037f68c000)
+	/lib64/ld-linux-x86-64.so.2 (0x000079037f6e6000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000079037f231000)

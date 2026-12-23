@@ -1,0 +1,3 @@
+CONSUMER_CONFIG lang=cpp case=local max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CONSUMER_OPS lang=cpp case=local open=2 call=0 recv=1 close=2 send=1
+CONSUMER_LOCAL lang=cpp status=OK bytes=4

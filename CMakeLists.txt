@@ -506,6 +506,20 @@ if(IBCS_BUILD_TESTS)
               --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
               --case S08)
     set_tests_properties(T024 PROPERTIES TIMEOUT 120)
+
+    # T025：安装消费方四场景与回归。install.py 在干净安装树构建 C11/C++17
+    # 消费方并经 run_pair.py 驱动同一卡端走通 S01–S04 与本地配对发送；
+    # 外层在运行 CTest 前显式构建两个场景目标（verify.sh 已包含）。
+    add_test(
+      NAME T025
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/install.py
+              --source "${CMAKE_CURRENT_SOURCE_DIR}"
+              --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --deps-prefix "${CMAKE_PREFIX_PATH}"
+              --cc "${CMAKE_C_COMPILER}"
+              --cxx "${CMAKE_CXX_COMPILER}"
+              --t025)
+    set_tests_properties(T025 PROPERTIES TIMEOUT 300)
   endif()
 
   # T023：双配置慢消费与背压（S07）；默认树与 ordered 树分别配置并显式构建

@@ -1,0 +1,2 @@
+[scenario_card] ready case=S04 job=tcp://127.0.0.1:41451
+[scenario_card] S04 ok wire=19

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T011 安装与独立链接：Install.Exports 与独立 C11/C++17 消费方。
+"""T011 安装与独立链接 / T025 安装消费方四场景与回归。
 
 断言：
 - 向全新前缀安装后，前缀只含公开头 ibcs.h、ibcs_config.h、共享库 libibcs.so
@@ -13,10 +13,15 @@
   角色与状态码。
 - 显式覆盖构建验证 core PRIVATE、ibcs PUBLIC 定义传播到导出包与消费方，
   并验证直接链接调用方显式传入匹配宏后运行通过。
+- T025 模式（--t025）在默认与覆盖干净安装树构建 C11/C++17 消费方，核对
+  引用五个公开函数、头来源、库加载与运行时宏值，并经 run_pair.py 驱动
+  同一卡端走通 S01–S04 与本地配对发送，收集 paths_c/paths_cpp 并断言
+  paths_c == paths_cpp == {"S01","S02","S03","S04"} 且 failed == skipped == 0。
 
 用法：
   python3 tests/contract/install.py --build-dir BUILD [--source REPO]
       [--deps-prefix HOST_DEPS] [--cc CC] [--cxx CXX]
+      [--t025 [--t025-artifacts DIR]]
 
 仅使用 Python 标准库。
 """
@@ -27,6 +32,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -893,6 +899,390 @@ def check_override_build(
     return True
 
 
+T025_CASES = ("local", "S01", "S02", "S03", "S04")
+T025_CONFIG_KEYS = {
+    "max_bytes": "IBCS_MAX_MESSAGE_BYTES",
+    "sndhwm": "IBCS_SNDHWM",
+    "rcvhwm": "IBCS_RCVHWM",
+    "timeout_ms": "IBCS_DEFAULT_TIMEOUT_MS",
+    "prefer_latest": "IBCS_RESULT_PREFER_LATEST",
+}
+
+
+def parse_kv_fields(text):
+    """Parse whitespace separated key=value tokens into a dictionary."""
+    fields = {}
+    for token in text.split():
+        if "=" not in token:
+            return None
+        key, value = token.split("=", 1)
+        if key in fields:
+            return None
+        fields[key] = value
+    return fields
+
+
+def check_consumer_symbols(label, language, binary):
+    """Verify one consumer executable references all five public entries."""
+    result = run_command(
+        ["nm", "-D", "--undefined-only", str(binary)], timeout=30, env=clean_env()
+    )
+    if result.returncode != 0:
+        print(
+            "FAIL: {} {} 消费方未定义符号检查失败: {}".format(
+                label, language, result.stdout[-1500:]
+            )
+        )
+        return False
+    symbols = set()
+    for line in result.stdout.splitlines():
+        parts = line.split()
+        if parts:
+            symbols.add(parts[-1])
+    ibcs_symbols = {name for name in symbols if name.startswith("ibcs")}
+    if ibcs_symbols != EXPECTED_EXPORTS:
+        print(
+            "FAIL: {} {} 消费方引用的公开函数不符: 实际 {} 期望 {}".format(
+                label, language, sorted(ibcs_symbols), sorted(EXPECTED_EXPORTS)
+            )
+        )
+        return False
+    print(
+        "CASE T025.ConsumerLinks({},{}): 消费方引用恰五个公开函数 "
+        "（nm -D --undefined-only）".format(label, language)
+    )
+    return True
+
+
+def check_t025_config(label, language, configs, expected_defines):
+    """Verify runtime compile-time macro values reported by one consumer."""
+    expected_values = {
+        key: str(expected_defines[macro])
+        for key, macro in T025_CONFIG_KEYS.items()
+    }
+    seen_cases = set()
+    for fields in configs:
+        case_name = fields.get("case")
+        if case_name in T025_CASES:
+            seen_cases.add(case_name)
+        for key, value in expected_values.items():
+            actual = fields.get(key)
+            if actual != value:
+                print(
+                    "FAIL: {} {} 消费方 {} 宏值 {}={} 期望 {}".format(
+                        label, language, case_name, key, actual, value
+                    )
+                )
+                return False
+    if seen_cases != set(T025_CASES):
+        print(
+            "FAIL: {} {} 消费方配置记录用例不全: {} != {}".format(
+                label, language, sorted(seen_cases), sorted(T025_CASES)
+            )
+        )
+        return False
+    return True
+
+
+def run_t025_consumer_suite(
+    source, build_dir, binary, stage, deps_prefixes, label, lang_key, artifacts_dir
+):
+    """Run one installed consumer over local send and S01-S04.
+
+    Returns a dictionary with collected paths, failure/skip counts, local
+    positive result and reported compile-time config records.
+    """
+    info = {
+        "ok_paths": set(),
+        "failed": 0,
+        "skipped": 0,
+        "local_ok": False,
+        "configs": [],
+    }
+    card_lib_paths = [str(build_dir)]
+    for prefix in deps_prefixes:
+        lib_dir = prefix / "lib"
+        if lib_dir.is_dir():
+            card_lib_paths.append(str(lib_dir))
+    command = [
+        sys.executable,
+        str(source / "tests" / "support" / "run_pair.py"),
+        "--bin-dir",
+        str(build_dir),
+        "--consumer-bin",
+        str(binary),
+        "--consumer-lang",
+        lang_key,
+        "--card-ld-library-path",
+        ":".join(card_lib_paths),
+    ]
+    for case_name in T025_CASES:
+        command.extend(["--case", case_name])
+    if artifacts_dir is not None:
+        command.extend(
+            ["--artifacts-dir", str(Path(artifacts_dir) / label / lang_key)]
+        )
+    print(
+        "CASE T025.Run({},{}): {}".format(
+            label, lang_key, " ".join(shlex.quote(item) for item in command)
+        )
+    )
+    result = run_command(
+        command,
+        timeout=300,
+        env=runtime_env(stage, deps_prefixes),
+        cwd=str(source),
+    )
+    print(result.stdout)
+    reported_fail = False
+    local_seen = False
+    for line in result.stdout.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("CONSUMER_PATH "):
+            fields = parse_kv_fields(stripped[len("CONSUMER_PATH ") :])
+            if fields is None or fields.get("lang") != lang_key:
+                continue
+            status = fields.get("status")
+            if status == "OK":
+                info["ok_paths"].add(fields.get("path"))
+            elif status == "SKIPPED":
+                info["skipped"] += 1
+            else:
+                info["failed"] += 1
+                reported_fail = True
+        elif stripped.startswith("CONSUMER_LOCAL "):
+            fields = parse_kv_fields(stripped[len("CONSUMER_LOCAL ") :])
+            if fields is None or fields.get("lang") != lang_key:
+                continue
+            local_seen = True
+            status = fields.get("status")
+            if status == "OK" and fields.get("bytes") == "4":
+                info["local_ok"] = True
+            elif status == "SKIPPED":
+                info["skipped"] += 1
+            else:
+                info["failed"] += 1
+                reported_fail = True
+        elif stripped.startswith("CONSUMER_CONFIG "):
+            fields = parse_kv_fields(stripped[len("CONSUMER_CONFIG ") :])
+            if fields is not None and fields.get("lang") == lang_key:
+                info["configs"].append(fields)
+    if result.returncode != 0 and not reported_fail:
+        info["failed"] += 1
+    if not local_seen:
+        print(
+            "FAIL: {} {} 消费方缺少本地配对发送结果".format(label, lang_key)
+        )
+        info["failed"] += 1
+    return info
+
+
+def write_t025_artifacts(artifacts_dir, stages, workdir, deps_prefixes):
+    """Save clean install, symbol, loader and compile details for evidence."""
+    art = Path(artifacts_dir).resolve()
+    art.mkdir(parents=True, exist_ok=True)
+    for label, stage in stages.items():
+        (art / "install-files-{}.txt".format(label)).write_text(
+            "\n".join(relative_files(stage)) + "\n", encoding="utf-8"
+        )
+        nm = run_command(
+            ["nm", "-D", "--defined-only", str(stage / "lib" / "libibcs.so")],
+            timeout=30,
+            env=clean_env(),
+        )
+        (art / "exports-{}.txt".format(label)).write_text(
+            nm.stdout, encoding="utf-8"
+        )
+        for language, target in (
+            ("c11", "ibcs_consumer_c"),
+            ("cpp", "ibcs_consumer_cpp"),
+        ):
+            binary = workdir / ("consumer-" + label) / target
+            ldd = run_command(
+                ["ldd", str(binary)],
+                timeout=30,
+                env=runtime_env(stage, deps_prefixes),
+            )
+            (art / "ldd-{}-{}.txt".format(label, language)).write_text(
+                ldd.stdout, encoding="utf-8"
+            )
+            symbols = run_command(
+                ["nm", "-D", "--undefined-only", str(binary)],
+                timeout=30,
+                env=clean_env(),
+            )
+            (art / "consumer-symbols-{}-{}.txt".format(label, language)).write_text(
+                symbols.stdout, encoding="utf-8"
+            )
+        compile_path = workdir / ("consumer-" + label) / "compile_commands.json"
+        if compile_path.is_file():
+            shutil.copyfile(
+                str(compile_path),
+                str(art / "compile-commands-{}.json".format(label)),
+            )
+
+
+def run_t025(source, build_dir, deps_prefixes, cc, cxx, artifacts_dir):
+    """T025: clean-tree consumers over local send and four main scenarios."""
+    if artifacts_dir:
+        artifacts_dir = str(Path(artifacts_dir).resolve())
+    expected_paths = {"S01", "S02", "S03", "S04"}
+    ok_sets = {}
+    failed = 0
+    skipped = 0
+    local_ok = {}
+    with tempfile.TemporaryDirectory(prefix="ibcs-t025-") as tmp:
+        workdir = Path(tmp)
+        stage_default = workdir / "stage-default"
+        if stage_default.exists():
+            print("FAIL: 安装前缀不是全新目录")
+            return 1
+        install = run_command(
+            ["cmake", "--install", str(build_dir), "--prefix", str(stage_default)],
+            timeout=180,
+            env=clean_env(),
+        )
+        if install.returncode != 0:
+            print("FAIL: 安装默认构建失败:")
+            print(install.stdout[-3000:])
+            return 1
+        if not check_layout("default", stage_default, source):
+            return 1
+        if not check_targets_file("default", stage_default, {}):
+            return 1
+        default_digest = check_library(
+            "default", stage_default, build_dir, deps_prefixes, source
+        )
+        if default_digest is None:
+            return 1
+        if not check_consumer_cmake(
+            "default",
+            source,
+            stage_default,
+            build_dir,
+            deps_prefixes,
+            cc,
+            cxx,
+            {},
+            workdir,
+        ):
+            return 1
+        if not check_direct_link(
+            "default",
+            source,
+            stage_default,
+            build_dir,
+            deps_prefixes,
+            cc,
+            cxx,
+            DEFAULT_DEFINES,
+            False,
+            workdir,
+        ):
+            return 1
+        if not check_override_build(
+            source, build_dir, deps_prefixes, cc, cxx, workdir, default_digest
+        ):
+            return 1
+        stages = {
+            "default": stage_default,
+            "override": workdir / "stage-override",
+        }
+        defines = {"default": DEFAULT_DEFINES, "override": OVERRIDE_DEFINES}
+        binaries = {}
+        for label in ("default", "override"):
+            for language, target in (
+                ("c11", "ibcs_consumer_c"),
+                ("cpp", "ibcs_consumer_cpp"),
+            ):
+                binary = workdir / ("consumer-" + label) / target
+                binaries[(label, language)] = binary
+                if not check_consumer_symbols(label, language, binary):
+                    return 1
+        if artifacts_dir:
+            write_t025_artifacts(
+                artifacts_dir,
+                stages,
+                workdir,
+                deps_prefixes,
+            )
+        configs = []
+        for label in ("default", "override"):
+            for lang_key in ("c11", "cpp"):
+                info = run_t025_consumer_suite(
+                    source,
+                    build_dir,
+                    binaries[(label, lang_key)],
+                    stages[label],
+                    deps_prefixes,
+                    label,
+                    lang_key,
+                    artifacts_dir,
+                )
+                print(
+                    "CASE T025.InstallTree({},{}): paths={} local={} "
+                    "failed={} skipped={}".format(
+                        label,
+                        lang_key,
+                        sorted(info["ok_paths"]),
+                        "OK" if info["local_ok"] else "MISSING",
+                        info["failed"],
+                        info["skipped"],
+                    )
+                )
+                if not check_t025_config(
+                    label, lang_key, info["configs"], defines[label]
+                ):
+                    info["failed"] += 1
+                ok_sets[(label, lang_key)] = info["ok_paths"]
+                failed += info["failed"]
+                skipped += info["skipped"]
+                local_ok[(label, lang_key)] = info["local_ok"]
+                configs.extend(info["configs"])
+        paths_c = (
+            ok_sets[("default", "c11")] & ok_sets[("override", "c11")]
+        )
+        paths_cpp = (
+            ok_sets[("default", "cpp")] & ok_sets[("override", "cpp")]
+        )
+        print(
+            "CASE Consumer.Paths: paths_c={} paths_cpp={} failed={} "
+            "skipped={}".format(
+                sorted(paths_c), sorted(paths_cpp), failed, skipped
+            )
+        )
+        try:
+            assert paths_c == {"S01", "S02", "S03", "S04"}, (
+                "paths_c={}".format(sorted(paths_c))
+            )
+            assert paths_cpp == {"S01", "S02", "S03", "S04"}, (
+                "paths_cpp={}".format(sorted(paths_cpp))
+            )
+            assert failed == 0, "failed={}".format(failed)
+            assert skipped == 0, "skipped={}".format(skipped)
+            assert all(local_ok.values()), "local send missing: {}".format(
+                local_ok
+            )
+        except AssertionError as exc:
+            print("FAIL: Consumer.Paths: {}".format(exc))
+            return 1
+        if artifacts_dir:
+            art = Path(artifacts_dir).resolve()
+            (art / "consumer-paths.txt").write_text(
+                "paths_c={}\npaths_cpp={}\nfailed={}\nskipped={}\n"
+                "local_ok={}\n".format(
+                    sorted(paths_c),
+                    sorted(paths_cpp),
+                    failed,
+                    skipped,
+                    local_ok,
+                ),
+                encoding="utf-8",
+            )
+    print("PASS: T025 安装消费方四场景与回归")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", default=str(REPO_ROOT))
@@ -900,6 +1290,8 @@ def main():
     parser.add_argument("--deps-prefix", default=None)
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     parser.add_argument("--cxx", default=os.environ.get("CXX", "c++"))
+    parser.add_argument("--t025", action="store_true")
+    parser.add_argument("--t025-artifacts", default=None)
     args = parser.parse_args()
     source = Path(args.source).resolve()
     if not args.build_dir:
@@ -915,6 +1307,11 @@ def main():
     deps_prefixes = resolve_prefixes(args.deps_prefix)
     cc = Path(args.cc).resolve() if Path(args.cc).exists() else args.cc
     cxx = Path(args.cxx).resolve() if Path(args.cxx).exists() else args.cxx
+
+    if args.t025:
+        return run_t025(
+            source, build_dir, deps_prefixes, cc, cxx, args.t025_artifacts
+        )
 
     with tempfile.TemporaryDirectory(prefix="ibcs-install-") as tmp:
         workdir = Path(tmp)

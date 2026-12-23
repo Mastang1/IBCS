@@ -1,0 +1,193 @@
+=== Initial red: T025 test and assertions added before consumer scenario behavior ===
+command: build_pair build/host && check_case T025 (placeholder consumer only handled no-arg T011 checks)
+observed: check_case T025 exit 8; ctest summary 0% tests passed, 1 tests failed out of 1
+key assertions from build/t025_red.log:
+23: FAIL: c11 local missing CONSUMER_OPS line
+23: CONSUMER_LOCAL lang=c11 status=FAIL
+23: FAIL: T025 case=local consumer lang=c11 verification failed
+23: CONSUMER_PATH lang=c11 path=S01 status=FAIL
+23: FAIL: T025 case=S01 consumer lang=c11 verification failed
+23: CONSUMER_PATH lang=c11 path=S02 status=FAIL
+23: FAIL: T025 case=S02 consumer lang=c11 verification failed
+23: CONSUMER_PATH lang=c11 path=S03 status=FAIL
+23: FAIL: T025 case=S03 consumer lang=c11 verification failed
+23: CONSUMER_PATH lang=c11 path=S04 status=FAIL
+23: FAIL: T025 case=S04 consumer lang=c11 verification failed
+23: FAIL: cpp local missing CONSUMER_OPS line
+23: CONSUMER_LOCAL lang=cpp status=FAIL
+23: FAIL: T025 case=local consumer lang=cpp verification failed
+23: CONSUMER_PATH lang=cpp path=S01 status=FAIL
+23: FAIL: T025 case=S01 consumer lang=cpp verification failed
+23: CONSUMER_PATH lang=cpp path=S02 status=FAIL
+23: FAIL: T025 case=S02 consumer lang=cpp verification failed
+23: CONSUMER_PATH lang=cpp path=S03 status=FAIL
+23: FAIL: T025 case=S03 consumer lang=cpp verification failed
+23: CONSUMER_PATH lang=cpp path=S04 status=FAIL
+23: FAIL: T025 case=S04 consumer lang=cpp verification failed
+23: FAIL: c11 local missing CONSUMER_OPS line
+23: CONSUMER_LOCAL lang=c11 status=FAIL
+23: FAIL: T025 case=local consumer lang=c11 verification failed
+23: CONSUMER_PATH lang=c11 path=S01 status=FAIL
+23: FAIL: T025 case=S01 consumer lang=c11 verification failed
+23: CONSUMER_PATH lang=c11 path=S02 status=FAIL
+23: FAIL: T025 case=S02 consumer lang=c11 verification failed
+23: CONSUMER_PATH lang=c11 path=S03 status=FAIL
+23: FAIL: T025 case=S03 consumer lang=c11 verification failed
+23: CONSUMER_PATH lang=c11 path=S04 status=FAIL
+23: FAIL: T025 case=S04 consumer lang=c11 verification failed
+23: FAIL: cpp local missing CONSUMER_OPS line
+23: CONSUMER_LOCAL lang=cpp status=FAIL
+23: FAIL: T025 case=local consumer lang=cpp verification failed
+23: CONSUMER_PATH lang=cpp path=S01 status=FAIL
+23: FAIL: T025 case=S01 consumer lang=cpp verification failed
+23: CONSUMER_PATH lang=cpp path=S02 status=FAIL
+23: FAIL: T025 case=S02 consumer lang=cpp verification failed
+23: CONSUMER_PATH lang=cpp path=S03 status=FAIL
+23: FAIL: T025 case=S03 consumer lang=cpp verification failed
+23: CONSUMER_PATH lang=cpp path=S04 status=FAIL
+23: FAIL: T025 case=S04 consumer lang=cpp verification failed
+23: FAIL: Consumer.Paths: 
+FAIL: c11 local missing CONSUMER_OPS line
+CONSUMER_LOCAL lang=c11 status=FAIL
+FAIL: T025 case=local consumer lang=c11 verification failed
+CONSUMER_PATH lang=c11 path=S01 status=FAIL
+FAIL: T025 case=S01 consumer lang=c11 verification failed
+CONSUMER_PATH lang=c11 path=S02 status=FAIL
+FAIL: T025 case=S02 consumer lang=c11 verification failed
+CONSUMER_PATH lang=c11 path=S03 status=FAIL
+FAIL: T025 case=S03 consumer lang=c11 verification failed
+CONSUMER_PATH lang=c11 path=S04 status=FAIL
+FAIL: T025 case=S04 consumer lang=c11 verification failed
+FAIL: cpp local missing CONSUMER_OPS line
+CONSUMER_LOCAL lang=cpp status=FAIL
+FAIL: T025 case=local consumer lang=cpp verification failed
+CONSUMER_PATH lang=cpp path=S01 status=FAIL
+FAIL: T025 case=S01 consumer lang=cpp verification failed
+CONSUMER_PATH lang=cpp path=S02 status=FAIL
+FAIL: T025 case=S02 consumer lang=cpp verification failed
+CONSUMER_PATH lang=cpp path=S03 status=FAIL
+FAIL: T025 case=S03 consumer lang=cpp verification failed
+CONSUMER_PATH lang=cpp path=S04 status=FAIL
+FAIL: T025 case=S04 consumer lang=cpp verification failed
+FAIL: c11 local missing CONSUMER_OPS line
+CONSUMER_LOCAL lang=c11 status=FAIL
+FAIL: T025 case=local consumer lang=c11 verification failed
+CONSUMER_PATH lang=c11 path=S01 status=FAIL
+FAIL: T025 case=S01 consumer lang=c11 verification failed
+CONSUMER_PATH lang=c11 path=S02 status=FAIL
+FAIL: T025 case=S02 consumer lang=c11 verification failed
+CONSUMER_PATH lang=c11 path=S03 status=FAIL
+FAIL: T025 case=S03 consumer lang=c11 verification failed
+CONSUMER_PATH lang=c11 path=S04 status=FAIL
+FAIL: T025 case=S04 consumer lang=c11 verification failed
+FAIL: cpp local missing CONSUMER_OPS line
+CONSUMER_LOCAL lang=cpp status=FAIL
+
+=== Baseline and negative controls in isolated copy /tmp/ibcs-t025-negctl ===
+configure_rc=0
+build_rc=0
+build_pair_rc=0
+case=baseline check_exit=0
+23: CASE Consumer.Paths: paths_c=['S01', 'S02', 'S03', 'S04'] paths_cpp=['S01', 'S02', 'S03', 'S04'] failed=0 skipped=0
+--- mutation=missing_binding ---
+build_exit=0
+case=missing_binding check_exit=8
+23: FAIL: default c11 消费方引用的公开函数不符: 实际 ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsRecvMessage'] 期望 ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsRecvMessage', 'ibcsSendMessage']
+FAIL: default c11 消费方引用的公开函数不符: 实际 ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsRecvMessage'] 期望 ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsRecvMessage', 'ibcsSendMessage']
+--- mutation=missing_scenario ---
+build_exit=0
+case=missing_scenario check_exit=8
+FAIL: default c11 消费方配置记录用例不全: ['S01', 'S02', 'S03', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+FAIL: default cpp 消费方配置记录用例不全: ['S01', 'S02', 'S03', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+FAIL: override c11 消费方配置记录用例不全: ['S01', 'S02', 'S03', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+FAIL: override cpp 消费方配置记录用例不全: ['S01', 'S02', 'S03', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+CASE Consumer.Paths: paths_c=['S01', 'S02', 'S03'] paths_cpp=['S01', 'S02', 'S03'] failed=4 skipped=0
+FAIL: Consumer.Paths: paths_c=['S01', 'S02', 'S03']
+--- mutation=skipped_case ---
+build_exit=0
+case=skipped_case check_exit=8
+FAIL: default c11 消费方配置记录用例不全: ['S01', 'S02', 'S04', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+FAIL: default cpp 消费方配置记录用例不全: ['S01', 'S02', 'S04', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+FAIL: override c11 消费方配置记录用例不全: ['S01', 'S02', 'S04', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+FAIL: override cpp 消费方配置记录用例不全: ['S01', 'S02', 'S04', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+CASE Consumer.Paths: paths_c=['S01', 'S02', 'S04'] paths_cpp=['S01', 'S02', 'S04'] failed=4 skipped=4
+FAIL: Consumer.Paths: paths_c=['S01', 'S02', 'S04']
+--- mutation=failed_case ---
+build_exit=0
+case=failed_case check_exit=8
+23: CASE Consumer.Paths: paths_c=['S01', 'S02', 'S03', 'S04'] paths_cpp=['S01', 'S03', 'S04'] failed=4 skipped=0
+23: FAIL: Consumer.Paths: paths_cpp=['S01', 'S03', 'S04']
+CASE Consumer.Paths: paths_c=['S01', 'S02', 'S03', 'S04'] paths_cpp=['S01', 'S03', 'S04'] failed=4 skipped=0
+FAIL: Consumer.Paths: paths_cpp=['S01', 'S03', 'S04']
+--- mutation=header_origin ---
+build_exit=0
+case=header_origin check_exit=8
+23: FAIL: default main.c 头搜索路径不符（应仅安装前缀）: ['/tmp/ibcs-t025-6j5jeyxu/stage-default/include', '/tmp/ibcs-t025-negctl/include']
+FAIL: default main.c 头搜索路径不符（应仅安装前缀）: ['/tmp/ibcs-t025-6j5jeyxu/stage-default/include', '/tmp/ibcs-t025-negctl/include']
+--- mutation=macro_override ---
+build_exit=0
+case=macro_override check_exit=8
+23: FAIL: default main.cpp 宏定义传播不符: 实际 ['-DIBCS_SNDHWM=7'] 期望 []
+FAIL: default main.cpp 宏定义传播不符: 实际 ['-DIBCS_SNDHWM=7'] 期望 []
+--- mutation=library_load ---
+build_exit=0
+case=library_load check_exit=8
+23: FAIL: default ibcs_consumer_c 链接命令含源码/构建/依赖路径 /tmp/ibcs-t025-negctl: : && /usr/bin/x86_64-linux-gnu-gcc-11 -g  CMakeFiles/ibcs_consumer_c.dir/main.c.o -o ibcs_consumer_c  -Wl,-rpath,/tmp/ibcs-t025-negctl/tests/contract/consumer/../../../build/host:/tmp/ibcs-t025-owg_rx_f/stage-default/lib  /tmp/ibcs-t025-owg_rx_f/stage-default/lib/libibcs.so  /tmp/ibcs-t025-negctl/tests/contract/consumer/../../../build/host/libibcs.so && :
+FAIL: default ibcs_consumer_c 链接命令含源码/构建/依赖路径 /tmp/ibcs-t025-negctl: : && /usr/bin/x86_64-linux-gnu-gcc-11 -g  CMakeFiles/ibcs_consumer_c.dir/main.c.o -o ibcs_consumer_c  -Wl,-rpath,/tmp/ibcs-t025-negctl/tests/contract/consumer/../../../build/host:/tmp/ibcs-t025-owg_rx_f/stage-default/lib  /tmp/ibcs-t025-owg_rx_f/stage-default/lib/libibcs.so  /tmp/ibcs-t025-negctl/tests/contract/consumer/../../../build/host/libibcs.so && :
+
+=== Negative control raw key lines ===
+--- mutation=missing_binding ---
+23: FAIL: default c11 消费方引用的公开函数不符: 实际 ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsRecvMessage'] 期望 ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsRecvMessage', 'ibcsSendMessage']
+FAIL: default c11 消费方引用的公开函数不符: 实际 ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsRecvMessage'] 期望 ['ibcsCallChannel', 'ibcsCloseChannel', 'ibcsOpenChannel', 'ibcsRecvMessage', 'ibcsSendMessage']
+0% tests passed, 1 tests failed out of 1
+--- mutation=missing_scenario ---
+CONSUMER_PATH lang=c11 path=S01 status=OK
+CONSUMER_PATH lang=c11 path=S02 status=OK
+CONSUMER_PATH lang=c11 path=S03 status=OK
+FAIL: override c11 消费方配置记录用例不全: ['S01', 'S02', 'S03', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+CONSUMER_LOCAL lang=cpp status=OK bytes=4
+CONSUMER_PATH lang=cpp path=S01 status=OK
+CONSUMER_PATH lang=cpp path=S02 status=OK
+CONSUMER_PATH lang=cpp path=S03 status=OK
+FAIL: override cpp 消费方配置记录用例不全: ['S01', 'S02', 'S03', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+CASE Consumer.Paths: paths_c=['S01', 'S02', 'S03'] paths_cpp=['S01', 'S02', 'S03'] failed=4 skipped=0
+FAIL: Consumer.Paths: paths_c=['S01', 'S02', 'S03']
+0% tests passed, 1 tests failed out of 1
+--- mutation=skipped_case ---
+CONSUMER_PATH lang=c11 path=S03 status=SKIPPED
+CONSUMER_PATH lang=c11 path=S04 status=OK
+FAIL: override c11 消费方配置记录用例不全: ['S01', 'S02', 'S04', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+CONSUMER_LOCAL lang=cpp status=OK bytes=4
+CONSUMER_PATH lang=cpp path=S01 status=OK
+CONSUMER_PATH lang=cpp path=S02 status=OK
+CONSUMER_PATH lang=cpp path=S03 status=SKIPPED
+CONSUMER_PATH lang=cpp path=S04 status=OK
+FAIL: override cpp 消费方配置记录用例不全: ['S01', 'S02', 'S04', 'local'] != ['S01', 'S02', 'S03', 'S04', 'local']
+CASE Consumer.Paths: paths_c=['S01', 'S02', 'S04'] paths_cpp=['S01', 'S02', 'S04'] failed=4 skipped=4
+FAIL: Consumer.Paths: paths_c=['S01', 'S02', 'S04']
+0% tests passed, 1 tests failed out of 1
+--- mutation=failed_case ---
+CONSUMER_PATH lang=c11 path=S04 status=OK
+CONSUMER_LOCAL lang=cpp status=OK bytes=4
+CONSUMER_PATH lang=cpp path=S01 status=OK
+FAIL: consumer cpp case=S02 exited 1 stdout=CONSUMER_CONFIG lang=cpp case=S02 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CONSUMER_PATH lang=cpp path=S02 status=FAIL stderr=
+CONSUMER_PATH lang=cpp path=S02 status=FAIL
+FAIL: T025 case=S02 consumer lang=cpp verification failed
+CONSUMER_PATH lang=cpp path=S03 status=OK
+CONSUMER_PATH lang=cpp path=S04 status=OK
+CASE Consumer.Paths: paths_c=['S01', 'S02', 'S03', 'S04'] paths_cpp=['S01', 'S03', 'S04'] failed=4 skipped=0
+FAIL: Consumer.Paths: paths_cpp=['S01', 'S03', 'S04']
+0% tests passed, 1 tests failed out of 1
+--- mutation=header_origin ---
+23: FAIL: default main.c 头搜索路径不符（应仅安装前缀）: ['/tmp/ibcs-t025-6j5jeyxu/stage-default/include', '/tmp/ibcs-t025-negctl/include']
+FAIL: default main.c 头搜索路径不符（应仅安装前缀）: ['/tmp/ibcs-t025-6j5jeyxu/stage-default/include', '/tmp/ibcs-t025-negctl/include']
+0% tests passed, 1 tests failed out of 1
+--- mutation=macro_override ---
+23: FAIL: default main.cpp 宏定义传播不符: 实际 ['-DIBCS_SNDHWM=7'] 期望 []
+FAIL: default main.cpp 宏定义传播不符: 实际 ['-DIBCS_SNDHWM=7'] 期望 []
+0% tests passed, 1 tests failed out of 1
+--- mutation=library_load ---
+23: FAIL: default ibcs_consumer_c 链接命令含源码/构建/依赖路径 /tmp/ibcs-t025-negctl: : && /usr/bin/x86_64-linux-gnu-gcc-11 -g  CMakeFiles/ibcs_consumer_c.dir/main.c.o -o ibcs_consumer_c  -Wl,-rpath,/tmp/ibcs-t025-negctl/tests/contract/consumer/../../../build/host:/tmp/ibcs-t025-owg_rx_f/stage-default/lib  /tmp/ibcs-t025-owg_rx_f/stage-default/lib/libibcs.so  /tmp/ibcs-t025-negctl/tests/contract/consumer/../../../build/host/libibcs.so && :
+FAIL: default ibcs_consumer_c 链接命令含源码/构建/依赖路径 /tmp/ibcs-t025-negctl: : && /usr/bin/x86_64-linux-gnu-gcc-11 -g  CMakeFiles/ibcs_consumer_c.dir/main.c.o -o ibcs_consumer_c  -Wl,-rpath,/tmp/ibcs-t025-negctl/tests/contract/consumer/../../../build/host:/tmp/ibcs-t025-owg_rx_f/stage-default/lib  /tmp/ibcs-t025-owg_rx_f/stage-default/lib/libibcs.so  /tmp/ibcs-t025-negctl/tests/contract/consumer/../../../build/host/libibcs.so && :
+0% tests passed, 1 tests failed out of 1

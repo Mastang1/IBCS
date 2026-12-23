@@ -1,0 +1,43 @@
+task: T025 安装消费方四场景与回归
+timestamp_utc: 2026-12-23T16:39:52Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: a8b75fa7e20cd1fc3f2ee2a0c751fcee1e85f335
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- changed source files sha256 ---
+1bad347f4a23461aaf4cec370932f68c85b27f52ea39b399e7cec776aad66a9a  CMakeLists.txt
+f41754d2c24a140b65b13a45c54a8ecc00708093768568442df94b41da893cd6  tests/contract/consumer/CMakeLists.txt
+b0efdce921b17dd9ee27b37c18a304118f4cd8420d196c28da1a71113c9fd4af  tests/contract/consumer/main.c
+73f7e517f239672244894a752f1dc8e8d45acf7ddbe23ab73aa5e3fc42431c2c  tests/contract/consumer/main.cpp
+ca6ce014eaf3b842f065a9116fc8c0b61ebe427530f2b4c887e6401ab1f84f4b  tests/contract/install.py
+716321867b6af32d21cf5cbc4e29fc23ae4a8456eb79ca22d49a79a70319e78e  tests/support/run_pair.py
+a417c7f31f3b5144304926562e678cba4cdf7017b8717ec62ff8cf246a3f38f7  scripts/verify.sh
+fbd9ed151a24f9a9e2f77dcf972a0b19f69f31e123b783805179232da8efdd17  scripts/selftest_verify.py
+3533051b8cf39bd36ef169be255ddc5c69bfb627543d92e10eef66f6cf0a5d8a  docs/build.md
+f0fce4abeb233bf43dcf3ec5f6f395bee048afc0ce291a605dd3a237d636602b  docs/testing.md
+b43cda237ed77698340a51a82ce16f4ae90467a4b2d2144c2c4b61d9f44e9678  AGENTS.md
+657efb48b60b98a25cfc79622815fb3c9cf9b6cd39dfa2ce0f4577fdbeb31510  docs/superpowers/handoffs/STATUS.md
+--- build artifacts sha256 ---
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+e549f5eb75a21a5b77a7c267a01fe4ee983ad0d55a4503a796419e5ba2d3118f  build/host/ibcs_scenario_host
+8c163bc3e2c79757a7bf5fb056be573a24844b3e897758ecb6c6a5213a0710e6  build/host/ibcs_scenario_card
+9e568645422f6702a2b509c6111bffaa53ce631d2bd33a42e734dfff3518f78b  build/m38/ibcs_integration_tests
+69eb9693e826f3018720e194ee7204a249f42740bcaa04454ce3750ea619dbab  build/ordered/ibcs_scenario_host
+e0bb6ed6076122b0cb85a4d80a8544326acb27522e3c45ca69366c176e576cfc  build/ordered/ibcs_scenario_card
+--- install consumer library digests (from T025 run) ---
+CASE Install.Library(default): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=a2b80416bf9b11894f0e1b68b101891b227c5a2966bb35b5e991b0ef0ece8989 build_sha256=cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f
+CASE Install.Library(override): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=a16a369de6bd0753e1693981b77851027f745dbd4c2b7f6ba5d567aea65fd069 build_sha256=50b3d8ff599d489da72abb793b8fa1f7c873f815b5a38462b58e87395e404c77

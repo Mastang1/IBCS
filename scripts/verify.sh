@@ -9,6 +9,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)" || { echo "FAIL: 无法定位仓库根目录" >&2; exit 1; }
 cd "$ROOT" || { echo "FAIL: 无法进入仓库根目录 $ROOT" >&2; exit 1; }
 
+if [ "${IBCS_VERIFY_ACTIVE:-}" = "1" ]; then
+    echo "FAIL: 禁止嵌套运行 verify.sh（检测到验证入口递归调用）" >&2
+    exit 1
+fi
+
 MODE="verify"
 if [ "$#" -gt 0 ]; then
     if [ "$#" -eq 1 ] && [ "$1" = "--self-test" ]; then
@@ -56,6 +61,69 @@ if [ -z "$CLANG_FORMAT_BIN" ]; then
     exit 2
 fi
 
+# 独立特殊树（最小限额 T013 / 顺序策略 T023）由外层配置、构建并运行，
+# CTest 内部不递归调用本脚本；每棵树只允许注册并执行对应单例用例。
+run_special_tree() {
+    label="$1"
+    tree="$2"
+    config_args="$3"
+    test_name="$4"
+    build_scenarios="$5"
+    rm -rf "$tree"
+    if ! cmake -S . -B "$tree" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+        -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON $config_args; then
+        echo "FAIL: ${label}配置失败（$tree）"
+        return 1
+    fi
+    if ! cmake --build "$tree"; then
+        echo "FAIL: ${label}构建失败（$tree）"
+        return 1
+    fi
+    if [ "$build_scenarios" -eq 1 ] && [ -f "$tree/build.ninja" ] && grep -q 'ibcs_scenario_host' "$tree/build.ninja"; then
+        if ! cmake --build "$tree" --target ibcs_scenario_host ibcs_scenario_card; then
+            echo "FAIL: ${label}场景目标构建失败（$tree）"
+            return 1
+        fi
+        echo "OK: ${label}已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card"
+    fi
+    tree_list=$(cd "$tree" && ctest -N 2>/dev/null)
+    tree_registered=$(printf '%s\n' "$tree_list" | awk '/Total Tests:/ { print $3 }')
+    case "$tree_registered" in
+        ''|*[!0-9]*) tree_registered=0 ;;
+    esac
+    if [ "$tree_registered" -ne 1 ]; then
+        echo "FAIL: ${label}应仅注册 1 个用例（${test_name}），实际 ${tree_registered} 个"
+        return 1
+    fi
+    if ! printf '%s\n' "$tree_list" | grep -Eq "Test[[:space:]]+#[0-9]+: ${test_name}$"; then
+        echo "FAIL: ${label}未注册预期用例 ${test_name}"
+        return 1
+    fi
+    tree_output=$(cd "$tree" && ctest --output-on-failure 2>&1)
+    tree_rc=$?
+    printf '%s\n' "$tree_output"
+    tree_summary=$(printf '%s\n' "$tree_output" | sed -n \
+        's/^\([0-9][0-9]*\)% tests passed, \([0-9][0-9]*\) tests failed out of \([0-9][0-9]*\).*/\1 \2 \3/p' | tail -n 1)
+    if [ "$tree_rc" -ne 0 ] || [ -z "$tree_summary" ]; then
+        echo "FAIL: ${label}测试执行失败（退出码 $tree_rc）"
+        return 1
+    fi
+    set -- $tree_summary
+    tree_pct=$1
+    tree_failed=$2
+    tree_ran=$3
+    if [ "$tree_pct" -ne 100 ] || [ "$tree_failed" -ne 0 ] || [ "$tree_ran" -ne "$tree_registered" ]; then
+        echo "FAIL: ${label}测试用例计数不符（注册 $tree_registered，执行 $tree_ran，失败 $tree_failed）"
+        return 1
+    fi
+    if printf '%s\n' "$tree_output" | grep -qE 'The following tests did not run:|\*\*\*Skipped|\*\*\*Not Run'; then
+        echo "FAIL: ${label}存在跳过、禁用或未运行用例"
+        return 1
+    fi
+    echo "OK: ${label}通过 (${test_name} ${tree_registered} 个用例全部执行)"
+    return 0
+}
+
 if [ "$MODE" = "self-test" ]; then
     if [ ! -f "$SCRIPT_DIR/selftest_verify.py" ]; then
         echo "FAIL: 缺少自测脚本 scripts/selftest_verify.py" >&2
@@ -68,6 +136,8 @@ if [ "$MODE" = "self-test" ]; then
     echo "SELF-TEST FAIL" >&2
     exit 1
 fi
+
+export IBCS_VERIFY_ACTIVE=1
 
 FAILED=0
 product_checked=0
@@ -392,6 +462,7 @@ if [ -f CMakeLists.txt ]; then
 
     BUILD_DIR="build/verify"
     build_ok=1
+    list_output=""
     if cmake -S . -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
         -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON; then
         if ! cmake --build "$BUILD_DIR"; then
@@ -410,7 +481,8 @@ if [ -f CMakeLists.txt ]; then
         build_ok=0
     fi
     if [ "$build_ok" -eq 1 ]; then
-        registered=$(cd "$BUILD_DIR" && ctest -N 2>/dev/null | awk '/Total Tests:/ { print $3 }')
+        list_output=$(cd "$BUILD_DIR" && ctest -N 2>/dev/null)
+        registered=$(printf '%s\n' "$list_output" | awk '/Total Tests:/ { print $3 }')
         case "$registered" in
             ''|*[!0-9]*) registered=0 ;;
         esac
@@ -441,6 +513,18 @@ if [ -f CMakeLists.txt ]; then
                     echo "OK: 主机构建与测试通过 ($registered 个用例全部执行)"
                 fi
             fi
+        fi
+    fi
+    if [ "$build_ok" -eq 1 ] && \
+        printf '%s\n' "$list_output" | grep -Eq 'Test[[:space:]]+#[0-9]+: T013$' && \
+        printf '%s\n' "$list_output" | grep -Eq 'Test[[:space:]]+#[0-9]+: T023$'; then
+        if ! run_special_tree "最小限额树" "build/verify-m38" \
+            "-DIBCS_MAX_MESSAGE_BYTES=38" "T013" 0; then
+            FAILED=1
+        fi
+        if ! run_special_tree "顺序策略树" "build/verify-ordered" \
+            "-DIBCS_RESULT_PREFER_LATEST=0" "T023" 1; then
+            FAILED=1
         fi
     fi
     if [ "$build_ok" -ne 1 ]; then

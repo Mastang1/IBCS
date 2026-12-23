@@ -1,0 +1,12 @@
+[
+{
+  "directory": "/tmp/ibcs-t025-rt8ccss2/consumer-default",
+  "command": "/usr/bin/cc -isystem /tmp/ibcs-t025-rt8ccss2/stage-default/include -g -Wall -Wextra -Wpedantic -Werror -std=c11 -o CMakeFiles/ibcs_consumer_c.dir/main.c.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.c",
+  "file": "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.c"
+},
+{
+  "directory": "/tmp/ibcs-t025-rt8ccss2/consumer-default",
+  "command": "/usr/bin/c++ -isystem /tmp/ibcs-t025-rt8ccss2/stage-default/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -o CMakeFiles/ibcs_consumer_cpp.dir/main.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.cpp",
+  "file": "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/consumer/main.cpp"
+}
+]

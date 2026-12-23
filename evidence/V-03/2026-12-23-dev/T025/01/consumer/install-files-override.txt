@@ -1,0 +1,6 @@
+include/ibcs.h
+include/ibcs_config.h
+lib/cmake/IBCS/IBCSConfig.cmake
+lib/cmake/IBCS/IBCSTargets-debug.cmake
+lib/cmake/IBCS/IBCSTargets.cmake
+lib/libibcs.so

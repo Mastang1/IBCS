@@ -1,0 +1,165 @@
+CASE Install.Layout(default): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+CASE Install.Exports: 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(default): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=a2b80416bf9b11894f0e1b68b101891b227c5a2966bb35b5e991b0ef0ece8989 build_sha256=cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f
+CASE Install.Consumer(default): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色与状态码一致、宏定义 为默认值）
+CASE Install.DirectLink(default): C11/C++17 直接链接安装库并显式匹配宏定义 使用头文件默认值，运行通过
+CASE Install.OverrideBuild: core PRIVATE 与 ibcs PUBLIC 五个宏定义传播到六个产品编译单元（IBCS_MAX_MESSAGE_BYTES=8388608, IBCS_SNDHWM=2, IBCS_RCVHWM=3, IBCS_DEFAULT_TIMEOUT_MS=0, IBCS_RESULT_PREFER_LATEST=0）
+CASE Install.Layout(override): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（6 个文件），无内部头/core/shim/GTest
+CASE Install.Exports(override): 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(override): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=a16a369de6bd0753e1693981b77851027f745dbd4c2b7f6ba5d567aea65fd069 build_sha256=50b3d8ff599d489da72abb793b8fa1f7c873f815b5a38462b58e87395e404c77
+CASE Install.Consumer(override): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色与状态码一致、宏定义 匹配）
+CASE Install.DirectLink(override): C11/C++17 直接链接安装库并显式匹配宏定义 匹配，运行通过
+CASE T025.ConsumerLinks(default,c11): 消费方引用恰五个公开函数 （nm -D --undefined-only）
+CASE T025.ConsumerLinks(default,cpp): 消费方引用恰五个公开函数 （nm -D --undefined-only）
+CASE T025.ConsumerLinks(override,c11): 消费方引用恰五个公开函数 （nm -D --undefined-only）
+CASE T025.ConsumerLinks(override,cpp): 消费方引用恰五个公开函数 （nm -D --undefined-only）
+CASE T025.Run(default,c11): /usr/bin/python3 /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py --bin-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host --consumer-bin /tmp/ibcs-t025-rt8ccss2/consumer-default/ibcs_consumer_c --consumer-lang c11 --card-ld-library-path /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host:/home/tangyp/ibcs-deps/host/lib --case local --case S01 --case S02 --case S03 --case S04 --artifacts-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/c11
+CASE T025.LocalPorts: lang=c11 pair=tcp://127.0.0.1:52927 attempts=1
+CONSUMER_CONFIG lang=c11 case=local max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.LocalSend: lang=c11 tx_role=STREAM_TX payload_hex=4100ff42 bytes=4
+CONSUMER_LOCAL lang=c11 status=OK bytes=4
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/c11/local
+PASS: T025 case=local consumer lang=c11 completed and verified
+CASE T025.Ports: lang=c11 case=S01 ctrl=tcp://127.0.0.1:55935 job=tcp://127.0.0.1:50847 result=tcp://127.0.0.1:34857 attempts=1
+CONSUMER_CONFIG lang=c11 case=S01 max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.Consumer: lang=c11 case=S01 card_pid=418452 card_exit=0 consumer_pid=418455 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=c11 case=S01 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 13, 'reply': 13, 'close': 1}
+CONSUMER_PATH lang=c11 path=S01 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/c11/S01
+PASS: T025 case=S01 consumer lang=c11 completed and verified
+CASE T025.Ports: lang=c11 case=S02 ctrl=tcp://127.0.0.1:52295 job=tcp://127.0.0.1:32975 result=tcp://127.0.0.1:46445 attempts=1
+CONSUMER_CONFIG lang=c11 case=S02 max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.Consumer: lang=c11 case=S02 card_pid=418458 card_exit=0 consumer_pid=418461 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=c11 case=S02 card_ops={'decode': 6, 'open_ctrl': 1, 'open_result': 1, 'ready': 1, 'recv': 4, 'reply': 4, 'generate': 11, 'send': 11, 'close_result': 1, 'close_ctrl': 1}
+CONSUMER_PATH lang=c11 path=S02 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/c11/S02
+PASS: T025 case=S02 consumer lang=c11 completed and verified
+CASE T025.Ports: lang=c11 case=S03 ctrl=tcp://127.0.0.1:46609 job=tcp://127.0.0.1:38519 result=tcp://127.0.0.1:46501 attempts=1
+CONSUMER_CONFIG lang=c11 case=S03 max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.Consumer: lang=c11 case=S03 card_pid=418464 card_exit=0 consumer_pid=418467 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=c11 case=S03 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 26, 'reply': 26, 'close': 1}
+CONSUMER_PATH lang=c11 path=S03 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/c11/S03
+PASS: T025 case=S03 consumer lang=c11 completed and verified
+CASE T025.Ports: lang=c11 case=S04 ctrl=tcp://127.0.0.1:38741 job=tcp://127.0.0.1:40055 result=tcp://127.0.0.1:50555 attempts=1
+CONSUMER_CONFIG lang=c11 case=S04 max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.Consumer: lang=c11 case=S04 card_pid=418470 card_exit=0 consumer_pid=418473 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=c11 case=S04 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 19, 'reply': 19, 'close': 1}
+CONSUMER_PATH lang=c11 path=S04 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/c11/S04
+PASS: T025 case=S04 consumer lang=c11 completed and verified
+
+CASE T025.InstallTree(default,c11): paths=['S01', 'S02', 'S03', 'S04'] local=OK failed=0 skipped=0
+CASE T025.Run(default,cpp): /usr/bin/python3 /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py --bin-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host --consumer-bin /tmp/ibcs-t025-rt8ccss2/consumer-default/ibcs_consumer_cpp --consumer-lang cpp --card-ld-library-path /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host:/home/tangyp/ibcs-deps/host/lib --case local --case S01 --case S02 --case S03 --case S04 --artifacts-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/cpp
+CASE T025.LocalPorts: lang=cpp pair=tcp://127.0.0.1:57473 attempts=1
+CONSUMER_CONFIG lang=cpp case=local max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.LocalSend: lang=cpp tx_role=STREAM_TX payload_hex=4100ff42 bytes=4
+CONSUMER_LOCAL lang=cpp status=OK bytes=4
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/cpp/local
+PASS: T025 case=local consumer lang=cpp completed and verified
+CASE T025.Ports: lang=cpp case=S01 ctrl=tcp://127.0.0.1:53749 job=tcp://127.0.0.1:52651 result=tcp://127.0.0.1:34203 attempts=1
+CONSUMER_CONFIG lang=cpp case=S01 max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.Consumer: lang=cpp case=S01 card_pid=418480 card_exit=0 consumer_pid=418483 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=cpp case=S01 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 13, 'reply': 13, 'close': 1}
+CONSUMER_PATH lang=cpp path=S01 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/cpp/S01
+PASS: T025 case=S01 consumer lang=cpp completed and verified
+CASE T025.Ports: lang=cpp case=S02 ctrl=tcp://127.0.0.1:47367 job=tcp://127.0.0.1:51599 result=tcp://127.0.0.1:55175 attempts=1
+CONSUMER_CONFIG lang=cpp case=S02 max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.Consumer: lang=cpp case=S02 card_pid=418486 card_exit=0 consumer_pid=418489 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=cpp case=S02 card_ops={'decode': 6, 'open_ctrl': 1, 'open_result': 1, 'ready': 1, 'recv': 4, 'reply': 4, 'generate': 11, 'send': 11, 'close_result': 1, 'close_ctrl': 1}
+CONSUMER_PATH lang=cpp path=S02 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/cpp/S02
+PASS: T025 case=S02 consumer lang=cpp completed and verified
+CASE T025.Ports: lang=cpp case=S03 ctrl=tcp://127.0.0.1:35441 job=tcp://127.0.0.1:45945 result=tcp://127.0.0.1:46865 attempts=1
+CONSUMER_CONFIG lang=cpp case=S03 max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.Consumer: lang=cpp case=S03 card_pid=418492 card_exit=0 consumer_pid=418495 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=cpp case=S03 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 26, 'reply': 26, 'close': 1}
+CONSUMER_PATH lang=cpp path=S03 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/cpp/S03
+PASS: T025 case=S03 consumer lang=cpp completed and verified
+CASE T025.Ports: lang=cpp case=S04 ctrl=tcp://127.0.0.1:54437 job=tcp://127.0.0.1:46935 result=tcp://127.0.0.1:59349 attempts=1
+CONSUMER_CONFIG lang=cpp case=S04 max_bytes=4194304 sndhwm=4 rcvhwm=4 timeout_ms=1000 prefer_latest=1
+CASE T025.Consumer: lang=cpp case=S04 card_pid=418498 card_exit=0 consumer_pid=418501 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=cpp case=S04 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 19, 'reply': 19, 'close': 1}
+CONSUMER_PATH lang=cpp path=S04 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/default/cpp/S04
+PASS: T025 case=S04 consumer lang=cpp completed and verified
+
+CASE T025.InstallTree(default,cpp): paths=['S01', 'S02', 'S03', 'S04'] local=OK failed=0 skipped=0
+CASE T025.Run(override,c11): /usr/bin/python3 /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py --bin-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host --consumer-bin /tmp/ibcs-t025-rt8ccss2/consumer-override/ibcs_consumer_c --consumer-lang c11 --card-ld-library-path /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host:/home/tangyp/ibcs-deps/host/lib --case local --case S01 --case S02 --case S03 --case S04 --artifacts-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/c11
+CASE T025.LocalPorts: lang=c11 pair=tcp://127.0.0.1:60789 attempts=1
+CONSUMER_CONFIG lang=c11 case=local max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.LocalSend: lang=c11 tx_role=STREAM_TX payload_hex=4100ff42 bytes=4
+CONSUMER_LOCAL lang=c11 status=OK bytes=4
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/c11/local
+PASS: T025 case=local consumer lang=c11 completed and verified
+CASE T025.Ports: lang=c11 case=S01 ctrl=tcp://127.0.0.1:40585 job=tcp://127.0.0.1:42889 result=tcp://127.0.0.1:58065 attempts=1
+CONSUMER_CONFIG lang=c11 case=S01 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.Consumer: lang=c11 case=S01 card_pid=418508 card_exit=0 consumer_pid=418511 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=c11 case=S01 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 13, 'reply': 13, 'close': 1}
+CONSUMER_PATH lang=c11 path=S01 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/c11/S01
+PASS: T025 case=S01 consumer lang=c11 completed and verified
+CASE T025.Ports: lang=c11 case=S02 ctrl=tcp://127.0.0.1:40631 job=tcp://127.0.0.1:59045 result=tcp://127.0.0.1:55683 attempts=1
+CONSUMER_CONFIG lang=c11 case=S02 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.Consumer: lang=c11 case=S02 card_pid=418514 card_exit=0 consumer_pid=418517 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=c11 case=S02 card_ops={'decode': 6, 'open_ctrl': 1, 'open_result': 1, 'ready': 1, 'recv': 4, 'reply': 4, 'generate': 11, 'send': 11, 'close_result': 1, 'close_ctrl': 1}
+CONSUMER_PATH lang=c11 path=S02 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/c11/S02
+PASS: T025 case=S02 consumer lang=c11 completed and verified
+CASE T025.Ports: lang=c11 case=S03 ctrl=tcp://127.0.0.1:54635 job=tcp://127.0.0.1:39703 result=tcp://127.0.0.1:56259 attempts=1
+CONSUMER_CONFIG lang=c11 case=S03 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.Consumer: lang=c11 case=S03 card_pid=418520 card_exit=0 consumer_pid=418523 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=c11 case=S03 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 26, 'reply': 26, 'close': 1}
+CONSUMER_PATH lang=c11 path=S03 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/c11/S03
+PASS: T025 case=S03 consumer lang=c11 completed and verified
+CASE T025.Ports: lang=c11 case=S04 ctrl=tcp://127.0.0.1:59167 job=tcp://127.0.0.1:43585 result=tcp://127.0.0.1:33149 attempts=1
+CONSUMER_CONFIG lang=c11 case=S04 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.Consumer: lang=c11 case=S04 card_pid=418528 card_exit=0 consumer_pid=418531 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=c11 case=S04 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 19, 'reply': 19, 'close': 1}
+CONSUMER_PATH lang=c11 path=S04 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/c11/S04
+PASS: T025 case=S04 consumer lang=c11 completed and verified
+
+CASE T025.InstallTree(override,c11): paths=['S01', 'S02', 'S03', 'S04'] local=OK failed=0 skipped=0
+CASE T025.Run(override,cpp): /usr/bin/python3 /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py --bin-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host --consumer-bin /tmp/ibcs-t025-rt8ccss2/consumer-override/ibcs_consumer_cpp --consumer-lang cpp --card-ld-library-path /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host:/home/tangyp/ibcs-deps/host/lib --case local --case S01 --case S02 --case S03 --case S04 --artifacts-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/cpp
+CASE T025.LocalPorts: lang=cpp pair=tcp://127.0.0.1:49355 attempts=1
+CONSUMER_CONFIG lang=cpp case=local max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.LocalSend: lang=cpp tx_role=STREAM_TX payload_hex=4100ff42 bytes=4
+CONSUMER_LOCAL lang=cpp status=OK bytes=4
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/cpp/local
+PASS: T025 case=local consumer lang=cpp completed and verified
+CASE T025.Ports: lang=cpp case=S01 ctrl=tcp://127.0.0.1:39339 job=tcp://127.0.0.1:49085 result=tcp://127.0.0.1:57249 attempts=1
+CONSUMER_CONFIG lang=cpp case=S01 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.Consumer: lang=cpp case=S01 card_pid=418538 card_exit=0 consumer_pid=418541 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=cpp case=S01 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 13, 'reply': 13, 'close': 1}
+CONSUMER_PATH lang=cpp path=S01 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/cpp/S01
+PASS: T025 case=S01 consumer lang=cpp completed and verified
+CASE T025.Ports: lang=cpp case=S02 ctrl=tcp://127.0.0.1:49763 job=tcp://127.0.0.1:43149 result=tcp://127.0.0.1:52693 attempts=1
+CONSUMER_CONFIG lang=cpp case=S02 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.Consumer: lang=cpp case=S02 card_pid=418544 card_exit=0 consumer_pid=418547 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=cpp case=S02 card_ops={'decode': 6, 'open_ctrl': 1, 'open_result': 1, 'ready': 1, 'recv': 4, 'reply': 4, 'generate': 11, 'send': 11, 'close_result': 1, 'close_ctrl': 1}
+CONSUMER_PATH lang=cpp path=S02 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/cpp/S02
+PASS: T025 case=S02 consumer lang=cpp completed and verified
+CASE T025.Ports: lang=cpp case=S03 ctrl=tcp://127.0.0.1:50947 job=tcp://127.0.0.1:48619 result=tcp://127.0.0.1:45513 attempts=1
+CONSUMER_CONFIG lang=cpp case=S03 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.Consumer: lang=cpp case=S03 card_pid=418550 card_exit=0 consumer_pid=418553 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=cpp case=S03 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 26, 'reply': 26, 'close': 1}
+CONSUMER_PATH lang=cpp path=S03 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/cpp/S03
+PASS: T025 case=S03 consumer lang=cpp completed and verified
+CASE T025.Ports: lang=cpp case=S04 ctrl=tcp://127.0.0.1:57549 job=tcp://127.0.0.1:41451 result=tcp://127.0.0.1:52819 attempts=1
+CONSUMER_CONFIG lang=cpp case=S04 max_bytes=8388608 sndhwm=2 rcvhwm=3 timeout_ms=0 prefer_latest=0
+CASE T025.Consumer: lang=cpp case=S04 card_pid=418556 card_exit=0 consumer_pid=418559 consumer_exit=0 ready_before_consumer=true
+CASE T025.ConsumerCheck: lang=cpp case=S04 card_ops={'decode': 6, 'open': 1, 'ready': 1, 'recv': 19, 'reply': 19, 'close': 1}
+CONSUMER_PATH lang=cpp path=S04 status=OK
+CASE T025.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T025/01/consumer/override/cpp/S04
+PASS: T025 case=S04 consumer lang=cpp completed and verified
+
+CASE T025.InstallTree(override,cpp): paths=['S01', 'S02', 'S03', 'S04'] local=OK failed=0 skipped=0
+CASE Consumer.Paths: paths_c=['S01', 'S02', 'S03', 'S04'] paths_cpp=['S01', 'S02', 'S03', 'S04'] failed=0 skipped=0
+PASS: T025 安装消费方四场景与回归
