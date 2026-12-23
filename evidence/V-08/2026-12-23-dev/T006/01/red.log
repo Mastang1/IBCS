@@ -1,0 +1,206 @@
+task: T006 四角色创建与回滚
+timestamp_utc: 2026-12-23T08:37:07Z
+base_commit: bfd9e8f422b26a982d557443bc631657bcda9006
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T006
+[1/5] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/support/ports.cpp.o
+[2/5] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[3/5] Linking CXX static library libibcs_core.a
+[4/5] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/socket_open.cpp.o
+[5/5] Linking CXX executable ibcs_unit_tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 6
+    Start 6: T006
+
+6: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_unit_tests "--gtest_filter=SocketOpen.*"
+6: Test timeout computed to be: 120
+6: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+6: Note: Google Test filter = SocketOpen.*
+6: [==========] Running 8 tests from 1 test suite.
+6: [----------] Global test environment set-up.
+6: [----------] 8 tests from SocketOpen
+6: [ RUN      ] SocketOpen.Rollback
+6: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:163: Failure
+6: Expected equality of these values:
+6:   openFresh(IBCS_RPC_SERVER, endpoint, firstSocket)
+6:     Which is: -6
+6:   IBCS_OK
+6:     Which is: 0
+6: 
+6: [  FAILED  ] SocketOpen.Rollback (1 ms)
+6: [ RUN      ] SocketOpen.PortReselect
+6: [       OK ] SocketOpen.PortReselect (0 ms)
+6: [ RUN      ] SocketOpen.BindRoles
+6: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:222: Failure
+6: Expected equality of these values:
+6:   openFresh(IBCS_RPC_SERVER, rpcEndpoint, serverSocket)
+6:     Which is: -6
+6:   IBCS_OK
+6:     Which is: 0
+6: 
+6: [  FAILED  ] SocketOpen.BindRoles (0 ms)
+6: [ RUN      ] SocketOpen.ConnectRoles
+6: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:263: Failure
+6: Expected equality of these values:
+6:   openFresh(IBCS_RPC_CLIENT, clientEndpoint, clientSocket)
+6:     Which is: -6
+6:   IBCS_OK
+6:     Which is: 0
+6: 
+6: [  FAILED  ] SocketOpen.ConnectRoles (0 ms)
+6: [ RUN      ] SocketOpen.RolePairs
+6: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:284: Failure
+6: Expected equality of these values:
+6:   openFresh(IBCS_RPC_SERVER, rpcEndpoint, serverSocket)
+6:     Which is: -6
+6:   IBCS_OK
+6:     Which is: 0
+6: 
+6: [  FAILED  ] SocketOpen.RolePairs (0 ms)
+6: [ RUN      ] SocketOpen.FailureRollback
+6: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:324: Failure
+6: Expected equality of these values:
+6:   openReleasedBind(IBCS_RPC_SERVER, endpoint, retrySocket)
+6:     Which is: -6
+6:   IBCS_OK
+6:     Which is: 0
+6: 
+6: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:326: Failure
+6: Value of: retrySocket
+6:   Actual: false
+6: Expected: true
+6: 
+6: [  FAILED  ] SocketOpen.FailureRollback (1070 ms)
+6: [ RUN      ] SocketOpen.CloseCleanup
+6: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:336: Failure
+6: Expected equality of these values:
+6:   openFresh(IBCS_STREAM_TX, endpoint, firstSocket)
+6:     Which is: -6
+6:   IBCS_OK
+6:     Which is: 0
+6: 
+6: [  FAILED  ] SocketOpen.CloseCleanup (0 ms)
+6: [ RUN      ] SocketOpen.InvalidRole
+6: [       OK ] SocketOpen.InvalidRole (0 ms)
+6: [----------] 8 tests from SocketOpen (1073 ms total)
+6: 
+6: [----------] Global test environment tear-down
+6: [==========] 8 tests from 1 test suite ran. (1073 ms total)
+6: [  PASSED  ] 2 tests.
+6: [  FAILED  ] 6 tests, listed below:
+6: [  FAILED  ] SocketOpen.Rollback
+6: [  FAILED  ] SocketOpen.BindRoles
+6: [  FAILED  ] SocketOpen.ConnectRoles
+6: [  FAILED  ] SocketOpen.RolePairs
+6: [  FAILED  ] SocketOpen.FailureRollback
+6: [  FAILED  ] SocketOpen.CloseCleanup
+6: 
+6:  6 FAILED TESTS
+1/1 Test #6: T006 .............................***Failed    1.09 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = SocketOpen.*
+[==========] Running 8 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 8 tests from SocketOpen
+[ RUN      ] SocketOpen.Rollback
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:163: Failure
+Expected equality of these values:
+  openFresh(IBCS_RPC_SERVER, endpoint, firstSocket)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] SocketOpen.Rollback (1 ms)
+[ RUN      ] SocketOpen.PortReselect
+[       OK ] SocketOpen.PortReselect (0 ms)
+[ RUN      ] SocketOpen.BindRoles
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:222: Failure
+Expected equality of these values:
+  openFresh(IBCS_RPC_SERVER, rpcEndpoint, serverSocket)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] SocketOpen.BindRoles (0 ms)
+[ RUN      ] SocketOpen.ConnectRoles
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:263: Failure
+Expected equality of these values:
+  openFresh(IBCS_RPC_CLIENT, clientEndpoint, clientSocket)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] SocketOpen.ConnectRoles (0 ms)
+[ RUN      ] SocketOpen.RolePairs
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:284: Failure
+Expected equality of these values:
+  openFresh(IBCS_RPC_SERVER, rpcEndpoint, serverSocket)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] SocketOpen.RolePairs (0 ms)
+[ RUN      ] SocketOpen.FailureRollback
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:324: Failure
+Expected equality of these values:
+  openReleasedBind(IBCS_RPC_SERVER, endpoint, retrySocket)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:326: Failure
+Value of: retrySocket
+  Actual: false
+Expected: true
+
+[  FAILED  ] SocketOpen.FailureRollback (1070 ms)
+[ RUN      ] SocketOpen.CloseCleanup
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/socket_open.cpp:336: Failure
+Expected equality of these values:
+  openFresh(IBCS_STREAM_TX, endpoint, firstSocket)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] SocketOpen.CloseCleanup (0 ms)
+[ RUN      ] SocketOpen.InvalidRole
+[       OK ] SocketOpen.InvalidRole (0 ms)
+[----------] 8 tests from SocketOpen (1073 ms total)
+
+[----------] Global test environment tear-down
+[==========] 8 tests from 1 test suite ran. (1073 ms total)
+[  PASSED  ] 2 tests.
+[  FAILED  ] 6 tests, listed below:
+[  FAILED  ] SocketOpen.Rollback
+[  FAILED  ] SocketOpen.BindRoles
+[  FAILED  ] SocketOpen.ConnectRoles
+[  FAILED  ] SocketOpen.RolePairs
+[  FAILED  ] SocketOpen.FailureRollback
+[  FAILED  ] SocketOpen.CloseCleanup
+
+ 6 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   1.12 sec
+
+The following tests FAILED:
+	  6 - T006 (Failed)
+Errors while running CTest
+check_case_exit=8

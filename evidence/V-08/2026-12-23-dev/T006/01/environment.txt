@@ -1,0 +1,27 @@
+task: T006 四角色创建与回滚
+timestamp_utc: 2026-12-23T08:40:05Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: bfd9e8f422b26a982d557443bc631657bcda9006
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- source files sha256 ---
+360d2ae83b36d221bbc0b3ccfc9be02132698fbfabd34063b855689d528ab484  CMakeLists.txt
+cbd3c05c4ccf89894d622f6dd5a1efeda46ce3bee16075d95d7e1cdf7eb901f1  src/transport.hpp
+fa13a2acbb8aadf1272e37df5df53a46853473755612ddf968dffb34491da483  src/transport.cpp
+b6cabbaa3c6ce9b059b799c47ea3cc1c27cd54f64a0e7c33b8b65538520a9321  tests/support/ports.hpp
+d56b96ce20de99b06087b4364a0e8d9ab6b4b1bc40e28836409e68e8c38dcc2c  tests/support/ports.cpp
+408351c6b6bf87f8fcc8cf726b7e36e6138c915cf1d0e934958a168d933525ad  tests/unit/socket_open.cpp

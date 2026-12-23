@@ -1,0 +1,31 @@
+task: T006 四角色创建与回滚
+timestamp_utc: 2026-12-23T08:41:23Z
+command: git rev-parse HEAD
+bfd9e8f422b26a982d557443bc631657bcda9006
+command: git status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-08/2026-12-23-dev/T006/
+?? evidence/V-12/2026-12-23-dev/T006/
+?? evidence/V-18/2026-12-23-dev/T006/
+?? evidence/V-21/2026-12-23-dev/T006/
+?? src/transport.cpp
+?? src/transport.hpp
+?? tests/support/
+?? tests/unit/socket_open.cpp
+command: git diff --stat
+warning: LF will be replaced by CRLF in CMakeLists.txt.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 15 ++++++++++++---
+ docs/build.md                       |  7 ++++---
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 39 insertions(+), 19 deletions(-)
+command: git status --short -- include docs/requirements docs/superpowers/specs scripts
+note: working tree uncommitted; base commit bfd9e8f422b26a982d557443bc631657bcda9006; public headers, requirements, specs and scripts unchanged

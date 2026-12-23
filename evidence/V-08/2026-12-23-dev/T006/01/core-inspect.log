@@ -1,0 +1,49 @@
+task: T006 四角色创建与回滚
+timestamp_utc: 2026-12-23T08:40:05Z
+
+command: nm -C --defined-only build/host/libibcs_core.a | grep -E 'IBCS_SOCKET_T::(open|closeNormal|closeFailure|~IBCS_SOCKET_T)'
+00000000000003cc T ibcs::internal::IBCS_SOCKET_T::closeNormal()
+00000000000004ac T ibcs::internal::IBCS_SOCKET_T::closeFailure()
+000000000000018c T ibcs::internal::IBCS_SOCKET_T::open(IBCS_ROLE_E, ibcs::internal::IBCS_ENDPOINT_T const&, std::unique_ptr<ibcs::internal::IBCS_SOCKET_T, std::default_delete<ibcs::internal::IBCS_SOCKET_T> >&)
+00000000000004fa T ibcs::internal::IBCS_SOCKET_T::~IBCS_SOCKET_T()
+00000000000004fa T ibcs::internal::IBCS_SOCKET_T::~IBCS_SOCKET_T()
+
+command: nm -C build/host/libibcs_core.a | grep -E 'IBCS_SOCKET_T::(send|recv)'
+no send/recv definitions (deferred to T008, no fake success stubs)
+
+command: readelf -sW build/host/CMakeFiles/ibcs_core.dir/src/transport.cpp.o | grep _ZN4ibcs8internal13IBCS_SOCKET_T
+   201: 000000000000018c   576 FUNC    GLOBAL HIDDEN   107 _ZN4ibcs8internal13IBCS_SOCKET_T4openE11IBCS_ROLE_ERKNS0_15IBCS_ENDPOINT_TERSt10unique_ptrIS1_St14default_deleteIS1_EE
+   203: 0000000000000526    31 FUNC    GLOBAL HIDDEN   107 _ZN4ibcs8internal13IBCS_SOCKET_TC1Ev
+   218: 00000000000003cc   223 FUNC    GLOBAL HIDDEN   107 _ZN4ibcs8internal13IBCS_SOCKET_T11closeNormalEv
+   221: 00000000000004ac    77 FUNC    GLOBAL HIDDEN   107 _ZN4ibcs8internal13IBCS_SOCKET_T12closeFailureEv
+   222: 00000000000004fa    43 FUNC    GLOBAL HIDDEN   107 _ZN4ibcs8internal13IBCS_SOCKET_TD2Ev
+   223: 00000000000004fa    43 FUNC    GLOBAL HIDDEN   107 _ZN4ibcs8internal13IBCS_SOCKET_TD1Ev
+   224: 0000000000000526    31 FUNC    GLOBAL HIDDEN   107 _ZN4ibcs8internal13IBCS_SOCKET_TC2Ev
+
+command: grep -rn 'include <zmq.hpp>' src
+src/context.hpp:18:#include <zmq.hpp>
+src/transport.cpp:22:#include <zmq.hpp>
+
+command: ldd build/host/ibcs_unit_tests | grep libzmq
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x000072e04f24d000)
+
+command: grep -nE 'socket_type::|sockopt::|bind\(|connect\(|IBCS_CLOSE_LINGER_MS|IBCS_SOCKET_ZERO_LINGER_MS|IBCS_CONFIG_' src/transport.cpp
+30:constexpr std::int32_t IBCS_CLOSE_LINGER_MS = 1000;
+32:constexpr std::int32_t IBCS_SOCKET_ZERO_LINGER_MS = 0;
+55:        roleSpec.socketType = zmq::socket_type::req;
+62:        roleSpec.socketType = zmq::socket_type::rep;
+69:        roleSpec.socketType = zmq::socket_type::push;
+76:        roleSpec.socketType = zmq::socket_type::pull;
+115:    socket.set(zmq::sockopt::linger,
+116:               static_cast<int>(IBCS_SOCKET_ZERO_LINGER_MS));
+117:    socket.set(zmq::sockopt::maxmsgsize,
+119:                   ibcs::internal::IBCS_CONFIG_MAX_MESSAGE_BYTES));
+120:    socket.set(zmq::sockopt::sndhwm,
+121:               static_cast<int>(ibcs::internal::IBCS_CONFIG_SNDHWM));
+122:    socket.set(zmq::sockopt::rcvhwm,
+123:               static_cast<int>(ibcs::internal::IBCS_CONFIG_RCVHWM));
+126:        socket.set(zmq::sockopt::immediate, true);
+164:            pOwner->pSocket->bind(endpoint.sText);
+168:            pOwner->pSocket->connect(endpoint.sText);
+210:        pSocket->set(zmq::sockopt::linger,
+211:                     static_cast<int>(IBCS_CLOSE_LINGER_MS));
