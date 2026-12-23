@@ -1,0 +1,41 @@
+task: T015 离线与单预算
+timestamp_utc: 2026-12-23T11:47:38Z
+command: git -c core.autocrlf=true rev-parse HEAD
+57f4b92203af55fd24dcc84c1bd0b76cbf0b246a
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/support/fault_shim.cpp
+ M tests/support/fault_shim.hpp
+?? evidence/V-09/2026-12-23-dev/T015/01/environment.txt
+?? evidence/V-09/2026-12-23-dev/T015/01/git-state.txt
+?? evidence/V-09/2026-12-23-dev/T015/01/green.log
+?? evidence/V-09/2026-12-23-dev/T015/01/inspect.log
+?? evidence/V-09/2026-12-23-dev/T015/01/red.log
+?? evidence/V-09/2026-12-23-dev/T015/01/self-test.log
+?? evidence/V-09/2026-12-23-dev/T015/01/summary.md
+?? evidence/V-09/2026-12-23-dev/T015/01/verify.log
+?? evidence/V-12/2026-12-23-dev/T015/01/summary.md
+?? evidence/V-20/2026-12-23-dev/T015/01/summary.md
+?? tests/integration/budget.cpp
+command: git -c core.autocrlf=true diff --stat
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/fault_shim.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/fault_shim.hpp.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |   4 +-
+ CMakeLists.txt                      |  13 ++
+ docs/build.md                       |   9 +-
+ docs/superpowers/handoffs/STATUS.md |  22 +-
+ docs/testing.md                     |  11 +-
+ tests/support/fault_shim.cpp        | 428 +++++++++++++++++++++++++++++++-----
+ tests/support/fault_shim.hpp        |  47 +++-
+ 7 files changed, 454 insertions(+), 80 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+note: working tree uncommitted; base commit 57f4b92203af55fd24dcc84c1bd0b76cbf0b246a; public headers, product C++ sources, version script, requirements, specs, plans and verification scripts unchanged

@@ -288,6 +288,7 @@ if(IBCS_BUILD_TESTS)
     add_executable(ibcs_integration_tests tests/integration/wire.cpp
                                             tests/integration/frame.cpp
                                             tests/integration/fault.cpp
+                                            tests/integration/budget.cpp
                                             tests/support/peer_process.cpp)
   endif()
   target_include_directories(ibcs_integration_tests PRIVATE
@@ -395,6 +396,18 @@ if(IBCS_BUILD_TESTS)
               $<TARGET_FILE:ibcs_integration_tests>
               --gtest_filter=Fault.*)
     set_tests_properties(T014 PROPERTIES TIMEOUT 120
+                         FAIL_REGULAR_EXPRESSION
+                         "Running 0 tests|SKIPPED|DISABLED")
+
+    # T015：仅在 WSL 测试子进程通过 LD_PRELOAD 加载故障 shim，注入 poll
+    # 中断、提前返回 0、虚假就绪与发送 EAGAIN 延迟；产品目标不链接 shim。
+    add_test(
+      NAME T015
+      COMMAND ${CMAKE_COMMAND} -E env
+              "LD_PRELOAD=$<TARGET_FILE:ibcs_fault_shim>"
+              $<TARGET_FILE:ibcs_integration_tests>
+              --gtest_filter=Budget.*)
+    set_tests_properties(T015 PROPERTIES TIMEOUT 120
                          FAIL_REGULAR_EXPRESSION
                          "Running 0 tests|SKIPPED|DISABLED")
   endif()

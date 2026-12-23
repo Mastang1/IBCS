@@ -1,0 +1,259 @@
+command: T015 build, symbol and isolation inspection
+timestamp_utc: 2026-12-23T11:47:20Z
+base_commit: 57f4b92203af55fd24dcc84c1bd0b76cbf0b246a
+
+=== git status ===
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/support/fault_shim.cpp
+ M tests/support/fault_shim.hpp
+?? evidence/V-09/2026-12-23-dev/T015/01/environment.txt
+?? evidence/V-09/2026-12-23-dev/T015/01/git-state.txt
+?? evidence/V-09/2026-12-23-dev/T015/01/green.log
+?? evidence/V-09/2026-12-23-dev/T015/01/inspect.log
+?? evidence/V-09/2026-12-23-dev/T015/01/red.log
+?? evidence/V-09/2026-12-23-dev/T015/01/self-test.log
+?? evidence/V-09/2026-12-23-dev/T015/01/summary.md
+?? evidence/V-09/2026-12-23-dev/T015/01/verify.log
+?? evidence/V-12/2026-12-23-dev/T015/01/summary.md
+?? evidence/V-20/2026-12-23-dev/T015/01/summary.md
+?? tests/integration/budget.cpp
+
+=== git diff --stat ===
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/fault_shim.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/fault_shim.hpp.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |   4 +-
+ CMakeLists.txt                      |  13 ++
+ docs/build.md                       |   9 +-
+ docs/superpowers/handoffs/STATUS.md |  22 +-
+ docs/testing.md                     |  11 +-
+ tests/support/fault_shim.cpp        | 428 +++++++++++++++++++++++++++++++-----
+ tests/support/fault_shim.hpp        |  47 +++-
+ 7 files changed, 454 insertions(+), 80 deletions(-)
+
+=== protected paths diff against HEAD ===
+protected_diff_exit=0
+
+=== fault references in product and public headers ===
+(none above means product and public headers do not reference the shim)
+
+=== CMake shim/T015 lines ===
+231:  # T014：仅测试构建的 LD_PRELOAD 故障注入 shim；单独链接 dl 以转发真实
+234:    add_library(ibcs_fault_shim SHARED tests/support/fault_shim.cpp)
+235:    target_include_directories(ibcs_fault_shim PRIVATE
+238:    target_link_libraries(ibcs_fault_shim PRIVATE ${CMAKE_DL_LIBS})
+239:    ibcs_enable_project_warnings(ibcs_fault_shim)
+291:                                            tests/integration/budget.cpp
+303:    add_dependencies(ibcs_integration_tests ibcs_fault_shim)
+390:    # T014：仅在 WSL 测试子进程通过 LD_PRELOAD 加载故障 shim；其余调用转发
+393:      NAME T014
+395:              "LD_PRELOAD=$<TARGET_FILE:ibcs_fault_shim>"
+398:    set_tests_properties(T014 PROPERTIES TIMEOUT 120
+402:    # T015：仅在 WSL 测试子进程通过 LD_PRELOAD 加载故障 shim，注入 poll
+405:      NAME T015
+407:              "LD_PRELOAD=$<TARGET_FILE:ibcs_fault_shim>"
+410:    set_tests_properties(T015 PROPERTIES TIMEOUT 120
+
+=== link commands ===
+: && /usr/bin/c++ -fPIC -g   -shared -Wl,-soname,libibcs_fault_shim.so -o libibcs_fault_shim.so CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o  -ldl && :
+: && /usr/bin/c++ -g  CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/integration/fault.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/integration/budget.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o -o ibcs_integration_tests  -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host  libibcs.so  /home/tangyp/ibcs-deps/host/lib/libgtest_main.a  -ldl  /home/tangyp/ibcs-deps/host/lib/libgtest.a && :
+
+=== shim ldd and dynamic section ===
+	linux-vdso.so.1 (0x000075745f1fc000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000075745ee00000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000075745ea00000)
+	/lib64/ld-linux-x86-64.so.2 (0x000075745f1fe000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000075745f0e7000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000075745f0c7000)
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libibcs_fault_shim.so]
+
+=== shim defined dynamic symbols ===
+0000000000005ad8 W _ZNKSt6atomicIPFPvS0_iEE4loadESt12memory_order
+0000000000005d8a W _ZNKSt6atomicIPFiP14zmq_pollitem_tilEE4loadESt12memory_order
+0000000000005c76 W _ZNKSt6atomicIPFiP9zmq_msg_tPviEE4loadESt12memory_order
+0000000000005d00 W _ZNKSt6atomicIPFiPvPKcEE4loadESt12memory_order
+0000000000005bec W _ZNKSt6atomicIPFiPvPKvmiEE4loadESt12memory_order
+0000000000005b62 W _ZNKSt6atomicIPFiPviPKvmEE4loadESt12memory_order
+00000000000055a8 W _ZNKSt6chrono10time_pointINS_3_V212steady_clockENS_8durationIlSt5ratioILl1ELl1000000000EEEEE16time_since_epochEv
+0000000000005270 W _ZNKSt6chrono8durationIlSt5ratioILl1ELl1000000000EEE5countEv
+000000000000570c W _ZNKSt6chrono8durationIlSt5ratioILl1ELl1000EEE5countEv
+00000000000053e2 W _ZNKSt6chrono8durationIlSt5ratioILl1ELl1EEE5countEv
+00000000000055dc W _ZNSt10lock_guardISt5mutexEC1ERS0_
+00000000000055dc W _ZNSt10lock_guardISt5mutexEC2ERS0_
+000000000000560e W _ZNSt10lock_guardISt5mutexED1Ev
+000000000000560e W _ZNSt10lock_guardISt5mutexED2Ev
+00000000000057bc W _ZNSt11this_thread9sleep_forIlSt5ratioILl1ELl1000EEEEvRKNSt6chrono8durationIT_T0_EE
+0000000000005388 W _ZNSt12__mutex_baseC1Ev
+0000000000005388 W _ZNSt12__mutex_baseC2Ev
+00000000000053f8 W _ZNSt13__atomic_baseIPFPvS0_iEEC1ES2_
+00000000000053f8 W _ZNSt13__atomic_baseIPFPvS0_iEEC2ES2_
+0000000000005518 W _ZNSt13__atomic_baseIPFiP14zmq_pollitem_tilEEC1ES3_
+0000000000005518 W _ZNSt13__atomic_baseIPFiP14zmq_pollitem_tilEEC2ES3_
+00000000000054d0 W _ZNSt13__atomic_baseIPFiP9zmq_msg_tPviEEC1ES4_
+00000000000054d0 W _ZNSt13__atomic_baseIPFiP9zmq_msg_tPviEEC2ES4_
+0000000000005560 W _ZNSt13__atomic_baseIPFiPvPKcEEC1ES4_
+0000000000005560 W _ZNSt13__atomic_baseIPFiPvPKcEEC2ES4_
+0000000000005488 W _ZNSt13__atomic_baseIPFiPvPKvmiEEC1ES4_
+0000000000005488 W _ZNSt13__atomic_baseIPFiPvPKvmiEEC2ES4_
+0000000000005440 W _ZNSt13__atomic_baseIPFiPviPKvmEEC1ES4_
+0000000000005440 W _ZNSt13__atomic_baseIPFiPviPKvmEEC2ES4_
+0000000000005336 W _ZNSt5mutex4lockEv
+0000000000005368 W _ZNSt5mutex6unlockEv
+00000000000053c2 W _ZNSt5mutexC1Ev
+00000000000053c2 W _ZNSt5mutexC2Ev
+0000000000005b14 W _ZNSt6atomicIPFPvS0_iEE5storeES2_St12memory_order
+0000000000005416 W _ZNSt6atomicIPFPvS0_iEEC1ES2_
+0000000000005416 W _ZNSt6atomicIPFPvS0_iEEC2ES2_
+0000000000005dc6 W _ZNSt6atomicIPFiP14zmq_pollitem_tilEE5storeES3_St12memory_order
+0000000000005536 W _ZNSt6atomicIPFiP14zmq_pollitem_tilEEC1ES3_
+0000000000005536 W _ZNSt6atomicIPFiP14zmq_pollitem_tilEEC2ES3_
+0000000000005cb2 W _ZNSt6atomicIPFiP9zmq_msg_tPviEE5storeES4_St12memory_order
+00000000000054ee W _ZNSt6atomicIPFiP9zmq_msg_tPviEEC1ES4_
+00000000000054ee W _ZNSt6atomicIPFiP9zmq_msg_tPviEEC2ES4_
+0000000000005d3c W _ZNSt6atomicIPFiPvPKcEE5storeES4_St12memory_order
+000000000000557e W _ZNSt6atomicIPFiPvPKcEEC1ES4_
+000000000000557e W _ZNSt6atomicIPFiPvPKcEEC2ES4_
+0000000000005c28 W _ZNSt6atomicIPFiPvPKvmiEE5storeES4_St12memory_order
+00000000000054a6 W _ZNSt6atomicIPFiPvPKvmiEEC1ES4_
+00000000000054a6 W _ZNSt6atomicIPFiPvPKvmiEEC2ES4_
+0000000000005b9e W _ZNSt6atomicIPFiPviPKvmEE5storeES4_St12memory_order
+000000000000545e W _ZNSt6atomicIPFiPviPKvmEEC1ES4_
+000000000000545e W _ZNSt6atomicIPFiPviPKvmEEC2ES4_
+00000000000056ed W _ZNSt6chrono13duration_castINS_8durationIlSt5ratioILl1ELl1000000000EEEElS2_ILl1ELl1000EEEENSt9enable_ifIXsrNS_13__is_durationIT_EE5valueES8_E4typeERKNS1_IT0_T1_EE
+00000000000055bd W _ZNSt6chrono13duration_castINS_8durationIlSt5ratioILl1ELl1000000000EEEElS3_EENSt9enable_ifIXsrNS_13__is_durationIT_EE5valueES7_E4typeERKNS1_IT0_T1_EE
+0000000000005e14 W _ZNSt6chrono13duration_castINS_8durationIlSt5ratioILl1ELl1000EEEElS2_ILl1ELl1EEEENSt9enable_ifIXsrNS_13__is_durationIT_EE5valueES8_E4typeERKNS1_IT0_T1_EE
+00000000000056cf W _ZNSt6chrono13duration_castINS_8durationIlSt5ratioILl1ELl1EEEElS2_ILl1ELl1000EEEENSt9enable_ifIXsrNS_13__is_durationIT_EE5valueES8_E4typeERKNS1_IT0_T1_EE
+00000000000052a7 W _ZNSt6chrono15duration_valuesIlE4zeroEv
+0000000000005a17 W _ZNSt6chrono20__duration_cast_implINS_8durationIlSt5ratioILl1ELl1000000000EEEES2_ILl1000000ELl1EElLb0ELb1EE6__castIlS2_ILl1ELl1000EEEES4_RKNS1_IT_T0_EE
+00000000000058a4 W _ZNSt6chrono20__duration_cast_implINS_8durationIlSt5ratioILl1ELl1000000000EEEES2_ILl1ELl1EElLb1ELb1EE6__castIlS3_EES4_RKNS1_IT_T0_EE
+0000000000005e32 W _ZNSt6chrono20__duration_cast_implINS_8durationIlSt5ratioILl1ELl1000EEEES2_ILl1000ELl1EElLb0ELb1EE6__castIlS2_ILl1ELl1EEEES4_RKNS1_IT_T0_EE
+0000000000005997 W _ZNSt6chrono20__duration_cast_implINS_8durationIlSt5ratioILl1ELl1EEEES2_ILl1ELl1000EElLb1ELb0EE6__castIlS5_EES4_RKNS1_IT_T0_EE
+0000000000005286 W _ZNSt6chrono8durationIlSt5ratioILl1ELl1000000000EEEC1IlvEERKT_
+000000000000567e W _ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEE4zeroEv
+0000000000005630 W _ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC1IjvEERKT_
+0000000000005a7a W _ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC1IlS1_ILl1ELl1EEvEERKNS0_IT_T0_EE
+0000000000005976 W _ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC1IlvEERKT_
+0000000000005630 W _ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC2IjvEERKT_
+0000000000005a7a W _ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC2IlS1_ILl1ELl1EEvEERKNS0_IT_T0_EE
+0000000000005976 W _ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC2IlvEERKT_
+00000000000052b6 W _ZNSt6chrono8durationIlSt5ratioILl1ELl1EEEC1IlvEERKT_
+0000000000005652 W _ZNSt6chronoleIlSt5ratioILl1ELl1000EElS2_EEbRKNS_8durationIT_T0_EERKNS3_IT1_T2_EE
+0000000000005900 W _ZNSt6chronoltIlSt5ratioILl1ELl1000EElS2_EEbRKNS_8durationIT_T0_EERKNS3_IT1_T2_EE
+0000000000005721 W _ZNSt6chronomiIlSt5ratioILl1ELl1000EElS1_ILl1ELl1EEEENSt11common_typeIJNS_8durationIT_T0_EENS5_IT1_T2_EEEE4typeERKS8_RKSB_
+0000000000005258 W _ZStanSt12memory_orderSt23__memory_order_modifier
+00000000000049aa T ibcs_fault_arm
+0000000000004b50 T ibcs_fault_call_count
+0000000000004b24 T ibcs_fault_current_thread
+0000000000004950 T ibcs_fault_disarm
+0000000000004d7b T ibcs_fault_event_at
+0000000000004d19 T ibcs_fault_event_count
+0000000000004bd5 T ibcs_fault_hit_count
+0000000000004c37 T ibcs_fault_last_hit
+0000000000004b33 T ibcs_fault_last_socket
+00000000000047e7 T ibcs_fault_reset
+0000000000004afd T ibcs_fault_set_phase
+0000000000004557 T zmq_connect
+0000000000004447 T zmq_msg_recv
+0000000000004660 T zmq_poll
+0000000000004332 T zmq_send
+00000000000041e5 T zmq_setsockopt
+00000000000040ae T zmq_socket
+
+=== integration test ldd and dynamic section ===
+	linux-vdso.so.1 (0x000075ce52315000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x000075ce52227000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000075ce51e00000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000075ce52126000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000075ce52106000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000075ce51a00000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x000075ce51d18000)
+	/lib64/ld-linux-x86-64.so.2 (0x000075ce52317000)
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+
+=== libibcs.so dynamic exports ===
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+
+=== CTest file T015 command and properties ===
+33:add_test(T015 "/usr/bin/cmake" "-E" "env" "LD_PRELOAD=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs_fault_shim.so" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests" "--gtest_filter=Budget.*")
+34:set_tests_properties(T015 PROPERTIES  FAIL_REGULAR_EXPRESSION "Running 0 tests|SKIPPED|DISABLED" TIMEOUT "120" _BACKTRACE_TRIPLES "/mnt/c/tangyapeng/wsl_workspace/ibcs/CMakeLists.txt;404;add_test;/mnt/c/tangyapeng/wsl_workspace/ibcs/CMakeLists.txt;0;")
+35-add_test(T013 "/home/tangyp/bin/python" "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests")
+
+=== default tree registered tests ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T013
+
+Total Tests: 15
+
+=== minimum-limit tree tests and targets ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+m38 CTest references:
+7:add_test(T013 "/home/tangyp/bin/python" "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests")
+8:set_tests_properties(T013 PROPERTIES  TIMEOUT "180" _BACKTRACE_TRIPLES "/mnt/c/tangyapeng/wsl_workspace/ibcs/CMakeLists.txt;415;add_test;/mnt/c/tangyapeng/wsl_workspace/ibcs/CMakeLists.txt;0;")
+m38 build targets matching budget/fault:
+m38 build.ninja budget/fault references:
+(none)
+
+=== fresh install prefix contents ===
+./include/ibcs.h
+./include/ibcs_config.h
+./lib/cmake/IBCS/IBCSConfig.cmake
+./lib/cmake/IBCS/IBCSTargets-debug.cmake
+./lib/cmake/IBCS/IBCSTargets.cmake
+./lib/libibcs.so
+
+=== harness environment LD_PRELOAD check ===
+ld_preload_parent_absent
+
+=== build artifact sha256 ===
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+89c9e5935eff6f7c0768d6b0cdc2f18cb66fa73ab9bd8cdbf7b015174359375f  build/host/libibcs_fault_shim.so
+5d21027bce28d4cf8308b3eaca262dc5dba3bc9782aee603e3adc83722ee3190  build/host/ibcs_peer
+4f1ec449da83533dfc274310e18edd7d079d2adb6dc29e1f7345ab0ffbf04c9b  build/host/ibcs_integration_tests
+50853c1f7b63c26663e5be9e9fb8fa5a702bb54e022f93b31a66cf9d7464a6a4  build/m38/libibcs.so
+9e568645422f6702a2b509c6111bffaa53ce631d2bd33a42e734dfff3518f78b  build/m38/ibcs_integration_tests
+
+=== changed/new source sha256 ===
+984f751bdf0c95feb4f77e76f37fe52a50fd1a23a2b58b25dceaa10f889bf66e  CMakeLists.txt
+ef8c08800bd3e768baffb33b5b5a80a3cf2cad517c907db17aad331482d0ba17  AGENTS.md
+df62b50705d4d32a59e8a13476d4e3d1242d607c396c98e96bf911a0465567bb  docs/build.md
+a3f226e52481f03c1e3516623c3022c458174300a28899ff036987c62a5d780a  docs/testing.md
+0bf9c8f05452d669e642abb81453e188187844c045126c618752e99bbbe0a4ae  docs/superpowers/handoffs/STATUS.md
+5a4ffdf27f56cf80a88ec2c2b42a3b5d7d2fa176299d4a76abf6f9d8a2ce6294  tests/support/fault_shim.hpp
+b3e664f8d050210bef4f25958d975fe2a9503e8c968fb57fc2730dc1507ab510  tests/support/fault_shim.cpp
+37054389faf89866384342709e49cdd845915a95bb3c0353d83f2628f32bbbaf  tests/integration/budget.cpp

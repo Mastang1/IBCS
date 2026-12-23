@@ -1,0 +1,433 @@
+command: T015 red and negative controls in temporary copy
+timestamp_utc: 2026-12-23T11:43:09Z
+base_commit: 57f4b92203af55fd24dcc84c1bd0b76cbf0b246a
+tmp_copy=/tmp/ibcs-t015-negctl (removed after capture)
+note: initial red before poll injection used observation-only shim;
+      temporary copy variants below reproduce the red state and
+      product faults for offline queueing, EINTR reset and early timeout.
+
+=== temporary configure and build ===
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /home/tangyp/bin/python (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t015-negctl/build
+configure_exit=0
+[1/29] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/29] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/support/ports.cpp.o
+[3/29] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[4/29] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[5/29] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[6/29] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[7/29] Linking CXX shared library libibcs_fault_shim.so
+[8/29] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[9/29] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[10/29] Linking CXX static library libibcs_core.a
+[11/29] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[12/29] Linking CXX shared library libibcs.so
+[13/29] Linking CXX executable ibcs_peer
+[14/29] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/endpoint.cpp.o
+[15/29] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o
+[16/29] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/deadline.cpp.o
+[17/29] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/context.cpp.o
+[18/29] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o
+[19/29] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/socket_open.cpp.o
+[20/29] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o
+[21/29] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/rpc.cpp.o
+[22/29] Linking CXX executable ibcs_unit_tests
+[23/29] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/arguments.cpp.o
+[24/29] Linking CXX executable ibcs_contract_tests
+[25/29] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o
+[26/29] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/fault.cpp.o
+[27/29] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+[28/29] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/budget.cpp.o
+[29/29] Linking CXX executable ibcs_integration_tests
+baseline_build_exit=0
+
+=== baseline ===
+baseline_check_case_exit=0
+[ RUN      ] Budget.Offline
+[budget] Offline budget_ms=100 elapsed_us=101729 deviation_us=1729 waits=100ms@16us
+[budget] Offline events=send@2us=-1,wait@16us=0(100ms)
+[       OK ] Budget.Offline (129 ms)
+[ RUN      ] Budget.Eintr
+[budget] Eintr budget_ms=100 elapsed_us=102006 deviation_us=2006 waits=100ms@5us*,30ms@70349us
+[budget] Eintr events=send@1us=-1,wait@5us=-1*(100ms),wait@70349us=0(30ms)
+[       OK ] Budget.Eintr (102 ms)
+[ RUN      ] Budget.EarlyZero
+[budget] EarlyZero budget_ms=100 elapsed_us=102832 deviation_us=2832 waits=100ms@6us*,26ms@74391us
+[budget] EarlyZero events=recv@1us=-1,wait@6us=0*(100ms),wait@74391us=0(26ms)
+[       OK ] Budget.EarlyZero (107 ms)
+[ RUN      ] Budget.Spurious
+[budget] Spurious budget_ms=100 elapsed_us=107356 deviation_us=7356 waits=100ms@5us*,100ms@6us
+[budget] Spurious events=recv@1us=-1,wait@5us=1*(100ms),recv@5us=-1,wait@6us=0(100ms)
+[       OK ] Budget.Spurious (111 ms)
+[ RUN      ] Budget.Split
+[budget] Split budget_ms=100 elapsed_us=102653 deviation_us=2653 waits=27ms@73294us,27ms@73358us
+[budget] Split events=send@1us=-1*,wait@73294us=1(27ms),send@73326us=4,recv@73355us=-1,wait@73358us=0(27ms)
+[       OK ] Budget.Split (108 ms)
+[ RUN      ] Budget.SendThenNoReply
+[budget] SendThenNoReply budget_ms=100 elapsed_us=100668 deviation_us=668 waits=100ms@7us,100ms@299us
+[budget] SendThenNoReply events=send@1us=-1,wait@7us=1(100ms),send@280us=4,recv@296us=-1,wait@299us=0(100ms)
+[       OK ] Budget.SendThenNoReply (104 ms)
+[ RUN      ] Budget.ZeroAndOne
+[budget] ZeroOffline budget_ms=0 elapsed_us=4 deviation_us=4 waits=
+[budget] ZeroOffline events=send@0us=-1
+[budget] OneOffline budget_ms=1 elapsed_us=1169 deviation_us=169 waits=1ms@3us
+[budget] OneOffline events=send@0us=-1,wait@3us=0(1ms)
+[budget] ZeroConnected budget_ms=0 elapsed_us=25 deviation_us=25 waits=
+[budget] ZeroConnected events=send@1us=4,recv@12us=-1
+[       OK ] Budget.ZeroAndOne (118 ms)
+[ RUN      ] Budget.LongSlice
+[budget] LongSlice budget_ms=300 elapsed_us=301578 deviation_us=1578 waits=300ms@4us*,50ms@250593us
+[budget] LongSlice events=recv@1us=-1,wait@4us=0*(300ms),wait@250593us=0(50ms)
+[       OK ] Budget.LongSlice (305 ms)
+The following tests passed:
+100% tests passed, 0 tests failed out of 1
+
+=== mutation red_observation_only build ===
+[1/9] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[2/9] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[3/9] Linking CXX shared library libibcs_fault_shim.so
+[4/9] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[5/9] Linking CXX static library libibcs_core.a
+[6/9] Linking CXX shared library libibcs.so
+[7/9] Linking CXX executable ibcs_unit_tests
+[8/9] Linking CXX executable ibcs_contract_tests
+[9/9] Linking CXX executable ibcs_integration_tests
+red_observation_only_build_exit=0
+
+=== red_observation_only ===
+red_observation_only_check_case_exit=8
+[ RUN      ] Budget.Offline
+[budget] Offline budget_ms=100 elapsed_us=100240 deviation_us=240 waits=100ms@17us
+[budget] Offline events=send@3us=-1,wait@17us=0(100ms)
+[       OK ] Budget.Offline (130 ms)
+[ RUN      ] Budget.Eintr
+[budget] Eintr budget_ms=100 elapsed_us=105155 deviation_us=5155 waits=100ms@5us*,100ms@7us
+[budget] Eintr events=send@1us=-1,wait@5us=0*(100ms),wait@7us=0(100ms)
+[  FAILED  ] Budget.Eintr (105 ms)
+[ RUN      ] Budget.EarlyZero
+[budget] EarlyZero budget_ms=100 elapsed_us=100425 deviation_us=425 waits=100ms@6us*,100ms@6us
+[budget] EarlyZero events=recv@1us=-1,wait@6us=0*(100ms),wait@6us=0(100ms)
+[  FAILED  ] Budget.EarlyZero (104 ms)
+[ RUN      ] Budget.Spurious
+[budget] Spurious budget_ms=100 elapsed_us=100242 deviation_us=242 waits=100ms@4us*,100ms@5us
+[budget] Spurious events=recv@1us=-1,wait@4us=0*(100ms),wait@5us=0(100ms)
+[  FAILED  ] Budget.Spurious (105 ms)
+[ RUN      ] Budget.Split
+[budget] Split budget_ms=100 elapsed_us=101367 deviation_us=1367 waits=100ms@1us,100ms@420us
+[budget] Split events=send@1us=-1*,wait@1us=1(100ms),send@396us=4,recv@417us=-1,wait@420us=0(100ms)
+[  FAILED  ] Budget.Split (106 ms)
+[ RUN      ] Budget.SendThenNoReply
+[budget] SendThenNoReply budget_ms=100 elapsed_us=101227 deviation_us=1227 waits=100ms@7us,100ms@520us
+[budget] SendThenNoReply events=send@1us=-1,wait@7us=1(100ms),send@505us=4,recv@518us=-1,wait@520us=0(100ms)
+[       OK ] Budget.SendThenNoReply (106 ms)
+[ RUN      ] Budget.ZeroAndOne
+[budget] ZeroOffline budget_ms=0 elapsed_us=5 deviation_us=5 waits=
+[budget] ZeroOffline events=send@0us=-1
+[budget] OneOffline budget_ms=1 elapsed_us=1178 deviation_us=178 waits=1ms@3us
+[budget] OneOffline events=send@0us=-1,wait@3us=0(1ms)
+[budget] ZeroConnected budget_ms=0 elapsed_us=25 deviation_us=25 waits=
+[budget] ZeroConnected events=send@2us=4,recv@4us=-1
+[       OK ] Budget.ZeroAndOne (118 ms)
+[ RUN      ] Budget.LongSlice
+[budget] LongSlice budget_ms=300 elapsed_us=301820 deviation_us=1820 waits=300ms@6us*,300ms@7us
+[budget] LongSlice events=recv@1us=-1,wait@6us=0*(300ms),wait@7us=0(300ms)
+[  FAILED  ] Budget.LongSlice (305 ms)
+[  FAILED  ] 5 tests, listed below:
+[  FAILED  ] Budget.Eintr
+[  FAILED  ] Budget.EarlyZero
+[  FAILED  ] Budget.Spurious
+[  FAILED  ] Budget.Split
+[  FAILED  ] Budget.LongSlice
+0% tests passed, 1 tests failed out of 1
+
+=== mutation skip_immediate build ===
+[1/9] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[2/9] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[3/9] Linking CXX shared library libibcs_fault_shim.so
+[4/9] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[5/9] Linking CXX static library libibcs_core.a
+[6/9] Linking CXX shared library libibcs.so
+[7/9] Linking CXX executable ibcs_unit_tests
+[8/9] Linking CXX executable ibcs_contract_tests
+[9/9] Linking CXX executable ibcs_integration_tests
+skip_immediate_build_exit=0
+
+=== skip_immediate ===
+skip_immediate_check_case_exit=8
+[ RUN      ] Budget.Offline
+[budget] Offline budget_ms=100 elapsed_us=100832 deviation_us=832 waits=100ms@25us
+[budget] Offline events=send@4us=4,recv@21us=-1,wait@25us=0(100ms)
+[  FAILED  ] Budget.Offline (106 ms)
+[ RUN      ] Budget.Eintr
+[budget] Eintr budget_ms=100 elapsed_us=102678 deviation_us=2678 waits=100ms@6us*,28ms@72267us
+[budget] Eintr events=send@0us=4,recv@5us=-1,wait@6us=-1*(100ms),wait@72267us=0(28ms)
+[  FAILED  ] Budget.Eintr (102 ms)
+[ RUN      ] Budget.EarlyZero
+[budget] EarlyZero budget_ms=100 elapsed_us=102800 deviation_us=2800 waits=100ms@6us*,27ms@73479us
+[budget] EarlyZero events=recv@1us=-1,wait@6us=0*(100ms),wait@73479us=0(27ms)
+[       OK ] Budget.EarlyZero (109 ms)
+[ RUN      ] Budget.Spurious
+[budget] Spurious budget_ms=100 elapsed_us=104629 deviation_us=4629 waits=100ms@5us*,100ms@7us
+[budget] Spurious events=recv@1us=-1,wait@5us=1*(100ms),recv@6us=-1,wait@7us=0(100ms)
+[       OK ] Budget.Spurious (108 ms)
+[ RUN      ] Budget.Split
+[budget] Split budget_ms=100 elapsed_us=102623 deviation_us=2623 waits=27ms@73086us,27ms@73181us
+[budget] Split events=send@1us=-1*,wait@73086us=1(27ms),send@73140us=4,recv@73179us=-1,wait@73181us=0(27ms)
+[       OK ] Budget.Split (106 ms)
+[ RUN      ] Budget.SendThenNoReply
+[budget] SendThenNoReply budget_ms=100 elapsed_us=105295 deviation_us=5295 waits=100ms@7us
+[budget] SendThenNoReply events=send@1us=4,recv@6us=-1,wait@7us=0(100ms)
+[       OK ] Budget.SendThenNoReply (109 ms)
+[ RUN      ] Budget.ZeroAndOne
+[budget] ZeroOffline budget_ms=0 elapsed_us=20 deviation_us=20 waits=
+[budget] ZeroOffline events=send@0us=4,recv@5us=-1
+[budget] OneOffline budget_ms=1 elapsed_us=1132 deviation_us=132 waits=1ms@5us
+[budget] OneOffline events=send@0us=4,recv@4us=-1,wait@5us=0(1ms)
+[budget] ZeroConnected budget_ms=0 elapsed_us=45 deviation_us=45 waits=
+[budget] ZeroConnected events=send@4us=4,recv@21us=-1
+[  FAILED  ] Budget.ZeroAndOne (191 ms)
+[ RUN      ] Budget.LongSlice
+[budget] LongSlice budget_ms=300 elapsed_us=303066 deviation_us=3066 waits=300ms@4us*,32ms@268388us
+[budget] LongSlice events=recv@1us=-1,wait@4us=0*(300ms),wait@268388us=0(32ms)
+[       OK ] Budget.LongSlice (307 ms)
+[  FAILED  ] 3 tests, listed below:
+[  FAILED  ] Budget.Offline
+[  FAILED  ] Budget.Eintr
+[  FAILED  ] Budget.ZeroAndOne
+0% tests passed, 1 tests failed out of 1
+
+=== mutation eintr_timeout build ===
+[1/9] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[2/9] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[3/9] Linking CXX shared library libibcs_fault_shim.so
+[4/9] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[5/9] Linking CXX static library libibcs_core.a
+[6/9] Linking CXX shared library libibcs.so
+[7/9] Linking CXX executable ibcs_unit_tests
+[8/9] Linking CXX executable ibcs_contract_tests
+[9/9] Linking CXX executable ibcs_integration_tests
+eintr_timeout_build_exit=0
+
+=== eintr_timeout ===
+eintr_timeout_check_case_exit=8
+[ RUN      ] Budget.Offline
+[budget] Offline budget_ms=100 elapsed_us=103568 deviation_us=3568 waits=100ms@16us
+[budget] Offline events=send@3us=-1,wait@16us=0(100ms)
+[       OK ] Budget.Offline (134 ms)
+[ RUN      ] Budget.Eintr
+[  FAILED  ] Budget.Eintr (71 ms)
+[ RUN      ] Budget.EarlyZero
+[budget] EarlyZero budget_ms=100 elapsed_us=103061 deviation_us=3061 waits=100ms@7us*,27ms@73386us
+[budget] EarlyZero events=recv@1us=-1,wait@7us=0*(100ms),wait@73386us=0(27ms)
+[       OK ] Budget.EarlyZero (108 ms)
+[ RUN      ] Budget.Spurious
+[budget] Spurious budget_ms=100 elapsed_us=105384 deviation_us=5384 waits=100ms@5us*,100ms@6us
+[budget] Spurious events=recv@1us=-1,wait@5us=1*(100ms),recv@5us=-1,wait@6us=0(100ms)
+[       OK ] Budget.Spurious (110 ms)
+[ RUN      ] Budget.Split
+[budget] Split budget_ms=100 elapsed_us=102875 deviation_us=2875 waits=28ms@72212us,28ms@72281us
+[budget] Split events=send@1us=-1*,wait@72212us=1(28ms),send@72248us=4,recv@72279us=-1,wait@72281us=0(28ms)
+[       OK ] Budget.Split (107 ms)
+[ RUN      ] Budget.SendThenNoReply
+[budget] SendThenNoReply budget_ms=100 elapsed_us=105470 deviation_us=5470 waits=100ms@8us,100ms@561us
+[budget] SendThenNoReply events=send@2us=-1,wait@8us=1(100ms),send@540us=4,recv@558us=-1,wait@561us=0(100ms)
+[       OK ] Budget.SendThenNoReply (109 ms)
+[ RUN      ] Budget.ZeroAndOne
+[budget] ZeroOffline budget_ms=0 elapsed_us=5 deviation_us=5 waits=
+[budget] ZeroOffline events=send@1us=-1
+[budget] OneOffline budget_ms=1 elapsed_us=1162 deviation_us=162 waits=1ms@3us
+[budget] OneOffline events=send@0us=-1,wait@3us=0(1ms)
+[budget] ZeroConnected budget_ms=0 elapsed_us=25 deviation_us=25 waits=
+[budget] ZeroConnected events=send@2us=4,recv@7us=-1
+[       OK ] Budget.ZeroAndOne (188 ms)
+[ RUN      ] Budget.LongSlice
+[budget] LongSlice budget_ms=300 elapsed_us=305136 deviation_us=5136 waits=300ms@4us*,50ms@250846us
+[budget] LongSlice events=recv@0us=-1,wait@4us=0*(300ms),wait@250846us=0(50ms)
+[       OK ] Budget.LongSlice (309 ms)
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Budget.Eintr
+0% tests passed, 1 tests failed out of 1
+
+=== mutation reset_budget build ===
+[1/9] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[2/9] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[3/9] Linking CXX shared library libibcs_fault_shim.so
+[4/9] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[5/9] Linking CXX static library libibcs_core.a
+[6/9] Linking CXX shared library libibcs.so
+[7/9] Linking CXX executable ibcs_unit_tests
+[8/9] Linking CXX executable ibcs_contract_tests
+[9/9] Linking CXX executable ibcs_integration_tests
+reset_budget_build_exit=0
+
+=== reset_budget ===
+reset_budget_check_case_exit=8
+[ RUN      ] Budget.Offline
+[budget] Offline budget_ms=100 elapsed_us=100510 deviation_us=510 waits=100ms@16us
+[budget] Offline events=send@3us=-1,wait@16us=0(100ms)
+[       OK ] Budget.Offline (128 ms)
+[ RUN      ] Budget.Eintr
+[budget] Eintr budget_ms=100 elapsed_us=171474 deviation_us=71474 waits=100ms@4us*,100ms@70325us
+[budget] Eintr events=send@0us=-1,wait@4us=-1*(100ms),wait@70325us=0(100ms)
+[  FAILED  ] Budget.Eintr (171 ms)
+[ RUN      ] Budget.EarlyZero
+[budget] EarlyZero budget_ms=100 elapsed_us=174333 deviation_us=74333 waits=100ms@6us*,100ms@71907us
+[budget] EarlyZero events=recv@1us=-1,wait@6us=0*(100ms),wait@71907us=0(100ms)
+[  FAILED  ] Budget.EarlyZero (178 ms)
+[ RUN      ] Budget.Spurious
+[budget] Spurious budget_ms=100 elapsed_us=105117 deviation_us=5117 waits=100ms@10us*,100ms@12us
+[budget] Spurious events=recv@1us=-1,wait@10us=1*(100ms),recv@11us=-1,wait@12us=0(100ms)
+[       OK ] Budget.Spurious (110 ms)
+[ RUN      ] Budget.Split
+[budget] Split budget_ms=100 elapsed_us=102130 deviation_us=2130 waits=30ms@70251us,30ms@70301us
+[budget] Split events=send@1us=-1*,wait@70251us=1(30ms),send@70276us=4,recv@70299us=-1,wait@70301us=0(30ms)
+[       OK ] Budget.Split (106 ms)
+[ RUN      ] Budget.SendThenNoReply
+[budget] SendThenNoReply budget_ms=100 elapsed_us=103258 deviation_us=3258 waits=100ms@6us,100ms@354us
+[budget] SendThenNoReply events=send@1us=-1,wait@6us=1(100ms),send@338us=4,recv@352us=-1,wait@354us=0(100ms)
+[       OK ] Budget.SendThenNoReply (109 ms)
+[ RUN      ] Budget.ZeroAndOne
+[budget] ZeroOffline budget_ms=0 elapsed_us=6 deviation_us=6 waits=
+[budget] ZeroOffline events=send@1us=-1
+[budget] OneOffline budget_ms=1 elapsed_us=1161 deviation_us=161 waits=1ms@3us
+[budget] OneOffline events=send@0us=-1,wait@3us=0(1ms)
+[budget] ZeroConnected budget_ms=0 elapsed_us=26 deviation_us=26 waits=
+[budget] ZeroConnected events=send@1us=4,recv@11us=-1
+[       OK ] Budget.ZeroAndOne (123 ms)
+[ RUN      ] Budget.LongSlice
+[budget] LongSlice budget_ms=300 elapsed_us=558258 deviation_us=258258 waits=300ms@6us*,300ms@256458us
+[budget] LongSlice events=recv@1us=-1,wait@6us=0*(300ms),wait@256458us=0(300ms)
+[  FAILED  ] Budget.LongSlice (562 ms)
+[  FAILED  ] 3 tests, listed below:
+[  FAILED  ] Budget.Eintr
+[  FAILED  ] Budget.EarlyZero
+[  FAILED  ] Budget.LongSlice
+0% tests passed, 1 tests failed out of 1
+
+=== mutation early_zero_timeout build ===
+[1/9] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[2/9] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[3/9] Linking CXX shared library libibcs_fault_shim.so
+[4/9] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[5/9] Linking CXX static library libibcs_core.a
+[6/9] Linking CXX shared library libibcs.so
+[7/9] Linking CXX executable ibcs_unit_tests
+[8/9] Linking CXX executable ibcs_contract_tests
+[9/9] Linking CXX executable ibcs_integration_tests
+early_zero_timeout_build_exit=0
+
+=== early_zero_timeout ===
+early_zero_timeout_check_case_exit=8
+[ RUN      ] Budget.Offline
+[budget] Offline budget_ms=100 elapsed_us=103230 deviation_us=3230 waits=100ms@17us
+[budget] Offline events=send@3us=-1,wait@17us=0(100ms)
+[       OK ] Budget.Offline (132 ms)
+[ RUN      ] Budget.Eintr
+[budget] Eintr budget_ms=100 elapsed_us=102989 deviation_us=2989 waits=100ms@4us*,28ms@72571us
+[budget] Eintr events=send@1us=-1,wait@4us=-1*(100ms),wait@72571us=0(28ms)
+[       OK ] Budget.Eintr (103 ms)
+[ RUN      ] Budget.EarlyZero
+[  FAILED  ] Budget.EarlyZero (77 ms)
+[ RUN      ] Budget.Spurious
+[budget] Spurious budget_ms=100 elapsed_us=101595 deviation_us=1595 waits=100ms@8us*,100ms@10us
+[budget] Spurious events=recv@3us=-1,wait@8us=1*(100ms),recv@9us=-1,wait@10us=0(100ms)
+[       OK ] Budget.Spurious (105 ms)
+[ RUN      ] Budget.Split
+[budget] Split budget_ms=100 elapsed_us=100548 deviation_us=548 waits=30ms@70264us,30ms@70307us
+[budget] Split events=send@3us=-1*,wait@70264us=1(30ms),send@70282us=4,recv@70305us=-1,wait@70307us=0(30ms)
+[       OK ] Budget.Split (104 ms)
+[ RUN      ] Budget.SendThenNoReply
+[budget] SendThenNoReply budget_ms=100 elapsed_us=102505 deviation_us=2505 waits=100ms@6us,100ms@380us
+[budget] SendThenNoReply events=send@2us=-1,wait@6us=1(100ms),send@360us=4,recv@378us=-1,wait@380us=0(100ms)
+[       OK ] Budget.SendThenNoReply (106 ms)
+[ RUN      ] Budget.ZeroAndOne
+[budget] ZeroOffline budget_ms=0 elapsed_us=4 deviation_us=4 waits=
+[budget] ZeroOffline events=send@1us=-1
+[budget] OneOffline budget_ms=1 elapsed_us=1159 deviation_us=159 waits=1ms@3us
+[budget] OneOffline events=send@0us=-1,wait@3us=0(1ms)
+[budget] ZeroConnected budget_ms=0 elapsed_us=25 deviation_us=25 waits=
+[budget] ZeroConnected events=send@1us=4,recv@11us=-1
+[       OK ] Budget.ZeroAndOne (189 ms)
+[ RUN      ] Budget.LongSlice
+[  FAILED  ] Budget.LongSlice (258 ms)
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] Budget.EarlyZero
+[  FAILED  ] Budget.LongSlice
+0% tests passed, 1 tests failed out of 1
+
+=== mutation stage_reset build ===
+[1/9] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[2/9] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[3/9] Linking CXX shared library libibcs_fault_shim.so
+[4/9] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[5/9] Linking CXX static library libibcs_core.a
+[6/9] Linking CXX shared library libibcs.so
+[7/9] Linking CXX executable ibcs_unit_tests
+[8/9] Linking CXX executable ibcs_contract_tests
+[9/9] Linking CXX executable ibcs_integration_tests
+stage_reset_build_exit=0
+
+=== stage_reset ===
+stage_reset_check_case_exit=8
+[ RUN      ] Budget.Offline
+[budget] Offline budget_ms=100 elapsed_us=100812 deviation_us=812 waits=100ms@16us
+[budget] Offline events=send@3us=-1,wait@16us=0(100ms)
+[       OK ] Budget.Offline (128 ms)
+[ RUN      ] Budget.Eintr
+[budget] Eintr budget_ms=100 elapsed_us=103214 deviation_us=3214 waits=100ms@4us*,29ms@71293us
+[budget] Eintr events=send@0us=-1,wait@4us=-1*(100ms),wait@71293us=0(29ms)
+[       OK ] Budget.Eintr (103 ms)
+[ RUN      ] Budget.EarlyZero
+[budget] EarlyZero budget_ms=100 elapsed_us=103139 deviation_us=3139 waits=100ms@9us*,27ms@73939us
+[budget] EarlyZero events=recv@2us=-1,wait@9us=0*(100ms),wait@73939us=0(27ms)
+[       OK ] Budget.EarlyZero (110 ms)
+[ RUN      ] Budget.Spurious
+[budget] Spurious budget_ms=100 elapsed_us=105118 deviation_us=5118 waits=100ms@5us*,100ms@6us
+[budget] Spurious events=recv@1us=-1,wait@5us=1*(100ms),recv@5us=-1,wait@6us=0(100ms)
+[       OK ] Budget.Spurious (110 ms)
+[ RUN      ] Budget.Split
+[budget] Split budget_ms=100 elapsed_us=173973 deviation_us=73973 waits=27ms@73377us,100ms@73441us
+[budget] Split events=send@1us=-1*,wait@73377us=1(27ms),send@73409us=4,recv@73438us=-1,wait@73441us=0(100ms)
+[  FAILED  ] Budget.Split (179 ms)
+[ RUN      ] Budget.SendThenNoReply
+[budget] SendThenNoReply budget_ms=100 elapsed_us=100801 deviation_us=801 waits=100ms@6us,100ms@355us
+[budget] SendThenNoReply events=send@1us=-1,wait@6us=1(100ms),send@350us=4,recv@354us=-1,wait@355us=0(100ms)
+[       OK ] Budget.SendThenNoReply (104 ms)
+[ RUN      ] Budget.ZeroAndOne
+[budget] ZeroOffline budget_ms=0 elapsed_us=4 deviation_us=4 waits=
+[budget] ZeroOffline events=send@1us=-1
+[budget] OneOffline budget_ms=1 elapsed_us=1049 deviation_us=49 waits=1ms@3us
+[budget] OneOffline events=send@0us=-1,wait@3us=0(1ms)
+[  FAILED  ] Budget.ZeroAndOne (116 ms)
+[ RUN      ] Budget.LongSlice
+[budget] LongSlice budget_ms=300 elapsed_us=300771 deviation_us=771 waits=300ms@6us*,46ms@254324us
+[budget] LongSlice events=recv@1us=-1,wait@6us=0*(300ms),wait@254324us=0(46ms)
+[       OK ] Budget.LongSlice (304 ms)
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] Budget.Split
+[  FAILED  ] Budget.ZeroAndOne
+0% tests passed, 1 tests failed out of 1
+
+tmp_copy_removed=/tmp/ibcs-t015-negctl
