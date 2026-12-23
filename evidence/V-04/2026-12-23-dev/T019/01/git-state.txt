@@ -1,0 +1,46 @@
+task: T019 单次定位及取帧反例
+timestamp_utc: 2026-12-23T13:40:46Z
+command: git -c core.autocrlf=true rev-parse HEAD
+94e3b4ae707228cd47e52a440b6d27bdb009047b
+command: git -c core.autocrlf=true rev-parse --abbrev-ref HEAD
+main
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/scenarios/card.cpp
+ M tests/scenarios/host.cpp
+ M tests/support/run_pair.py
+?? evidence/V-04/2026-12-23-dev/T019/01/environment.txt
+?? evidence/V-04/2026-12-23-dev/T019/01/green.log
+?? evidence/V-04/2026-12-23-dev/T019/01/inspect.log
+?? evidence/V-04/2026-12-23-dev/T019/01/red.log
+?? evidence/V-04/2026-12-23-dev/T019/01/s01/card.stderr.log
+?? evidence/V-04/2026-12-23-dev/T019/01/s01/card.stdout.log
+?? evidence/V-04/2026-12-23-dev/T019/01/s01/host.stderr.log
+?? evidence/V-04/2026-12-23-dev/T019/01/s01/host.stdout.log
+?? evidence/V-04/2026-12-23-dev/T019/01/s01/profile.txt
+?? evidence/V-04/2026-12-23-dev/T019/01/s01/profile.txt.card.events
+?? evidence/V-04/2026-12-23-dev/T019/01/s01/profile.txt.card.ready
+?? evidence/V-04/2026-12-23-dev/T019/01/s01/profile.txt.host.events
+?? evidence/V-04/2026-12-23-dev/T019/01/self-test.log
+?? evidence/V-04/2026-12-23-dev/T019/01/summary.md
+?? evidence/V-04/2026-12-23-dev/T019/01/verify.log
+?? evidence/V-23/2026-12-23-dev/T019/01/summary.md
+?? tests/scenarios/locate.cpp
+?? tests/scenarios/locate.hpp
+command: git -c core.autocrlf=true diff --stat HEAD
+ AGENTS.md                           |    4 +-
+ CMakeLists.txt                      |   11 +
+ docs/build.md                       |   12 +-
+ docs/superpowers/handoffs/STATUS.md |   23 +-
+ docs/testing.md                     |    9 +-
+ tests/scenarios/card.cpp            |   25 +-
+ tests/scenarios/host.cpp            |   25 +-
+ tests/support/run_pair.py           | 1680 ++++++++++++++++++++++++++++++++++-
+ 8 files changed, 1757 insertions(+), 32 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src cmake docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+note: working tree uncommitted; base commit 94e3b4ae707228cd47e52a440b6d27bdb009047b; public headers, product C++ sources, version script, cmake package config, requirements, specs, plans and verification scripts unchanged

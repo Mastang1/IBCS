@@ -1,0 +1,232 @@
+# T019 green log
+# timestamp_utc=2026-12-23T13:38:14Z
+# base_commit=94e3b4ae707228cd47e52a440b6d27bdb009047b
+# command: build_pair build/host (cmake --build build/host --target ibcs_scenario_host ibcs_scenario_card)
+ninja: no work to do.
+green_build_pair_exit=0 elapsed_s=0.08
+# command: check_case T019: cmake --build build/host
+ninja: no work to do.
+green_build_all_exit=0 elapsed_s=0.13
+# command: ctest -N -R '^T019$'
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test #18: T019
+
+Total Tests: 1
+green_ctest_list_exit=0 elapsed_s=0.02
+# command: ctest -V -R '^T019$' --output-on-failure
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 18
+    Start 18: T019
+
+18: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "S01"
+18: Test timeout computed to be: 120
+18: CASE T019.Ports: ctrl=tcp://127.0.0.1:48355 job=tcp://127.0.0.1:50391 result=tcp://127.0.0.1:51983 attempts=1
+18: CASE T019.Processes: card_pid=292724 card_exit=0 host_pid=292727 host_exit=0 ready_before_host=true
+18: CASE T019.Step seq=0 name=A op=0x4c4f4341 status=OK adopt=true targets=[201, 202] obs=82 trigger_tick=11 cache_inference_tick=12 capture_tick=13
+18: CASE T019.Step seq=1 name=B op=0x4c4f4342 status=OK adopt=true targets=[] obs=83 trigger_tick=15 cache_inference_tick=16 capture_tick=17
+18: CASE T019.Step seq=2 name=seed_stale op=0x4c4f4343 status=OK adopt=true targets=[301, 302] obs=84 trigger_tick=19 cache_inference_tick=20 capture_tick=21
+18: CASE T019.Step seq=3 name=stale_only op=0x4c4f4344 status=UNAVAILABLE adopt=false targets=[] obs=0 trigger_tick=23 cache_inference_tick=24 capture_tick=0
+18: CASE T019.Step seq=4 name=seed_none op=0x4c4f4345 status=OK adopt=true targets=[401, 402] obs=85 trigger_tick=25 cache_inference_tick=26 capture_tick=27
+18: CASE T019.Step seq=5 name=no_qualified op=0x4c4f4346 status=UNAVAILABLE adopt=false targets=[] obs=0 trigger_tick=29 cache_inference_tick=None capture_tick=0
+18: CASE T019.Step seq=6 name=seed_model op=0x4c4f4347 status=OK adopt=true targets=[501, 502] obs=86 trigger_tick=30 cache_inference_tick=31 capture_tick=32
+18: CASE T019.Step seq=7 name=model_not_ready op=0x4c4f4348 status=MODEL_NOT_READY adopt=false targets=[] obs=0 trigger_tick=34 cache_inference_tick=None capture_tick=0
+18: CASE T019.Step seq=8 name=seed_infer op=0x4c4f4349 status=OK adopt=true targets=[601, 602] obs=87 trigger_tick=35 cache_inference_tick=36 capture_tick=37
+18: CASE T019.Step seq=9 name=inference_failed op=0x4c4f434a status=INFERENCE_FAILED adopt=false targets=[] obs=0 trigger_tick=39 cache_inference_tick=40 capture_tick=0
+18: CASE T019.Step seq=10 name=history_candidate op=0x4c4f434b status=OK adopt=true targets=[8101] obs=81 trigger_tick=43 cache_inference_tick=44 capture_tick=10
+18: CASE T019.Step seq=11 name=seed_switch op=0x4c4f434c status=OK adopt=true targets=[701, 702] obs=89 trigger_tick=45 cache_inference_tick=46 capture_tick=47
+18: CASE T019.Step seq=12 name=artifact_switch op=0x4c4f434d status=OK adopt=false targets=[] obs=90 trigger_tick=49 cache_inference_tick=50 capture_tick=51
+18: CASE T019.Locate.Trigger: a_op=0x4c4f4341 b_op=0x4c4f4342 a_targets=[201, 202] b_targets=[] b_ok=true stale_only_status=UNAVAILABLE stale_only_ok=false a_obs=82 b_obs=83
+18: CASE T019.Injections: cache_only=UNAVAILABLE stream_qualified=82(not 81) trigger_new=83(marker=0x4c4f4342) no_qualified=UNAVAILABLE
+18: CASE T019.CaptureTime: shared_card_clock=true cache_frame=81 cache_capture_tick=10 a_trigger_tick=11 a_cache_inference_tick=12 a_selected_capture_tick=13 stale_trigger_tick=23 stale_cache_inference_tick=24
+18: CASE T019.Artifact: request_artifact=2 switch_after=3 reply_artifact=2 adopted=false pose_targets=[] call_status=0
+18: CASE T019.ModelFailure: model_not_ready=MODEL_NOT_READY adopted=false pose=[]; inference_failed=INFERENCE_FAILED adopted=false pose=[]
+18: CASE T019.BusinessRejectCallStatus: stale_only=0 no_qualified=0 model_not_ready=0 inference_failed=0
+18: CASE T019.V23Candidate: policy=ALLOW_HISTORY cache_obs=81 capture_tick=10 trigger_tick=43 targets=[8101] adopted=true valid_for_history=true candidate_only=true status=pending
+18: CASE T019.Events: host=/tmp/ibcs-pair-S01-4hsemdbn/profile.txt.host.events card=/tmp/ibcs-pair-S01-4hsemdbn/profile.txt.card.events
+18: PASS: T019 case=S01 pair completed and verified
+1/1 Test #18: T019 .............................   Passed    0.15 sec
+
+The following tests passed:
+	T019
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.18 sec
+green_check_case_exit=0 elapsed_s=0.20
+# command: pair S01 (python3 tests/support/run_pair.py --bin-dir build/host --case S01)
+CASE T019.Ports: ctrl=tcp://127.0.0.1:36705 job=tcp://127.0.0.1:50747 result=tcp://127.0.0.1:57669 attempts=1
+CASE T019.Processes: card_pid=292731 card_exit=0 host_pid=292734 host_exit=0 ready_before_host=true
+CASE T019.Step seq=0 name=A op=0x4c4f4341 status=OK adopt=true targets=[201, 202] obs=82 trigger_tick=11 cache_inference_tick=12 capture_tick=13
+CASE T019.Step seq=1 name=B op=0x4c4f4342 status=OK adopt=true targets=[] obs=83 trigger_tick=15 cache_inference_tick=16 capture_tick=17
+CASE T019.Step seq=2 name=seed_stale op=0x4c4f4343 status=OK adopt=true targets=[301, 302] obs=84 trigger_tick=19 cache_inference_tick=20 capture_tick=21
+CASE T019.Step seq=3 name=stale_only op=0x4c4f4344 status=UNAVAILABLE adopt=false targets=[] obs=0 trigger_tick=23 cache_inference_tick=24 capture_tick=0
+CASE T019.Step seq=4 name=seed_none op=0x4c4f4345 status=OK adopt=true targets=[401, 402] obs=85 trigger_tick=25 cache_inference_tick=26 capture_tick=27
+CASE T019.Step seq=5 name=no_qualified op=0x4c4f4346 status=UNAVAILABLE adopt=false targets=[] obs=0 trigger_tick=29 cache_inference_tick=None capture_tick=0
+CASE T019.Step seq=6 name=seed_model op=0x4c4f4347 status=OK adopt=true targets=[501, 502] obs=86 trigger_tick=30 cache_inference_tick=31 capture_tick=32
+CASE T019.Step seq=7 name=model_not_ready op=0x4c4f4348 status=MODEL_NOT_READY adopt=false targets=[] obs=0 trigger_tick=34 cache_inference_tick=None capture_tick=0
+CASE T019.Step seq=8 name=seed_infer op=0x4c4f4349 status=OK adopt=true targets=[601, 602] obs=87 trigger_tick=35 cache_inference_tick=36 capture_tick=37
+CASE T019.Step seq=9 name=inference_failed op=0x4c4f434a status=INFERENCE_FAILED adopt=false targets=[] obs=0 trigger_tick=39 cache_inference_tick=40 capture_tick=0
+CASE T019.Step seq=10 name=history_candidate op=0x4c4f434b status=OK adopt=true targets=[8101] obs=81 trigger_tick=43 cache_inference_tick=44 capture_tick=10
+CASE T019.Step seq=11 name=seed_switch op=0x4c4f434c status=OK adopt=true targets=[701, 702] obs=89 trigger_tick=45 cache_inference_tick=46 capture_tick=47
+CASE T019.Step seq=12 name=artifact_switch op=0x4c4f434d status=OK adopt=false targets=[] obs=90 trigger_tick=49 cache_inference_tick=50 capture_tick=51
+CASE T019.Locate.Trigger: a_op=0x4c4f4341 b_op=0x4c4f4342 a_targets=[201, 202] b_targets=[] b_ok=true stale_only_status=UNAVAILABLE stale_only_ok=false a_obs=82 b_obs=83
+CASE T019.Injections: cache_only=UNAVAILABLE stream_qualified=82(not 81) trigger_new=83(marker=0x4c4f4342) no_qualified=UNAVAILABLE
+CASE T019.CaptureTime: shared_card_clock=true cache_frame=81 cache_capture_tick=10 a_trigger_tick=11 a_cache_inference_tick=12 a_selected_capture_tick=13 stale_trigger_tick=23 stale_cache_inference_tick=24
+CASE T019.Artifact: request_artifact=2 switch_after=3 reply_artifact=2 adopted=false pose_targets=[] call_status=0
+CASE T019.ModelFailure: model_not_ready=MODEL_NOT_READY adopted=false pose=[]; inference_failed=INFERENCE_FAILED adopted=false pose=[]
+CASE T019.BusinessRejectCallStatus: stale_only=0 no_qualified=0 model_not_ready=0 inference_failed=0
+CASE T019.V23Candidate: policy=ALLOW_HISTORY cache_obs=81 capture_tick=10 trigger_tick=43 targets=[8101] adopted=true valid_for_history=true candidate_only=true status=pending
+CASE T019.Events: host=/tmp/ibcs-pair-S01-izjevs15/profile.txt.host.events card=/tmp/ibcs-pair-S01-izjevs15/profile.txt.card.events
+PASS: T019 case=S01 pair completed and verified
+green_pair_s01_exit=0 elapsed_s=0.15
+# command: pair S01 artifacts (--artifacts-dir evidence/V-04/2026-12-23-dev/T019/01/s01)
+CASE T019.Ports: ctrl=tcp://127.0.0.1:39211 job=tcp://127.0.0.1:38337 result=tcp://127.0.0.1:54619 attempts=1
+CASE T019.Processes: card_pid=292738 card_exit=0 host_pid=292741 host_exit=0 ready_before_host=true
+CASE T019.Step seq=0 name=A op=0x4c4f4341 status=OK adopt=true targets=[201, 202] obs=82 trigger_tick=11 cache_inference_tick=12 capture_tick=13
+CASE T019.Step seq=1 name=B op=0x4c4f4342 status=OK adopt=true targets=[] obs=83 trigger_tick=15 cache_inference_tick=16 capture_tick=17
+CASE T019.Step seq=2 name=seed_stale op=0x4c4f4343 status=OK adopt=true targets=[301, 302] obs=84 trigger_tick=19 cache_inference_tick=20 capture_tick=21
+CASE T019.Step seq=3 name=stale_only op=0x4c4f4344 status=UNAVAILABLE adopt=false targets=[] obs=0 trigger_tick=23 cache_inference_tick=24 capture_tick=0
+CASE T019.Step seq=4 name=seed_none op=0x4c4f4345 status=OK adopt=true targets=[401, 402] obs=85 trigger_tick=25 cache_inference_tick=26 capture_tick=27
+CASE T019.Step seq=5 name=no_qualified op=0x4c4f4346 status=UNAVAILABLE adopt=false targets=[] obs=0 trigger_tick=29 cache_inference_tick=None capture_tick=0
+CASE T019.Step seq=6 name=seed_model op=0x4c4f4347 status=OK adopt=true targets=[501, 502] obs=86 trigger_tick=30 cache_inference_tick=31 capture_tick=32
+CASE T019.Step seq=7 name=model_not_ready op=0x4c4f4348 status=MODEL_NOT_READY adopt=false targets=[] obs=0 trigger_tick=34 cache_inference_tick=None capture_tick=0
+CASE T019.Step seq=8 name=seed_infer op=0x4c4f4349 status=OK adopt=true targets=[601, 602] obs=87 trigger_tick=35 cache_inference_tick=36 capture_tick=37
+CASE T019.Step seq=9 name=inference_failed op=0x4c4f434a status=INFERENCE_FAILED adopt=false targets=[] obs=0 trigger_tick=39 cache_inference_tick=40 capture_tick=0
+CASE T019.Step seq=10 name=history_candidate op=0x4c4f434b status=OK adopt=true targets=[8101] obs=81 trigger_tick=43 cache_inference_tick=44 capture_tick=10
+CASE T019.Step seq=11 name=seed_switch op=0x4c4f434c status=OK adopt=true targets=[701, 702] obs=89 trigger_tick=45 cache_inference_tick=46 capture_tick=47
+CASE T019.Step seq=12 name=artifact_switch op=0x4c4f434d status=OK adopt=false targets=[] obs=90 trigger_tick=49 cache_inference_tick=50 capture_tick=51
+CASE T019.Locate.Trigger: a_op=0x4c4f4341 b_op=0x4c4f4342 a_targets=[201, 202] b_targets=[] b_ok=true stale_only_status=UNAVAILABLE stale_only_ok=false a_obs=82 b_obs=83
+CASE T019.Injections: cache_only=UNAVAILABLE stream_qualified=82(not 81) trigger_new=83(marker=0x4c4f4342) no_qualified=UNAVAILABLE
+CASE T019.CaptureTime: shared_card_clock=true cache_frame=81 cache_capture_tick=10 a_trigger_tick=11 a_cache_inference_tick=12 a_selected_capture_tick=13 stale_trigger_tick=23 stale_cache_inference_tick=24
+CASE T019.Artifact: request_artifact=2 switch_after=3 reply_artifact=2 adopted=false pose_targets=[] call_status=0
+CASE T019.ModelFailure: model_not_ready=MODEL_NOT_READY adopted=false pose=[]; inference_failed=INFERENCE_FAILED adopted=false pose=[]
+CASE T019.BusinessRejectCallStatus: stale_only=0 no_qualified=0 model_not_ready=0 inference_failed=0
+CASE T019.V23Candidate: policy=ALLOW_HISTORY cache_obs=81 capture_tick=10 trigger_tick=43 targets=[8101] adopted=true valid_for_history=true candidate_only=true status=pending
+CASE T019.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-04/2026-12-23-dev/T019/01/s01/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-04/2026-12-23-dev/T019/01/s01/profile.txt.card.events
+CASE T019.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-04/2026-12-23-dev/T019/01/s01
+PASS: T019 case=S01 pair completed and verified
+green_pair_s01_artifacts_exit=0 elapsed_s=0.29
+# command: ctest -R '^T019$' --repeat until-fail:5 --output-on-failure
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 18: T019
+    Test #18: T019 .............................   Passed    0.14 sec
+    Start 18: T019
+    Test #18: T019 .............................   Passed    0.14 sec
+    Start 18: T019
+    Test #18: T019 .............................   Passed    0.15 sec
+    Start 18: T019
+    Test #18: T019 .............................   Passed    0.15 sec
+    Start 18: T019
+1/1 Test #18: T019 .............................   Passed    0.14 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.76 sec
+green_repeat_exit=0 elapsed_s=0.78
+# command: regress_host: cmake --build build/host
+ninja: no work to do.
+green_regress_build_exit=0 elapsed_s=0.13
+# command: regress_host: ctest -N
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T013
+
+Total Tests: 19
+green_regress_list_exit=0 elapsed_s=0.03
+# command: regress_host: ctest --output-on-failure
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/19 Test  #1: T001 .............................   Passed    4.29 sec
+      Start  2: T002
+ 2/19 Test  #2: T002 .............................   Passed   14.33 sec
+      Start  3: T003
+ 3/19 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/19 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/19 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/19 Test  #6: T006 .............................   Passed    0.07 sec
+      Start  7: T007
+ 7/19 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/19 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/19 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/19 Test #10: T010 .............................   Passed    0.14 sec
+      Start 11: T011
+11/19 Test #11: T011 .............................   Passed   14.37 sec
+      Start 12: T012
+12/19 Test #12: T012 .............................   Passed    0.49 sec
+      Start 13: T014
+13/19 Test #13: T014 .............................   Passed    0.23 sec
+      Start 14: T015
+14/19 Test #14: T015 .............................   Passed    1.15 sec
+      Start 15: T016
+15/19 Test #15: T016 .............................   Passed    1.97 sec
+      Start 16: T017
+16/19 Test #16: T017 .............................   Passed    0.07 sec
+      Start 17: T018
+17/19 Test #17: T018 .............................   Passed    0.15 sec
+      Start 18: T019
+18/19 Test #18: T019 .............................   Passed    0.15 sec
+      Start 19: T013
+19/19 Test #19: T013 .............................   Passed    3.43 sec
+
+100% tests passed, 0 tests failed out of 19
+
+Total Test time (real) =  41.33 sec
+green_regress_exit=0 elapsed_s=38.81
+# command: m38 configure
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+green_m38_configure_exit=0 elapsed_s=0.32
+# command: m38 build
+ninja: no work to do.
+green_m38_build_exit=0 elapsed_s=0.07
+# command: m38 ctest -N
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+green_m38_list_exit=0 elapsed_s=0.02
+# command: m38 ctest -R '^T013$' --output-on-failure
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+    Start 1: T013
+1/1 Test #1: T013 .............................   Passed    3.41 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.43 sec
+green_m38_t013_exit=0 elapsed_s=0.95
+m38_scenario_target_refs=0

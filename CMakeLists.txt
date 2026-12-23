@@ -448,6 +448,15 @@ if(IBCS_BUILD_TESTS)
               --case loop
               --protocol-binary $<TARGET_FILE:ibcs_unit_tests>)
     set_tests_properties(T018 PROPERTIES TIMEOUT 120)
+
+    # T019：单次定位及取帧反例（S01）；CTest 直接调用驱动脚本，外层在运行
+    # 场景前显式构建两个场景目标（verify.sh 已包含）。
+    add_test(
+      NAME T019
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/support/run_pair.py
+              --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --case S01)
+    set_tests_properties(T019 PROPERTIES TIMEOUT 120)
   endif()
 
   add_test(
@@ -464,12 +473,14 @@ endif()
 if(NOT IBCS_SMALL_LIMIT_TREE)
   add_executable(ibcs_scenario_host EXCLUDE_FROM_ALL
                  tests/scenarios/host.cpp
+                 tests/scenarios/locate.cpp
                  tests/scenarios/wire.cpp)
   target_link_libraries(ibcs_scenario_host PRIVATE ibcs)
   ibcs_enable_project_warnings(ibcs_scenario_host)
 
   add_executable(ibcs_scenario_card EXCLUDE_FROM_ALL
                  tests/scenarios/card.cpp
+                 tests/scenarios/locate.cpp
                  tests/scenarios/wire.cpp)
   target_link_libraries(ibcs_scenario_card PRIVATE ibcs)
   ibcs_enable_project_warnings(ibcs_scenario_card)

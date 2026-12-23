@@ -1,0 +1,169 @@
+# T019 red and negative control log
+# timestamp_utc=2026-12-23T13:38:56Z
+# base_commit=94e3b4ae707228cd47e52a440b6d27bdb009047b
+# temporary copy: /tmp/ibcs-t019-negctl (restored and deleted after runs)
+# initial TDD red: card selection accepted candidates by arrival order and
+# ignored the trigger capture-time boundary, so cached frame 81 was wrongly accepted.
+# initial red build_exit=0 ctest_exit=8 fail_lines=164
+# 18: FAIL: T019 A rejects {} != expected {81: 'PRE_TRIGGER'}
+# 18: FAIL: T019 A select record seq 81 != 82
+# 18: FAIL: T019 A selected frame 81 != 82
+# 18: FAIL: T019 A select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 12, 'targets': [8101]}
+# 18: FAIL: T019 A new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 12, 'targets': [8101]}
+# 18: FAIL: T019 A reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 11, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+# 18: FAIL: T019 A decision mismatch: {'adopt': 0, 'reason': 3, 'policy': 0, 'request_op': 1280262977, 'reply_op': 1280262977, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 11, 'capture_tick': 11, 'capture_marker': 0, 'targets': []}
+# 18: FAIL: T019 B rejects {} != expected {81: 'PRE_TRIGGER'}
+# 18: FAIL: T019 B select record seq 81 != 83
+# 18: FAIL: T019 B selected frame 81 != 83
+# 18: FAIL: T019 B select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 16, 'targets': [8101]}
+# 18: FAIL: T019 B new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 16, 'targets': [8101]}
+# 18: FAIL: T019 B reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 15, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+# 18: FAIL: T019 B decision mismatch: {'adopt': 0, 'reason': 3, 'policy': 0, 'request_op': 1280262978, 'reply_op': 1280262978, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 15, 'capture_tick': 15, 'capture_marker': 0, 'targets': []}
+# 18: FAIL: T019 seed_stale rejects {} != expected {81: 'PRE_TRIGGER'}
+# 18: FAIL: T019 seed_stale select record seq 81 != 84
+# (initial red also exposed a reply payload offset in the new fixture; it was fixed before green)
+
+baseline_build_exit=0 elapsed_s=0.79
+baseline_check_case_exit=0 elapsed_s=0.08
+Test project /tmp/ibcs-t019-negctl/build/host
+    Start 18: T019
+1/1 Test #18: T019 .............................   Passed    0.07 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.07 sec
+
+===== mutation: arrival_only =====
+description: card test double qualifies by arrival order and ignores the capture-time boundary; cached frame 81 is wrongly selected for A/B/stale_only
+mutation_apply_exit=0
+mutation_build_exit=0
+mutation_check_case_exit=8 elapsed_s=0.08
+mutation_fail_lines=78
+FAIL: T019 A rejects {} != expected {81: 'PRE_TRIGGER'}
+FAIL: T019 A select record seq 81 != 82
+FAIL: T019 A selected frame 81 != 82
+FAIL: T019 A select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 12, 'targets': [8101]}
+FAIL: T019 A new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 12, 'targets': [8101]}
+FAIL: T019 A reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 11, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 A decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262977, 'reply_op': 1280262977, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 11, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 B rejects {} != expected {81: 'PRE_TRIGGER'}
+FAIL: T019 B select record seq 81 != 83
+FAIL: T019 B selected frame 81 != 83
+FAIL: T019 B select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 16, 'targets': [8101]}
+FAIL: T019 B new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 16, 'targets': [8101]}
+FAIL: T019 B reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 15, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 B decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262978, 'reply_op': 1280262978, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 15, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 seed_stale rejects {} != expected {81: 'PRE_TRIGGER'}
+FAIL: T019 seed_stale select record seq 81 != 84
+FAIL: T019 seed_stale selected frame 81 != 84
+FAIL: T019 seed_stale select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 20, 'targets': [8101]}
+FAIL: T019 seed_stale new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 20, 'targets': [8101]}
+FAIL: T019 seed_stale reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 19, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 seed_stale decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262979, 'reply_op': 1280262979, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 19, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 stale_only rejects {} != expected {81: 'PRE_TRIGGER'}
+FAIL: T019 stale_only select status 0 != 1
+FAIL: T019 stale_only select record seq 81 != 0
+FAIL: T019 stale_only selected frame 81 != 0
+FAIL: T019 stale_only zero select observation mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 24, 'targets': [8101]}
+FAIL: T019 stale_only card reply frame mismatch
+FAIL: T019 stale_only card reply record mismatch
+FAIL: T019 stale_only host recv mismatch
+FAIL: T019 stale_only host recv frame mismatch
+FAIL: T019 stale_only reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 23, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 stale_only host decision record mismatch
+FAIL: T019 stale_only decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262980, 'reply_op': 1280262980, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 23, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 seed_none rejects {} != expected {81: 'PRE_TRIGGER'}
+FAIL: T019 seed_none select record seq 81 != 85
+FAIL: T019 seed_none selected frame 81 != 85
+FAIL: T019 seed_none select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 26, 'targets': [8101]}
+FAIL: T019 seed_none new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 26, 'targets': [8101]}
+FAIL: T019 seed_none reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 25, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 seed_none decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262981, 'reply_op': 1280262981, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 25, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 seed_model rejects {} != expected {81: 'PRE_TRIGGER'}
+FAIL: T019 seed_model select record seq 81 != 86
+FAIL: T019 seed_model selected frame 81 != 86
+FAIL: T019 seed_model select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 31, 'targets': [8101]}
+FAIL: T019 seed_model new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 31, 'targets': [8101]}
+FAIL: T019 seed_model reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 30, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 seed_model decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262983, 'reply_op': 1280262983, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 30, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 seed_infer rejects {} != expected {81: 'PRE_TRIGGER'}
+FAIL: T019 seed_infer select record seq 81 != 87
+FAIL: T019 seed_infer selected frame 81 != 87
+FAIL: T019 seed_infer select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 36, 'targets': [8101]}
+FAIL: T019 seed_infer new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 36, 'targets': [8101]}
+FAIL: T019 seed_infer reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 35, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 seed_infer decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262985, 'reply_op': 1280262985, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 35, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 inference_failed rejects {88: 'INFERENCE_FAILED'} != expected {81: 'PRE_TRIGGER', 88: 'INFERENCE_FAILED'}
+FAIL: T019 inference_failed select status 0 != 3
+FAIL: T019 inference_failed select record seq 81 != 0
+FAIL: T019 inference_failed selected frame 81 != 0
+FAIL: T019 inference_failed zero select observation mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 40, 'targets': [8101]}
+FAIL: T019 inference_failed card reply frame mismatch
+FAIL: T019 inference_failed card reply record mismatch
+FAIL: T019 inference_failed host recv mismatch
+FAIL: T019 inference_failed host recv frame mismatch
+FAIL: T019 inference_failed reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 39, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 inference_failed host decision record mismatch
+FAIL: T019 inference_failed decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262986, 'reply_op': 1280262986, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 39, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 seed_switch rejects {} != expected {81: 'PRE_TRIGGER'}
+FAIL: T019 seed_switch select record seq 81 != 89
+FAIL: T019 seed_switch selected frame 81 != 89
+FAIL: T019 seed_switch select metadata mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 46, 'targets': [8101]}
+FAIL: T019 seed_switch new capture ticks mismatch: {'origin': 1, 'flags': 3, 'artifact': 1, 'frame_seq': 81, 'capture_tick': 10, 'trigger_marker': 0, 'inference_tick': 46, 'targets': [8101]}
+FAIL: T019 seed_switch reply payload mismatch: {'ok': 1, 'policy': 0, 'flags': 1, 'artifact': 1, 'observation_seq': 81, 'trigger_tick': 45, 'capture_tick': 10, 'capture_marker': 0, 'targets': [8101]}
+FAIL: T019 seed_switch decision mismatch: {'adopt': 0, 'reason': 4, 'policy': 0, 'request_op': 1280262988, 'reply_op': 1280262988, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 81, 'trigger_tick': 45, 'capture_tick': 10, 'capture_marker': 0, 'targets': []}
+FAIL: T019 Locate.Trigger assertion a.op != b.op and b.targets == [] and b.ok failed: a={'op': 1280262977, 'targets': [], 'ok': False, 'status': 'OK', 'reason': 'NOT_NEW_CAPTURE', 'adopt': False, 'obs': 81, 'call_status': 0, 'reply_targets': [8101]} b={'op': 1280262978, 'targets': [], 'ok': False, 'status': 'OK', 'reason': 'NOT_NEW_CAPTURE', 'adopt': False, 'obs': 81, 'call_status': 0, 'reply_targets': [8101]}
+FAIL: T019 Locate.Trigger assertion stale_only.status == UNAVAILABLE failed: got OK ({'op': 1280262980, 'targets': [], 'ok': False, 'status': 'OK', 'reason': 'NOT_NEW_CAPTURE', 'adopt': False, 'obs': 81, 'call_status': 0, 'reply_targets': [8101]})
+FAIL: T019 A result mismatch: {'op': 1280262977, 'targets': [], 'ok': False, 'status': 'OK', 'reason': 'NOT_NEW_CAPTURE', 'adopt': False, 'obs': 81, 'call_status': 0, 'reply_targets': [8101]}
+FAIL: T019 B result mismatch: {'op': 1280262978, 'targets': [], 'ok': False, 'status': 'OK', 'reason': 'NOT_NEW_CAPTURE', 'adopt': False, 'obs': 81, 'call_status': 0, 'reply_targets': [8101]}
+FAIL: T019 case=S01 pair verification failed
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.07 sec
+
+The following tests FAILED:
+	 18 - T019 (Failed)
+Errors while running CTest
+
+===== mutation: reuse_old_pose =====
+description: host test double keeps old pose on rejects and reuses old pose on empty successful result; B reuses A pose
+mutation_apply_exit=0
+mutation_build_exit=0
+mutation_check_case_exit=8 elapsed_s=0.09
+mutation_fail_lines=9
+FAIL: T019 B decision mismatch: {'adopt': 1, 'reason': 0, 'policy': 0, 'request_op': 1280262978, 'reply_op': 1280262978, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 83, 'trigger_tick': 15, 'capture_tick': 17, 'capture_marker': 1280262978, 'targets': [201, 202]}
+FAIL: T019 stale_only decision mismatch: {'adopt': 0, 'reason': 1, 'policy': 0, 'request_op': 1280262980, 'reply_op': 1280262980, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 0, 'trigger_tick': 23, 'capture_tick': 0, 'capture_marker': 0, 'targets': [301, 302]}
+FAIL: T019 no_qualified decision mismatch: {'adopt': 0, 'reason': 1, 'policy': 0, 'request_op': 1280262982, 'reply_op': 1280262982, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 0, 'trigger_tick': 29, 'capture_tick': 0, 'capture_marker': 0, 'targets': [401, 402]}
+FAIL: T019 model_not_ready decision mismatch: {'adopt': 0, 'reason': 1, 'policy': 0, 'request_op': 1280262984, 'reply_op': 1280262984, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 0, 'trigger_tick': 34, 'capture_tick': 0, 'capture_marker': 0, 'targets': [501, 502]}
+FAIL: T019 inference_failed decision mismatch: {'adopt': 0, 'reason': 1, 'policy': 0, 'request_op': 1280262986, 'reply_op': 1280262986, 'request_artifact': 1, 'current_artifact': 1, 'reply_artifact': 1, 'obs_seq': 0, 'trigger_tick': 39, 'capture_tick': 0, 'capture_marker': 0, 'targets': [601, 602]}
+FAIL: T019 artifact_switch decision mismatch: {'adopt': 0, 'reason': 2, 'policy': 0, 'request_op': 1280262989, 'reply_op': 1280262989, 'request_artifact': 2, 'current_artifact': 3, 'reply_artifact': 2, 'obs_seq': 90, 'trigger_tick': 49, 'capture_tick': 51, 'capture_marker': 0, 'targets': [701, 702]}
+FAIL: T019 Locate.Trigger assertion a.op != b.op and b.targets == [] and b.ok failed: a={'op': 1280262977, 'targets': [201, 202], 'ok': True, 'status': 'OK', 'reason': 'OK', 'adopt': True, 'obs': 82, 'call_status': 0, 'reply_targets': [201, 202]} b={'op': 1280262978, 'targets': [201, 202], 'ok': True, 'status': 'OK', 'reason': 'OK', 'adopt': True, 'obs': 83, 'call_status': 0, 'reply_targets': []}
+FAIL: T019 B result mismatch: {'op': 1280262978, 'targets': [201, 202], 'ok': True, 'status': 'OK', 'reason': 'OK', 'adopt': True, 'obs': 83, 'call_status': 0, 'reply_targets': []}
+FAIL: T019 case=S01 pair verification failed
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.07 sec
+
+The following tests FAILED:
+	 18 - T019 (Failed)
+Errors while running CTest
+
+===== mutation: ignore_artifact_switch =====
+description: host test double skips artifact switch guard and accepts stale artifact reply
+mutation_apply_exit=0
+mutation_build_exit=0
+mutation_check_case_exit=8 elapsed_s=0.08
+mutation_fail_lines=2
+FAIL: T019 artifact_switch decision mismatch: {'adopt': 1, 'reason': 0, 'policy': 0, 'request_op': 1280262989, 'reply_op': 1280262989, 'request_artifact': 2, 'current_artifact': 3, 'reply_artifact': 2, 'obs_seq': 90, 'trigger_tick': 49, 'capture_tick': 51, 'capture_marker': 0, 'targets': [801, 802]}
+FAIL: T019 case=S01 pair verification failed
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.07 sec
+
+The following tests FAILED:
+	 18 - T019 (Failed)
+Errors while running CTest
+

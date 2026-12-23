@@ -1,0 +1,71 @@
+# verify log
+# timestamp_utc=2026-12-23T13:39:44Z
+# command: ./scripts/verify.sh
+OK: 必需文档存在且非空 (16 个)
+OK: AGENTS.md 行数 77 <= 100
+OK: CLAUDE.md 只包含一行 @AGENTS.md
+OK: .cursor/rules/project.mdc 设置 alwaysApply: true 且只引用 AGENTS.md
+OK: 存在实现计划，且找到 6 份顶部 status: approved 规格
+OK: 设计文档元数据与职责边界检查通过 (6 个)
+OK: C/C++ 源码基础静态规则通过 (47 个文件)
+OK: C/C++ 源码格式检查通过 (47 个文件)
+OK: 编码规范机检通过 (47 个文件)
+OK: 设计文档 C/C++ 代码块格式通过 (9 个代码块)
+12 turns / 47 inputs / 30 specifications / 23 checks / 2 recorded passes
+OK: trace structure and matrix only; no product tests run
+OK: 需求追溯检查通过
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+ninja: no work to do.
+ninja: no work to do.
+OK: 已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+      Start  1: T001
+ 1/19 Test  #1: T001 .............................   Passed    4.28 sec
+      Start  2: T002
+ 2/19 Test  #2: T002 .............................   Passed   14.35 sec
+      Start  3: T003
+ 3/19 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/19 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/19 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/19 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/19 Test  #7: T007 .............................   Passed    0.01 sec
+      Start  8: T008
+ 8/19 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/19 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/19 Test #10: T010 .............................   Passed    0.14 sec
+      Start 11: T011
+11/19 Test #11: T011 .............................   Passed   14.33 sec
+      Start 12: T012
+12/19 Test #12: T012 .............................   Passed    0.50 sec
+      Start 13: T014
+13/19 Test #13: T014 .............................   Passed    0.22 sec
+      Start 14: T015
+14/19 Test #14: T015 .............................   Passed    1.14 sec
+      Start 15: T016
+15/19 Test #15: T016 .............................   Passed    1.95 sec
+      Start 16: T017
+16/19 Test #16: T017 .............................   Passed    0.07 sec
+      Start 17: T018
+17/19 Test #17: T018 .............................   Passed    0.15 sec
+      Start 18: T019
+18/19 Test #18: T019 .............................   Passed    0.13 sec
+      Start 19: T013
+19/19 Test #19: T013 .............................   Passed    3.42 sec
+
+100% tests passed, 0 tests failed out of 19
+
+Total Test time (real) =  41.21 sec
+OK: 主机构建与测试通过 (19 个用例全部执行)
+PASS: Harness 检查与主机产品构建/测试全部通过（主机结果不替代双板 V-19）
+_verify_exit=0 elapsed_s=43.40

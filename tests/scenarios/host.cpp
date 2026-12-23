@@ -23,6 +23,7 @@
 #include <string>
 
 #include "ibcs.h"
+#include "locate.hpp"
 #include "wire.hpp"
 
 namespace
@@ -44,7 +45,7 @@ constexpr int IBCS_HOST_ARG_COUNT = 5;
 void printUsage()
 {
     std::cerr << "usage: ibcs_scenario_host CASE CTRL JOB RESULT PROFILE\n";
-    std::cerr << "  CASE: loop\n";
+    std::cerr << "  CASE: loop or S01\n";
 }
 
 /*
@@ -202,8 +203,8 @@ int main(int argc, char **argv)
     const std::string jobEndpoint = argv[3];
     const std::string resultEndpoint = argv[4];
     const std::string profilePath = argv[5];
-    if ((caseName != "loop") || ctrlEndpoint.empty() || jobEndpoint.empty() ||
-        resultEndpoint.empty() || profilePath.empty())
+    if (((caseName != "loop") && (caseName != "S01")) || ctrlEndpoint.empty() ||
+        jobEndpoint.empty() || resultEndpoint.empty() || profilePath.empty())
     {
         printUsage();
         return IBCS_HOST_EXIT_USAGE;
@@ -217,8 +218,22 @@ int main(int argc, char **argv)
 
     ibcstest::IBCS_SCENARIO_PROFILE_T profile{};
     std::string error;
-    if (!ibcstest::loadScenarioProfile(profilePath, profile, error) ||
-        !ibcstest::validateLoopProfile(profile, error))
+    if (!ibcstest::loadScenarioProfile(profilePath, profile, error))
+    {
+        std::cerr << "[scenario_host] " << error << "\n";
+        return IBCS_HOST_EXIT_FAIL;
+    }
+    if (caseName == "S01")
+    {
+        if (!ibcstest::validateLocateProfile(profile, error))
+        {
+            std::cerr << "[scenario_host] " << error << "\n";
+            return IBCS_HOST_EXIT_FAIL;
+        }
+        return ibcstest::runLocateHost(caseName, jobEndpoint, profilePath,
+                                       profile);
+    }
+    if (!ibcstest::validateLoopProfile(profile, error))
     {
         std::cerr << "[scenario_host] " << error << "\n";
         return IBCS_HOST_EXIT_FAIL;

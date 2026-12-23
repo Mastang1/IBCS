@@ -1,0 +1,130 @@
+task: T019 单次定位及取帧反例
+timestamp_utc: 2026-12-23T13:39:00Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: 94e3b4ae707228cd47e52a440b6d27bdb009047b
+git_head_subject: T018 场景协议与两进程驱动
+branch: main
+working_tree: uncommitted T019 changes on top of base commit
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- changed/new source files sha256 ---
+eacb48d218522ba996847717fe15b0bf110cde8f9de39f93f0af5633044d41ab  CMakeLists.txt
+a5c6484235b092628c29e10fb7253159ae09dd1a37608afe83340bc7dbd009b5  AGENTS.md
+5502ffe0831ae25a17581495a691c17a2a6a78f4041c1f908352718f4dae4331  docs/build.md
+aa34fea617e11a70d7d72b8de1ee720834120551b71ee05385bc92ec30bd046b  docs/testing.md
+9df7f56b09019d86012197d76559e3316d3c1404b811cbc1c71327a8c826e14c  docs/superpowers/handoffs/STATUS.md
+d38cec3547dce3b4dd8076ddb4e094d67a131c1ff75167c185478d21a5fefeca  tests/scenarios/locate.hpp
+e0997ec8f7fa69785bd00521200e13c1ab377e804afba0a61569955f11d46e6f  tests/scenarios/locate.cpp
+a0c63322094c80334784bf665d18a2d41c2bd6ccb7e6b802aa41218dcd93acd7  tests/scenarios/host.cpp
+2c1a7271509b1ec56247fac451b258988adfcc7913de6e81e90c701e5fd9a13d  tests/scenarios/card.cpp
+5ce85d6dbf27cd64ea3343bd8ea7a4d70606d2a2924de73b2364c40a86c6e594  tests/support/run_pair.py
+--- unchanged public/product files sha256 ---
+56139648937b458489ebfea97f531b90644c7d67f6a643ff63e2a16cb6fe2e1d  include/ibcs.h
+b0b97d4eac574ef3a4da50e3c1d4e04803fa064a06efbb5b6d19ac5c7ff70564  include/ibcs_config.h
+fc4b32bca49cfbee0048f867e9f26ccbd3d4f1011ab8481663cc222eff1fdfb8  src/api.cpp
+e1647c300a77822d84b468ee5919d8ed68f7d1706af1ce5a9c268977f971fef7  src/channel.cpp
+110bc66900ab1e4b501f04effcc9deeac9fdbbe55aae76d97e4ece885bc1c96e  src/channel.hpp
+49c3fdf2785fcf2197162a1e5717029fd096bce9de2b078c493c92ee943f96c0  src/config.hpp
+600441bb0cca91bdefed150b17a01e0511bc30b7208a32302d81216616547c1a  src/context.cpp
+d5928c8277a526325255bf8ee4988c6ba7cab09d1d0e3967903e6a4710da5085  src/context.hpp
+48b5ad878f1eab22d4fcd64da38d7ae1bc2840bd0f8090223a6e952d2f795fd7  src/deadline.cpp
+11a5162c1d1c4ccf87e99fee74ac4c19101b271ccfac8193a79f71995febab39  src/deadline.hpp
+150394e0974dcfb553d5cf0d61df4246ae268d6c75b5052f9dc4176fab7e1596  src/endpoint.cpp
+4d6e5c07d33f84a06501fb1f278510f7a8b9295c1e321171f6adf32cc912d11e  src/endpoint.hpp
+b7e2a9fd43bbbfb404c2167b6deebcc88fe4a5938bc002836707b36647e315e2  src/ibcs.map
+a1fc7e0fa182f0358962b065ad3798c6a75832c39259cc1ae4d589890f7fe927  src/transport.cpp
+cbd3c05c4ccf89894d622f6dd5a1efeda46ce3bee16075d95d7e1cdf7eb901f1  src/transport.hpp
+--- built artifacts sha256 ---
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+21ef7078ede071af2bcc83e9c60e0677f067ce6cc7661081cc959f2d816e0882  build/host/ibcs_scenario_host
+249dd6f3864ba19df09786dd8b14cad9c4d906c446c6c410579732c8a952aea4  build/host/ibcs_scenario_card
+50853c1f7b63c26663e5be9e9fb8fa5a702bb54e022f93b31a66cf9d7464a6a4  build/m38/libibcs.so
+--- libibcs exports ---
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+--- scenario host NEEDED/ldd ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+linux-vdso.so.1 (0x00007f850dab9000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007f850da82000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007f850d800000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007f850da48000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f850d400000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007f850d718000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f850d631000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f850dabb000)
+--- scenario card NEEDED/ldd ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+linux-vdso.so.1 (0x00007746dc706000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007746dc6ce000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007746dc400000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007746dc694000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007746dc000000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007746dc318000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007746dc231000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007746dc708000)
+--- scenario include scan ---
+tests/scenarios/host.cpp:21:#include <cstdint>
+tests/scenarios/host.cpp:22:#include <iostream>
+tests/scenarios/host.cpp:23:#include <string>
+tests/scenarios/host.cpp:25:#include "ibcs.h"
+tests/scenarios/host.cpp:26:#include "locate.hpp"
+tests/scenarios/host.cpp:27:#include "wire.hpp"
+tests/scenarios/card.cpp:21:#include <cstdint>
+tests/scenarios/card.cpp:22:#include <fstream>
+tests/scenarios/card.cpp:23:#include <iostream>
+tests/scenarios/card.cpp:24:#include <string>
+tests/scenarios/card.cpp:26:#include "ibcs.h"
+tests/scenarios/card.cpp:27:#include "locate.hpp"
+tests/scenarios/card.cpp:28:#include "wire.hpp"
+tests/scenarios/locate.cpp:20:#include "locate.hpp"
+tests/scenarios/locate.cpp:22:#include <cstddef>
+tests/scenarios/locate.cpp:23:#include <cstdint>
+tests/scenarios/locate.cpp:24:#include <fstream>
+tests/scenarios/locate.cpp:25:#include <iostream>
+tests/scenarios/locate.cpp:26:#include <string>
+tests/scenarios/locate.cpp:27:#include <utility>
+tests/scenarios/locate.cpp:28:#include <vector>
+tests/scenarios/locate.cpp:30:#include "ibcs.h"
+tests/scenarios/locate.hpp:18:#include <cstdint>
+tests/scenarios/locate.hpp:19:#include <string>
+tests/scenarios/locate.hpp:20:#include <vector>
+tests/scenarios/locate.hpp:22:#include "wire.hpp"
+tests/scenarios/wire.cpp:15:#include "wire.hpp"
+tests/scenarios/wire.cpp:17:#include <unistd.h>
+tests/scenarios/wire.cpp:19:#include <chrono>
+tests/scenarios/wire.cpp:20:#include <cstddef>
+tests/scenarios/wire.cpp:21:#include <cstdint>
+tests/scenarios/wire.cpp:22:#include <fstream>
+tests/scenarios/wire.cpp:23:#include <limits>
+tests/scenarios/wire.cpp:24:#include <string>
+tests/scenarios/wire.cpp:25:#include <utility>
+tests/scenarios/wire.hpp:18:#include <cstdint>
+tests/scenarios/wire.hpp:19:#include <fstream>
+tests/scenarios/wire.hpp:20:#include <string>
+tests/scenarios/wire.hpp:21:#include <vector>
+tests/scenarios/wire.hpp:23:#include "ibcs_config.h"
