@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v python >/dev/null 2>&1 && python -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1; then exec python \"$CLAUDE_PROJECT_DIR/.claude/hooks/step_commit.py\"; else exec python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/step_commit.py\"; fi",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

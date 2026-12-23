@@ -52,7 +52,15 @@
 - 使用 Superpowers executing-plans 或 subagent-driven-development 时，任务 brief、实现子代理与评审子代理的提示词须包含本页 §5 编码规范；评审须核对编码规范符合性，不只核对功能与测试。
 - 按[验证清单](requirements/03-verification.md)记录证据：时间、代码版本、平台、输入、预期、实际、结论；证据文件路径写入清单。
 - 报告结果时分开说明文档检查与产品测试，明确通过、失败、跳过和未执行范围；无证据不得标为已通过。
-- 完成判据：相关 V 有可读证据且状态更新；`./scripts/verify.sh` 通过。
+- 完成判据：相关 V 有可读证据且状态更新；`./scripts/verify.sh` 通过；每步提交按“每步提交与推送”完成。
+
+### 每步提交与推送（2026-12-23 用户授权）
+
+- 用户 2026-12-23 明确授权：每个步骤/任务完成并验证通过后提交并 push 到 `origin` 当前分支，禁止 force push。本授权取代下方“是否提交由用户决定”及 §3、§4 对常规 commit/push 的限制。
+- 步骤完成顺序：更新 `STATUS.md` 与证据 → 运行 `./scripts/verify.sh`（改动验证逻辑时同时运行 `./scripts/verify.sh --self-test`）→ 写入 `<git-dir>/ibcs-step.json` → 提交并 push。Claude Code 由 `.claude/settings.json` 的 `Stop` hook 调用 `.claude/hooks/step_commit.py` 自动执行；其他 Agent 按同一格式显式执行。
+- `<git-dir>/ibcs-step.json` 字段：`task`（如 `T002` 或步骤名）、`title`、`features`（非空字符串数组，功能摘要）；可选 `evidence`（证据路径数组，缺省自动收集 `evidence/` 下变更）、`basis`（非 T 任务的依据说明）、`self_test`（布尔值）。
+- Hook 行为：无 marker 或 `stop_hook_active=true` 时退出；有 marker 时要求 `STATUS.md` 有改动，运行 `./scripts/verify.sh`（本步改动 `scripts/verify.sh`/`scripts/selftest_verify.py` 或 `self_test=true` 时追加 `--self-test`）；失败不提交并退出 2 反馈原因；成功后 `git add -A`、提交并 `git push origin HEAD`，删除 marker。提交信息含 `功能:`（来自 `features`）与自动生成的 `基线:`（计划版本、基线提交、依据、验证、证据），末尾附 `Co-Authored-By` trailer。push 失败保留本地提交并报告。可用 `python .claude/hooks/step_commit.py --self-test` 检查解析与信息格式。
+- 其他 Agent 无 hook 时按同样提交信息格式手动提交并 push；不得跳过验证或删除 marker 掩盖失败。
 
 ### 文档维护与修链
 
@@ -65,7 +73,7 @@
 
 - 更新 [STATUS.md](superpowers/handoffs/STATUS.md)：当前断点、完成事项、下一步、未验收事项/风险、交接历史。
 - 阶段变化时同步 [AGENTS.md](../AGENTS.md) 的“当前阶段”摘要与日期。
-- 从项目根目录运行 `./scripts/verify.sh`；改动验证逻辑后同时运行 `./scripts/verify.sh --self-test`。清理临时文件；是否提交由用户决定。
+- 从项目根目录运行 `./scripts/verify.sh`；改动验证逻辑后同时运行 `./scripts/verify.sh --self-test`。清理临时文件；提交与 push 按“每步提交与推送”执行。
 - 完成判据：新会话仅凭磁盘文件（AGENTS.md → STATUS.md → 主题文档）即可接手。
 
 ## 2　协作与审批约定
@@ -93,17 +101,18 @@
 
 - 改变 P0、硬性要求或已记录 ADR 决策；裁决业务未决项（如 R-18、R-19）。
 - 新增公开接口、线程或配置前，先回答 AGENTS.md 中的删除评审问题：删掉它会破坏哪项已确认业务，或避免哪个具体错误。
-- git commit、push、合并、更改 Git 配置、创建 worktree 或任何破坏性 git 操作，除非用户明确要求。
+- 合并、force push、更改 Git 配置、创建 worktree 或任何破坏性 git 操作，除非用户明确要求；常规 commit 与 push 已按 2026-12-23 授权执行（见“每步提交与推送”）。
 
 **可自主**
 
 - 在已确认范围内修正笔误、链接、导航与格式。
+- 每步验证通过后按“每步提交与推送”约定提交并 push（含功能与基线信息）。
 - 按需求流程更新文档，完成后报告改动与检查结果。
 - 撰写评审意见、分析和带“草稿”标注的方案。
 
 ## 4　工作边界与参考资料
 
-1. 未经用户明确要求，不提交、推送、合并、更改 Git 配置或创建 worktree。
+1. 除“每步提交与推送”授权外，未经用户明确要求不合并、不改 Git 配置、不创建 worktree；禁止 force push。
 2. 不写入密钥，不为通过检查而删减测试。
 3. 设计或计划获批前，不提前创建产品代码、构建配置或空模块；不读取或复制相邻项目来补全需求。
 4. 外部参考源码（如 `refs/src/`）仅供查阅，默认排除在主仓库提交、构建、测试和批量修改之外；保留固定版本信息（提交哈希、标签、许可、来源清单），按 commit 核对和恢复，不跟随变化的分支名。

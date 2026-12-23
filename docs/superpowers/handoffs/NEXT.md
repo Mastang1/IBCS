@@ -49,8 +49,8 @@
 
 - 先核对分支、改动、审批记录和断点。一次只处理一个步骤或一个已批准的 T 编号。已有计划时按路径和版本续做。用户的「下一步」不代替设计批准、计划批准或业务裁决。缺少必需决定时只报告需要决定的事项。
 - 开发时将 `superpowers:executing-plans` 的本轮范围限制为当前任务。用 `superpowers:test-driven-development` 先写测试，亲自确认因预期行为缺失而失败，再最小实现、复测、重构、回归，按[实现与验证](#implement)留证。纯评审或实测任务按验收条件核验。
-- 失败、中断或缺少设备时保留当前编号和具体断点，再次收到「下一步」先恢复本项。已完成项不重做。未经明确授权不提交、不推送、不创建 worktree。
-- 进度只记入 [STATUS.md](STATUS.md)，保留计划版本、当前编号、已完成项、证据、阻塞和下次动作。每次变更后运行 `./scripts/verify.sh`。每轮报告本项、改动、实际检查与退出码、下一项，然后停止。主机模拟与真实双板结论分列。
+- 失败、中断或缺少设备时保留当前编号和具体断点，再次收到「下一步」先恢复本项。已完成项不重做。不创建 worktree；提交与 push 按 [conventions.md](../../conventions.md) “每步提交与推送”执行。
+- 进度只记入 [STATUS.md](STATUS.md)，保留计划版本、当前编号、已完成项、证据、阻塞和下次动作。每次变更后运行 `./scripts/verify.sh`；改动验证逻辑时同时运行 `./scripts/verify.sh --self-test`。每轮验证通过后写入 `<git-dir>/ibcs-step.json`（`task`/`title`/`features`/`evidence`），由 Claude Code Stop hook（`.claude/settings.json` + `.claude/hooks/step_commit.py`）自动验证、提交并 push；其他 Agent 按同一格式显式提交并 push。每轮报告本项、改动、实际检查与退出码、提交/推送结果、下一项，然后停止。主机模拟与真实双板结论分列。
 
 <a id="d01"></a>
 ## D01 设计评审

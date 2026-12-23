@@ -60,7 +60,7 @@
 
 ## 工作边界
 
-- 未经用户明确要求，不提交、推送、合并、更改 Git 配置或创建 worktree。
+- 每完成一个步骤/任务且验证通过后，按用户 2026-12-23 授权提交并 push 到 origin（commit 含功能与基线信息，见 [conventions.md](docs/conventions.md) 与 NEXT.md 单步约定）；不得 force push、合并、更改 Git 配置或创建 worktree，除非另行明确要求。
 - 不写入密钥；不为通过检查而删减测试；验证通过只代表 Harness 检查通过，不代表设计已批准或产品通过。
 - 设计或计划获批前，不创建产品代码、构建配置或空模块；不读取或复制相邻项目来补全需求。
 - 外部参考源码（如 `refs/`）与上游资料只作参考，不自动成为已批准需求；细则见 [conventions.md](docs/conventions.md)。
@@ -73,3 +73,4 @@
 - Superpowers 各阶段及子代理（计划、实现、评审）须参考 [conventions.md](docs/conventions.md) §5 编码规范；实施计划 Global Constraints、任务 brief 与子代理/评审提示词须携带该引用。
 - 测试环境：所有测试用例的开发、构建与模拟测试运行在当前 Windows 主机的 WSL2 `Ubuntu-22.04` 内完成，模拟测试通过本地网络 IP 经 TCP 通信；环境快照与边界见 [testing.md](docs/testing.md)。
 - 需求或文档变更沿 U ↔ IN ↔ R ↔ V 核对影响，保留历史编号与旧证据；追溯矩阵由 `python docs/requirements/check.py` 校验，仅在核对语义后按 [requirements/README.md](docs/requirements/README.md) 重建，不手改。
+- 每步提交：完成后更新 STATUS.md、写入 `<git-dir>/ibcs-step.json`（`task`/`title`/`features`/`evidence`）；Claude Code 由 `.claude/settings.json` 的 Stop hook 调用 `.claude/hooks/step_commit.py` 自动验证、提交并 push，其他 Agent 按 [conventions.md](docs/conventions.md)“每步提交与推送”同格式显式执行。

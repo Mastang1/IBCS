@@ -9,17 +9,18 @@
 | B05 需求基线 | 已记录 | [需求基线](../../requirements/README.md) 共 11 轮、46 输入、30 规格、23 验证。V-15、V-16 文档核对通过 |
 | [D01 设计评审](NEXT.md#d01) | 已批准 | 六份设计文档（01–06，见[设计入口](../README.md)）经用户 2026-12-23 批准并标记 `status: approved`，均标“已评审”；[评审问题单](../reviews/2026-12-22-d01-design-review.md) DR-01 至 DR-11 已于 2026-12-22 关闭（保留为历史评审记录）；[06 详细评审](../reviews/2026-12-23-06-detailed-design-review.md) 21 项全部关闭（DR-30 随用户批准 06 当前版本关闭）；审核单 A-01 至 A-05 已关闭 |
 | [实施计划](NEXT.md#plan) | 已批准 | [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md) 经 P2 复核（2026-12-23，无阻塞遗漏，6 项非阻塞建议见交接历史）后由用户 2026-12-23 批准，范围 T001–T036 |
-| [实现与验证](NEXT.md#implement) | **当前** | T001 已完成（主机依赖前缀、CMake 构建与 T001 CTest/探针；证据见 `evidence/V-03`、`evidence/V-18` 的 `2026-12-23-dev/T001/01/`）；通信库源码与产品测试尚未创建；下次从 T002 开始 |
+| [实现与验证](NEXT.md#implement) | **当前** | T001 已完成（主机依赖前缀、CMake 构建与 T001 CTest/探针；证据见 `evidence/V-03`、`evidence/V-18` 的 `2026-12-23-dev/T001/01/`）；已按用户 2026-12-23 授权启用每步提交并 push 的 Stop hook；通信库源码与产品测试尚未创建；下次从 T002 开始 |
 | [收尾](NEXT.md#close) | 等待 | 全部验证项有证据后改为“已结束” |
 
 ## 当前断点
 
 - 更新日期：2026-12-23 · 负责人：用户（决策与批准）、当前 Agent 会话（文档与验证维护）
-- 当前阶段：实现与验证（六份设计文档与 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md) 均已获用户 2026-12-23 批准；按计划完成 **T001** 主机依赖与测试入口，主机验证通过并留证；通信库产品源码与产品测试尚未创建，下次从 T002 开始）。方案 A 与六份设计文档（01–06）均已批准并标记 `status: approved`，均标“已评审”（2026-12-23）；首轮 DR-01 至 DR-11 与 06 详细评审 21 项（含 DR-30，随批准 06 当前版本按 §5.9 最小日志方案关闭）均已关闭；详细设计给出工具链、依赖组织、单元设计与函数签名、资源生命周期基线、配置、测试工程框架及代码分层与设计模式指导；函数流程图、结构体、存储结构等实现级细节不在详细设计阶段单列，后续开发中直接实现。
+- 当前阶段：实现与验证（六份设计文档与 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md) 均已获用户 2026-12-23 批准；按计划完成 **T001** 主机依赖与测试入口，主机验证通过并留证；用户 2026-12-23 授权每步完成后提交并 push，已实现 Stop hook（`.claude/settings.json` + `.claude/hooks/step_commit.py`）；通信库产品源码与产品测试尚未创建，下次从 T002 开始）。方案 A 与六份设计文档（01–06）均已批准并标记 `status: approved`，均标“已评审”（2026-12-23）；首轮 DR-01 至 DR-11 与 06 详细评审 21 项（含 DR-30，随批准 06 当前版本按 §5.9 最小日志方案关闭）均已关闭；详细设计给出工具链、依赖组织、单元设计与函数签名、资源生命周期基线、配置、测试工程框架及代码分层与设计模式指导；函数流程图、结构体、存储结构等实现级细节不在详细设计阶段单列，后续开发中直接实现。
 
 - **逐步执行**　收到「下一步」时按 [NEXT.md 单步约定](NEXT.md#step) 只执行一项。设计已批准（2026-12-23），**D1** 已完成 [01–06 P0 复核](../reviews/2026-12-23-d01-p0-review.md)；**P1** 已生成 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md)（T001–T036）；**P2** 已完成计划复核（无阻塞性遗漏，6 项非阻塞建议见交接历史）；用户 2026-12-23 批准实施计划 v1.0（范围 T001–T036）。**T001** 已完成（主机依赖前缀、CMake 构建与 T001 CTest/探针；`verify.sh` 已接入主机构建与用例计数），证据见下；下次收到「下一步」时按计划执行 **T002**（公开头与预处理配置），每次只执行一个获批编号。R-30 / V-23 与板端实测参数作为未决分支保留。
 
 **已完成**
+- [x] 2026-12-23 按用户指示启用每步提交与推送：用户 2026-12-23 授权每步验证通过后提交并 push；新增 `.claude/settings.json`（Stop hook）与 `.claude/hooks/step_commit.py`（读取 `<git-dir>/ibcs-step.json`，检查 STATUS 更新并运行 `verify.sh`/条件 `--self-test`，提交信息含 `功能:` 与自动生成的 `基线:`，`git push origin HEAD`，失败退出 2 反馈）；更新 `AGENTS.md`、`docs/conventions.md`、`docs/superpowers/handoffs/NEXT.md`；前序设计与计划文档及 T001 改动已作为基线提交 `0fcdd78` 推送至 `origin/main`。
 - [x] 2026-12-23 完成 T001 主机依赖与测试入口：在 `/home/tangyp/ibcs-deps/host` 准备固定版本 libzmq 4.3.5、cppzmq 4.10.0、GTest 1.14.0（独立从上游标签克隆，未用 `refs/`）与 clang-format 14.0.6；新增 `CMakeLists.txt`（`CONFIG EXACT` + `NO_DEFAULT_PATH`，核对路径/版本/SONAME/ELF 架构/传递链接，项目警告）、`.clang-format`、`tests/contract/deps.py`、`tests/tools/deps.cpp`（`ibcs_peer` 探针）；`verify.sh` 接入主机构建、CTest 注册/执行计数与跳过/禁用检测，自测扩至 40 项；更新 `AGENTS.md`、`docs/build.md`、`docs/testing.md` 与 `.gitignore`。证据：`evidence/V-03/2026-12-23-dev/T001/01/`、`evidence/V-18/2026-12-23-dev/T001/01/`；V-03、V-18 仅主机预验证，状态仍“未执行”。
 - [x] 2026-12-23 用户明确批准 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md)（范围 T001–T036，正文未修订；P2 6 项建议保留为执行期说明）；同步计划头部、plans/README、architecture、docs/superpowers/README、AGENTS.md、build.md、testing.md 与本页，阶段转入实现与验证。批准前未创建产品源码、构建配置或测试。
 - [x] 2026-12-23 完成 [IBCS 实施计划 v1.0](../plans/2026-12-23-ibcs-implementation.md) P2 复核：36 个任务锚点与明细一致，依赖顺序无环，R-01 至 R-30、S01 至 S08、V-01 至 V-23 在总表全覆盖，接口索引与 03 §1、06 §6.3 一致；未发现阻塞性遗漏，提出 6 项非阻塞建议（见交接历史）。未修改计划正文、设计、需求或 V 项状态。
@@ -60,6 +61,13 @@
 - V-17 至 V-22 未执行，V-23 待评审，V-19 门禁未通过。C ABI 与 C++ 实现已确定；详细设计已获批（GCC ≥ 9 / C++17 / CMake ≥ 3.16、cppzmq v4.10.0、libzmq v4.3.5，2026-12-23），BSP 兼容性待双板核对。T001 主机证据仅覆盖依赖解析与探针预验证，V-03、V-18 仍未通过。Harness 检查通过不代表产品通过；设计获批不代表已验证通信功能、性能或双板运行。
 
 ## 交接历史（最新在顶部）
+
+### 2026-12-23 · 每步提交与推送 Stop hook
+
+- **现场**　main 分支；按用户指示先将前序设计/计划文档与 T001 改动作为基线提交 `0fcdd78` 并 push 至 `origin/main`（基准 `bd66bfa`）。随后实现本项并提交推送。
+- **处理**　用户 2026-12-23 授权每个步骤/任务完成并验证通过后提交并 push（含功能与基线信息）。新增 `.claude/settings.json`（Stop hook：Git Bash/Linux shell 探测 `python`/`python3`，超时 600 s）与 `.claude/hooks/step_commit.py`：无 `.git/ibcs-step.json` 或 `stop_hook_active=true` 静默退出；有 marker 时要求 `STATUS.md` 已更新，经 WSL（Windows 宿主）或本机运行 `./scripts/verify.sh`，本步改动 `scripts/verify.sh`/`scripts/selftest_verify.py` 或 marker `self_test=true` 时追加 `--self-test`；失败退出 2 不提交并反馈原因；成功后使用 `git -c core.autocrlf=true` 执行 `git add -A`、提交（`功能:` 来自 marker，`基线:` 自动解析获批计划版本、T 任务 R/S/V、基线提交、验证结果、证据路径）并 `git push origin HEAD`，删除 marker；push 失败保留本地提交并报告。更新 `AGENTS.md`、`docs/conventions.md`、`docs/superpowers/handoffs/NEXT.md`，记录授权、marker 字段与各 Agent 执行方式。
+- **验证**　`python .claude/hooks/step_commit.py --self-test` 10/10 通过（WSL `python3` 与 Windows Python 3.12）；临时仓库集成测试全部通过（WSL/Linux 与 Windows 路径经 WSL 验证）：无 marker 静默、循环保护、STATUS 未更新拒绝、验证失败不提交、成功提交/push 与信息字段、verify 脚本变更触发 `--self-test`；`./scripts/verify.sh` 退出码 0；`./scripts/verify.sh --self-test` 退出码 0（40/40）。
+- **下一步**　不变：收到「下一步」执行 T002，按新约定完成后自动提交并 push。
 
 ### 2026-12-23 · T001 主机依赖与测试入口
 
