@@ -1,0 +1,72 @@
+task: U12/IN-47 唯一编码规范 V0.3 与接口迁移
+timestamp_utc: 2026-12-23T06:57:59Z
+command: git rev-parse HEAD
+e71192876167fa1da83136c0e46c061a470d384f
+command: git status --short
+ M .clang-format
+ M AGENTS.md
+ M docs/adr/0003-ibcs-api-and-tcp-stack.md
+ M docs/build.md
+ M docs/conventions.md
+ M docs/requirements/01-input.md
+ M docs/requirements/02-spec.md
+ M docs/requirements/03-verification.md
+ M docs/requirements/04-trace.md
+ M docs/requirements/README.md
+ M docs/superpowers/README.md
+ M docs/superpowers/handoffs/NEXT.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/superpowers/plans/2026-12-23-ibcs-implementation.md
+ M docs/superpowers/specs/2026-12-22-ibcs-01-requirements-design.md
+ M docs/superpowers/specs/2026-12-22-ibcs-02-architecture-design.md
+ M docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md
+ M docs/superpowers/specs/2026-12-22-ibcs-04-scenarios-design.md
+ M docs/superpowers/specs/2026-12-22-ibcs-05-zmq-framing-protocol-reference.md
+ M docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md
+ M docs/testing.md
+ M include/ibcs.h
+ M include/ibcs_config.h
+ M scripts/check_doc_code_format.py
+ M scripts/selftest_verify.py
+ M scripts/verify.sh
+ M src/config.hpp
+ M tests/contract/config.py
+ M tests/tools/deps.cpp
+ M tests/unit/config.cpp
+?? docs/coding-standard.md
+?? evidence/V-21/2026-12-23-dev/T002/03/
+?? scripts/__pycache__/
+?? scripts/check_coding_standard.py
+command: git diff --stat
+ .clang-format                                      |  26 +-
+ AGENTS.md                                          |   6 +-
+ docs/adr/0003-ibcs-api-and-tcp-stack.md            |   2 +-
+ docs/build.md                                      |   6 +-
+ docs/conventions.md                                |  23 +-
+ docs/requirements/01-input.md                      |  14 +
+ docs/requirements/02-spec.md                       |   8 +-
+ docs/requirements/03-verification.md               |   4 +-
+ docs/requirements/04-trace.md                      |   7 +-
+ docs/requirements/README.md                        |   4 +-
+ docs/superpowers/README.md                         |   2 +-
+ docs/superpowers/handoffs/NEXT.md                  |  12 +-
+ docs/superpowers/handoffs/STATUS.md                |  25 +-
+ .../plans/2026-12-23-ibcs-implementation.md        | 321 +++++++++-------
+ .../2026-12-22-ibcs-01-requirements-design.md      |  10 +-
+ .../2026-12-22-ibcs-02-architecture-design.md      |   6 +-
+ .../specs/2026-12-22-ibcs-03-interface-design.md   | 168 +++++++--
+ .../specs/2026-12-22-ibcs-04-scenarios-design.md   |   2 +-
+ ...12-22-ibcs-05-zmq-framing-protocol-reference.md |  30 +-
+ .../specs/2026-12-22-ibcs-06-detailed-design.md    | 405 ++++++++++++++-------
+ docs/testing.md                                    |   7 +-
+ include/ibcs.h                                     |  96 ++++-
+ include/ibcs_config.h                              |  50 ++-
+ scripts/check_doc_code_format.py                   |  37 ++
+ scripts/selftest_verify.py                         |  34 +-
+ scripts/verify.sh                                  |  12 +
+ src/config.hpp                                     |  32 +-
+ tests/contract/config.py                           |  10 +-
+ tests/tools/deps.cpp                               | 102 ++++--
+ tests/unit/config.cpp                              |  55 ++-
+ 30 files changed, 1068 insertions(+), 448 deletions(-)
+note: working tree uncommitted; base commit e71192876167fa1da83136c0e46c061a470d384f

@@ -1,0 +1,48 @@
+task: U12/IN-47 唯一编码规范 V0.3 与接口迁移
+timestamp_utc: 2026-12-23T06:57:40Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: e71192876167fa1da83136c0e46c061a470d384f
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+--- style file ---
+---
+BasedOnStyle: Google
+Language: Cpp
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ColumnLimit: 80
+UseTab: Never
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterExternBlock: false
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: true
+  BeforeElse: true
+  SplitEmptyFunction: false
+AccessModifierOffset: -4
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+PointerAlignment: Right
+DerivePointerAlignment: false
+ReflowComments: true
+IndentExternBlock: NoIndent
+...

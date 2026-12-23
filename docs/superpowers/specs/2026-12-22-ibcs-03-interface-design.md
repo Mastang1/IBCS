@@ -12,9 +12,24 @@ D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　�
 
 ## 1　方案 A 已确认的公开接口
 
-R-23 规定公开通信函数有且仅有 `ibcs_open()`、`ibcs_close()`、`ibcs_call()`、`ibcs_send()`、`ibcs_recv()`。R-24 固定 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。U09 选择方案 A。依据 [ADR-0004](../../adr/0004-channel-contract-and-boundaries.md) 与 R-26，最终公开头文件为 `ibcs.h`（guard `IBCS_H`），自动包含 `ibcs_config.h`，交付物即这两个头文件；对外只含 C 类型、角色与错误常量及五个函数声明，不引入 C++ 类型或额外公开函数。内部使用 C++。U11 确认超时复位及整条消费规则。容量与队列数值待板测。所有输入、输出都是字节序列。通信成功与算法是否接受命令分开判断。
+R-23 规定公开通信函数有且仅有 `ibcsOpenChannel()`、`ibcsCloseChannel()`、`ibcsCallChannel()`、`ibcsSendMessage()`、`ibcsRecvMessage()`。R-24 固定 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。U09 选择方案 A。依据 [ADR-0004](../../adr/0004-channel-contract-and-boundaries.md) 与 R-26，最终公开头文件为 `ibcs.h`（guard `IBCS_H`），自动包含 `ibcs_config.h`，交付物即这两个头文件；对外只含 C 类型、角色与错误常量及五个函数声明，不引入 C++ 类型或额外公开函数。内部使用 C++。U11 确认超时复位及整条消费规则。容量与队列数值待板测。所有输入、输出都是字节序列。通信成功与算法是否接受命令分开判断。
 
 ```c
+/**********************************************************************
+ * Copyright 2026 Beijing Chenzhi Semiconductor Co., Ltd.
+ * All rights reserved.
+ * THIS IS UNPUBLISHED PROPRIETARY SOURCE CODE OF Beijing Chenzhi
+ * Semiconductor Co., Ltd.
+ * The copyright notice above does not evidence any actual or intended
+ * publication of such source code.
+ *
+ * Subsystem:   IBCS
+ * File:        ibcs.h
+ * Author:      IBCS Team
+ * Description: Public C ABI for IBCS cross-board communication.
+ * History:     2026-12-23  T002  initial public interface.
+ *              2026-12-23  V0.3  align names, types and style.
+ **********************************************************************/
 #ifndef IBCS_H
 #define IBCS_H
 #include <stddef.h>
@@ -26,11 +41,21 @@ R-23 规定公开通信函数有且仅有 `ibcs_open()`、`ibcs_close()`、`ibcs
 extern "C" {
 #endif
 
-typedef struct ibcs_channel ibcs_channel_t;
-typedef int32_t ibcs_role_t;
-typedef int32_t ibcs_status_t;
-enum { IBCS_RPC_CLIENT = 1, IBCS_RPC_SERVER = 2, IBCS_STREAM_TX = 3, IBCS_STREAM_RX = 4 };
-enum {
+/* Opaque channel handle owned by one application thread. */
+typedef struct IBCS_CHANNEL_T IBCS_CHANNEL_T;
+
+/* Channel roles used by ibcsOpenChannel. */
+typedef enum
+{
+    IBCS_RPC_CLIENT = 1,
+    IBCS_RPC_SERVER = 2,
+    IBCS_STREAM_TX = 3,
+    IBCS_STREAM_RX = 4
+} IBCS_ROLE_E;
+
+/* Status codes returned by all public IBCS functions. */
+typedef enum
+{
     IBCS_OK = 0,
     IBCS_INVALID = -1,
     IBCS_STATE = -2,
@@ -40,15 +65,58 @@ enum {
     IBCS_IO = -6,
     IBCS_PROTOCOL = -7,
     IBCS_NOMEM = -8
-};
+} IBCS_STATUS_E;
 
-ibcs_status_t ibcs_open(ibcs_channel_t **out, ibcs_role_t role, const char *endpoint);
-ibcs_status_t ibcs_close(ibcs_channel_t **channel);
-ibcs_status_t ibcs_call(ibcs_channel_t *channel, const void *request, size_t request_len,
-                        void *reply, size_t reply_cap, size_t *reply_len, uint32_t timeout_ms);
-ibcs_status_t ibcs_send(ibcs_channel_t *channel, const void *data, size_t len, uint32_t timeout_ms);
-ibcs_status_t ibcs_recv(ibcs_channel_t *channel, void *data, size_t cap, size_t *actual_len,
-                        uint32_t timeout_ms);
+/*
+ * Function:  ibcsOpenChannel
+ * Input:     role - channel role; endpoint - tcp://<IPv4>:<port>.
+ * Output:    channelOut - receives the new channel handle.
+ * Returns:   IBCS_STATUS_E status code.
+ * Purpose:   Open one IBCS channel for the given role and endpoint.
+ */
+IBCS_STATUS_E ibcsOpenChannel(IBCS_CHANNEL_T **channelOut, IBCS_ROLE_E role,
+                              const char *endpoint);
+
+/*
+ * Function:  ibcsCloseChannel
+ * Input:     channel - address of the channel pointer to close.
+ * Output:    channel - set to NULL after the local handle is released.
+ * Returns:   IBCS_STATUS_E status code.
+ * Purpose:   Close one IBCS channel without waiting for the peer.
+ */
+IBCS_STATUS_E ibcsCloseChannel(IBCS_CHANNEL_T **channel);
+
+/*
+ * Function:  ibcsCallChannel
+ * Input:     channel, request, requestLen, replyCap, timeoutMs.
+ * Output:    reply, replyLen - complete reply bytes and actual length.
+ * Returns:   IBCS_STATUS_E status code.
+ * Purpose:   Perform one request/reply exchange within one budget.
+ */
+IBCS_STATUS_E ibcsCallChannel(IBCS_CHANNEL_T *channel, const void *request,
+                              uint32_t requestLen, void *reply,
+                              uint32_t replyCap, uint32_t *replyLen,
+                              uint32_t timeoutMs);
+
+/*
+ * Function:  ibcsSendMessage
+ * Input:     channel, data, len, timeoutMs.
+ * Output:    none.
+ * Returns:   IBCS_STATUS_E status code.
+ * Purpose:   Send one single-frame message on a send-capable channel.
+ */
+IBCS_STATUS_E ibcsSendMessage(IBCS_CHANNEL_T *channel, const void *data,
+                              uint32_t len, uint32_t timeoutMs);
+
+/*
+ * Function:  ibcsRecvMessage
+ * Input:     channel, data, cap, timeoutMs.
+ * Output:    data, actualLen - message bytes and consumed length.
+ * Returns:   IBCS_STATUS_E status code.
+ * Purpose:   Receive one single-frame message on a receive-capable channel.
+ */
+IBCS_STATUS_E ibcsRecvMessage(IBCS_CHANNEL_T *channel, void *data, uint32_t cap,
+                              uint32_t *actualLen, uint32_t timeoutMs);
 
 #ifdef __cplusplus
 }
@@ -77,15 +145,15 @@ ibcs_status_t ibcs_recv(ibcs_channel_t *channel, void *data, size_t cap, size_t 
 |---|---|---|---|
 | open | out 非空且 *out 初值为空。endpoint 为带终止符的字符串，仅接受 `tcp://<IPv4>:<port>`：IPv4 为四段 ASCII 十进制单播地址，每段 1–3 位且为 0–255，首段限 1–223。端口为 1–5 位十进制数字且为 1–65535。各段除单个 0 外禁止前导零，端口也禁止前导零。拒绝通配、主机名及 IPv6，应用按网卡前缀排除定向广播；拒绝其他 scheme、`source_endpoint` 扩展、多余字符及超过 27 字符的长串 | 复制端点，分配独立通道。请求端在 connect 前设置 `ZMQ_IMMEDIATE=1`，异步建立连接 | 端点格式（含超长）、角色无效返回 INVALID。已占用输出槽原值不变；合法空槽在创建失败后保持空，回滚部分资源 |
 | close | 传句柄地址，当前没有进行中的操作 | 释放本地句柄并将 *channel 置空，不等待对端确认。健康关闭前设置有限 LINGER，后台异步回收。空槽重复关闭返回 OK | 外层指针为空返回 INVALID。可观察的清理失败（如设置正常 LINGER 失败）返回 IO，仍关闭置空。cppzmq 的 void close 无法报告后台回收结果。无立即重绑或末条送达保证，不等价于远端 STOP |
-| call | 请求端独占句柄、输入和接收区，reply_len 必填 | 取得整条回复，写入准确长度。业务状态由调用方解码 | 预算包括建立可用连接的等待（未连接时不排队）、发送与接收。超时不自动重试。收到完整但放不下的答复也已结束本次调用 |
+| call | 请求端独占句柄、输入和接收区，replyLen 必填 | 取得整条回复，写入准确长度。业务状态由调用方解码 | 预算包括建立可用连接的等待（未连接时不排队）、发送与接收。超时不自动重试。收到完整但放不下的答复也已结束本次调用 |
 | send | 发送端或待答的应答端，输入长度在上限内 | PUSH 成功表示本地入队。REP 成功表示本地回复操作完成并回到待收，回程消失时可能已丢弃。返回后输入可立即复用 | 超限或参数不合法不提交，应答端仍待答，可换合法回复。待答时底层发送超时按第 2 节处理 |
-| recv | 接收端或待收的应答端，actual_len 必填 | 消费一条完整消息并返回长度 | 不提供窥视或重复提取。容量不足的消息已消耗，详见第 4 节 |
+| recv | 接收端或待收的应答端，actualLen 必填 | 消费一条完整消息并返回长度 | 不提供窥视或重复提取。容量不足的消息已消耗，详见第 4 节 |
 
 **缓冲区。** 应用分配并释放输入和输出。操作期间保持其有效，输入、输出和长度指针指向的存储区互不重叠。长度大于零时对应指针必须非空。长度为零的输入允许空指针，形成合法的零字节消息。零容量接收允许空指针，仍然消费消息。空消息仅有传输含义，不能替代上层定义的“无目标”。
 
-**长度。** 以字节为单位，size_t 仅用于本机。非空输出长度槽在进入操作时置零。成功写实际值，TOO_SMALL 写所需容量，其他失败保持零。失败不向应用交付部分数据。M 为双端约定的单帧上限，由最大合法业务载荷和板端内存预算确定；所有 socket 在 bind/connect 前以 `ZMQ_MAXMSGSIZE = M` 设置入站保护（当前直接映射要求 38 ≤ M ≤ INT32_MAX，见 §6）。发送侧超 M 返回 LIMIT；入站帧超过 M 时 libzmq 丢弃并断开连接，不向调用方交付，在无后续消息的独立用例中应用观察到 IO 或 TIMEOUT。TOO_SMALL 仅指整帧 ≤M 但超过调用方容量。
+**长度。** 以字节为单位，接口与内部长度均使用定长 `uint32_t`；与 libzmq 等本机接口交互时仅在本机转换。非空输出长度槽在进入操作时置零。成功写实际值，TOO_SMALL 写所需容量，其他失败保持零。失败不向应用交付部分数据。M 为双端约定的单帧上限，由最大合法业务载荷和板端内存预算确定；所有 socket 在 bind/connect 前以 `ZMQ_MAXMSGSIZE = M` 设置入站保护（当前直接映射要求 38 ≤ M ≤ INT32_MAX，见 §6）。发送侧超 M 返回 LIMIT；入站帧超过 M 时 libzmq 丢弃并断开连接，不向调用方交付，在无后续消息的独立用例中应用观察到 IO 或 TIMEOUT。TOO_SMALL 仅指整帧 ≤M 但超过调用方容量。
 
-**时间。** timeout_ms 为毫秒，0 表示立即尝试，不为等待预留时间；正值均有限，覆盖完整 `uint32_t` 范围：入口按单调时钟计算一次饱和截止点，每次等待取剩余并截到 `INT_MAX` 毫秒，`EAGAIN`、`EINTR` 或单次等待分片结束后按同一截止点重算，仅剩余 ≤0 时返回 TIMEOUT。0 预算对每个可达阶段最多非阻塞尝试一次。call 的非阻塞尝试可能已提交请求却来不及收到答复。等待失败返回 TIMEOUT，不承诺远端未执行。进程内时间预算由单调时钟计算，不能直接用于两端帧龄相减。
+**时间。** timeoutMs 为毫秒，0 表示立即尝试，不为等待预留时间；正值均有限，覆盖完整 `uint32_t` 范围：入口按单调时钟计算一次饱和截止点，每次等待取剩余并截到 `INT_MAX` 毫秒，`EAGAIN`、`EINTR` 或单次等待分片结束后按同一截止点重算，仅剩余 ≤0 时返回 TIMEOUT。0 预算对每个可达阶段最多非阻塞尝试一次。call 的非阻塞尝试可能已提交请求却来不及收到答复。等待失败返回 TIMEOUT，不承诺远端未执行。进程内时间预算由单调时钟计算，不能直接用于两端帧龄相减。
 
 ## 4　错误与句柄后置条件
 
@@ -107,25 +175,25 @@ M3 在无抛出边界内处理 cppzmq 异常，M2 就地处理分配等异常，
 
 ```text
 ch ← NULL
-rc ← ibcs_open(&ch, IBCS_RPC_CLIENT, job_endpoint)
+rc ← ibcsOpenChannel(&ch, IBCS_RPC_CLIENT, job_endpoint)
 若 rc != IBCS_OK，报告创建失败并退出
-rc ← ibcs_call(ch, request, n, reply, cap, &used, budget_ms)
+rc ← ibcsCallChannel(ch, request, n, reply, cap, &used, budget_ms)
 若 rc == IBCS_OK，校验业务版本、任务关联和业务状态，再解析结果
 若 rc == IBCS_TIMEOUT 或 IBCS_TOO_SMALL，记录结果不可用，按业务核验
 其余错误按错误表处理
-记录 ibcs_close(&ch) 返回值
+记录 ibcsCloseChannel(&ch) 返回值
 ```
 
 **卡端请求循环。** 任何已消费请求最终必须回到待收或退出通道。
 
 ```text
 当运行标志有效
-    rc ← ibcs_recv(server, buf, cap, &n, tick_ms)
+    rc ← ibcsRecvMessage(server, buf, cap, &n, tick_ms)
     若 rc == IBCS_TIMEOUT，检查退出标志并继续
     若 rc == IBCS_TOO_SMALL，构造固定的超长请求拒绝消息
     否则若 rc == IBCS_OK，校验并处理请求，业务失败也构造答复
     否则退出循环并报告错误
-    若 ibcs_send(server, reply, size, budget_ms) != IBCS_OK，退出循环并报告错误
+    若 ibcsSendMessage(server, reply, size, budget_ms) != IBCS_OK，退出循环并报告错误
 结束循环后由本线程关闭句柄
 ```
 
@@ -136,26 +204,44 @@ rc ← ibcs_call(ch, request, n, reply, cap, &used, budget_ms)
 R-28、V-21。该头文件服务于预处理阶段，不进入线协议。以下初值仅供开发验证。4 MiB、每方向 4 条和 1000 ms 尚非产品指标。只有可替代观测默认择新这一策略已明确。量产配置要能容纳最大合法业务载荷并通过双板资源验证。
 
 ~~~c
-/* D01 review sample. Validate resource and timing values on both targets. */
+/**********************************************************************
+ * Copyright 2026 Beijing Chenzhi Semiconductor Co., Ltd.
+ * All rights reserved.
+ * THIS IS UNPUBLISHED PROPRIETARY SOURCE CODE OF Beijing Chenzhi
+ * Semiconductor Co., Ltd.
+ * The copyright notice above does not evidence any actual or intended
+ * publication of such source code.
+ *
+ * Subsystem:   IBCS
+ * File:        ibcs_config.h
+ * Author:      IBCS Team
+ * Description: Compile-time configuration macros for IBCS.
+ * History:     2026-12-23  T002  initial configuration macros.
+ *              2026-12-23  V0.3  add parentheses and U suffixes.
+ **********************************************************************/
 #ifndef IBCS_CONFIG_H
 #define IBCS_CONFIG_H
 
+/* Maximum single-frame message size M in bytes, range 38..2147483647. */
 #ifndef IBCS_MAX_MESSAGE_BYTES
 #define IBCS_MAX_MESSAGE_BYTES (4U * 1024U * 1024U)
 #endif
+/* Send high-water mark in messages, range 1..2147483646. */
 #ifndef IBCS_SNDHWM
-#define IBCS_SNDHWM 4
+#define IBCS_SNDHWM (4U)
 #endif
+/* Receive high-water mark in messages, range 1..2147483646. */
 #ifndef IBCS_RCVHWM
-#define IBCS_RCVHWM 4
+#define IBCS_RCVHWM (4U)
 #endif
+/* Default call timeout in milliseconds, range 0..4294967295. */
 #ifndef IBCS_DEFAULT_TIMEOUT_MS
-#define IBCS_DEFAULT_TIMEOUT_MS 1000U
+#define IBCS_DEFAULT_TIMEOUT_MS (1000U)
 #endif
 
 /* Application policy for replaceable RESULT observations only. */
 #ifndef IBCS_RESULT_PREFER_LATEST
-#define IBCS_RESULT_PREFER_LATEST 1
+#define IBCS_RESULT_PREFER_LATEST (1U)
 #endif
 
 #if (IBCS_MAX_MESSAGE_BYTES) < 38 || (IBCS_MAX_MESSAGE_BYTES) > 2147483647
@@ -174,17 +260,27 @@ R-28、V-21。该头文件服务于预处理阶段，不进入线协议。以下
 
 /* Check the expressions in the consumer's language as well. */
 #ifdef __cplusplus
-static_assert((IBCS_MAX_MESSAGE_BYTES) >= 38 && (IBCS_MAX_MESSAGE_BYTES) <= 2147483647, "M");
+static_assert((IBCS_MAX_MESSAGE_BYTES) >= 38 &&
+                  (IBCS_MAX_MESSAGE_BYTES) <= 2147483647,
+              "M");
 static_assert((IBCS_SNDHWM) >= 1 && (IBCS_SNDHWM) <= 2147483646, "SNDHWM");
 static_assert((IBCS_RCVHWM) >= 1 && (IBCS_RCVHWM) <= 2147483646, "RCVHWM");
-static_assert((unsigned long long)(IBCS_DEFAULT_TIMEOUT_MS) <= 4294967295ULL, "timeout");
-static_assert((IBCS_RESULT_PREFER_LATEST) == 0 || (IBCS_RESULT_PREFER_LATEST) == 1, "policy");
+static_assert((unsigned long long)(IBCS_DEFAULT_TIMEOUT_MS) <= 4294967295ULL,
+              "timeout");
+static_assert((IBCS_RESULT_PREFER_LATEST) == 0 ||
+                  (IBCS_RESULT_PREFER_LATEST) == 1,
+              "policy");
 #else
-_Static_assert((IBCS_MAX_MESSAGE_BYTES) >= 38 && (IBCS_MAX_MESSAGE_BYTES) <= 2147483647, "M");
+_Static_assert((IBCS_MAX_MESSAGE_BYTES) >= 38 &&
+                   (IBCS_MAX_MESSAGE_BYTES) <= 2147483647,
+               "M");
 _Static_assert((IBCS_SNDHWM) >= 1 && (IBCS_SNDHWM) <= 2147483646, "SNDHWM");
 _Static_assert((IBCS_RCVHWM) >= 1 && (IBCS_RCVHWM) <= 2147483646, "RCVHWM");
-_Static_assert((unsigned long long)(IBCS_DEFAULT_TIMEOUT_MS) <= 4294967295ULL, "timeout");
-_Static_assert((IBCS_RESULT_PREFER_LATEST) == 0 || (IBCS_RESULT_PREFER_LATEST) == 1, "policy");
+_Static_assert((unsigned long long)(IBCS_DEFAULT_TIMEOUT_MS) <= 4294967295ULL,
+               "timeout");
+_Static_assert((IBCS_RESULT_PREFER_LATEST) == 0 ||
+                   (IBCS_RESULT_PREFER_LATEST) == 1,
+               "policy");
 #endif
 #endif
 ~~~
@@ -193,7 +289,7 @@ _Static_assert((IBCS_RESULT_PREFER_LATEST) == 0 || (IBCS_RESULT_PREFER_LATEST) =
 |---|---|
 | IBCS_MAX_MESSAGE_BYTES | 单条应用载荷总字节数 M，含业务自定义字段。超限本地拒绝，范围 38–2147483647，最小值由当前四角色共用的握手解码上限推导，零字节应用消息仍合法 |
 | IBCS_SNDHWM / IBCS_RCVHWM | 各方向每个对端队列的消息数高水位。限 1–2147483646，排除无限值 0 和低水位公式加一溢出的 INT_MAX。水位无法代表整个进程内存上限 |
-| IBCS_DEFAULT_TIMEOUT_MS | 由应用作为显式 timeout_ms 实参传入。传 0 仍立即尝试，库不把 0 替换为默认值 |
+| IBCS_DEFAULT_TIMEOUT_MS | 由应用作为显式 timeoutMs 实参传入。传 0 仍立即尝试，库不把 0 替换为默认值 |
 | IBCS_RESULT_PREFER_LATEST | 应用对可替代 RESULT 的消费策略，1 择新，0 顺序。对 RPC 和底层 recv 的单消息契约无影响 |
 
 宏使用无溢出的整数常量表达式，所有比较都包住完整展开值，语言级断言同时检查只供应用使用的两个宏。当前下限与水位公式的固定版本推导见 [05 §3.2 与 §6](2026-12-22-ibcs-05-zmq-framing-protocol-reference.md)。这些边界与初值均属实现草案。

@@ -2,7 +2,7 @@
 
 2026-12-22 · 已确认 · [U07，IN-29、IN-30](../requirements/01-input.md) · [R-23、R-24](../requirements/02-spec.md)
 
-应用只通过 `ibcs_open()`、`ibcs_close()`、`ibcs_call()`、`ibcs_send()`、`ibcs_recv()` 完成首版通信。两端实现采用 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`，经 PCIe 虚拟网卡点对点互通。所有业务路径遵守同一约束。
+应用只通过 `ibcsOpenChannel()`、`ibcsCloseChannel()`、`ibcsCallChannel()`、`ibcsSendMessage()`、`ibcsRecvMessage()` 完成首版通信。两端实现采用 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`，经 PCIe 虚拟网卡点对点互通。所有业务路径遵守同一约束。
 
 ## 取舍
 

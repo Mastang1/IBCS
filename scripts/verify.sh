@@ -326,6 +326,18 @@ else
     else
         FAILED=1
     fi
+
+    # 辰至半导体嵌入式软件编程规范 V0.3 的可机检规则。
+    CODING_STANDARD_SCRIPT="$SCRIPT_DIR/check_coding_standard.py"
+    if [ ! -f "$CODING_STANDARD_SCRIPT" ]; then
+        echo "FAIL: 缺少编码规范机检脚本 scripts/check_coding_standard.py"
+        FAILED=1
+    elif printf '%s\n' "$CPP_SOURCES" | "$PYTHON" "$CODING_STANDARD_SCRIPT" \
+            --root "$ROOT"; then
+        :
+    else
+        FAILED=1
+    fi
 fi
 
 # 6b. 设计文档中的 C/C++ 代码块格式（强制与仓库根 .clang-format 一致）

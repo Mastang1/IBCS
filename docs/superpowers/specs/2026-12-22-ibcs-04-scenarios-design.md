@@ -14,7 +14,7 @@ D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　�
 
 用同一台机械臂串起四条主路径。主控请求停稳定位，随后启动跟踪，接收连续结果，停止跟踪，再向另一算法发送二进制输入。文中的 CTRL、JOB、RESULT 是[通道部署建议](2026-12-22-ibcs-02-architecture-design.md)。call、recv、send 均按[接口稿](2026-12-22-ibcs-03-interface-design.md)的返回值和后置条件处理。
 
-**所有场景的硬性约束**　R-23、R-24 要求统一使用五个公开通信函数和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。每条通道使用 `ibcs_open()` 与 `ibcs_close()` 管理生命周期。S01、S03、S04 由主控 `ibcs_call()`，卡端 `ibcs_recv()` 后 `ibcs_send()`。S02 由卡端 `ibcs_send()`，主控 `ibcs_recv()`。S05～S08 复用这些入口。文中简写均指上述函数，验收见 V-17、V-18。
+**所有场景的硬性约束**　R-23、R-24 要求统一使用五个公开通信函数和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。每条通道使用 `ibcsOpenChannel()` 与 `ibcsCloseChannel()` 管理生命周期。S01、S03、S04 由主控 `ibcsCallChannel()`，卡端 `ibcsRecvMessage()` 后 `ibcsSendMessage()`。S02 由卡端 `ibcsSendMessage()`，主控 `ibcsRecvMessage()`。S05～S08 复用这些入口。文中简写均指上述函数，验收见 V-17、V-18。
 
 以下字段用于说明两端应用如何配合，可由现有算法协议等价提供。IBCS 只传字节，既不解析字段，也不把这些例子固化为通用消息头。
 

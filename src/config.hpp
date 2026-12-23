@@ -1,15 +1,35 @@
+/**********************************************************************
+ * Copyright 2026 Beijing Chenzhi Semiconductor Co., Ltd.
+ * All rights reserved.
+ * THIS IS UNPUBLISHED PROPRIETARY SOURCE CODE OF Beijing Chenzhi
+ * Semiconductor Co., Ltd.
+ * The copyright notice above does not evidence any actual or intended
+ * publication of such source code.
+ *
+ * Subsystem:   IBCS
+ * File:        config.hpp
+ * Author:      IBCS Team
+ * Description: Internal typed view of compile-time IBCS configuration.
+ * History:     2026-12-23  T002  initial M7 constants.
+ *              2026-12-23  V0.3  align names, types and style.
+ **********************************************************************/
 #ifndef IBCS_SRC_CONFIG_HPP
 #define IBCS_SRC_CONFIG_HPP
 
-#include <cstddef>
+#include <cstdint>
 
 #include "ibcs_config.h"
 
-namespace ibcs::internal {
-
-inline constexpr std::size_t kMaxMessageBytes = static_cast<std::size_t>(IBCS_MAX_MESSAGE_BYTES);
-inline constexpr int kSndHwm = static_cast<int>(IBCS_SNDHWM);
-inline constexpr int kRcvHwm = static_cast<int>(IBCS_RCVHWM);
+namespace ibcs::internal
+{
+/* Typed configuration constants for M2 and M3 consumers. */
+enum IBCS_CONFIG_E : std::uint32_t
+{
+    IBCS_CONFIG_MAX_MESSAGE_BYTES =
+        static_cast<std::uint32_t>(IBCS_MAX_MESSAGE_BYTES),
+    IBCS_CONFIG_SNDHWM = static_cast<std::uint32_t>(IBCS_SNDHWM),
+    IBCS_CONFIG_RCVHWM = static_cast<std::uint32_t>(IBCS_RCVHWM)
+};
 
 }  // namespace ibcs::internal
 

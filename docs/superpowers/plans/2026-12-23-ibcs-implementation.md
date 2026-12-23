@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- 每一项执行和评审均遵守 [`docs/conventions.md` §5](../../conventions.md) 编码规范。任务说明和授权后的实现或评审子代理提示词原样携带“遵循 docs/conventions.md §5，逐项核对规范符合性”。不自行提交、推送、合并或创建 worktree。每次「下一步」只执行一个获批编号。
+- 每一项执行和评审均遵守 [`docs/conventions.md` §5](../../conventions.md) 与唯一编码规范《[辰至半导体嵌入式软件编程规范 V0.3](../../coding-standard.md)》。任务说明和授权后的实现或评审子代理提示词原样携带“遵循 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md，逐项核对规范符合性”。不自行提交、推送、合并或创建 worktree。每次「下一步」只执行一个获批编号。
 - 按 06 §3–§4 构建。主机及交叉构建都在 WSL2 Ubuntu-22.04 内，测试使用本地 IPv4、动态端口、真实 TCP。单板一个业务进程。模拟两端分进程。保留真实主控和 TPU 卡独立实测。环境见 [testing.md](../../testing.md)。
 - 固定 cppzmq `c94c20743ed7d4aa37835a5c46567ab0790d4acc`、libzmq `622fc6dde99ee172ebaa9c8628d85a7a1995a21d`。从独立来源准备安装前缀，禁止将 `refs/` 用于构建或复制进产品。产品仅 M3/M6 接触 ZeroMQ。禁用 C++ 扩展，保持异常开启。产品隐藏内部符号，五个 C 定义显式 default 可见。项目源码开启 `-Wall -Wextra -Wpedantic -Werror`，按 06 §3.1 格式化。
 - 按 03 §1 原样发布 `ibcs.h`，按 §6 发布 `ibcs_config.h`。仅五个函数。消息上限 4194304 字节、收发高水位各 4、应用默认 1000 ms、RESULT 择新 1 是开发初值。合法域分别为 38…2147483647、1…2147483646、0…4294967295 和 0/1。量产值须有业务与测量依据。
@@ -38,7 +38,7 @@
 | 文件 | 责任及使用者 |
 |---|---|
 | `include/ibcs.h`、`include/ibcs_config.h`、`src/config.hpp` | C 契约、预处理校验、M7 的三个类型化常量 |
-| `src/api.cpp`、`src/channel.{hpp,cpp}` | M1 五个定义和 M2 阶段判断。全局 `::ibcs_channel` 仅在库内定义 |
+| `src/api.cpp`、`src/channel.{hpp,cpp}` | M1 五个定义和 M2 阶段判断。全局 `::IBCS_CHANNEL_T` 仅在库内定义 |
 | `src/transport.{hpp,cpp}`、`src/context.{hpp,cpp}` | M3 独占 socket，M6 只管理进程内 context |
 | `src/endpoint.{hpp,cpp}`、`src/deadline.{hpp,cpp}` | 纯解析和单调时间运算，供 M2、M3 复用 |
 | `CMakeLists.txt`、`src/ibcs.map`、`cmake/IBCSConfig.cmake.in` | 静态 PIC 核心、共享库、安装包与导出控制 |
@@ -51,68 +51,95 @@
 <summary>展开五函数、角色、错误码和内部单元声明</summary>
 
 ```c
-typedef struct ibcs_channel ibcs_channel_t;
-typedef int32_t ibcs_role_t;
-typedef int32_t ibcs_status_t;
-enum {
-    IBCS_RPC_CLIENT = 1, IBCS_RPC_SERVER = 2,
-    IBCS_STREAM_TX = 3, IBCS_STREAM_RX = 4
-};
-enum {
-    IBCS_OK = 0, IBCS_INVALID = -1, IBCS_STATE = -2,
-    IBCS_TIMEOUT = -3, IBCS_TOO_SMALL = -4, IBCS_LIMIT = -5,
-    IBCS_IO = -6, IBCS_PROTOCOL = -7, IBCS_NOMEM = -8
-};
+typedef struct IBCS_CHANNEL_T IBCS_CHANNEL_T;
+typedef enum
+{
+    IBCS_RPC_CLIENT = 1,
+    IBCS_RPC_SERVER = 2,
+    IBCS_STREAM_TX = 3,
+    IBCS_STREAM_RX = 4
+} IBCS_ROLE_E;
+typedef enum
+{
+    IBCS_OK = 0,
+    IBCS_INVALID = -1,
+    IBCS_STATE = -2,
+    IBCS_TIMEOUT = -3,
+    IBCS_TOO_SMALL = -4,
+    IBCS_LIMIT = -5,
+    IBCS_IO = -6,
+    IBCS_PROTOCOL = -7,
+    IBCS_NOMEM = -8
+} IBCS_STATUS_E;
 
-ibcs_status_t ibcs_open(ibcs_channel_t **out, ibcs_role_t role,
-                        const char *endpoint);
-ibcs_status_t ibcs_close(ibcs_channel_t **channel);
-ibcs_status_t ibcs_call(ibcs_channel_t *channel,
-                        const void *request, size_t request_len,
-                        void *reply, size_t reply_cap,
-                        size_t *reply_len, uint32_t timeout_ms);
-ibcs_status_t ibcs_send(ibcs_channel_t *channel,
-                        const void *data, size_t len,
-                        uint32_t timeout_ms);
-ibcs_status_t ibcs_recv(ibcs_channel_t *channel,
-                        void *data, size_t cap,
-                        size_t *actual_len, uint32_t timeout_ms);
+IBCS_STATUS_E ibcsOpenChannel(IBCS_CHANNEL_T **channelOut, IBCS_ROLE_E role,
+                              const char *endpoint);
+IBCS_STATUS_E ibcsCloseChannel(IBCS_CHANNEL_T **channel);
+IBCS_STATUS_E ibcsCallChannel(IBCS_CHANNEL_T *channel, const void *request,
+                              uint32_t requestLen, void *reply,
+                              uint32_t replyCap, uint32_t *replyLen,
+                              uint32_t timeoutMs);
+IBCS_STATUS_E ibcsSendMessage(IBCS_CHANNEL_T *channel, const void *data,
+                              uint32_t len, uint32_t timeoutMs);
+IBCS_STATUS_E ibcsRecvMessage(IBCS_CHANNEL_T *channel, void *data, uint32_t cap,
+                              uint32_t *actualLen, uint32_t timeoutMs);
 ```
 
 **M4**
 
 ```cpp
-namespace ibcs::internal {
+namespace ibcs::internal
+{
+/* Maximum endpoint text buffer length in bytes, including terminator. */
+inline constexpr std::uint32_t IBCS_ENDPOINT_MAX_LEN = 32U;
 
-inline constexpr std::size_t kEndpointMaxLen = 32;
+/* Internal fixed-buffer endpoint representation. */
+struct IBCS_ENDPOINT_T;
 
-struct Endpoint;
+/*
+ * Validate a NUL-terminated endpoint text and copy it into out.
+ * Returns false without modifying out when the text is invalid.
+ */
+bool parseEndpoint(const char *text, IBCS_ENDPOINT_T &out) noexcept;
 
-bool parse_endpoint(const char* text, Endpoint& out) noexcept;
-
-}
+}  // namespace ibcs::internal
 ```
 
 **M5**
 
 ```cpp
-namespace ibcs::internal {
-
-class Deadline {
+namespace ibcs::internal
+{
+/*
+ * Single monotonic wait budget with a saturated deadline.
+ */
+class IBCS_DEADLINE_T
+{
 public:
+    /*
+     * Create a budget from the current monotonic clock; timeoutMs == 0
+     * performs one immediate attempt.
+     */
+    explicit IBCS_DEADLINE_T(std::uint32_t timeoutMs) noexcept;
 
-    explicit Deadline(std::uint32_t timeout_ms) noexcept;
-
-    Deadline(std::uint64_t now_ns, std::uint32_t timeout_ms) noexcept;
+    /*
+     * Create a budget from an explicit start time for internal tests;
+     * this constructor does not read the real clock.
+     */
+    IBCS_DEADLINE_T(std::uint64_t nowNs, std::uint32_t timeoutMs) noexcept;
 
     bool immediate() const noexcept;
-    bool expired(std::uint64_t now_ns) const noexcept;
-
-    int remaining_ms(std::uint64_t now_ns) const noexcept;
-    static std::uint64_t now_ns() noexcept;
+    bool expired(std::uint64_t nowNs) const noexcept;
+    /*
+     * Return 0 when expired, otherwise remaining milliseconds rounded up
+     * and clamped to INT32_MAX.
+     */
+    std::int32_t remainingMs(std::uint64_t nowNs) const noexcept;
+    /* Convert steady_clock to nanoseconds. */
+    static std::uint64_t nowNs() noexcept;
 };
 
-}
+}  // namespace ibcs::internal
 ```
 
 **M6**
@@ -120,42 +147,69 @@ public:
 ```cpp
 #include <zmq.hpp>
 
-namespace ibcs::internal {
+namespace ibcs::internal
+{
+/*
+ * Return the process-wide context with one I/O thread; the first call
+ * creates it in a thread-safe way. The reference stays stable and
+ * zmq_ctx_term is never called.
+ */
+zmq::context_t &getContext();
 
-zmq::context_t& get_context();
-
-}
+}  // namespace ibcs::internal
 ```
 
 **M3**
 
 ```cpp
-namespace ibcs::internal {
-
-class Socket {
+namespace ibcs::internal
+{
+/*
+ * Exclusive cppzmq socket adapter used by M2.
+ */
+class IBCS_SOCKET_T
+{
 public:
+    /*
+     * Create, configure and bind/connect a socket for role and endpoint.
+     * Returns OK and sets out on success, or IO/NOMEM with empty out.
+     */
+    static IBCS_STATUS_E open(IBCS_ROLE_E role, const IBCS_ENDPOINT_T &endpoint,
+                              std::unique_ptr<IBCS_SOCKET_T> &out) noexcept;
 
-    static ibcs_status_t open(ibcs_role_t role, const Endpoint& endpoint,
-                              std::unique_ptr<Socket>& out) noexcept;
+    /*
+     * Submit one single-frame message; len is already checked by M2.
+     * Returns OK/TIMEOUT/IO/NOMEM; REP OK only confirms local completion.
+     */
+    IBCS_STATUS_E send(const void *data, std::uint32_t len,
+                       const IBCS_DEADLINE_T &deadline) noexcept;
 
-    ibcs_status_t send(const void* data, std::size_t len,
-                       const Deadline& deadline) noexcept;
+    /*
+     * Consume one complete single frame, checking multipart before
+     * capacity. Returns OK/TOO_SMALL/PROTOCOL/TIMEOUT/IO/NOMEM; writes
+     * actualLen only on OK/TOO_SMALL and leaves buffer unchanged otherwise.
+     */
+    IBCS_STATUS_E recv(void *buffer, std::uint32_t cap,
+                       std::uint32_t &actualLen,
+                       const IBCS_DEADLINE_T &deadline) noexcept;
 
-    ibcs_status_t recv(void* buffer, std::size_t cap, std::size_t& actual_len,
-                       const Deadline& deadline) noexcept;
+    /* Set finite LINGER on normal close; failure still closes and returns IO.
+     */
+    IBCS_STATUS_E closeNormal() noexcept;
+    /* Use the existing zero LINGER while preserving the triggering failure. */
+    void closeFailure() noexcept;
+    /* Clean up a still-held socket on destruction. */
+    ~IBCS_SOCKET_T() noexcept;
 
-    ibcs_status_t close_normal() noexcept;
-    void close_failure() noexcept;
-    ~Socket() noexcept;
-
-    Socket(const Socket&) = delete;
-    Socket& operator=(const Socket&) = delete;
+    IBCS_SOCKET_T(const IBCS_SOCKET_T &) = delete;
+    IBCS_SOCKET_T &operator=(const IBCS_SOCKET_T &) = delete;
 
 private:
-    Socket() noexcept;
+    /* Empty owner; open constructs the object and then the socket. */
+    IBCS_SOCKET_T() noexcept;
 };
 
-}
+}  // namespace ibcs::internal
 ```
 
 **M2**
@@ -163,44 +217,67 @@ private:
 ```cpp
 #include "ibcs.h"
 
-namespace ibcs::internal {
+namespace ibcs::internal
+{
+/*
+ * Validate role and endpoint and create a channel handle. Returns
+ * INVALID/IO/NOMEM on failure without modifying out (caller passes empty).
+ */
+IBCS_STATUS_E openChannel(IBCS_ROLE_E role, const char *endpoint,
+                          IBCS_CHANNEL_T **out) noexcept;
 
-ibcs_status_t channel_open(ibcs_role_t role, const char* endpoint,
-                           ibcs_channel_t** out) noexcept;
+/*
+ * M1 has validated channel, replyLen and buffer pointers and cleared
+ * *replyLen. Returns OK/INVALID/STATE/TIMEOUT/TOO_SMALL/LIMIT/IO/PROTOCOL/
+ * NOMEM; writes *replyLen on OK/TOO_SMALL and handles phase checks,
+ * rebuild, send, receive and failure transitions.
+ */
+IBCS_STATUS_E callChannel(IBCS_CHANNEL_T *channel, const void *request,
+                          std::uint32_t requestLen, void *reply,
+                          std::uint32_t replyCap, std::uint32_t *replyLen,
+                          const IBCS_DEADLINE_T &deadline) noexcept;
 
-ibcs_status_t channel_call(ibcs_channel_t* channel,
-                           const void* request, std::size_t request_len,
-                           void* reply, std::size_t reply_cap,
-                           std::size_t* reply_len,
-                           const Deadline& deadline) noexcept;
+/*
+ * Returns OK/INVALID/STATE/TIMEOUT/LIMIT/IO/NOMEM; performs phase checks
+ * and local limit checks.
+ */
+IBCS_STATUS_E sendMessage(IBCS_CHANNEL_T *channel, const void *data,
+                          std::uint32_t len,
+                          const IBCS_DEADLINE_T &deadline) noexcept;
 
-ibcs_status_t channel_send(ibcs_channel_t* channel,
-                           const void* data, std::size_t len,
-                           const Deadline& deadline) noexcept;
+/*
+ * Returns OK/INVALID/STATE/TIMEOUT/TOO_SMALL/IO/PROTOCOL/NOMEM; writes
+ * *actualLen on OK/TOO_SMALL.
+ */
+IBCS_STATUS_E recvMessage(IBCS_CHANNEL_T *channel, void *data,
+                          std::uint32_t cap, std::uint32_t *actualLen,
+                          const IBCS_DEADLINE_T &deadline) noexcept;
 
-ibcs_status_t channel_recv(ibcs_channel_t* channel,
-                           void* data, std::size_t cap,
-                           std::size_t* actual_len,
-                           const Deadline& deadline) noexcept;
+/* Close the socket and release the handle; sets *channel to NULL. */
+IBCS_STATUS_E closeChannel(IBCS_CHANNEL_T **channel) noexcept;
 
-ibcs_status_t channel_close(ibcs_channel_t** channel) noexcept;
-
-}
+}  // namespace ibcs::internal
 ```
 
 **M7**
 
 ```cpp
+#include <cstdint>
+
 #include "ibcs_config.h"
 
-namespace ibcs::internal {
+namespace ibcs::internal
+{
+/* Typed configuration constants for M2 and M3 consumers. */
+enum IBCS_CONFIG_E : std::uint32_t
+{
+    IBCS_CONFIG_MAX_MESSAGE_BYTES =
+        static_cast<std::uint32_t>(IBCS_MAX_MESSAGE_BYTES),
+    IBCS_CONFIG_SNDHWM = static_cast<std::uint32_t>(IBCS_SNDHWM),
+    IBCS_CONFIG_RCVHWM = static_cast<std::uint32_t>(IBCS_RCVHWM)
+};
 
-inline constexpr std::size_t kMaxMessageBytes =
-    static_cast<std::size_t>(IBCS_MAX_MESSAGE_BYTES);
-inline constexpr int kSndHwm = static_cast<int>(IBCS_SNDHWM);
-inline constexpr int kRcvHwm = static_cast<int>(IBCS_RCVHWM);
-
-}
+}  // namespace ibcs::internal
 ```
 
 </details>
@@ -235,7 +312,7 @@ regress_host() (
 
 4. 每次改动后运行 `./scripts/verify.sh`，实现与验证阶段再运行 `./scripts/verify.sh --self-test`。主机回归使用 `regress_host`。按实际已交付的注册清单核对每一项的启动、断言数、返回值和结束状态。目标零匹配、零执行、禁用、未命中注入、超时或跳过不能判通过。测试夹具设有限退出和清理路径，时序测试串行。测试超时只保护测试进程，不代表产品时延指标。
 5. 每条明细的证据编号展开成 `evidence/<V-id>/<YYYY-MM-DD>-<候选版本>/<任务号>/<运行号>/summary.md`，多 V 项各自建索引指向共享原件。保存 environment.txt、命令与退出码、红绿灯日志、输入、预期、实际、结论，场景另存双端事件和负载文件。记录 Git SHA、工作区差异与二进制校验值，重跑换运行号。未执行不能填通过。仅对已取得有效证据的项更新 `docs/requirements/03-verification.md` 的实际文件路径和状态。按[追溯流程](../../requirements/README.md)先 `python3 docs/requirements/check.py`，核对语义后有变更才加 `--write`，再只读复查，禁止手改矩阵。
-6. **评审提示词**　“遵循 docs/conventions.md §5，核对本任务 R/S/V、接口签名与前置依赖。检查错误路径、所有权、跨线程边界、测试是否真正命中和证据时效。区分通过、失败、跳过、未执行，给出文件与位置，不擅自修改批准范围。”
+6. **评审提示词**　“遵循 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md（按 §10 清单逐项核对），核对本任务 R/S/V、接口签名与前置依赖。检查错误路径、所有权、跨线程边界、测试是否真正命中和证据时效。区分通过、失败、跳过、未执行，给出文件与位置，不擅自修改批准范围。”
 
 ## 总表
 
@@ -285,8 +362,8 @@ regress_host() (
 | NEXT 覆盖组 | 任务 | 从上游取得 → 向下游交付 |
 |---|---|---|
 | 工程与依赖 | T001、T011、T025–T027 | 固定版本前缀 → 主机测试入口、可安装共享库、双板同版清单 |
-| 配置与端点 | T002、T003、T013、T023 | 编译定义与地址文本 → M7 三常量、M4 的 Endpoint、独立覆盖构建 |
-| 时间与资源 | T004–T007、T014 | M5 截止点、M6 引用、M3 Socket → 可独立关闭的唯一句柄 |
+| 配置与端点 | T002、T003、T013、T023 | 编译定义与地址文本 → M7 三常量、M4 的 IBCS_ENDPOINT_T、独立覆盖构建 |
+| 时间与资源 | T004–T007、T014 | M5 截止点、M6 引用、M3 IBCS_SOCKET_T → 可独立关闭的唯一句柄 |
 | 公开契约 | T007–T011、T025、T034 | M2 阶段与错误映射 → M1 五个 C 入口、安装后双语言消费 |
 | 单帧传输 | T008、T009、T012、T013 | 原始载荷与容量 → 完整帧、所需长度或明确错误 |
 | 故障与恢复 | T014–T017、T020、T024、T032 | 注入命中和双端时间线 → 迟答隔离、未决保留、重启恢复 |
@@ -369,7 +446,7 @@ ss -tnp
 
 - [ ] **用例**　`Config.ZeroOverride`　`static_assert(IBCS_RESULT_PREFER_LATEST == 0); static_assert(IBCS_DEFAULT_TIMEOUT_MS == 0);`
 - [ ] **红灯或负对照**　运行 `check_case T002`。指定两宏为 0 的编译应成功，策略 2、未定义标识符及 HWM 表达式 `2 & 1` 必须被拒绝，缺失头文件不能算负例成功。
-- [ ] **实现**　逐字使用 03 §1/§6，M7 给出 `kMaxMessageBytes`、`kSndHwm`、`kRcvHwm`。先用 C11/C++17 对照首次 include 前定义和命令行覆盖。CMake 按非空字符串传播，显式 0 保留。
+- [ ] **实现**　逐字使用 03 §1/§6，M7 给出 `IBCS_CONFIG_MAX_MESSAGE_BYTES`、`IBCS_CONFIG_SNDHWM`、`IBCS_CONFIG_RCVHWM`。先用 C11/C++17 对照首次 include 前定义和命令行覆盖。CMake 按非空字符串传播，显式 0 保留。
 - [ ] **复测**　`check_case T002` 退出 0，两语言默认值、覆盖值、非法域判定一致。
 - [ ] **重构与回归**　对 M 运行 37/38/2147483647/2147483648，收发 HWM 各跑 0/1/2147483646/2147483647，超时跑 0/4294967295/4294967296，策略跑 0/1/2。大值只编译。用默认正例排除工具故障。复跑 `regress_host`。
 - [ ] **留证**　V-12、V-17、V-21，按约定保存 `T002/<运行号>/summary.md`，运行验证脚本及自测并更新断点。
@@ -379,9 +456,9 @@ ss -tnp
 
 **文件**　`src/endpoint.{hpp,cpp}`、`tests/unit/endpoint.cpp`
 
-- [ ] **用例**　`Endpoint.Copy`　`ASSERT_TRUE(parse_endpoint("tcp://223.255.255.254:65535", ep)); EXPECT_FALSE(parse_endpoint("tcp://010.0.0.1:80", ep));`
+- [ ] **用例**　`IBCS_ENDPOINT_T.Copy`　`ASSERT_TRUE(parseEndpoint("tcp://223.255.255.254:65535", ep)); EXPECT_FALSE(parseEndpoint("tcp://010.0.0.1:80", ep));`
 - [ ] **红灯或负对照**　运行 `check_case T003`。先保存合法副本，篡改输入后副本不得变化。失败后逐字节比对副本。
-- [ ] **实现**　按 06 §5.5 实现 `parse_endpoint`，32 字节固定缓冲，至多检查 28 字节。先验证再复制。以本项建立隐藏 PIC 的 ibcs_core，接收 M7 三项常量及一致的编译定义。
+- [ ] **实现**　按 06 §5.5 实现 `parseEndpoint`，32 字节固定缓冲，至多检查 28 字节。先验证再复制。以本项建立隐藏 PIC 的 ibcs_core，接收 M7 三项常量及一致的编译定义。
 - [ ] **复测**　`check_case T003` 退出 0，规范 IPv4 独立副本，失败保持原值。
 - [ ] **重构与回归**　表驱动补空串、通配、主机名、IPv6、首段 0/224、段值 256、端口 0/080/65536、超长及回环正例。定向广播在部署时复核。复跑 `regress_host`。
 - [ ] **留证**　V-02、V-12、V-18，按约定保存 `T003/<运行号>/summary.md`，运行验证脚本及自测并更新断点。
@@ -391,9 +468,9 @@ ss -tnp
 
 **文件**　`src/deadline.{hpp,cpp}`、`tests/unit/deadline.cpp`
 
-- [ ] **用例**　`Deadline.Slice`　`EXPECT_EQ(Deadline(0,100).remaining_ms(70000000),30); EXPECT_EQ(Deadline(0,UINT32_MAX).remaining_ms(0),INT_MAX);`
+- [ ] **用例**　`IBCS_DEADLINE_T.Slice`　`EXPECT_EQ(IBCS_DEADLINE_T(0,100).remainingMs(70000000),30); EXPECT_EQ(IBCS_DEADLINE_T(0,UINT32_MAX).remainingMs(0),INT_MAX);`
 - [ ] **红灯或负对照**　运行 `check_case T004`。先用固定起点检查剩 1 ns 仍为 1 ms、恰好到期为 0。误按两个完整预算或截断会失败。
-- [ ] **实现**　实现 `Deadline` 两构造及查询。steady_clock 转纳秒，饱和加法，比较后作差，先除再按余数上取整。区分显式 0 和正预算已耗尽。加入 T003 的 core。
+- [ ] **实现**　实现 `IBCS_DEADLINE_T` 两构造及查询。steady_clock 转纳秒，饱和加法，比较后作差，先除再按余数上取整。区分显式 0 和正预算已耗尽。加入 T003 的 core。
 - [ ] **复测**　`check_case T004` 退出 0，零预算、向上取整、饱和与分片无溢出。
 - [ ] **重构与回归**　固定 UINT64_MAX−5 为起点测饱和，演算多次分片和时钟中断后的剩余量，禁止靠长时睡眠覆盖极值。复跑 `regress_host`。
 - [ ] **留证**　V-09、V-21，按约定保存 `T004/<运行号>/summary.md`，运行验证脚本及自测并更新断点。
@@ -403,9 +480,9 @@ ss -tnp
 
 **文件**　`src/context.{hpp,cpp}`、`tests/unit/context.cpp`
 
-- [ ] **用例**　`Context.FirstUse`　`EXPECT_EQ(address_a,address_b); EXPECT_EQ(address_a,&get_context());`
+- [ ] **用例**　`Context.FirstUse`　`EXPECT_EQ(address_a,address_b); EXPECT_EQ(address_a,&getContext());`
 - [ ] **红灯或负对照**　运行 `check_case T005`。在独立进程用屏障同时启动两个线程，分别取得地址并在 join 后断言，仅单线程成功不足以通过。
-- [ ] **实现**　实现 `get_context`，函数局部静态指针惰性构造默认 context。core 私有链接 cppzmq，单测直接引用内部头时单独补依赖。进程内不调用 term。
+- [ ] **实现**　实现 `getContext`，函数局部静态指针惰性构造默认 context。core 私有链接 cppzmq，单测直接引用内部头时单独补依赖。进程内不调用 term。
 - [ ] **复测**　`check_case T005` 退出 0，并发首次调用返回同一引用。
 - [ ] **重构与回归**　重复打开不同线程各自的测试 socket，关闭其一再检查引用稳定。确认无全局收发锁，无共享 socket。复跑 `regress_host`。
 - [ ] **留证**　V-08、V-12、V-18，按约定保存 `T005/<运行号>/summary.md`，运行验证脚本及自测并更新断点。
@@ -415,9 +492,9 @@ ss -tnp
 
 **文件**　`src/transport.{hpp,cpp}`、`tests/unit/socket_open.cpp`、`tests/support/ports.hpp`
 
-- [ ] **用例**　`SocketOpen.Rollback`　`ASSERT_EQ(Socket::open(IBCS_RPC_SERVER,ep,a),IBCS_OK); EXPECT_EQ(Socket::open(IBCS_RPC_SERVER,ep,b),IBCS_IO); EXPECT_FALSE(b);`
+- [ ] **用例**　`SocketOpen.Rollback`　`ASSERT_EQ(IBCS_SOCKET_T::open(IBCS_RPC_SERVER,ep,a),IBCS_OK); EXPECT_EQ(IBCS_SOCKET_T::open(IBCS_RPC_SERVER,ep,b),IBCS_IO); EXPECT_FALSE(b);`
 - [ ] **红灯或负对照**　运行 `check_case T006`。同地址持有首个绑定再创建第二个，检查失败输出和首个 socket 可关闭。
-- [ ] **实现**　实现 `Socket::open`、析构、`close_normal`、`close_failure`。M6 取 context，先 LINGER=0，再 M、双 HWM，只有 REQ 设置 IMMEDIATE=1，卡端 bind，主控 connect。临时唯一所有者成功才移交。健康关闭先设有限 1000 ms，设置失败仍关闭。
+- [ ] **实现**　实现 `IBCS_SOCKET_T::open`、析构、`closeNormal`、`closeFailure`。M6 取 context，先 LINGER=0，再 M、双 HWM，只有 REQ 设置 IMMEDIATE=1，卡端 bind，主控 connect。临时唯一所有者成功才移交。健康关闭先设有限 1000 ms，设置失败仍关闭。
 - [ ] **复测**　`check_case T006` 退出 0，角色方向正确，重复绑定失败无半成品。
 - [ ] **重构与回归**　端口辅助在本机分配空闲端口，竞争时有限重选。覆盖 REP/PUSH 均绑定、REQ/PULL 均可离线打开。对有意制造的重复绑定不重选。复跑 `regress_host`。
 - [ ] **留证**　V-08、V-12、V-18、V-21，按约定保存 `T006/<运行号>/summary.md`，运行验证脚本及自测并更新断点。
@@ -427,9 +504,9 @@ ss -tnp
 
 **文件**　`src/channel.{hpp,cpp}`、`src/api.cpp`、`src/ibcs.map`、`tests/contract/lifetime.cpp`
 
-- [ ] **用例**　`Lifetime.Occupied`　`EXPECT_EQ(ibcs_open(&h,IBCS_RPC_CLIENT,uri),IBCS_INVALID); EXPECT_EQ(h,original); EXPECT_EQ(ibcs_close(&h),IBCS_OK); EXPECT_EQ(h,nullptr);`
+- [ ] **用例**　`Lifetime.Occupied`　`EXPECT_EQ(ibcsOpenChannel(&h,IBCS_RPC_CLIENT,uri),IBCS_INVALID); EXPECT_EQ(h,original); EXPECT_EQ(ibcsCloseChannel(&h),IBCS_OK); EXPECT_EQ(h,nullptr);`
 - [ ] **红灯或负对照**　运行 `check_case T007`。预先打开保存 original，再传已占用槽。外层空指针为 INVALID，第二次关闭空槽为 OK。
-- [ ] **实现**　M1 委托 `channel_open/channel_close`，复用全局句柄标签，成功转移 Endpoint、角色、阶段和唯一 Socket。各 noexcept 层就地映射异常，关闭先存状态再清槽。建立共享 ibcs，五名导出白名单，已实现的定义显式可见。未实现的入口不提供假成功桩，T009 前不交付。
+- [ ] **实现**　M1 委托 `openChannel/closeChannel`，复用全局句柄标签，成功转移 IBCS_ENDPOINT_T、角色、阶段和唯一 IBCS_SOCKET_T。各 noexcept 层就地映射异常，关闭先存状态再清槽。建立共享 ibcs，五名导出白名单，已实现的定义显式可见。未实现的入口不提供假成功桩，T009 前不交付。
 - [ ] **复测**　`check_case T007` 退出 0，合法开关、失败不改槽、空槽可重复关闭。
 - [ ] **重构与回归**　测非法角色、空端点、错误前缀和 bind 冲突，失败后原通道仍有效。公开头只通过 ibcs 传播，core 私有。复跑 `regress_host`。
 - [ ] **留证**　V-08、V-12、V-17，按约定保存 `T007/<运行号>/summary.md`，运行验证脚本及自测并更新断点。
@@ -439,9 +516,9 @@ ss -tnp
 
 **文件**　`src/transport.cpp`、`src/channel.cpp`、`src/api.cpp`、`tests/contract/stream.cpp`
 
-- [ ] **用例**　`Stream.Empty`　`EXPECT_EQ(ibcs_send(tx,nullptr,0,ms),IBCS_OK); EXPECT_EQ(ibcs_recv(rx,nullptr,0,&n,ms),IBCS_OK); EXPECT_EQ(n,0u);`
+- [ ] **用例**　`Stream.Empty`　`EXPECT_EQ(ibcsSendMessage(tx,nullptr,0,ms),IBCS_OK); EXPECT_EQ(ibcsRecvMessage(rx,nullptr,0,&n,ms),IBCS_OK); EXPECT_EQ(n,0u);`
 - [ ] **红灯或负对照**　运行 `check_case T008`。配对 PUSH/PULL 后验证空消息，未连接时立即发送返回 TIMEOUT。把有值 0 当未就绪会失败。
-- [ ] **实现**　实现 `Socket::send/recv`、`channel_send/channel_recv` 和两 C 入口的流路径。M1 清长度，M2 校验方向和上限，M3 用 dontwait、可变 poll 项及 chrono 毫秒重载。EAGAIN/EINTR/虚假就绪重算同一预算，接收先查 more 再比较容量，仅成功复制。
+- [ ] **实现**　实现 `IBCS_SOCKET_T::send/recv`、`sendMessage/recvMessage` 和两 C 入口的流路径。M1 清长度，M2 校验方向和上限，M3 用 dontwait、可变 poll 项及 chrono 毫秒重载。EAGAIN/EINTR/虚假就绪重算同一预算，接收先查 more 再比较容量，仅成功复制。
 - [ ] **复测**　`check_case T008` 退出 0，流方向、零长和内嵌零字节正确。
 - [ ] **重构与回归**　对无消息立即 recv 检查 TIMEOUT 和长度零，再传 41 00 FF 42。用两个独占线程及就绪同步，消除固定睡眠。PROTOCOL、IO、NOMEM 故障清理。复跑 `regress_host`。
 - [ ] **留证**　V-05、V-09、V-10、V-12、V-22，按约定保存 `T008/<运行号>/summary.md`，运行验证脚本及自测并更新断点。
@@ -451,9 +528,9 @@ ss -tnp
 
 **文件**　`src/channel.cpp`、`src/api.cpp`、`tests/contract/rpc.cpp`
 
-- [ ] **用例**　`Rpc.ShortRequest`　`ASSERT_EQ(ibcs_recv(rep,buf,3,&n,ms),IBCS_TOO_SMALL); EXPECT_EQ(n,4u); EXPECT_EQ(ibcs_recv(rep,buf,3,&n,0),IBCS_STATE);`
+- [ ] **用例**　`Rpc.ShortRequest`　`ASSERT_EQ(ibcsRecvMessage(rep,buf,3,&n,ms),IBCS_TOO_SMALL); EXPECT_EQ(n,4u); EXPECT_EQ(ibcsRecvMessage(rep,buf,3,&n,0),IBCS_STATE);`
 - [ ] **红灯或负对照**　运行 `check_case T009`。客户端发 4 字节，服务端仅 3 字节容量。验证哨兵、重复 recv 被拒、一次通用拒绝和下一笔正常应答。
-- [ ] **实现**　实现 `channel_call`、`ibcs_call` 及 REP 收发分支。共用一个 Deadline，按 M3 发送成功判提交。已提交超时丢弃旧 REQ，下次携原端点和选项重建。REP 收到 OK 或 TOO_SMALL 进待答，回复成功回待收，回复超时失效。
+- [ ] **实现**　实现 `callChannel`、`ibcsCallChannel` 及 REP 收发分支。共用一个 IBCS_DEADLINE_T，按 M3 发送成功判提交。已提交超时丢弃旧 REQ，下次携原端点和选项重建。REP 收到 OK 或 TOO_SMALL 进待答，回复成功回待收，回复超时失效。
 - [ ] **复测**　`check_case T009` 退出 0，一问一答，容量不足仍待答。
 - [ ] **重构与回归**　先测未收先答，待答时 INVALID/LIMIT 保持阶段，合法换答。客户端回复容量小 1 时不可重取，随后新请求应成功。确认五函数均有真实定义。复跑 `regress_host`。
 - [ ] **留证**　V-04、V-06、V-07、V-09、V-10、V-12，按约定保存 `T009/<运行号>/summary.md`，运行验证脚本及自测并更新断点。
@@ -463,7 +540,7 @@ ss -tnp
 
 **文件**　`tests/contract/arguments.cpp`、`src/api.cpp`、`src/channel.cpp`
 
-- [ ] **用例**　`Arguments.Guard`　`EXPECT_EQ(ibcs_recv(tx,buf,4,&n,0),IBCS_STATE); EXPECT_EQ(n,0u); EXPECT_EQ(buf[0],0xA5);`
+- [ ] **用例**　`Arguments.Guard`　`EXPECT_EQ(ibcsRecvMessage(tx,buf,4,&n,0),IBCS_STATE); EXPECT_EQ(n,0u); EXPECT_EQ(buf[0],0xA5);`
 - [ ] **红灯或负对照**　运行 `check_case T010`。为四个角色分别列出不合法的 call/send/recv。有效长度槽预置 99，检查错误路径清零。
 - [ ] **实现**　补齐 M1 非零长度空数据指针、必填长度槽和空句柄检查，M2 阶段守卫在网络操作前。用合法缓冲测试 M+1 本地拒绝，避免依赖越界读或已释放指针。
 - [ ] **复测**　`check_case T010` 退出 0，四角色拒绝非法操作，失败不写数据。
@@ -475,7 +552,7 @@ ss -tnp
 
 **文件**　`cmake/IBCSConfig.cmake.in`、`tests/contract/install.py`、`tests/contract/consumer/CMakeLists.txt`、`tests/contract/consumer/main.c`、`tests/contract/consumer/main.cpp`
 
-- [ ] **用例**　`Install.Exports`　`assert exported == {"ibcs_open","ibcs_close","ibcs_call","ibcs_send","ibcs_recv"}`
+- [ ] **用例**　`Install.Exports`　`assert exported == {"ibcsOpenChannel","ibcsCloseChannel","ibcsCallChannel","ibcsSendMessage","ibcsRecvMessage"}`
 - [ ] **红灯或负对照**　运行 `check_case T011`。先向全新前缀安装，调用方移除 src 和源码树搜索路径。缺符号、额外导出、泄漏私有头或动态库找错均失败。
 - [ ] **实现**　按 06 §3.2–3.5 安装共享库、两个头和 IBCS::ibcs 包。core 编译定义 PRIVATE，ibcs 使用 PUBLIC 且随导出传播。用 C11 和 C++17 分别按 03 §1 绑定五个准确类型的函数指针，逐项比角色和状态码。
 - [ ] **复测**　`check_case T011` 退出 0，只安装公开头和动态库，C/C++ 独立链接。
@@ -511,7 +588,7 @@ ss -tnp
 
 **文件**　`tests/support/fault_shim.cpp`、`tests/integration/fault.cpp`、`src/transport.cpp`、`src/channel.cpp`
 
-- [ ] **用例**　`Fault.Close`　`EXPECT_EQ(ibcs_close(&h),IBCS_IO); EXPECT_EQ(h,nullptr); EXPECT_EQ(hits,1);`
+- [ ] **用例**　`Fault.Close`　`EXPECT_EQ(ibcsCloseChannel(&h),IBCS_IO); EXPECT_EQ(h,nullptr); EXPECT_EQ(hits,1);`
 - [ ] **红灯或负对照**　运行 `check_case T014`。限定目标线程和健康关闭阶段，仅让正常 LINGER 设置失败一次。未命中也必须失败。
 - [ ] **实现**　为测试工具目标单独链接 dl，仅 WSL 子进程 LD_PRELOAD 加载 ibcs_fault_shim，按符号、线程、阶段、序号和 socket 选择一次故障，其他调用交给真实库。记录 errno 与次数。验证初次 zmq_socket 返回 ENOMEM 时 NOMEM、输出空，其他不可恢复错误 IO。
 - [ ] **复测**　`check_case T014` 退出 0，清理失败仍清槽，首次错误保留。

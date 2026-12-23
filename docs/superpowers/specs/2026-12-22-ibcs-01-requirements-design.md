@@ -33,11 +33,11 @@ D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　�
 
 ```text
 IBCS
- ├── ibcs_open()     打开通道
- ├── ibcs_close()    关闭通道
- ├── ibcs_call()     完成一次请求应答
- ├── ibcs_send()     发送应答或连续结果
- └── ibcs_recv()     接收请求或连续结果
+ ├── ibcsOpenChannel()     打开通道
+ ├── ibcsCloseChannel()    关闭通道
+ ├── ibcsCallChannel()     完成一次请求应答
+ ├── ibcsSendMessage()     发送应答或连续结果
+ └── ibcsRecvMessage()     接收请求或连续结果
           ↓
   cppzmq（zmq.hpp）
           ↓

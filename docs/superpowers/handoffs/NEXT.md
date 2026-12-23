@@ -5,7 +5,7 @@
 ## 通用接手提示词
 
 ```text
-请先读 AGENTS.md、docs/superpowers/handoffs/STATUS.md 与 docs/conventions.md（含 §5 编码规范），核对当前阶段、断点、审批记录和工作区状态；按 STATUS.md 的下一步与我的任务进入对应主题文档。只做本次授权范围，不覆盖已批准需求、设计或 ADR。所有阶段与子代理须参考 docs/conventions.md §5 编码规范。结束后更新 STATUS.md，运行 ./scripts/verify.sh，并报告检查范围与退出码。
+请先读 AGENTS.md、docs/superpowers/handoffs/STATUS.md 与 docs/conventions.md（§5 指向唯一编码规范 docs/coding-standard.md），核对当前阶段、断点、审批记录和工作区状态；按 STATUS.md 的下一步与我的任务进入对应主题文档。只做本次授权范围，不覆盖已批准需求、设计或 ADR。所有阶段与子代理须遵循 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md。结束后更新 STATUS.md，运行 ./scripts/verify.sh，并报告检查范围与退出码。
 ```
 
 <a id="step"></a>
@@ -27,7 +27,7 @@
 
 ```text
 @Superpowers 使用 superpowers:writing-plans，依据获批的 IBCS 设计、B05 和 ADR，一次生成完整开发计划表及各任务明细，直接保存至 docs/superpowers/plans/YYYY-MM-DD-ibcs-implementation.md。先查已有版本，避免重复生成或覆盖已审版本。本轮只写计划。
-按依赖顺序给每个可独立验收的任务分配稳定编号 T001 起。总表列出编号、交付行为、前置任务、涉及文件、R/S/V、验收条件和环境。每项明细写清接口、测试输入与断言、预期失败、最小实现、重构及回归命令、预期结果和证据路径。Global Constraints、任务说明与评审提示词均引用 docs/conventions.md §5。
+按依赖顺序给每个可独立验收的任务分配稳定编号 T001 起。总表列出编号、交付行为、前置任务、涉及文件、R/S/V、验收条件和环境。每项明细写清接口、测试输入与断言、预期失败、最小实现、重构及回归命令、预期结果和证据路径。Global Constraints、任务说明与评审提示词均引用 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md。
 按下表逐项核对覆盖。把构建、配置和文档配到需要它们的任务，按可验证行为拆分，不能把一整组当成一步。检查无遗漏、无循环依赖，标出未决分支和板端依赖。将计划路径、版本和待审状态写回 docs/superpowers/handoffs/STATUS.md，运行 ./scripts/verify.sh，报告结果后停止。
 ```
 
@@ -56,26 +56,26 @@
 ## D01 设计评审
 
 ```text
-请按 docs/superpowers/README.md 阅读D01 设计稿及 06 详细设计（顶部 status: approved）、当前需求基线和 ADR，并遵循 docs/conventions.md（含 §5 编码规范）；评审意见按 docs/requirements/audit-B01.md 的记录方式落盘；不改变 现有规格确认等级，不写入 产品验证项通过结论；除非我明确要求修订，否则不改设计正文结论。首轮问题单已关闭。详细评审见 docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md，按当前处理状态接续；处理时按单内“处理流程”逐项核实并更新状态，保留原意见，需用户裁决项先询问。完成后更新 STATUS.md 并运行 ./scripts/verify.sh。
+请按 docs/superpowers/README.md 阅读D01 设计稿及 06 详细设计（顶部 status: approved）、当前需求基线和 ADR，并遵循 docs/conventions.md（§5 指向唯一编码规范 docs/coding-standard.md）；评审意见按 docs/requirements/audit-B01.md 的记录方式落盘；不改变 现有规格确认等级，不写入 产品验证项通过结论；除非我明确要求修订，否则不改设计正文结论。首轮问题单已关闭。详细评审见 docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md，按当前处理状态接续；处理时按单内“处理流程”逐项核实并更新状态，保留原意见，需用户裁决项先询问。完成后更新 STATUS.md 并运行 ./scripts/verify.sh。
 ```
 
 <a id="plan"></a>
 ## 实施计划
 
 ```text
-确认相关 D01 设计已由我明确批准（规格顶部 status: approved 并记录批准日期与范围）后，使用 superpowers:writing-plans 在 docs/superpowers/plans/ 编写实施计划，引用获批的 R、S、V 与设计版本，写明要修改的文件、测试动作、期望结果和板端依赖；Global Constraints 须引用 docs/conventions.md §5 编码规范；未决事项保留分支。计划需另行交我审阅，获批前不写产品代码或构建配置。完成后更新 STATUS.md 并运行 ./scripts/verify.sh。
+确认相关 D01 设计已由我明确批准（规格顶部 status: approved 并记录批准日期与范围）后，使用 superpowers:writing-plans 在 docs/superpowers/plans/ 编写实施计划，引用获批的 R、S、V 与设计版本，写明要修改的文件、测试动作、期望结果和板端依赖；Global Constraints 须引用 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md；未决事项保留分支。计划需另行交我审阅，获批前不写产品代码或构建配置。完成后更新 STATUS.md 并运行 ./scripts/verify.sh。
 ```
 
 <a id="implement"></a>
 ## 实现与验证
 
 ```text
-仅在实施计划获批后执行。按计划实现，并按 docs/requirements/03-verification.md 记录证据（时间、代码版本、平台、输入、预期、实际、结论），证据路径写入清单。使用 Superpowers 执行时，任务 brief、实现子代理与评审子代理提示词须携带 docs/conventions.md §5 编码规范，评审须核对符合性。把实际构建与测试接入 ./scripts/verify.sh，同步更新 docs/build.md 与 docs/testing.md；报告时分开说明实际通过、失败、跳过与未执行范围，不得删减测试。完成后更新 STATUS.md 并运行 ./scripts/verify.sh 与 ./scripts/verify.sh --self-test。
+仅在实施计划获批后执行。按计划实现，并按 docs/requirements/03-verification.md 记录证据（时间、代码版本、平台、输入、预期、实际、结论），证据路径写入清单。使用 Superpowers 执行时，任务 brief、实现子代理与评审子代理提示词须携带 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md，评审须按规范 §10 清单及全文逐项核对符合性。把实际构建与测试接入 ./scripts/verify.sh，同步更新 docs/build.md 与 docs/testing.md；报告时分开说明实际通过、失败、跳过与未执行范围，不得删减测试。完成后更新 STATUS.md 并运行 ./scripts/verify.sh 与 ./scripts/verify.sh --self-test。
 ```
 
 <a id="close"></a>
 ## 收尾
 
 ```text
-确认全部 V 项已按 docs/requirements/03-verification.md 记录证据且无未决项后，把 STATUS.md 阶段表状态改为“已结束”，整理交接历史，遵循 docs/conventions.md §5 编码规范复查结果，运行 ./scripts/verify.sh 与 ./scripts/verify.sh --self-test，并报告检查范围与退出码。
+确认全部 V 项已按 docs/requirements/03-verification.md 记录证据且无未决项后，把 STATUS.md 阶段表状态改为“已结束”，整理交接历史，遵循 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md 复查结果，运行 ./scripts/verify.sh 与 ./scripts/verify.sh --self-test，并报告检查范围与退出码。
 ```

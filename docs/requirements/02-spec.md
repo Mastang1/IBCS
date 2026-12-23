@@ -8,10 +8,10 @@ B05 · 2026-12-22 · 面向机械臂与智能机器人。来源见 [用户原话
 
 | 规格 | 类别 | 输入依据 | ADR | 标题 | 可核对的要求 |
 |---|---|---|---|---|---|
-| R-23 | 硬性 | IN-25,IN-29 | 0003 | 公开通信 API | 首版有且仅有 `ibcs_open()`、`ibcs_close()`、`ibcs_call()`、`ibcs_send()`、`ibcs_recv()` 五个公开通信函数。分别负责打开、关闭、请求应答、发送、接收。启停、查询和推理复用这些函数。 |
+| R-23 | 硬性 | IN-25,IN-29,IN-47 | 0003 | 公开通信 API | 首版有且仅有 `ibcsOpenChannel()`、`ibcsCloseChannel()`、`ibcsCallChannel()`、`ibcsSendMessage()`、`ibcsRecvMessage()` 五个公开通信函数。分别负责打开、关闭、请求应答、发送、接收。启停、查询和推理复用这些函数。 |
 | R-24 | 硬性 | IN-02,IN-20,IN-30 | 0003 | 跨板技术栈 | 主控和卡端的请求应答与连续结果路径必须采用 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`，通过 PCIe 虚拟网卡通信。不得用直接调用 libzmq 的实现替代 cppzmq。 |
 
-[ADR-0003](../adr/0003-ibcs-api-and-tcp-stack.md) 记录决策边界。V-17 检查公开函数集合，V-18 检查实际依赖和传输。U09 选定方案 A。具体签名、角色与模式见 R-16、R-17、R-26 和 [ADR-0004](../adr/0004-channel-contract-and-boundaries.md)。
+[ADR-0003](../adr/0003-ibcs-api-and-tcp-stack.md) 记录决策边界。V-17 检查公开函数集合，V-18 检查实际依赖和传输。U09 选定方案 A。具体签名、角色与模式见 R-16、R-17、R-26 和 [ADR-0004](../adr/0004-channel-contract-and-boundaries.md)。U12（IN-47）确定以《辰至半导体嵌入式软件编程规范 V0.3》为唯一编码规范并优先于既有接口命名与类型；R-23、R-26 的输入依据随之补充 IN-47，公开函数名称与签名以接口设计 §1 为准。
 
 ## 首版强制测试门禁
 
@@ -76,13 +76,13 @@ B05 · 2026-12-22 · 面向机械臂与智能机器人。来源见 [用户原话
 
 | 规格 | 类别 | 输入依据 | ADR | 标题 | 可核对的要求 |
 |---|---|---|---|---|---|
-| R-26 | 决策 | IN-29,IN-30,IN-32 | 0003,0004 | C ABI 与角色 | 对外按接口设计 §1 固定五个函数的声明、类型及错误码，内部 C++。RPC_CLIENT 仅 call，RPC_SERVER 交替 recv 与 send，STREAM_TX 仅 send，STREAM_RX 仅 recv。每个角色可独立 open、close。 |
+| R-26 | 决策 | IN-29,IN-30,IN-32,IN-47 | 0003,0004 | C ABI 与角色 | 对外按接口设计 §1 固定五个函数的声明、类型及错误码，内部 C++。RPC_CLIENT 仅 call，RPC_SERVER 交替 recv 与 send，STREAM_TX 仅 send，STREAM_RX 仅 recv。每个角色可独立 open、close。 |
 | R-27 | 决策 | IN-12,IN-17,IN-32,IN-34,IN-35,IN-42,IN-43 | 0001,0002,0004,0005 | 职责边界 | 应用负责协议、算法状态、结果分发、有效性与业务重试决策。IBCS 负责通道、完整字节消息、等待预算和通信错误。传输队列、连接、I/O 交由 libzmq，TCP 负责有序字节流。入队不证明远端执行，超时不触发业务自动重放。库不承诺撤回命令、重启算法或裁定任务有效性。应用负责未决指令协调和旧结果隔离。 |
 | R-28 | 硬性 | IN-38,IN-44 | 0005 | 全局配置头 | ibcs_config.h 集中定义单帧字节上限、收发队列高水位、调用等待默认值及可替代 RESULT 的消费策略默认值。允许预处理阶段覆盖，非法配置拒绝构建。应用和库须使用匹配配置，保留五函数签名。 |
 | R-29 | 决策 | IN-12,IN-32,IN-46 | 0005 | 私有头必要性 | 只有证明 IBCS 自身的未满足职责才可增设私有头。现有五函数路径按单帧原样传递字节与长度，不强制 magic、版本、任务号、序号、时间戳、长度副本或 CRC。算法元数据由应用编码。 |
 | R-30 | 候选 | IN-06,IN-09,IN-37 | 0005 | 单次定位取帧条件 | 推荐到位后由 JOB 发起一次 RPC，卡端可从持续管线取得满足本次触发条件的观测，或触发新采集。无法证明合格时返回不可用。仅跟踪消费 RESULT。采集边界由业务评审，不固化到 IBCS。 |
 
-签名定义见[接口稿 §1](../superpowers/specs/2026-12-22-ibcs-03-interface-design.md)。七项裁剪的理由及重新评估条件见[架构稿 §3.1](../superpowers/specs/2026-12-22-ibcs-02-architecture-design.md)。Q4、Q10 将可配置范围限定到编译期设计。显式 timeout_ms 保持原义。具体边界见 [ADR-0005](../adr/0005-observation-and-recovery.md)。
+签名定义见[接口稿 §1](../superpowers/specs/2026-12-22-ibcs-03-interface-design.md)。七项裁剪的理由及重新评估条件见[架构稿 §3.1](../superpowers/specs/2026-12-22-ibcs-02-architecture-design.md)。Q4、Q10 将可配置范围限定到编译期设计。显式 timeoutMs 保持原义。具体边界见 [ADR-0005](../adr/0005-observation-and-recovery.md)。
 
 ### 交付与持续维护
 

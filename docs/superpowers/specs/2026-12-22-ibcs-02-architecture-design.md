@@ -16,7 +16,7 @@ D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　�
 
 ### 已确认的技术栈
 
-应用通过 `ibcs_open()`、`ibcs_close()`、`ibcs_call()`、`ibcs_send()`、`ibcs_recv()` 使用 IBCS（R-23）。两端统一采用 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`（R-24）。[cppzmq](https://github.com/zeromq/cppzmq) 以头文件方式接入并在实现中管理消息和 socket，链接 [libzmq](https://github.com/zeromq/libzmq) 负责 TCP 通信。构建与运行分别按 V-17、V-18 留证。
+应用通过 `ibcsOpenChannel()`、`ibcsCloseChannel()`、`ibcsCallChannel()`、`ibcsSendMessage()`、`ibcsRecvMessage()` 使用 IBCS（R-23）。两端统一采用 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`（R-24）。[cppzmq](https://github.com/zeromq/cppzmq) 以头文件方式接入并在实现中管理消息和 socket，链接 [libzmq](https://github.com/zeromq/libzmq) 负责 TCP 通信。构建与运行分别按 V-17、V-18 留证。
 
 曾比较过直接使用 libzmq C API 和裁剪其他高层框架。首版不再将它们作为替代 cppzmq 的实现路线。对外提供 C ABI，内部以 C++ 实现，在边界捕获异常。工具链版本、依赖版本、链接方式及 BSP 兼容性在构建评审中确定。
 
@@ -64,7 +64,7 @@ flowchart LR
 | cppzmq 与 libzmq | cppzmq 封装 libzmq，后者管理消息队列、连接及 I/O 线程 | 管理可恢复连接的重连。重连不保证补交旧任务或恢复算法 |
 | TCP 与 PCIe 虚拟网卡 | TCP 提供连接内有序字节流及传输重传，驱动管理网卡与设备恢复 | TCP 确认无法证明远端应用消费。设备复位后的恢复能力需结合驱动实测 |
 
-**实例隔离。** 进程内共用一个 libzmq context：首次 `ibcs_open` 时线程安全地惰性创建（如 `std::call_once`），各句柄独立拥有 socket，收发期间不持全局管理锁。`ibcs_close` 只关闭并销毁本句柄的 socket，任何路径都不调用 `zmq_ctx_term`；context、libzmq I/O 线程和独立 reaper 线程随进程存续，由进程退出回收。context 创建失败按接口 §4 映射为 `NOMEM` 或 `IO`，输出槽保持为空，无部分资源遗留。一个通道关闭或重建不得终止共享 context。禁止业务回调在底层 I/O 线程执行。
+**实例隔离。** 进程内共用一个 libzmq context：首次 `ibcsOpenChannel` 时线程安全地惰性创建（如 `std::call_once`），各句柄独立拥有 socket，收发期间不持全局管理锁。`ibcsCloseChannel` 只关闭并销毁本句柄的 socket，任何路径都不调用 `zmq_ctx_term`；context、libzmq I/O 线程和独立 reaper 线程随进程存续，由进程退出回收。context 创建失败按接口 §4 映射为 `NOMEM` 或 `IO`，输出槽保持为空，无部分资源遗留。一个通道关闭或重建不得终止共享 context。禁止业务回调在底层 I/O 线程执行。
 
 **消息边界。** 一次操作提交一条单帧二进制消息。IBCS 不添加算法 ID、工件号或序列化格式。专用端点标识交互类型，共用 JOB 时由应用编码操作类别、模板版本、任务标识与数据。跨板字段不包含本机指针，不依赖 C 结构体填充、枚举宽度或本机字节序。建议业务层采用定宽字段、显式长度与统一字节序。协议版本、字段分配和模型数据格式属于业务的后续工作。
 
@@ -107,7 +107,7 @@ R-29 仅约束应用可见载荷。TCP 字节流的消息分帧和 REQ/REP 信�
 ## 4　并发与资源模型
 
 - **并发单位**为通道。按 R-16，一个句柄自打开至关闭仅由一个线程调用。请求通道一次一笔调用。其他线程可并行使用各自的句柄。业务要停止阻塞循环时设置本地退出标志，所属线程在有限等待后自行关闭。禁止跨线程直接销毁正在使用的句柄。
-- **调用预算**从操作入口起按单调时钟计算，入口一次性得到饱和的单调时钟截止点（`uint64` 毫秒或纳秒）。每次可读、可写等待取剩余量并截到 `INT_MAX` 毫秒；`EAGAIN`、`EINTR` 或分片等待结束后按同一截止点重算，仅剩余 ≤0 时返回 `TIMEOUT`，`timeout_ms=0` 走非阻塞尝试。发送和接收不能各花完整预算。超时约束等待时间，不承诺调度、内存复制、算法完成的硬实时上限。
+- **调用预算**从操作入口起按单调时钟计算，入口一次性得到饱和的单调时钟截止点（`uint64` 毫秒或纳秒）。每次可读、可写等待取剩余量并截到 `INT_MAX` 毫秒；`EAGAIN`、`EINTR` 或分片等待结束后按同一截止点重算，仅剩余 ≤0 时返回 `TIMEOUT`，`timeoutMs=0` 走非阻塞尝试。发送和接收不能各花完整预算。超时约束等待时间，不承诺调度、内存复制、算法完成的硬实时上限。
 - **缓存边界**采用双端约定的应用最大单帧值 M 和有限收发高水位。所有 socket 在 bind/connect 前设置 `ZMQ_MAXMSGSIZE = M`（固定版本默认握手要求 38 ≤ M ≤ INT32_MAX）。发送前检查长度，超 M 返回 `LIMIT`。入站帧超过 M 时由 libzmq 丢弃并断开连接，不交付调用方，在无后续消息的独立用例中应用观察到 `TIMEOUT` 或 `IO`，不能指望收到业务错误回复。接收完整单帧后再与调用方容量比较，`TOO_SMALL` 仅指整帧 ≤M 但超过调用方容量。高水位在当前实现中取 1 至 INT32_MAX − 1，按完整消息计，不能限制未完成多帧的累计大小。详见接口 §6。实际内存还包含 TCP 缓冲、分配器、在途副本等。实测进程峰值和恢复时间后才能承诺上限。
 - **控制保护**采用独立处理路径，发送不能无限阻塞推理线程。接收停顿后是否替换尚未发送的观测由 R-18 决定。按 §3.1 裁剪库内机制，保留 libzmq 的 I/O 线程。
 

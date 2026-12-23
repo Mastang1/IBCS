@@ -88,6 +88,12 @@ def make_repo(root):
         shutil.copyfile(
             str(doc_format_src), str(root / "scripts" / "check_doc_code_format.py")
         )
+    coding_standard_src = REAL_ROOT / "scripts" / "check_coding_standard.py"
+    if coding_standard_src.is_file():
+        shutil.copyfile(
+            str(coding_standard_src),
+            str(root / "scripts" / "check_coding_standard.py"),
+        )
 
 
 def add_plan(root):
@@ -193,20 +199,42 @@ case("设计文档普通后续用语通过", 0,
 case("设计文档代码块内示例不误报", 0,
      setup=lambda r: set_spec(r, DRAFT_SPEC + "\n```text\n## 下一步\n```\n"))
 
-# C/C++ 基础静态规则与强制格式检查
+# C/C++ 基础静态规则、强制格式与编码规范机检
 CLEAN_CPP = "#ifndef DEMO_H\n#define DEMO_H\n#define DEMO_MAX (1U)\n#endif\n"
+DOC_OK_CPP = "int add(int a, int b)\n{\n    return a + b;\n}\n"
 case("自写 C++ 源码洁净通过", 0,
      setup=lambda r: write_text(Path(r) / "src/demo.cpp", CLEAN_CPP),
      contains="1 个文件")
 case("自写 C++ 源码格式合规通过", 0,
      setup=lambda r: write_text(Path(r) / "src/demo.cpp", CLEAN_CPP),
      contains="源码格式检查通过 (1 个文件)")
+case("编码规范机检通过", 0,
+     setup=lambda r: write_text(Path(r) / "src/demo.cpp", CLEAN_CPP),
+     contains="编码规范机检通过 (1 个文件)")
 case("自写 C++ 源码格式不合规失败", 1,
      setup=lambda r: write_text(Path(r) / "src/demo.cpp", "int  main( ){return 0;}\n"),
      contains="格式不符合")
+case("编码规范行宽超过 80 失败", 1,
+     setup=lambda r: write_text(
+         Path(r) / "src/demo.cpp",
+         'const char *longText = "' + "x" * 90 + '";\n'),
+     contains="行宽")
+case("编码规范禁止直接 printf 失败", 1,
+     setup=lambda r: write_text(
+         Path(r) / "src/demo.cpp",
+         'int main()\n{\n    printf("x\\n");\n    return 0;\n}\n'),
+     contains="禁止直接调用 printf")
+case("编码规范禁止 union 失败", 1,
+     setup=lambda r: write_text(
+         Path(r) / "src/demo.cpp", "union Data\n{\n    int a;\n};\n"),
+     contains="禁止使用 union")
+case("编码规范 C 文件禁止 // 注释失败", 1,
+     setup=lambda r: write_text(
+         Path(r) / "src/demo.h",
+         "#ifndef DEMO_H\n#define DEMO_H\n#define DEMO_MAX (1U)\n// note\n#endif\n"),
+     contains="C 文件禁止 // 注释")
 case("设计文档 C++ 代码块格式合规通过", 0,
-     setup=lambda r: set_spec(
-         r, DRAFT_SPEC + "\n```cpp\nint add(int a, int b) { return a + b; }\n```\n"),
+     setup=lambda r: set_spec(r, DRAFT_SPEC + "\n```cpp\n" + DOC_OK_CPP + "```\n"),
      contains="代码块格式通过")
 case("设计文档 C++ 代码块格式不合规失败", 1,
      setup=lambda r: set_spec(

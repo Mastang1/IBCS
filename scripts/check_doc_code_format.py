@@ -16,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 
+from check_coding_standard import CALL_PATTERNS, UNION_PATTERN, scan
+
 FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})\s*([A-Za-z0-9+_-]*)\s*$")
 C_LANGS = {"c", "cpp", "c++", "h", "hpp", "cc"}
 
@@ -94,6 +96,41 @@ def main():
                 )
                 for line in (result.stdout or "").strip().splitlines()[:5]:
                     print("  " + line)
+                errors += 1
+            rel = path.relative_to(root).as_posix()
+            for offset, block_line in enumerate(body):
+                if len(block_line) > 80:
+                    print(
+                        "FAIL: 设计文档 C/C++ 代码块行宽 {} 超过 80 字符: {}:{}".format(
+                            len(block_line), rel, line_no + 1 + offset
+                        )
+                    )
+                    errors += 1
+            stripped, line_comments = scan(
+                "\n".join(body) + "\n", lang in ("c", "h")
+            )
+            for offset, stripped_line in enumerate(stripped.splitlines()):
+                for name, pattern in CALL_PATTERNS:
+                    if pattern.search(stripped_line):
+                        print(
+                            "FAIL: 设计文档 C/C++ 代码块禁止直接调用 {}: {}:{}".format(
+                                name, rel, line_no + 1 + offset
+                            )
+                        )
+                        errors += 1
+                if UNION_PATTERN.search(stripped_line):
+                    print(
+                        "FAIL: 设计文档 C/C++ 代码块禁止使用 union: {}:{}".format(
+                            rel, line_no + 1 + offset
+                        )
+                    )
+                    errors += 1
+            for comment_line in line_comments:
+                print(
+                    "FAIL: 设计文档 C 代码块禁止 // 注释: {}:{}".format(
+                        rel, line_no + comment_line
+                    )
+                )
                 errors += 1
     if errors:
         print(

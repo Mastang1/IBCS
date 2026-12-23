@@ -1,0 +1,8 @@
+--- doc code blocks ---
+OK: 设计文档 C/C++ 代码块格式通过 (9 个代码块)
+doc_exit=0
+--- coding standard on sources ---
+OK: 编码规范机检通过 (5 个文件)
+std_exit=0
+--- clang-format source check ---
+fmt_exit=0

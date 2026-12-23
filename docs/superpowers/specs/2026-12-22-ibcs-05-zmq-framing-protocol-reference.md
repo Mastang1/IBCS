@@ -137,7 +137,7 @@ RPC 的帧 1 由 libzmq 的 REQ/REP 层添加并剥离（见 §4.2），应用�
 ### 4.3 PUSH/PULL：无信封单向流
 
 - **PUSH** 把消息轮询分发给各下游节点（load-balancer，[push.cpp:15-53](https://github.com/zeromq/libzmq/blob/v4.3.5/src/push.cpp#L15-L53)）；**PULL** 从各上游节点公平排队接收（fair-queued，[pull.cpp:15-53](https://github.com/zeromq/libzmq/blob/v4.3.5/src/pull.cpp#L15-L53)）。IBCS 每条通道只有一个对端，单管道下等价于先进先出。
-- PUSH/PULL 不添加任何信封或分隔帧：一次 IBCS `ibcs_send` 的单帧对应一个 ZMTP 消息帧；`ibcs_recv` 收到一个帧即一条应用消息。
+- PUSH/PULL 不添加任何信封或分隔帧：一次 IBCS `ibcsSendMessage` 的单帧对应一个 ZMTP 消息帧；`ibcsRecvMessage` 收到一个帧即一条应用消息。
 - 达到高水位时 PUSH 阻塞（或在设置了发送期限/非阻塞时返回 `EAGAIN`），不会丢弃消息；PULL 在静音状态下也阻塞（[zmq_socket(7)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_socket.txt) 的 PUSH/PULL 小节）。高水位按每个对端队列中的消息数计，不是字节数，且实际可排队的数量可能高于或低于设置值（[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt) 的 `ZMQ_SNDHWM`、`ZMQ_RCVHWM` 小节）。
 
 ### 4.4 多帧、截断与 IBCS 单帧契约
@@ -154,17 +154,17 @@ cppzmq 以头文件 `zmq.hpp` 接入，未单独链接库（架构 §1、ADR-000
 
 | IBCS 操作（接口 §1） | cppzmq 包装（v4.10.0） | 底层 libzmq 调用 | 在线协议上的体现 |
 |---|---|---|---|
-| `ibcs_open` | 创建 context / `socket_t(ctx, type)`，设置选项，`connect` 或 `bind` | `zmq_ctx_new`、`zmq_socket`、`zmq_setsockopt`、`zmq_connect`/`zmq_bind` | 连接建立；I/O 线程完成 Greeting 与 READY 握手 |
-| `ibcs_call`（RPC_CLIENT） | `send(const_buffer)` 后 `recv(message_t&)` | `zmq_send`，`zmq_msg_recv` | 发：空分隔帧 + 请求 body 帧；收：空分隔帧 + 应答 body 帧 |
-| `ibcs_recv`（RPC_SERVER） | `recv(message_t&)` | `zmq_msg_recv` | REP 已剥离分隔帧；得到请求 body 帧 |
-| `ibcs_send`（RPC_SERVER） | `send(const_buffer)` | `zmq_send` | 空分隔帧 + 应答 body 帧 |
-| `ibcs_send`（STREAM_TX） | `send(const_buffer)` | `zmq_send` | 单帧 body（无信封） |
-| `ibcs_recv`（STREAM_RX） | `recv(message_t&)` | `zmq_msg_recv` | 单帧 body（无信封） |
-| `ibcs_close` | 关闭并释放 socket 与本地资源 | `zmq_close` | 连接关闭；受 `ZMQ_LINGER` 影响 |
+| `ibcsOpenChannel` | 创建 context / `socket_t(ctx, type)`，设置选项，`connect` 或 `bind` | `zmq_ctx_new`、`zmq_socket`、`zmq_setsockopt`、`zmq_connect`/`zmq_bind` | 连接建立；I/O 线程完成 Greeting 与 READY 握手 |
+| `ibcsCallChannel`（RPC_CLIENT） | `send(const_buffer)` 后 `recv(message_t&)` | `zmq_send`，`zmq_msg_recv` | 发：空分隔帧 + 请求 body 帧；收：空分隔帧 + 应答 body 帧 |
+| `ibcsRecvMessage`（RPC_SERVER） | `recv(message_t&)` | `zmq_msg_recv` | REP 已剥离分隔帧；得到请求 body 帧 |
+| `ibcsSendMessage`（RPC_SERVER） | `send(const_buffer)` | `zmq_send` | 空分隔帧 + 应答 body 帧 |
+| `ibcsSendMessage`（STREAM_TX） | `send(const_buffer)` | `zmq_send` | 单帧 body（无信封） |
+| `ibcsRecvMessage`（STREAM_RX） | `recv(message_t&)` | `zmq_msg_recv` | 单帧 body（无信封） |
+| `ibcsCloseChannel` | 关闭并释放 socket 与本地资源 | `zmq_close` | 连接关闭；受 `ZMQ_LINGER` 影响 |
 
 - cppzmq 的 C++11 接口：`send(const_buffer)` 调用 `zmq_send`，`send(message_t&)` 调用 `zmq_msg_send`，`recv(message_t&)` 调用 `zmq_msg_recv`，`recv(mutable_buffer)` 调用 `zmq_recv`（[zmq.hpp:1967-1986](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L1967-L1986)、[2020-2047](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L2020-L2047)）。这些接口在 `EAGAIN` 时返回空 optional，其他错误抛出 `zmq::error_t`；`send_flags` 含 `dontwait`、`sndmore`，`recv_flags` 含 `dontwait`（[zmq.hpp:932-934](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L932-L934)、[1030-1059](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L1030-L1059)）。
 - M3 捕获 cppzmq 异常并按接口 §4 分类，M1 作 ABI 最后保护。`socket_t::close()` 返回 void，原生返回值仅用于断言（`refs/cppzmq/zmq.hpp:2219–2234`）。
-- 等待预算：libzmq 的 `ZMQ_RCVTIMEO`、`ZMQ_SNDTIMEO` 默认均为 `-1`（无限等待）（[options.cpp:192-193](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L192-L193)；[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L721-L735)）。接口 §3 规定 `timeout_ms` 由应用显式传入、按单调时钟计算整个操作预算。06 §5.6 选用 chrono 毫秒版 `poll` 与非阻塞收发。
+- 等待预算：libzmq 的 `ZMQ_RCVTIMEO`、`ZMQ_SNDTIMEO` 默认均为 `-1`（无限等待）（[options.cpp:192-193](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L192-L193)；[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L721-L735)）。接口 §3 规定 `timeoutMs` 由应用显式传入、按单调时钟计算整个操作预算。06 §5.6 选用 chrono 毫秒版 `poll` 与非阻塞收发。
 - 上表是沿用现行接口和 socket 模式推导的对应关系，用于说明中间层；具体实现计划在设计获批后另行编写（[设计入口](../README.md)）。
 
 ## 6　配置项与 libzmq 选项对照
@@ -175,7 +175,7 @@ cppzmq 以头文件 `zmq.hpp` 接入，未单独链接库（架构 §1、ADR-000
 |---|---|---|---|
 | `IBCS_MAX_MESSAGE_BYTES`（示例 4 MiB） | 双端约定的单帧上限 M；发送前检查长度，超 M 返回 `LIMIT`；实现以 `ZMQ_MAXMSGSIZE = M` 设置入站保护，入站超 M 断连且不交付（架构 §4） | 接收保护可用 `ZMQ_MAXMSGSIZE`，默认 `-1`（不限制）；超限会断连 | [options.cpp:191](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L191)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L514-L526)、[v2_decoder.cpp:67-81](https://github.com/zeromq/libzmq/blob/v4.3.5/src/v2_decoder.cpp#L67-L81) |
 | `IBCS_SNDHWM` / `IBCS_RCVHWM`（示例各 4） | 每方向每个对端的消息数高水位；当前设计取 1–2147483646 | `ZMQ_SNDHWM` / `ZMQ_RCVHWM` 默认 1000；0 表示无限制；实际队列数可能偏差 | [options.cpp:168-172](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L168-L172)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L696-L718) 与 [L948-L971](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L948-L971) |
-| `IBCS_DEFAULT_TIMEOUT_MS`（示例 1000） | 仅作应用传入 `timeout_ms` 的默认值；传 0 仍立即尝试；整个操作共享预算 | 不是 libzmq 选项；`ZMQ_RCVTIMEO` / `ZMQ_SNDTIMEO` 默认均为 `-1`（无限） | [options.cpp:192-193](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L192-L193)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L721-L735) |
+| `IBCS_DEFAULT_TIMEOUT_MS`（示例 1000） | 仅作应用传入 `timeoutMs` 的默认值；传 0 仍立即尝试；整个操作共享预算 | 不是 libzmq 选项；`ZMQ_RCVTIMEO` / `ZMQ_SNDTIMEO` 默认均为 `-1`（无限） | [options.cpp:192-193](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L192-L193)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L721-L735) |
 | `IBCS_RESULT_PREFER_LATEST` | 应用层对可替代 RESULT 的消费策略，只影响应用消费循环 | 无对应选项；`ZMQ_CONFLATE` 默认 false，只保留最后一条且与 IBCS 单帧契约/丢弃语义不同，不应混用 | [options.cpp:211](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L211)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L138-L153) |
 | 关闭等待（架构 §5） | 正常 close 使用内部固定有限 LINGER；超时丢弃、失效与重建等故障路径为 0；context 不终止 | `ZMQ_LINGER` 默认 `-1`（无限等待） | [options.cpp:184](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L184)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L484-L500) |
 | 连接端未上线（架构 §5） | `IBCS_RPC_CLIENT` 在 connect 前固定设置 `ZMQ_IMMEDIATE=1`；`STREAM_RX` 不需要，`STREAM_TX` 的 bind 侧无未连接管道 | `ZMQ_IMMEDIATE` 默认 0 | [options.cpp:195](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L195)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L432-L444) |
@@ -189,7 +189,7 @@ cppzmq 以头文件 `zmq.hpp` 接入，未单独链接库（架构 §1、ADR-000
 
 ## 7　完整走查与字节归属
 
-一条 RPC 请求（主控 `ibcs_call` → 卡端 `ibcs_recv` → `ibcs_send` → 主控返回）：
+一条 RPC 请求（主控 `ibcsCallChannel` → 卡端 `ibcsRecvMessage` → `ibcsSendMessage` → 主控返回）：
 
 ```mermaid
 sequenceDiagram
@@ -198,11 +198,11 @@ sequenceDiagram
   participant R as 卡端 IBCS RPC_SERVER（ZMQ_REP）
   participant B as 卡端应用
   Note over I,R: 连接建立后 libzmq 完成 Greeting + READY（应用不可见）
-  A->>I: ibcs_call(req, len, timeout_ms)
+  A->>I: ibcsCallChannel(req, len, timeoutMs)
   I->>R: 帧：空（MORE=1）+ 帧：req body
-  R->>B: ibcs_recv → 完整单帧 req
+  R->>B: ibcsRecvMessage → 完整单帧 req
   B->>R: 业务处理
-  B->>R: ibcs_send(reply)
+  B->>R: ibcsSendMessage(reply)
   R->>I: 帧：空（MORE=1）+ 帧：reply body
   I->>A: 返回 OK、reply 长度与字节
 ```
@@ -217,7 +217,7 @@ sequenceDiagram
 | 空分隔帧（`01 00`） | libzmq REP | 否 | 否 |
 | `reply` body 帧 | IBCS 透传应用字节 | 是 | 是，长度与字节原样 |
 
-流模式（`IBCS_STREAM_TX` → `IBCS_STREAM_RX`）更直接：每次 `ibcs_send` 产生一个 ZMTP 消息帧（无空分隔帧），`ibcs_recv` 消费该帧；收到 0 字节消息时线缆上是一个 `00 00` 帧。控制、任务、结果三类通道使用同一套帧格式，区别只在通道端点与负载的业务语义（架构 §2、 §3.3）。
+流模式（`IBCS_STREAM_TX` → `IBCS_STREAM_RX`）更直接：每次 `ibcsSendMessage` 产生一个 ZMTP 消息帧（无空分隔帧），`ibcsRecvMessage` 消费该帧；收到 0 字节消息时线缆上是一个 `00 00` 帧。控制、任务、结果三类通道使用同一套帧格式，区别只在通道端点与负载的业务语义（架构 §2、 §3.3）。
 
 **边界重申**：IBCS 不添加 magic、版本、任务号、序号、时间戳、长度副本或 CRC，也不把空消息解释成“无目标”（R-29、接口 §7）。上层看到的“单条消息”只含应用字节；ZMTP 的帧头、REQ/REP 的空分隔帧和握手/心跳命令都是底层协议封装，不属于 IBCS 应用载荷（V-22 的透明传输核对排除这些底层封装）。若将来启用 `ZMQ_REQ_CORRELATE` 或底层心跳，线缆上会出现额外协议帧，但仍由 libzmq 处理，不改变 IBCS 载荷边界；这类变更需按设计变更流程评审。
 

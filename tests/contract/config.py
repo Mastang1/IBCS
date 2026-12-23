@@ -109,14 +109,16 @@ def assert_source(language, expected, define_lines=(), include_config_header=Fal
         lines.append('{}(({}) == {}ULL, "{}");'.format(keyword, name, value, name))
     if include_config_header:
         lines.append(
-            "static_assert(ibcs::internal::kMaxMessageBytes == "
-            'static_cast<std::size_t>(IBCS_MAX_MESSAGE_BYTES), "M7 M");'
+            "static_assert(ibcs::internal::IBCS_CONFIG_MAX_MESSAGE_BYTES == "
+            'static_cast<std::uint32_t>(IBCS_MAX_MESSAGE_BYTES), "M7 M");'
         )
         lines.append(
-            'static_assert(ibcs::internal::kSndHwm == static_cast<int>(IBCS_SNDHWM), "M7 SNDHWM");'
+            'static_assert(ibcs::internal::IBCS_CONFIG_SNDHWM == '
+            'static_cast<std::uint32_t>(IBCS_SNDHWM), "M7 SNDHWM");'
         )
         lines.append(
-            'static_assert(ibcs::internal::kRcvHwm == static_cast<int>(IBCS_RCVHWM), "M7 RCVHWM");'
+            'static_assert(ibcs::internal::IBCS_CONFIG_RCVHWM == '
+            'static_cast<std::uint32_t>(IBCS_RCVHWM), "M7 RCVHWM");'
         )
     return "\n".join(lines) + "\n"
 

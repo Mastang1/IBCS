@@ -3,3 +3,7 @@
 /refs/libzmq/
 # 构建目录（主机与交叉构建树、验证临时产物）
 /build/
+
+# Python 缓存（测试/检查脚本导入产生）
+__pycache__/
+*.pyc

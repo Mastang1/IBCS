@@ -57,7 +57,7 @@ U11 已选择 DQ-1、DQ-2、DQ-3 的处理边界。见 [ADR-0005](../adr/0005-ob
 
 ## 文件维护
 
-- 所有 Superpowers 阶段与子代理（计划、实现、评审）在编码、写计划或评审前须参考 [协作约定与编码规范](../conventions.md) §5 编码规范；实施计划 Global Constraints、任务 brief 与子代理/评审提示词须携带该引用。
+- 所有 Superpowers 阶段与子代理（计划、实现、评审）在编码、写计划或评审前须参考 [协作约定与编码规范](../conventions.md) §5 与唯一编码规范[辰至半导体嵌入式软件编程规范 V0.3](../coding-standard.md)；实施计划 Global Constraints、任务 brief 与子代理/评审提示词须携带该引用，评审按规范 §10 清单及全文逐项核对。
 - `specs/` 存放按日期命名的设计。保留原始输入和稳定编号。新产品决策先记录依据，同步规格、相关场景与验证清单。设计文档遵循 Superpowers 约束与职责边界（不含后续计划、任务清单、进度/交接或实施计划），生成或修改后运行 `./scripts/verify.sh`；规则见 [conventions](../conventions.md) “编写或修改设计文档（Superpowers 规范）”。
 - `reviews/` 存放按日期命名的设计评审问题单，编号 `DR-xx` 稳定；处理沿用审核单记录方式并保留原意见，不改变确认等级。
 - `refs/` 存放固定版本外部参考源码（来源清单见 [refs/README.md](../../refs/README.md)，源码目录由 `.gitignore` 排除），仅供查阅，不进入提交、构建与测试。

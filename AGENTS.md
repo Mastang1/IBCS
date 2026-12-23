@@ -38,7 +38,7 @@
 |---|---|
 | 进度、当前阶段与交接历史 | [handoffs/STATUS.md](docs/superpowers/handoffs/STATUS.md) |
 | 交接指南、新会话/阶段提示词 | [handoffs/README.md](docs/superpowers/handoffs/README.md) · [NEXT.md](docs/superpowers/handoffs/NEXT.md) |
-| 协作约定、红线与编码规范 | [conventions.md](docs/conventions.md) |
+| 协作约定、红线与编码规范 | [conventions.md](docs/conventions.md) · [coding-standard.md](docs/coding-standard.md) |
 | 需求与设计审批流程 | [architecture.md](docs/architecture.md) |
 | 验证入口、依赖与退出码 | [build.md](docs/build.md) |
 | 当前检查范围与后续产品测试 | [testing.md](docs/testing.md) |
@@ -70,8 +70,8 @@
 
 - 设计文档（`docs/superpowers/specs/`）遵循 Superpowers 约束：保留 `date` 与唯一 `status` 元数据，只写设计职责内内容，不包含后续计划、任务清单、进度/交接或实施计划；生成或修改后运行 `./scripts/verify.sh`（含设计文档元数据与职责边界检查），细节见 [conventions.md](docs/conventions.md)。
 - 唯一验证入口为仓库根目录 Bash：`./scripts/verify.sh`；改动验证逻辑后运行 `./scripts/verify.sh --self-test`。报告检查范围与退出码，并与产品测试分开说明。
-- 代码格式为强制规则（[conventions.md](docs/conventions.md) §5）：自写 C/C++ 源文件与设计文档 `docs/superpowers/specs/*.md` 的 C/C++ 代码块须符合仓库根 `.clang-format`，由 `./scripts/verify.sh` 运行 `clang-format --dry-run --Werror` 强制检查（缺工具退出 2）；公开头须与设计文档代码块逐字一致并同步格式。
-- Superpowers 各阶段及子代理（计划、实现、评审）须参考 [conventions.md](docs/conventions.md) §5 编码规范；实施计划 Global Constraints、任务 brief 与子代理/评审提示词须携带该引用。
+- 代码格式为强制规则（[conventions.md](docs/conventions.md) §5）：唯一编码规范为[辰至半导体嵌入式软件编程规范 V0.3](docs/coding-standard.md)，自写 C/C++ 源文件与设计文档 C/C++ 代码块须符合仓库根 `.clang-format`（4 空格、80 列、Allman、无 TAB），由 `./scripts/verify.sh` 强制检查格式与可机检规则（缺 clang-format 退出 2）；公开头与设计文档代码块同步维护。
+- Superpowers 各阶段及子代理（计划、实现、评审）须参考 [conventions.md](docs/conventions.md) §5 与唯一编码规范[辰至半导体嵌入式软件编程规范 V0.3](docs/coding-standard.md)；实施计划 Global Constraints、任务 brief 与子代理/评审提示词须携带该引用，评审按规范 §10 清单逐项核对。
 - 测试环境：所有测试用例的开发、构建与模拟测试运行在当前 Windows 主机的 WSL2 `Ubuntu-22.04` 内完成，模拟测试通过本地网络 IP 经 TCP 通信；环境快照与边界见 [testing.md](docs/testing.md)。
 - 需求或文档变更沿 U ↔ IN ↔ R ↔ V 核对影响，保留历史编号与旧证据；追溯矩阵由 `python docs/requirements/check.py` 校验，仅在核对语义后按 [requirements/README.md](docs/requirements/README.md) 重建，不手改。
 - 每步提交：完成后更新 STATUS.md、写入 `<git-dir>/ibcs-step.json`（`task`/`title`/`features`/`evidence`）；Claude Code 由 `.claude/settings.json` 的 Stop hook 调用 `.claude/hooks/step_commit.py` 自动验证、提交并 push，其他 Agent 按 [conventions.md](docs/conventions.md)“每步提交与推送”同格式显式执行。
