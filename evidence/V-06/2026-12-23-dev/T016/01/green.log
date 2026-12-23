@@ -1,0 +1,193 @@
+# T016 green log
+## host configure and build
+command: cmake -S . -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=/home/tangyp/ibcs-deps/host -DIBCS_BUILD_TESTS=ON
+configure_exit=0
+command: cmake --build build/host
+build_exit=0
+## check_case T016
+command: cmake --build build/host; ctest -N -R '^T016$'; ctest -V -R '^T016$' --output-on-failure
+check_case_T016_exit=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: T016
+
+15: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs_fault_shim.so" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests" "--gtest_filter=Rebuild.*"
+15: Test timeout computed to be: 120
+15: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+15: Note: Google Test filter = Rebuild.*
+15: [==========] Running 4 tests from 1 test suite.
+15: [----------] Global test environment set-up.
+15: [----------] 4 tests from Rebuild
+15: [ RUN      ] Rebuild.LateA
+15: [rebuild] LateA events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4],reply@2[0,4],request@1[0,4],execute@1[0,4],reply@1[-1,4]
+15: [       OK ] Rebuild.LateA (279 ms)
+15: [ RUN      ] Rebuild.LateReply
+15: [rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+15: [       OK ] Rebuild.LateReply (281 ms)
+15: [ RUN      ] Rebuild.Fault
+15: [       OK ] Rebuild.Fault (640 ms)
+15: [ RUN      ] Rebuild.Budget
+15: [rebuild] Budget budget_ms=500 elapsed_us=509555 waits=284ms@216713us,283ms@217378us
+15: [rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+15: [       OK ] Rebuild.Budget (725 ms)
+15: [----------] 4 tests from Rebuild (1926 ms total)
+15: 
+15: [----------] Global test environment tear-down
+15: [==========] 4 tests from 1 test suite ran. (1926 ms total)
+15: [  PASSED  ] 4 tests.
+1/1 Test #15: T016 .............................   Passed    1.95 sec
+
+The following tests passed:
+	T016
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   1.97 sec
+## repeated timing stability
+command: ctest -R '^T016$' --repeat until-fail:5 --output-on-failure
+repeat_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 15: T016
+    Test #15: T016 .............................   Passed    1.90 sec
+    Start 15: T016
+    Test #15: T016 .............................   Passed    1.94 sec
+    Start 15: T016
+    Test #15: T016 .............................   Passed    1.93 sec
+    Start 15: T016
+    Test #15: T016 .............................   Passed    1.92 sec
+    Start 15: T016
+1/1 Test #15: T016 .............................   Passed    1.95 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   9.69 sec
+## regress_host
+command: cmake --build build/host; cd build/host; ctest -N; ctest --output-on-failure
+regress_build_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T013
+
+Total Tests: 16
+regress_host_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/16 Test  #1: T001 .............................   Passed    4.32 sec
+      Start  2: T002
+ 2/16 Test  #2: T002 .............................   Passed   14.52 sec
+      Start  3: T003
+ 3/16 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/16 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/16 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/16 Test  #6: T006 .............................   Passed    0.03 sec
+      Start  7: T007
+ 7/16 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/16 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/16 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/16 Test #10: T010 .............................   Passed    0.14 sec
+      Start 11: T011
+11/16 Test #11: T011 .............................   Passed   14.49 sec
+      Start 12: T012
+12/16 Test #12: T012 .............................   Passed    0.55 sec
+      Start 13: T014
+13/16 Test #13: T014 .............................   Passed    0.23 sec
+      Start 14: T015
+14/16 Test #14: T015 .............................   Passed    1.14 sec
+      Start 15: T016
+15/16 Test #15: T016 .............................   Passed    1.95 sec
+      Start 16: T013
+16/16 Test #16: T013 .............................   Passed    3.44 sec
+
+100% tests passed, 0 tests failed out of 16
+
+Total Test time (real) =  41.30 sec
+## build/m38 minimal boundary tree
+command: cmake -S . -B build/m38 -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=/home/tangyp/ibcs-deps/host -DIBCS_BUILD_TESTS=ON -DIBCS_MAX_MESSAGE_BYTES=38
+m38_config_exit=0
+command: cmake --build build/m38
+m38_build_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+command: ctest -V -R '^T013$' --output-on-failure
+m38_check_case_T013_exit=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (419 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (326 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (726 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (638 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (509 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (357 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (410 ms)
+1: [----------] 7 tests from Frame (3388 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3388 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.50 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.52 sec
+m38_forbidden_target_scan=none

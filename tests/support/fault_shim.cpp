@@ -13,6 +13,7 @@
  * History:     2026-12-23  T014  symbol, thread, phase, sequence and
  *                                 socket one-shot fault injection.
  *              2026-12-23  T015  poll/connect interception and call log.
+ *              2026-12-23  T016  delayed pass-through injection mode.
  **********************************************************************/
 #include "fault_shim.hpp"
 
@@ -357,6 +358,19 @@ std::int32_t injectPoll(const IBCS_FAULT_CALL_T &call, zmq_pollitem_t *items,
     return (nitems > 0) ? nitems : 0;
 }
 
+/*
+ * Function Name:    delayOnly
+ * Input:            call - captured call data with injection decision.
+ * Output:           none
+ * Returns:          True when the rule delays a real pass-through call.
+ * Description:      Identify the delayed pass-through mode that applies
+ *                   the configured delay without replacing the real call.
+ */
+bool delayOnly(const IBCS_FAULT_CALL_T &call) noexcept
+{
+    return call.inject && (ibcstest::IBCS_FAULT_INJECT_DELAY == call.ruleMode);
+}
+
 }  // namespace
 
 extern "C" void *zmq_socket(void *context, int type)
@@ -370,12 +384,16 @@ extern "C" void *zmq_socket(void *context, int type)
     }
     const IBCS_FAULT_CALL_T call =
         beginCall(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET, nullptr, -1, 0);
-    if (call.inject)
+    if (call.inject && !delayOnly(call))
     {
         applyDelay(call);
         recordEvent(call, -1);
         errno = call.errorNumber;
         return nullptr;
+    }
+    if (delayOnly(call))
+    {
+        applyDelay(call);
     }
     void *const handle = fn(context, type);
     const int savedErrno = errno;
@@ -408,12 +426,16 @@ extern "C" int zmq_setsockopt(void *socket, int option, const void *value,
         beginCall(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT, socket,
                   static_cast<std::int64_t>(option),
                   static_cast<std::int64_t>(optionValue));
-    if (call.inject)
+    if (call.inject && !delayOnly(call))
     {
         applyDelay(call);
         recordEvent(call, -1);
         errno = call.errorNumber;
         return -1;
+    }
+    if (delayOnly(call))
+    {
+        applyDelay(call);
     }
     const int result = fn(socket, option, value, valueLen);
     const int savedErrno = errno;
@@ -434,12 +456,16 @@ extern "C" int zmq_send(void *socket, const void *data, std::size_t len,
     }
     const IBCS_FAULT_CALL_T call =
         beginCall(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND, socket, -1, 0);
-    if (call.inject)
+    if (call.inject && !delayOnly(call))
     {
         applyDelay(call);
         recordEvent(call, -1);
         errno = call.errorNumber;
         return -1;
+    }
+    if (delayOnly(call))
+    {
+        applyDelay(call);
     }
     const int result = fn(socket, data, len, flags);
     const int savedErrno = errno;
@@ -459,12 +485,16 @@ extern "C" int zmq_msg_recv(zmq_msg_t *message, void *socket, int flags)
     }
     const IBCS_FAULT_CALL_T call =
         beginCall(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV, socket, -1, 0);
-    if (call.inject)
+    if (call.inject && !delayOnly(call))
     {
         applyDelay(call);
         recordEvent(call, -1);
         errno = call.errorNumber;
         return -1;
+    }
+    if (delayOnly(call))
+    {
+        applyDelay(call);
     }
     const int result = fn(message, socket, flags);
     const int savedErrno = errno;
@@ -484,12 +514,16 @@ extern "C" int zmq_connect(void *socket, const char *address)
     }
     const IBCS_FAULT_CALL_T call =
         beginCall(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_CONNECT, socket, -1, 0);
-    if (call.inject)
+    if (call.inject && !delayOnly(call))
     {
         applyDelay(call);
         recordEvent(call, -1);
         errno = call.errorNumber;
         return -1;
+    }
+    if (delayOnly(call))
+    {
+        applyDelay(call);
     }
     const int result = fn(socket, address);
     const int savedErrno = errno;
@@ -518,7 +552,7 @@ extern "C" int zmq_poll(zmq_pollitem_t *items, int nitems, long timeout)
     const IBCS_FAULT_CALL_T call =
         beginCall(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_POLL, socket,
                   static_cast<std::int64_t>(timeout), eventMask);
-    if (call.inject)
+    if (call.inject && !delayOnly(call))
     {
         const std::int32_t outcome = injectPoll(call, items, nitems);
         recordEvent(call, outcome);
@@ -528,6 +562,10 @@ extern "C" int zmq_poll(zmq_pollitem_t *items, int nitems, long timeout)
             errno = call.errorNumber;
         }
         return outcome;
+    }
+    if (delayOnly(call))
+    {
+        applyDelay(call);
     }
     const int result = fn(items, nitems, timeout);
     const int savedErrno = errno;
@@ -567,12 +605,19 @@ extern "C" bool ibcs_fault_arm(const ibcstest::IBCS_FAULT_RULE_T *rule)
         (rule->symbol < ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET) ||
         (rule->symbol > ibcstest::IBCS_FAULT_SYMBOL_LAST) ||
         (0U == rule->threadId) || (0U == rule->sequence) ||
-        (rule->mode > ibcstest::IBCS_FAULT_INJECT_POLL_READY) ||
+        (rule->mode > ibcstest::IBCS_FAULT_INJECT_DELAY) ||
         (rule->delayMs > IBCS_FAULT_MAX_DELAY_MS))
     {
         return false;
     }
-    if (ibcstest::IBCS_FAULT_SYMBOL_ZMQ_POLL == rule->symbol)
+    if (ibcstest::IBCS_FAULT_INJECT_DELAY == rule->mode)
+    {
+        if (0U == rule->delayMs)
+        {
+            return false;
+        }
+    }
+    else if (ibcstest::IBCS_FAULT_SYMBOL_ZMQ_POLL == rule->symbol)
     {
         if ((ibcstest::IBCS_FAULT_INJECT_ERRNO == rule->mode) &&
             (rule->errorNumber <= 0))

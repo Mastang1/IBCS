@@ -1,0 +1,213 @@
+== libibcs exports ==
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+exports_rc=0
+== integration NEEDED ==
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+integration_needed_rc=0
+== integration NEEDED shim check ==
+integration_links_shim=no
+== shim NEEDED ==
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+== shim symbols ==
+_ZNKSt6atomicIPFPvS0_iEE4loadESt12memory_order
+_ZNKSt6atomicIPFiP14zmq_pollitem_tilEE4loadESt12memory_order
+_ZNKSt6atomicIPFiP9zmq_msg_tPviEE4loadESt12memory_order
+_ZNKSt6atomicIPFiPvPKcEE4loadESt12memory_order
+_ZNKSt6atomicIPFiPvPKvmiEE4loadESt12memory_order
+_ZNKSt6atomicIPFiPviPKvmEE4loadESt12memory_order
+_ZNKSt6chrono10time_pointINS_3_V212steady_clockENS_8durationIlSt5ratioILl1ELl1000000000EEEEE16time_since_epochEv
+_ZNKSt6chrono8durationIlSt5ratioILl1ELl1000000000EEE5countEv
+_ZNKSt6chrono8durationIlSt5ratioILl1ELl1000EEE5countEv
+_ZNKSt6chrono8durationIlSt5ratioILl1ELl1EEE5countEv
+_ZNSt10lock_guardISt5mutexEC1ERS0_
+_ZNSt10lock_guardISt5mutexEC2ERS0_
+_ZNSt10lock_guardISt5mutexED1Ev
+_ZNSt10lock_guardISt5mutexED2Ev
+_ZNSt11this_thread9sleep_forIlSt5ratioILl1ELl1000EEEEvRKNSt6chrono8durationIT_T0_EE
+_ZNSt12__mutex_baseC1Ev
+_ZNSt12__mutex_baseC2Ev
+_ZNSt13__atomic_baseIPFPvS0_iEEC1ES2_
+_ZNSt13__atomic_baseIPFPvS0_iEEC2ES2_
+_ZNSt13__atomic_baseIPFiP14zmq_pollitem_tilEEC1ES3_
+_ZNSt13__atomic_baseIPFiP14zmq_pollitem_tilEEC2ES3_
+_ZNSt13__atomic_baseIPFiP9zmq_msg_tPviEEC1ES4_
+_ZNSt13__atomic_baseIPFiP9zmq_msg_tPviEEC2ES4_
+_ZNSt13__atomic_baseIPFiPvPKcEEC1ES4_
+_ZNSt13__atomic_baseIPFiPvPKcEEC2ES4_
+_ZNSt13__atomic_baseIPFiPvPKvmiEEC1ES4_
+_ZNSt13__atomic_baseIPFiPvPKvmiEEC2ES4_
+_ZNSt13__atomic_baseIPFiPviPKvmEEC1ES4_
+_ZNSt13__atomic_baseIPFiPviPKvmEEC2ES4_
+_ZNSt5mutex4lockEv
+_ZNSt5mutex6unlockEv
+_ZNSt5mutexC1Ev
+_ZNSt5mutexC2Ev
+_ZNSt6atomicIPFPvS0_iEE5storeES2_St12memory_order
+_ZNSt6atomicIPFPvS0_iEEC1ES2_
+_ZNSt6atomicIPFPvS0_iEEC2ES2_
+_ZNSt6atomicIPFiP14zmq_pollitem_tilEE5storeES3_St12memory_order
+_ZNSt6atomicIPFiP14zmq_pollitem_tilEEC1ES3_
+_ZNSt6atomicIPFiP14zmq_pollitem_tilEEC2ES3_
+_ZNSt6atomicIPFiP9zmq_msg_tPviEE5storeES4_St12memory_order
+_ZNSt6atomicIPFiP9zmq_msg_tPviEEC1ES4_
+_ZNSt6atomicIPFiP9zmq_msg_tPviEEC2ES4_
+_ZNSt6atomicIPFiPvPKcEE5storeES4_St12memory_order
+_ZNSt6atomicIPFiPvPKcEEC1ES4_
+_ZNSt6atomicIPFiPvPKcEEC2ES4_
+_ZNSt6atomicIPFiPvPKvmiEE5storeES4_St12memory_order
+_ZNSt6atomicIPFiPvPKvmiEEC1ES4_
+_ZNSt6atomicIPFiPvPKvmiEEC2ES4_
+_ZNSt6atomicIPFiPviPKvmEE5storeES4_St12memory_order
+_ZNSt6atomicIPFiPviPKvmEEC1ES4_
+_ZNSt6atomicIPFiPviPKvmEEC2ES4_
+_ZNSt6chrono13duration_castINS_8durationIlSt5ratioILl1ELl1000000000EEEElS2_ILl1ELl1000EEEENSt9enable_ifIXsrNS_13__is_durationIT_EE5valueES8_E4typeERKNS1_IT0_T1_EE
+_ZNSt6chrono13duration_castINS_8durationIlSt5ratioILl1ELl1000000000EEEElS3_EENSt9enable_ifIXsrNS_13__is_durationIT_EE5valueES7_E4typeERKNS1_IT0_T1_EE
+_ZNSt6chrono13duration_castINS_8durationIlSt5ratioILl1ELl1000EEEElS2_ILl1ELl1EEEENSt9enable_ifIXsrNS_13__is_durationIT_EE5valueES8_E4typeERKNS1_IT0_T1_EE
+_ZNSt6chrono13duration_castINS_8durationIlSt5ratioILl1ELl1EEEElS2_ILl1ELl1000EEEENSt9enable_ifIXsrNS_13__is_durationIT_EE5valueES8_E4typeERKNS1_IT0_T1_EE
+_ZNSt6chrono15duration_valuesIlE4zeroEv
+_ZNSt6chrono20__duration_cast_implINS_8durationIlSt5ratioILl1ELl1000000000EEEES2_ILl1000000ELl1EElLb0ELb1EE6__castIlS2_ILl1ELl1000EEEES4_RKNS1_IT_T0_EE
+_ZNSt6chrono20__duration_cast_implINS_8durationIlSt5ratioILl1ELl1000000000EEEES2_ILl1ELl1EElLb1ELb1EE6__castIlS3_EES4_RKNS1_IT_T0_EE
+_ZNSt6chrono20__duration_cast_implINS_8durationIlSt5ratioILl1ELl1000EEEES2_ILl1000ELl1EElLb0ELb1EE6__castIlS2_ILl1ELl1EEEES4_RKNS1_IT_T0_EE
+_ZNSt6chrono20__duration_cast_implINS_8durationIlSt5ratioILl1ELl1EEEES2_ILl1ELl1000EElLb1ELb0EE6__castIlS5_EES4_RKNS1_IT_T0_EE
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1000000000EEEC1IlvEERKT_
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEE4zeroEv
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC1IjvEERKT_
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC1IlS1_ILl1ELl1EEvEERKNS0_IT_T0_EE
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC1IlvEERKT_
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC2IjvEERKT_
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC2IlS1_ILl1ELl1EEvEERKNS0_IT_T0_EE
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1000EEEC2IlvEERKT_
+_ZNSt6chrono8durationIlSt5ratioILl1ELl1EEEC1IlvEERKT_
+_ZNSt6chronoleIlSt5ratioILl1ELl1000EElS2_EEbRKNS_8durationIT_T0_EERKNS3_IT1_T2_EE
+_ZNSt6chronoltIlSt5ratioILl1ELl1000EElS2_EEbRKNS_8durationIT_T0_EERKNS3_IT1_T2_EE
+_ZNSt6chronomiIlSt5ratioILl1ELl1000EElS1_ILl1ELl1EEEENSt11common_typeIJNS_8durationIT_T0_EENS5_IT1_T2_EEEE4typeERKS8_RKSB_
+_ZStanSt12memory_orderSt23__memory_order_modifier
+ibcs_fault_arm
+ibcs_fault_call_count
+ibcs_fault_current_thread
+ibcs_fault_disarm
+ibcs_fault_event_at
+ibcs_fault_event_count
+ibcs_fault_hit_count
+ibcs_fault_last_hit
+ibcs_fault_last_socket
+ibcs_fault_reset
+ibcs_fault_set_phase
+zmq_connect
+zmq_msg_recv
+zmq_poll
+zmq_send
+zmq_setsockopt
+zmq_socket
+== product/public references to shim or delay_peer ==
+forbidden_reference=no
+== install target rules ==
+208:install(TARGETS ibcs EXPORT IBCSTargets
+212:install(FILES include/ibcs.h include/ibcs_config.h DESTINATION include)
+213:install(EXPORT IBCSTargets
+221:install(FILES "${CMAKE_CURRENT_BINARY_DIR}/IBCSConfig.cmake"
+== fresh install prefix ==
+install_rc=0
+/tmp/t016-stage/include/ibcs.h
+/tmp/t016-stage/include/ibcs_config.h
+/tmp/t016-stage/lib/cmake/IBCS/IBCSConfig.cmake
+/tmp/t016-stage/lib/cmake/IBCS/IBCSTargets-debug.cmake
+/tmp/t016-stage/lib/cmake/IBCS/IBCSTargets.cmake
+/tmp/t016-stage/lib/libibcs.so
+== default ctest list ==
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T013
+
+Total Tests: 16
+== m38 ctest list ==
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+== m38 forbidden target scan ==
+m38_forbidden_targets=no
+== protected path diff ==
+warning: LF will be replaced by CRLF in docs/requirements/01-input.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/04-trace.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/audit-B01.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/check.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/review-B01.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/plans/2026-12-23-ibcs-implementation.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/plans/README.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/specs/2026-12-22-ibcs-05-zmq-framing-protocol-reference.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in include/ibcs.h.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in include/ibcs_config.h.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/check_coding_standard.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/check_doc_code_format.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/selftest_verify.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/verify.sh.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/api.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/channel.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/channel.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/config.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/context.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/context.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/deadline.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/deadline.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/endpoint.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/endpoint.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/ibcs.map.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/transport.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/transport.hpp.
+The file will have its original line endings in your working directory
+protected_diff_exit=0
+== parent LD_PRELOAD ==
+LD_PRELOAD=<unset>
+== delay_peer compiled only in integration target ==
+delay_peer_target_scan=ok

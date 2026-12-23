@@ -12,6 +12,7 @@
  * Description: Test-only LD_PRELOAD fault injection shim interface.
  * History:     2026-12-23  T014  initial rule, hit and control interface.
  *              2026-12-23  T015  poll injection modes and call event log.
+ *              2026-12-23  T016  delayed pass-through injection mode.
  **********************************************************************/
 #ifndef IBCS_TESTS_SUPPORT_FAULT_SHIM_HPP
 #define IBCS_TESTS_SUPPORT_FAULT_SHIM_HPP
@@ -46,9 +47,10 @@ enum IBCS_FAULT_PHASE_E : std::uint32_t
 /* Result selected for one matched fault injection. */
 enum IBCS_FAULT_INJECT_E : std::uint32_t
 {
-    IBCS_FAULT_INJECT_ERRNO = 0U,     /* Return -1 with the rule errno. */
-    IBCS_FAULT_INJECT_POLL_ZERO = 1U, /* Poll returns 0 after the delay. */
-    IBCS_FAULT_INJECT_POLL_READY = 2U /* Poll reports spurious readiness. */
+    IBCS_FAULT_INJECT_ERRNO = 0U,      /* Return -1 with the rule errno. */
+    IBCS_FAULT_INJECT_POLL_ZERO = 1U,  /* Poll returns 0 after the delay. */
+    IBCS_FAULT_INJECT_POLL_READY = 2U, /* Poll reports spurious readiness. */
+    IBCS_FAULT_INJECT_DELAY = 3U       /* Delay, then perform the real call. */
 };
 
 /* One-shot fault rule matched against one intercepted call. */
@@ -61,7 +63,7 @@ struct IBCS_FAULT_RULE_T
     std::uint32_t phase;      /* Required operation phase value. */
     std::int32_t errorNumber; /* Errno returned for ERRNO injections. */
     std::uint32_t mode;       /* IBCS_FAULT_INJECT_E injection mode. */
-    std::uint32_t delayMs;    /* Delay before returning injected result. */
+    std::uint32_t delayMs;    /* Delay before result or real call. */
     std::uint32_t reserved;   /* Explicit alignment padding. */
 };
 

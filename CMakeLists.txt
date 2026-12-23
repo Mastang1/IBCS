@@ -289,7 +289,9 @@ if(IBCS_BUILD_TESTS)
                                             tests/integration/frame.cpp
                                             tests/integration/fault.cpp
                                             tests/integration/budget.cpp
-                                            tests/support/peer_process.cpp)
+                                            tests/integration/rebuild.cpp
+                                            tests/support/peer_process.cpp
+                                            tests/support/delay_peer.cpp)
   endif()
   target_include_directories(ibcs_integration_tests PRIVATE
                              ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -408,6 +410,18 @@ if(IBCS_BUILD_TESTS)
               $<TARGET_FILE:ibcs_integration_tests>
               --gtest_filter=Budget.*)
     set_tests_properties(T015 PROPERTIES TIMEOUT 120
+                         FAIL_REGULAR_EXPRESSION
+                         "Running 0 tests|SKIPPED|DISABLED")
+
+    # T016：仅在 WSL 测试子进程通过 LD_PRELOAD 加载故障 shim，验证迟到请求、
+    # 旧应答隔离与重建失败；时序夹具仅用于故障实验，不作直连证据。
+    add_test(
+      NAME T016
+      COMMAND ${CMAKE_COMMAND} -E env
+              "LD_PRELOAD=$<TARGET_FILE:ibcs_fault_shim>"
+              $<TARGET_FILE:ibcs_integration_tests>
+              --gtest_filter=Rebuild.*)
+    set_tests_properties(T016 PROPERTIES TIMEOUT 120
                          FAIL_REGULAR_EXPRESSION
                          "Running 0 tests|SKIPPED|DISABLED")
   endif()

@@ -1,0 +1,932 @@
+# T016 red and negative control log
+# temporary copy: /tmp/ibcs-t016-negctl (restored and deleted after runs)
+# baseline command: cmake --build build/host; ctest -V -R '^T016$' --output-on-failure
+baseline_exit=0
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t016-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: T016
+
+15: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t016-negctl/build/host/libibcs_fault_shim.so" "/tmp/ibcs-t016-negctl/build/host/ibcs_integration_tests" "--gtest_filter=Rebuild.*"
+15: Test timeout computed to be: 120
+15: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+15: Note: Google Test filter = Rebuild.*
+15: [==========] Running 4 tests from 1 test suite.
+15: [----------] Global test environment set-up.
+15: [----------] 4 tests from Rebuild
+15: [ RUN      ] Rebuild.LateA
+15: [rebuild] LateA events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4],reply@2[0,4],request@1[0,4],execute@1[0,4],reply@1[-1,4]
+15: [       OK ] Rebuild.LateA (276 ms)
+15: [ RUN      ] Rebuild.LateReply
+15: [rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+15: [       OK ] Rebuild.LateReply (276 ms)
+15: [ RUN      ] Rebuild.Fault
+15: [       OK ] Rebuild.Fault (638 ms)
+15: [ RUN      ] Rebuild.Budget
+15: [rebuild] Budget budget_ms=500 elapsed_us=524845 waits=284ms@216835us,283ms@217840us
+15: [rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+15: [       OK ] Rebuild.Budget (741 ms)
+15: [----------] 4 tests from Rebuild (1933 ms total)
+15: 
+15: [----------] Global test environment tear-down
+15: [==========] 4 tests from 1 test suite ran. (1933 ms total)
+15: [  PASSED  ] 4 tests.
+1/1 Test #15: T016 .............................   Passed    1.95 sec
+
+The following tests passed:
+	T016
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   1.95 sec
+===== mutation: late_as_b =====
+mutation_apply_exit=0 mutation_build_exit=0 mutation_check_case_exit=8
+description: fixture test double replies to B with the buffered late A payload, deliberately associating the late reply as B
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t016-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: T016
+
+15: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t016-negctl/build/host/libibcs_fault_shim.so" "/tmp/ibcs-t016-negctl/build/host/ibcs_integration_tests" "--gtest_filter=Rebuild.*"
+15: Test timeout computed to be: 120
+15: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+15: Note: Google Test filter = Rebuild.*
+15: [==========] Running 4 tests from 1 test suite.
+15: [----------] Global test environment set-up.
+15: [----------] 4 tests from Rebuild
+15: [ RUN      ] Rebuild.LateA
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:989: Failure
+15: Expected equality of these values:
+15:   replyB
+15:     Which is: { '\xA1' (161), '\0', '\x11' (17), '\xA2' (162) }
+15:   idB
+15:     Which is: { '\xB1' (177), '\0', '"' (34, 0x22), '\xB2' (178) }
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1012: Failure
+15: Expected equality of these values:
+15:   replyB
+15:     Which is: { '\xA1' (161), '\0', '\x11' (17), '\xA2' (162) }
+15:   idB
+15:     Which is: { '\xB1' (177), '\0', '"' (34, 0x22), '\xB2' (178) }
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1021: Failure
+15: Expected equality of these values:
+15:   countReplies(report, 2U, idB)
+15:     Which is: 0
+15:   1U
+15:     Which is: 1
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1022: Failure
+15: Expected equality of these values:
+15:   countReplies(report, 2U, idA)
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1038: Failure
+15: Expected: (replyBIndex) < (report.events.size()), actual: 8 vs 8
+15: 
+15: [  FAILED  ] Rebuild.LateA (269 ms)
+15: [ RUN      ] Rebuild.LateReply
+15: [rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+15: [       OK ] Rebuild.LateReply (268 ms)
+15: [ RUN      ] Rebuild.Fault
+15: [       OK ] Rebuild.Fault (640 ms)
+15: [ RUN      ] Rebuild.Budget
+15: [rebuild] Budget budget_ms=500 elapsed_us=522159 waits=291ms@209027us,291ms@209788us
+15: [rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+15: [       OK ] Rebuild.Budget (741 ms)
+15: [----------] 4 tests from Rebuild (1920 ms total)
+15: 
+15: [----------] Global test environment tear-down
+15: [==========] 4 tests from 1 test suite ran. (1920 ms total)
+15: [  PASSED  ] 3 tests.
+15: [  FAILED  ] 1 test, listed below:
+15: [  FAILED  ] Rebuild.LateA
+15: 
+15:  1 FAILED TEST
+1/1 Test #15: T016 .............................***Failed    1.93 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Rebuild.*
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from Rebuild
+[ RUN      ] Rebuild.LateA
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:989: Failure
+Expected equality of these values:
+  replyB
+    Which is: { '\xA1' (161), '\0', '\x11' (17), '\xA2' (162) }
+  idB
+    Which is: { '\xB1' (177), '\0', '"' (34, 0x22), '\xB2' (178) }
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1012: Failure
+Expected equality of these values:
+  replyB
+    Which is: { '\xA1' (161), '\0', '\x11' (17), '\xA2' (162) }
+  idB
+    Which is: { '\xB1' (177), '\0', '"' (34, 0x22), '\xB2' (178) }
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1021: Failure
+Expected equality of these values:
+  countReplies(report, 2U, idB)
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1022: Failure
+Expected equality of these values:
+  countReplies(report, 2U, idA)
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1038: Failure
+Expected: (replyBIndex) < (report.events.size()), actual: 8 vs 8
+
+[  FAILED  ] Rebuild.LateA (269 ms)
+[ RUN      ] Rebuild.LateReply
+[rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+[       OK ] Rebuild.LateReply (268 ms)
+[ RUN      ] Rebuild.Fault
+[       OK ] Rebuild.Fault (640 ms)
+[ RUN      ] Rebuild.Budget
+[rebuild] Budget budget_ms=500 elapsed_us=522159 waits=291ms@209027us,291ms@209788us
+[rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+[       OK ] Rebuild.Budget (741 ms)
+[----------] 4 tests from Rebuild (1920 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (1920 ms total)
+[  PASSED  ] 3 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Rebuild.LateA
+
+ 1 FAILED TEST
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   1.94 sec
+
+The following tests FAILED:
+	 15 - T016 (Failed)
+Errors while running CTest
+===== mutation: no_hold_request =====
+mutation_apply_exit=0 mutation_build_exit=0 mutation_check_case_exit=8
+description: fixture releases A immediately instead of buffering A until after B returns idle
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t016-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: T016
+
+15: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t016-negctl/build/host/libibcs_fault_shim.so" "/tmp/ibcs-t016-negctl/build/host/ibcs_integration_tests" "--gtest_filter=Rebuild.*"
+15: Test timeout computed to be: 120
+15: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+15: Note: Google Test filter = Rebuild.*
+15: [==========] Running 4 tests from 1 test suite.
+15: [----------] Global test environment set-up.
+15: [----------] 4 tests from Rebuild
+15: [ RUN      ] Rebuild.LateA
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:969: Failure
+15: Expected equality of these values:
+15:   pendingReport.executionsA
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:971: Failure
+15: Expected equality of these values:
+15:   countRequests(pendingReport, idA)
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:997: Failure
+15: Expected equality of these values:
+15:   idleReport.connections
+15:     Which is: 3
+15:   2U
+15:     Which is: 2
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:998: Failure
+15: Expected equality of these values:
+15:   idleReport.executionsA
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:999: Failure
+15: Expected equality of these values:
+15:   countRequests(idleReport, idA)
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1004: Failure
+15: Value of: peer.releaseHeldRequest()
+15:   Actual: false
+15: Expected: true
+15: 
+15: [  FAILED  ] Rebuild.LateA (270 ms)
+15: [ RUN      ] Rebuild.LateReply
+15: [rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+15: [       OK ] Rebuild.LateReply (278 ms)
+15: [ RUN      ] Rebuild.Fault
+15: [       OK ] Rebuild.Fault (648 ms)
+15: [ RUN      ] Rebuild.Budget
+15: [rebuild] Budget budget_ms=500 elapsed_us=525710 waits=300ms@200632us,299ms@201435us
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1281: Failure
+15: Expected equality of these values:
+15:   report.executionsA
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1283: Failure
+15: Expected equality of these values:
+15:   countRequests(report, idA)
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: [rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],request@1[0,4],execute@1[0,4],reply@1[0,4],handshake@2[0,0],handshake@3[0,0],request@3[0,4]
+15: [  FAILED  ] Rebuild.Budget (741 ms)
+15: [----------] 4 tests from Rebuild (1939 ms total)
+15: 
+15: [----------] Global test environment tear-down
+15: [==========] 4 tests from 1 test suite ran. (1939 ms total)
+15: [  PASSED  ] 2 tests.
+15: [  FAILED  ] 2 tests, listed below:
+15: [  FAILED  ] Rebuild.LateA
+15: [  FAILED  ] Rebuild.Budget
+15: 
+15:  2 FAILED TESTS
+1/1 Test #15: T016 .............................***Failed    1.95 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Rebuild.*
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from Rebuild
+[ RUN      ] Rebuild.LateA
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:969: Failure
+Expected equality of these values:
+  pendingReport.executionsA
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:971: Failure
+Expected equality of these values:
+  countRequests(pendingReport, idA)
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:997: Failure
+Expected equality of these values:
+  idleReport.connections
+    Which is: 3
+  2U
+    Which is: 2
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:998: Failure
+Expected equality of these values:
+  idleReport.executionsA
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:999: Failure
+Expected equality of these values:
+  countRequests(idleReport, idA)
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1004: Failure
+Value of: peer.releaseHeldRequest()
+  Actual: false
+Expected: true
+
+[  FAILED  ] Rebuild.LateA (270 ms)
+[ RUN      ] Rebuild.LateReply
+[rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+[       OK ] Rebuild.LateReply (278 ms)
+[ RUN      ] Rebuild.Fault
+[       OK ] Rebuild.Fault (648 ms)
+[ RUN      ] Rebuild.Budget
+[rebuild] Budget budget_ms=500 elapsed_us=525710 waits=300ms@200632us,299ms@201435us
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1281: Failure
+Expected equality of these values:
+  report.executionsA
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1283: Failure
+Expected equality of these values:
+  countRequests(report, idA)
+    Which is: 1
+  0U
+    Which is: 0
+
+[rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],request@1[0,4],execute@1[0,4],reply@1[0,4],handshake@2[0,0],handshake@3[0,0],request@3[0,4]
+[  FAILED  ] Rebuild.Budget (741 ms)
+[----------] 4 tests from Rebuild (1939 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (1939 ms total)
+[  PASSED  ] 2 tests.
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] Rebuild.LateA
+[  FAILED  ] Rebuild.Budget
+
+ 2 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   1.95 sec
+
+The following tests FAILED:
+	 15 - T016 (Failed)
+Errors while running CTest
+===== mutation: keep_old_req =====
+mutation_apply_exit=0 mutation_build_exit=0 mutation_check_case_exit=8
+description: product markNeedsRebuild keeps the old REQ socket and leaves READY instead of discarding and rebuilding
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t016-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: T016
+
+15: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t016-negctl/build/host/libibcs_fault_shim.so" "/tmp/ibcs-t016-negctl/build/host/ibcs_integration_tests" "--gtest_filter=Rebuild.*"
+15: Test timeout computed to be: 120
+15: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+15: Note: Google Test filter = Rebuild.*
+15: [==========] Running 4 tests from 1 test suite.
+15: [----------] Global test environment set-up.
+15: [----------] 4 tests from Rebuild
+15: [ RUN      ] Rebuild.LateA
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:982: Failure
+15: Expected equality of these values:
+15:   rcB
+15:     Which is: -6
+15:   IBCS_OK
+15:     Which is: 0
+15: 
+15: [  FAILED  ] Rebuild.LateA (234 ms)
+15: [ RUN      ] Rebuild.LateReply
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1091: Failure
+15: Value of: peer.waitOldConnectionClosed(IBCS_REBUILD_SETUP_MS)
+15:   Actual: false
+15: Expected: true
+15: 
+15: [  FAILED  ] Rebuild.LateReply (2235 ms)
+15: [ RUN      ] Rebuild.Fault
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:845: Failure
+15: Expected equality of these values:
+15:   rcB
+15:     Which is: -6
+15:   expectedStatus
+15:     Which is: -8
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:851: Failure
+15: Expected equality of these values:
+15:   hits
+15:     Which is: 0
+15:   1U
+15:     Which is: 1
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:854: Failure
+15: Value of: haveHit
+15:   Actual: false
+15: Expected: true
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:859: Failure
+15: Expected equality of these values:
+15:   api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET)
+15:     Which is: 0
+15:   1U
+15:     Which is: 1
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:862: Failure
+15: Expected equality of these values:
+15:   api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND)
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:875: Failure
+15: Expected equality of these values:
+15:   api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET)
+15:     Which is: 0
+15:   1U
+15:     Which is: 1
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:876: Failure
+15: Expected equality of these values:
+15:   api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND)
+15:     Which is: 1
+15:   0U
+15:     Which is: 0
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:877: Failure
+15: Expected equality of these values:
+15:   api.hitCountOp()
+15:     Which is: 0
+15:   1U
+15:     Which is: 1
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:803: Failure
+15: Expected equality of these values:
+15:   ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str())
+15:     Which is: -8
+15:   IBCS_OK
+15:     Which is: 0
+15: 
+15: [  FAILED  ] Rebuild.Fault (332 ms)
+15: [ RUN      ] Rebuild.Budget
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1238: Failure
+15: Expected equality of these values:
+15:   rcB
+15:     Which is: -6
+15:   IBCS_TIMEOUT
+15:     Which is: -3
+15: 
+15: [  FAILED  ] Rebuild.Budget (212 ms)
+15: [----------] 4 tests from Rebuild (3015 ms total)
+15: 
+15: [----------] Global test environment tear-down
+15: [==========] 4 tests from 1 test suite ran. (3015 ms total)
+15: [  PASSED  ] 0 tests.
+15: [  FAILED  ] 4 tests, listed below:
+15: [  FAILED  ] Rebuild.LateA
+15: [  FAILED  ] Rebuild.LateReply
+15: [  FAILED  ] Rebuild.Fault
+15: [  FAILED  ] Rebuild.Budget
+15: 
+15:  4 FAILED TESTS
+1/1 Test #15: T016 .............................***Failed    3.03 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Rebuild.*
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from Rebuild
+[ RUN      ] Rebuild.LateA
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:982: Failure
+Expected equality of these values:
+  rcB
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Rebuild.LateA (234 ms)
+[ RUN      ] Rebuild.LateReply
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1091: Failure
+Value of: peer.waitOldConnectionClosed(IBCS_REBUILD_SETUP_MS)
+  Actual: false
+Expected: true
+
+[  FAILED  ] Rebuild.LateReply (2235 ms)
+[ RUN      ] Rebuild.Fault
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:845: Failure
+Expected equality of these values:
+  rcB
+    Which is: -6
+  expectedStatus
+    Which is: -8
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:851: Failure
+Expected equality of these values:
+  hits
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:854: Failure
+Value of: haveHit
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:859: Failure
+Expected equality of these values:
+  api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET)
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:862: Failure
+Expected equality of these values:
+  api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND)
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:875: Failure
+Expected equality of these values:
+  api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET)
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:876: Failure
+Expected equality of these values:
+  api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND)
+    Which is: 1
+  0U
+    Which is: 0
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:877: Failure
+Expected equality of these values:
+  api.hitCountOp()
+    Which is: 0
+  1U
+    Which is: 1
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:803: Failure
+Expected equality of these values:
+  ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str())
+    Which is: -8
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Rebuild.Fault (332 ms)
+[ RUN      ] Rebuild.Budget
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1238: Failure
+Expected equality of these values:
+  rcB
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+[  FAILED  ] Rebuild.Budget (212 ms)
+[----------] 4 tests from Rebuild (3015 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (3015 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 4 tests, listed below:
+[  FAILED  ] Rebuild.LateA
+[  FAILED  ] Rebuild.LateReply
+[  FAILED  ] Rebuild.Fault
+[  FAILED  ] Rebuild.Budget
+
+ 4 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   3.03 sec
+
+The following tests FAILED:
+	 15 - T016 (Failed)
+Errors while running CTest
+===== mutation: fault_mapping =====
+mutation_apply_exit=0 mutation_build_exit=0 mutation_check_case_exit=8
+description: product callChannel maps every rebuild open failure to IBCS_IO instead of preserving NOMEM
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t016-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: T016
+
+15: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t016-negctl/build/host/libibcs_fault_shim.so" "/tmp/ibcs-t016-negctl/build/host/ibcs_integration_tests" "--gtest_filter=Rebuild.*"
+15: Test timeout computed to be: 120
+15: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+15: Note: Google Test filter = Rebuild.*
+15: [==========] Running 4 tests from 1 test suite.
+15: [----------] Global test environment set-up.
+15: [----------] 4 tests from Rebuild
+15: [ RUN      ] Rebuild.LateA
+15: [rebuild] LateA events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4],reply@2[0,4],request@1[0,4],execute@1[0,4],reply@1[-1,4]
+15: [       OK ] Rebuild.LateA (279 ms)
+15: [ RUN      ] Rebuild.LateReply
+15: [rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+15: [       OK ] Rebuild.LateReply (261 ms)
+15: [ RUN      ] Rebuild.Fault
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:845: Failure
+15: Expected equality of these values:
+15:   rcB
+15:     Which is: -6
+15:   expectedStatus
+15:     Which is: -8
+15: 
+15: [  FAILED  ] Rebuild.Fault (645 ms)
+15: [ RUN      ] Rebuild.Budget
+15: [rebuild] Budget budget_ms=500 elapsed_us=521780 waits=297ms@203271us,296ms@204043us
+15: [rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+15: [       OK ] Rebuild.Budget (754 ms)
+15: [----------] 4 tests from Rebuild (1941 ms total)
+15: 
+15: [----------] Global test environment tear-down
+15: [==========] 4 tests from 1 test suite ran. (1941 ms total)
+15: [  PASSED  ] 3 tests.
+15: [  FAILED  ] 1 test, listed below:
+15: [  FAILED  ] Rebuild.Fault
+15: 
+15:  1 FAILED TEST
+1/1 Test #15: T016 .............................***Failed    1.95 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Rebuild.*
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from Rebuild
+[ RUN      ] Rebuild.LateA
+[rebuild] LateA events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4],reply@2[0,4],request@1[0,4],execute@1[0,4],reply@1[-1,4]
+[       OK ] Rebuild.LateA (279 ms)
+[ RUN      ] Rebuild.LateReply
+[rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+[       OK ] Rebuild.LateReply (261 ms)
+[ RUN      ] Rebuild.Fault
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:845: Failure
+Expected equality of these values:
+  rcB
+    Which is: -6
+  expectedStatus
+    Which is: -8
+
+[  FAILED  ] Rebuild.Fault (645 ms)
+[ RUN      ] Rebuild.Budget
+[rebuild] Budget budget_ms=500 elapsed_us=521780 waits=297ms@203271us,296ms@204043us
+[rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+[       OK ] Rebuild.Budget (754 ms)
+[----------] 4 tests from Rebuild (1941 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (1941 ms total)
+[  PASSED  ] 3 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Rebuild.Fault
+
+ 1 FAILED TEST
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   1.95 sec
+
+The following tests FAILED:
+	 15 - T016 (Failed)
+Errors while running CTest
+===== mutation: budget_reset =====
+mutation_apply_exit=0 mutation_build_exit=0 mutation_check_case_exit=8
+description: product callChannel creates a fresh entry-length deadline after rebuild open
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t016-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: T016
+
+15: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t016-negctl/build/host/libibcs_fault_shim.so" "/tmp/ibcs-t016-negctl/build/host/ibcs_integration_tests" "--gtest_filter=Rebuild.*"
+15: Test timeout computed to be: 120
+15: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+15: Note: Google Test filter = Rebuild.*
+15: [==========] Running 4 tests from 1 test suite.
+15: [----------] Global test environment set-up.
+15: [----------] 4 tests from Rebuild
+15: [ RUN      ] Rebuild.LateA
+15: [rebuild] LateA events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4],reply@2[0,4],request@1[0,4],execute@1[0,4],reply@1[-1,4]
+15: [       OK ] Rebuild.LateA (281 ms)
+15: [ RUN      ] Rebuild.LateReply
+15: [rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+15: [       OK ] Rebuild.LateReply (274 ms)
+15: [ RUN      ] Rebuild.Fault
+15: [       OK ] Rebuild.Fault (637 ms)
+15: [ RUN      ] Rebuild.Budget
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:765: Failure
+15: Expected: (poll.value) <= (static_cast<std::int64_t>(remainingNominalMs + IBCS_REBUILD_WAIT_TOLERANCE_MS)), actual: 500 vs 360
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:775: Failure
+15: Expected: (waitDeadlineNs) <= (limitNs), actual: 102483886845868 vs 102483720050194
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:765: Failure
+15: Expected: (poll.value) <= (static_cast<std::int64_t>(remainingNominalMs + IBCS_REBUILD_WAIT_TOLERANCE_MS)), actual: 500 vs 360
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:775: Failure
+15: Expected: (waitDeadlineNs) <= (limitNs), actual: 102483887490451 vs 102483720050194
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1274: Failure
+15: Expected: (elapsedNs) <= (msToNs(IBCS_REBUILD_BUDGET_MS) + IBCS_REBUILD_LATE_SLACK_NS), actual: 759745288 vs 700000000
+15: 
+15: [rebuild] Budget budget_ms=500 elapsed_us=759745 waits=500ms@216795us,500ms@217440us
+15: [rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+15: [  FAILED  ] Rebuild.Budget (986 ms)
+15: [----------] 4 tests from Rebuild (2178 ms total)
+15: 
+15: [----------] Global test environment tear-down
+15: [==========] 4 tests from 1 test suite ran. (2178 ms total)
+15: [  PASSED  ] 3 tests.
+15: [  FAILED  ] 1 test, listed below:
+15: [  FAILED  ] Rebuild.Budget
+15: 
+15:  1 FAILED TEST
+1/1 Test #15: T016 .............................***Failed    2.19 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Rebuild.*
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from Rebuild
+[ RUN      ] Rebuild.LateA
+[rebuild] LateA events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4],reply@2[0,4],request@1[0,4],execute@1[0,4],reply@1[-1,4]
+[       OK ] Rebuild.LateA (281 ms)
+[ RUN      ] Rebuild.LateReply
+[rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+[       OK ] Rebuild.LateReply (274 ms)
+[ RUN      ] Rebuild.Fault
+[       OK ] Rebuild.Fault (637 ms)
+[ RUN      ] Rebuild.Budget
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:765: Failure
+Expected: (poll.value) <= (static_cast<std::int64_t>(remainingNominalMs + IBCS_REBUILD_WAIT_TOLERANCE_MS)), actual: 500 vs 360
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:775: Failure
+Expected: (waitDeadlineNs) <= (limitNs), actual: 102483886845868 vs 102483720050194
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:765: Failure
+Expected: (poll.value) <= (static_cast<std::int64_t>(remainingNominalMs + IBCS_REBUILD_WAIT_TOLERANCE_MS)), actual: 500 vs 360
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:775: Failure
+Expected: (waitDeadlineNs) <= (limitNs), actual: 102483887490451 vs 102483720050194
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1274: Failure
+Expected: (elapsedNs) <= (msToNs(IBCS_REBUILD_BUDGET_MS) + IBCS_REBUILD_LATE_SLACK_NS), actual: 759745288 vs 700000000
+
+[rebuild] Budget budget_ms=500 elapsed_us=759745 waits=500ms@216795us,500ms@217440us
+[rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+[  FAILED  ] Rebuild.Budget (986 ms)
+[----------] 4 tests from Rebuild (2178 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (2178 ms total)
+[  PASSED  ] 3 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Rebuild.Budget
+
+ 1 FAILED TEST
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   2.19 sec
+
+The following tests FAILED:
+	 15 - T016 (Failed)
+Errors while running CTest
+===== mutation: clear_pending =====
+mutation_apply_exit=0 mutation_build_exit=0 mutation_check_case_exit=8
+description: test driver clears pendingA when idle query B returns
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t016-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t016-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 15
+    Start 15: T016
+
+15: Test command: /usr/bin/cmake "-E" "env" "LD_PRELOAD=/tmp/ibcs-t016-negctl/build/host/libibcs_fault_shim.so" "/tmp/ibcs-t016-negctl/build/host/ibcs_integration_tests" "--gtest_filter=Rebuild.*"
+15: Test timeout computed to be: 120
+15: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+15: Note: Google Test filter = Rebuild.*
+15: [==========] Running 4 tests from 1 test suite.
+15: [----------] Global test environment set-up.
+15: [----------] 4 tests from Rebuild
+15: [ RUN      ] Rebuild.LateA
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:991: Failure
+15: Value of: aPendingAfterIdle
+15:   Actual: false
+15: Expected: true
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:992: Failure
+15: Value of: driver.pendingA
+15:   Actual: false
+15: Expected: true
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1014: Failure
+15: Value of: aPendingAfterIdle
+15:   Actual: false
+15: Expected: true
+15: 
+15: /tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1015: Failure
+15: Value of: driver.pendingA
+15:   Actual: false
+15: Expected: true
+15: 
+15: [rebuild] LateA events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4],reply@2[0,4],request@1[0,4],execute@1[0,4],reply@1[-1,4]
+15: [  FAILED  ] Rebuild.LateA (276 ms)
+15: [ RUN      ] Rebuild.LateReply
+15: [rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+15: [       OK ] Rebuild.LateReply (280 ms)
+15: [ RUN      ] Rebuild.Fault
+15: [       OK ] Rebuild.Fault (633 ms)
+15: [ RUN      ] Rebuild.Budget
+15: [rebuild] Budget budget_ms=500 elapsed_us=506706 waits=298ms@202519us,297ms@203346us
+15: [rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+15: [       OK ] Rebuild.Budget (728 ms)
+15: [----------] 4 tests from Rebuild (1918 ms total)
+15: 
+15: [----------] Global test environment tear-down
+15: [==========] 4 tests from 1 test suite ran. (1918 ms total)
+15: [  PASSED  ] 3 tests.
+15: [  FAILED  ] 1 test, listed below:
+15: [  FAILED  ] Rebuild.LateA
+15: 
+15:  1 FAILED TEST
+1/1 Test #15: T016 .............................***Failed    1.93 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Rebuild.*
+[==========] Running 4 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 4 tests from Rebuild
+[ RUN      ] Rebuild.LateA
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:991: Failure
+Value of: aPendingAfterIdle
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:992: Failure
+Value of: driver.pendingA
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1014: Failure
+Value of: aPendingAfterIdle
+  Actual: false
+Expected: true
+
+/tmp/ibcs-t016-negctl/tests/integration/rebuild.cpp:1015: Failure
+Value of: driver.pendingA
+  Actual: false
+Expected: true
+
+[rebuild] LateA events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4],reply@2[0,4],request@1[0,4],execute@1[0,4],reply@1[-1,4]
+[  FAILED  ] Rebuild.LateA (276 ms)
+[ RUN      ] Rebuild.LateReply
+[rebuild] LateReply events=handshake@1[0,0],request@1[0,4],execute@1[0,4],oldClosed@1[0,0],reply@1[-1,4],awaitReceive@1[0,0],handshake@2[0,0],request@2[0,4],reply@2[0,4]
+[       OK ] Rebuild.LateReply (280 ms)
+[ RUN      ] Rebuild.Fault
+[       OK ] Rebuild.Fault (633 ms)
+[ RUN      ] Rebuild.Budget
+[rebuild] Budget budget_ms=500 elapsed_us=506706 waits=298ms@202519us,297ms@203346us
+[rebuild] Budget events=handshake@1[0,0],buffered@1[0,4],handshake@2[0,0],request@2[0,4]
+[       OK ] Rebuild.Budget (728 ms)
+[----------] 4 tests from Rebuild (1918 ms total)
+
+[----------] Global test environment tear-down
+[==========] 4 tests from 1 test suite ran. (1918 ms total)
+[  PASSED  ] 3 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Rebuild.LateA
+
+ 1 FAILED TEST
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   1.93 sec
+
+The following tests FAILED:
+	 15 - T016 (Failed)
+Errors while running CTest

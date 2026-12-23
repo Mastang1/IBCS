@@ -1,0 +1,43 @@
+task: T016 迟到请求、旧应答与重建
+timestamp_utc: 2026-12-23T12:34:36Z
+command: git -c core.autocrlf=true rev-parse HEAD
+fc364bedac0b3038eed31ecb6a7e0a907ca7d9a0
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/support/fault_shim.cpp
+ M tests/support/fault_shim.hpp
+?? evidence/V-06/2026-12-23-dev/T016/01/environment.txt
+?? evidence/V-06/2026-12-23-dev/T016/01/git-state.txt
+?? evidence/V-06/2026-12-23-dev/T016/01/green.log
+?? evidence/V-06/2026-12-23-dev/T016/01/inspect.log
+?? evidence/V-06/2026-12-23-dev/T016/01/red.log
+?? evidence/V-06/2026-12-23-dev/T016/01/self-test.log
+?? evidence/V-06/2026-12-23-dev/T016/01/summary.md
+?? evidence/V-06/2026-12-23-dev/T016/01/verify.log
+?? evidence/V-09/2026-12-23-dev/T016/01/summary.md
+?? evidence/V-20/2026-12-23-dev/T016/01/summary.md
+?? tests/integration/rebuild.cpp
+?? tests/support/delay_peer.cpp
+?? tests/support/delay_peer.hpp
+command: git -c core.autocrlf=true diff --stat
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/fault_shim.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/fault_shim.hpp.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |  4 +--
+ CMakeLists.txt                      | 16 +++++++++-
+ docs/build.md                       |  9 +++---
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++----
+ docs/testing.md                     | 11 ++++---
+ tests/support/fault_shim.cpp        | 61 ++++++++++++++++++++++++++++++++-----
+ tests/support/fault_shim.hpp        | 10 +++---
+ 7 files changed, 102 insertions(+), 30 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+note: working tree uncommitted; base commit fc364bedac0b3038eed31ecb6a7e0a907ca7d9a0; public headers, product C++ sources, version script, requirements, specs, plans and verification scripts unchanged
