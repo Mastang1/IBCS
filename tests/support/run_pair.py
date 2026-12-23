@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""T018/T019/T020/T021 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
+"""T018/T019/T020/T021/T022 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
 
 用法：
   python3 tests/support/run_pair.py --bin-dir BUILD --case loop
   python3 tests/support/run_pair.py --bin-dir BUILD --case S01
   python3 tests/support/run_pair.py --bin-dir BUILD --case S02
   python3 tests/support/run_pair.py --bin-dir BUILD --case S03
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S04
   python3 tests/support/run_pair.py --bin-dir BUILD --case S05
   python3 tests/support/run_pair.py --bin-dir BUILD --case S06
   python3 tests/support/run_pair.py --bin-dir BUILD --case S03 --case S06
@@ -27,6 +28,10 @@
 - S03 启停、查询和未决操作：立即成功、先受理再生效、未就绪拒绝、停止中、
   先受理待生效时空闲采样与执行后回包超时；服务观测与未决操作分开保存，
   冲突命令本地受阻，旧批次观测不进入下一批次。
+- S04 主控供数往返：完整反转 41 00 FF 42 -> 42 FF 00 41，核对长度与 op 关联；
+  覆盖空段按约定拒绝、等长容量、少 1 哨兵不变、本地 M+1 超限不计算、非法头/
+  长度/维度相乘溢出与上限、服务端接收区不足通用拒绝、合法请求后不同长度
+  向量不复用旧响应，以及逆序循环到目标长度的非等长主控独立重算。
 - S06 时序子例：复用 T016 双连接延迟逻辑（延迟请求到达、旧连接断开后延迟
   回复），记录提交/到达/执行/回复/重建次序，旧回复不串入 B，空闲采样不消除
   未决状态且不自动重发；夹具仅用于故障实验，不作直连证据。
@@ -329,6 +334,41 @@ RESULT_S05_TARGET_BASE = 1000
 RESULT_S05_TARGET_STEP = 10
 RESULT_S02_CONTROL_REQUESTS = 4
 RESULT_S05_CLOSE_QUERIES = 3
+BINARY_TASK = "T022"
+BINARY_META_BYTES = 16
+BINARY_META_VERSION = 1
+BINARY_OP_REVERSE = 0x42524556
+BINARY_OP_CYCLIC = 0x42435943
+BINARY_OP_UNKNOWN = 0x42444144
+BINARY_STATUS_OK = 0
+BINARY_STATUS_REJECTED = 1
+BINARY_STATUS_GENERIC_REJECT = 2
+BINARY_RUN = 1
+BINARY_KIND_REQUEST = 1
+BINARY_KIND_REPLY = 2
+BINARY_KIND_REJECT = 0x51
+BINARY_KIND_EXECUTE = 0x52
+BINARY_KIND_DECISION = 0x53
+BINARY_REJECT_HEADER_TOO_SHORT = 1
+BINARY_REJECT_LENGTH_INVALID = 2
+BINARY_REJECT_HEADER_FIELDS = 3
+BINARY_REJECT_EMPTY_INPUT = 4
+BINARY_REJECT_META_INVALID = 5
+BINARY_REJECT_ZERO_DIM = 6
+BINARY_REJECT_DIM_OVERFLOW = 7
+BINARY_REJECT_DIM_TOO_LARGE = 8
+BINARY_REJECT_UNKNOWN_OP = 9
+BINARY_REJECT_RECV_TOO_SMALL = 10
+BINARY_DECISION_OK = 0
+BINARY_DECISION_REJECTED = 1
+BINARY_DECISION_GENERIC_REJECT = 2
+BINARY_DECISION_REPLY_TOO_SMALL = 3
+BINARY_DECISION_LOCAL_LIMIT = 4
+BINARY_DECISION_MISMATCH = 5
+BINARY_CANONICAL_INPUT = bytes.fromhex("4100ff42")
+BINARY_MAX_SCRIPT_OUTPUT_BYTES = 10
+BINARY_WIRE_COUNT = 19
+BINARY_DEFAULT_MAX_MESSAGE_BYTES = 4 * 1024 * 1024
 
 
 def ctrl_step(
@@ -6410,6 +6450,1093 @@ def run_result_pair(work_dir, bin_dir, case_name):
                 pass
 
 
+def s04_step(
+    seq,
+    op,
+    mode,
+    expect,
+    compute,
+    input_bytes=b"",
+    malformed=None,
+    reject_reason=0,
+    recv_short=False,
+    reply_extra=0,
+    rows=0,
+    cols=0,
+    element_bytes=0,
+):
+    """Build one S04 expected script step descriptor."""
+    return {
+        "seq": seq,
+        "op": op,
+        "mode": mode,
+        "expect": expect,
+        "compute": compute,
+        "input": input_bytes,
+        "malformed": malformed,
+        "reject_reason": reject_reason,
+        "recv_short": recv_short,
+        "reply_extra": reply_extra,
+        "rows": rows,
+        "cols": cols,
+        "element_bytes": element_bytes,
+    }
+
+
+def s04_steps():
+    """Return ordered S04 fixture steps shared with C++ binary.cpp."""
+    canonical = BINARY_CANONICAL_INPUT
+    return [
+        s04_step(1, BINARY_OP_REVERSE, "reverse", "OK", True, canonical),
+        s04_step(
+            2, BINARY_OP_REVERSE, "reverse", "OK", True, bytes.fromhex("aa00")
+        ),
+        s04_step(3, BINARY_OP_REVERSE, "reverse", "TOO_SMALL", True, canonical),
+        s04_step(
+            4,
+            BINARY_OP_REVERSE,
+            "reverse",
+            "OK",
+            True,
+            bytes.fromhex("102030"),
+        ),
+        s04_step(
+            5,
+            BINARY_OP_REVERSE,
+            "reverse",
+            "REJECTED",
+            False,
+            b"",
+            reject_reason=BINARY_REJECT_EMPTY_INPUT,
+        ),
+        s04_step(
+            6,
+            BINARY_OP_REVERSE,
+            "malformed",
+            "GENERIC",
+            False,
+            canonical,
+            malformed="short_header",
+            reject_reason=BINARY_REJECT_HEADER_TOO_SHORT,
+        ),
+        s04_step(
+            7,
+            BINARY_OP_REVERSE,
+            "malformed",
+            "REJECTED",
+            False,
+            canonical,
+            malformed="length_mismatch",
+            reject_reason=BINARY_REJECT_LENGTH_INVALID,
+        ),
+        s04_step(
+            8,
+            BINARY_OP_REVERSE,
+            "malformed",
+            "REJECTED",
+            False,
+            canonical,
+            malformed="length_overflow",
+            reject_reason=BINARY_REJECT_LENGTH_INVALID,
+        ),
+        s04_step(
+            9,
+            BINARY_OP_REVERSE,
+            "malformed",
+            "REJECTED",
+            False,
+            canonical,
+            malformed="length_wrap",
+            reject_reason=BINARY_REJECT_LENGTH_INVALID,
+        ),
+        s04_step(
+            10,
+            BINARY_OP_UNKNOWN,
+            "malformed",
+            "REJECTED",
+            False,
+            canonical,
+            malformed="unknown_op",
+            reject_reason=BINARY_REJECT_UNKNOWN_OP,
+        ),
+        s04_step(
+            11,
+            BINARY_OP_REVERSE,
+            "reverse",
+            "GENERIC",
+            False,
+            canonical,
+            reject_reason=BINARY_REJECT_RECV_TOO_SMALL,
+            recv_short=True,
+        ),
+        s04_step(
+            12,
+            BINARY_OP_REVERSE,
+            "reverse",
+            "OK",
+            True,
+            bytes.fromhex("7e007f"),
+        ),
+        s04_step(
+            13,
+            BINARY_OP_CYCLIC,
+            "cyclic",
+            "OK",
+            True,
+            canonical,
+            reply_extra=8,
+            rows=2,
+            cols=5,
+            element_bytes=1,
+        ),
+        s04_step(
+            14,
+            BINARY_OP_CYCLIC,
+            "cyclic",
+            "OK",
+            True,
+            bytes.fromhex("0102030405"),
+            rows=3,
+            cols=1,
+            element_bytes=1,
+        ),
+        s04_step(
+            15,
+            BINARY_OP_CYCLIC,
+            "cyclic",
+            "REJECTED",
+            False,
+            b"",
+            reject_reason=BINARY_REJECT_EMPTY_INPUT,
+            rows=4,
+            cols=1,
+            element_bytes=1,
+        ),
+        s04_step(
+            16,
+            BINARY_OP_CYCLIC,
+            "cyclic",
+            "REJECTED",
+            False,
+            bytes.fromhex("aabb"),
+            reject_reason=BINARY_REJECT_ZERO_DIM,
+            rows=0,
+            cols=4,
+            element_bytes=1,
+        ),
+        s04_step(
+            17,
+            BINARY_OP_CYCLIC,
+            "cyclic",
+            "REJECTED",
+            False,
+            bytes.fromhex("aabb"),
+            reject_reason=BINARY_REJECT_DIM_OVERFLOW,
+            rows=0xFFFFFFFF,
+            cols=0xFFFFFFFF,
+            element_bytes=0xFFFFFFFF,
+        ),
+        s04_step(
+            18,
+            BINARY_OP_CYCLIC,
+            "cyclic",
+            "REJECTED",
+            False,
+            bytes.fromhex("aabb"),
+            reject_reason=BINARY_REJECT_DIM_TOO_LARGE,
+            rows=4096,
+            cols=4096,
+            element_bytes=1024,
+        ),
+        s04_step(19, BINARY_OP_REVERSE, "local_limit", "LIMIT", False, b""),
+        s04_step(
+            20,
+            BINARY_OP_REVERSE,
+            "reverse",
+            "OK",
+            True,
+            bytes.fromhex("5566"),
+        ),
+    ]
+
+
+def s04_request_payload(step):
+    """Return Event.data bytes for one S04 request step."""
+    if step["mode"] == "local_limit":
+        return b""
+    if step["mode"] == "cyclic":
+        meta = struct.pack(
+            ">BBBBIII",
+            BINARY_META_VERSION,
+            0,
+            0,
+            0,
+            step["rows"],
+            step["cols"],
+            step["element_bytes"],
+        )
+        return meta + step["input"]
+    return step["input"]
+
+
+def s04_request_frame(step):
+    """Return expected wire request frame bytes or None for local limit."""
+    if step["mode"] == "local_limit":
+        return None
+    payload = s04_request_payload(step)
+    frame = encode_event(
+        BINARY_KIND_REQUEST,
+        0,
+        step["op"],
+        LOOP_INSTANCE,
+        BINARY_RUN,
+        LOOP_SOURCE,
+        step["seq"],
+        payload,
+    )
+    malformed = step["malformed"]
+    if malformed == "short_header":
+        frame = frame[: HEADER_BYTES - 1]
+    elif malformed == "length_mismatch":
+        frame = frame[:42] + struct.pack(">I", len(payload) + 1) + frame[46:]
+    elif malformed == "length_overflow":
+        frame = frame[:42] + struct.pack(">I", 0xFFFFFFFF) + frame[46:]
+    elif malformed == "length_wrap":
+        frame = frame[:42] + struct.pack(">I", 0xFFFFFFD6) + frame[46:]
+    return frame
+
+
+def s04_computed_output(step):
+    """Independently compute expected card output for a compute step."""
+    if not step["compute"]:
+        return b""
+    if step["mode"] == "reverse":
+        return step["input"][::-1]
+    if step["mode"] == "cyclic":
+        data = step["input"]
+        target = step["rows"] * step["cols"] * step["element_bytes"]
+        if not data or target > BINARY_MAX_SCRIPT_OUTPUT_BYTES:
+            return None
+        size = len(data)
+        return bytes(data[(size - 1) - (j % size)] for j in range(target))
+    return None
+
+
+def s04_needed_reply(step):
+    """Return required reply frame bytes for one S04 step."""
+    if step["expect"] == "LIMIT":
+        return 0
+    if step["expect"] in ("REJECTED", "GENERIC"):
+        return HEADER_BYTES
+    if step["mode"] == "cyclic":
+        target = step["rows"] * step["cols"] * step["element_bytes"]
+        return HEADER_BYTES + target
+    return HEADER_BYTES + len(step["input"])
+
+
+def s04_reply_cap(step):
+    """Return host reply buffer capacity for one S04 step."""
+    if step["expect"] == "LIMIT":
+        return HEADER_BYTES + len(BINARY_CANONICAL_INPUT)
+    if step["expect"] == "TOO_SMALL":
+        return s04_needed_reply(step) - 1
+    return s04_needed_reply(step) + step["reply_extra"]
+
+
+def s04_call_status(step):
+    """Return expected ibcsCallChannel status for one S04 step."""
+    if step["expect"] == "TOO_SMALL":
+        return -4
+    if step["expect"] == "LIMIT":
+        return -5
+    return 0
+
+
+def s04_decision_code(step):
+    """Return expected host decision status for one S04 step."""
+    return {
+        "OK": BINARY_DECISION_OK,
+        "REJECTED": BINARY_DECISION_REJECTED,
+        "GENERIC": BINARY_DECISION_GENERIC_REJECT,
+        "TOO_SMALL": BINARY_DECISION_REPLY_TOO_SMALL,
+        "LIMIT": BINARY_DECISION_LOCAL_LIMIT,
+    }[step["expect"]]
+
+
+def s04_reply_frame(step, output):
+    """Return expected card reply frame for one wire step."""
+    if step["expect"] in ("OK", "TOO_SMALL"):
+        return encode_event(
+            BINARY_KIND_REPLY,
+            BINARY_STATUS_OK,
+            step["op"],
+            LOOP_INSTANCE,
+            BINARY_RUN,
+            LOOP_SOURCE,
+            step["seq"],
+            output,
+        )
+    if step["expect"] == "REJECTED":
+        return encode_event(
+            BINARY_KIND_REPLY,
+            BINARY_STATUS_REJECTED,
+            step["op"],
+            LOOP_INSTANCE,
+            BINARY_RUN,
+            LOOP_SOURCE,
+            step["seq"],
+            b"",
+        )
+    if step["expect"] == "GENERIC":
+        return encode_event(
+            BINARY_KIND_REPLY,
+            BINARY_STATUS_GENERIC_REJECT,
+            0,
+            LOOP_INSTANCE,
+            0,
+            LOOP_SOURCE,
+            0,
+            b"",
+        )
+    return None
+
+
+def commit_s04_check(condition, message, failures):
+    """Assert one T022 condition and collect failures for reporting."""
+    try:
+        assert condition, message
+    except AssertionError as exc:
+        failures.append(str(exc))
+
+
+def verify_s04_events(
+    host_events,
+    card_events,
+    vectors,
+    expected_verdicts,
+    host_events_path,
+    card_events_path,
+):
+    """Validate S04 host/card events and Binary.Reverse assertions."""
+    failures = []
+    steps = s04_steps()
+    wire_steps = [step for step in steps if step["mode"] != "local_limit"]
+
+    expected_host_ops = ["decode"] * len(vectors) + ["open"]
+    for step in steps:
+        expected_host_ops.extend(["send", "recv", "decision"])
+    expected_host_ops.append("close")
+    expected_card_ops = ["decode"] * len(vectors) + ["open", "ready"]
+    for step in wire_steps:
+        expected_card_ops.extend(
+            ["recv", "execute" if step["compute"] else "reject", "reply"]
+        )
+    expected_card_ops.append("close")
+
+    host_ops_ok = check_operations("host", host_events, expected_host_ops)
+    card_ops_ok = check_operations("card", card_events, expected_card_ops)
+    commit_s04_check(
+        host_ops_ok and card_ops_ok,
+        "operation sequences do not match script",
+        failures,
+    )
+    if not host_ops_ok or not card_ops_ok:
+        for item in failures:
+            print("FAIL: T022 S04 {}".format(item))
+        return False
+
+    host_decode = host_events[: len(vectors)]
+    card_decode = card_events[: len(vectors)]
+    host_decode_ok, host_verdicts = check_decode_vectors(
+        "host", host_decode, vectors, expected_verdicts
+    )
+    card_decode_ok, card_verdicts = check_decode_vectors(
+        "card", card_decode, vectors, expected_verdicts
+    )
+    commit_s04_check(
+        host_decode_ok
+        and card_decode_ok
+        and host_verdicts == expected_verdicts
+        and card_verdicts == expected_verdicts
+        and host_verdicts == card_verdicts,
+        "shared decode verdicts mismatch host={} card={} expected={}".format(
+            host_verdicts, card_verdicts, expected_verdicts
+        ),
+        failures,
+    )
+
+    host_open = host_events[len(vectors)]
+    host_close = host_events[-1]
+    card_open = card_events[len(vectors)]
+    card_ready = card_events[len(vectors) + 1]
+    card_close = card_events[-1]
+    for label, record in (
+        ("host open", host_open),
+        ("host close", host_close),
+        ("card open", card_open),
+        ("card ready", card_ready),
+        ("card close", card_close),
+    ):
+        commit_s04_check(
+            record["status"] == 0,
+            "{} status {} != 0".format(label, record["status"]),
+            failures,
+        )
+
+    host_offset = len(vectors) + 1
+    card_offset = len(vectors) + 2
+    host_step_records = []
+    card_step_records = []
+    for index, step in enumerate(steps):
+        base = host_offset + (3 * index)
+        host_step_records.append(host_events[base : base + 3])
+    for index, step in enumerate(wire_steps):
+        base = card_offset + (3 * index)
+        card_step_records.append(card_events[base : base + 3])
+
+    request_frames = {}
+    expected_outputs = {}
+    for index, step in enumerate(steps):
+        send, recv, decision = host_step_records[index]
+        payload = s04_request_payload(step)
+        frame = s04_request_frame(step)
+        output = s04_computed_output(step)
+        expected_outputs[step["seq"]] = output
+        call_status = s04_call_status(step)
+        decision_code = s04_decision_code(step)
+        needed = s04_needed_reply(step)
+        if frame is not None:
+            request_frames[step["seq"]] = frame
+            expected_frame_hex = frame.hex()
+            expected_frame_len = len(frame)
+        else:
+            expected_frame_hex = ""
+            expected_frame_len = BINARY_DEFAULT_MAX_MESSAGE_BYTES + 1
+        label = "host step {}".format(step["seq"])
+        commit_s04_check(
+            send["seq"] == step["seq"]
+            and send["event_seq"] == step["seq"]
+            and send["kind"] == BINARY_KIND_REQUEST
+            and send["event_status"] == 0
+            and send["op"] == step["op"]
+            and send["instance"] == LOOP_INSTANCE
+            and send["run"] == BINARY_RUN
+            and send["source"] == LOOP_SOURCE
+            and send["len"] == expected_frame_len
+            and send["frame_hex"] == expected_frame_hex
+            and send["data_hex"] == payload.hex()
+            and send["data_len"] == len(payload)
+            and send["status"] == call_status,
+            "{} send mismatch".format(label),
+            failures,
+        )
+
+        if step["expect"] in ("OK", "REJECTED", "GENERIC"):
+            reply_frame = s04_reply_frame(step, output)
+            reply_status = {
+                "OK": BINARY_STATUS_OK,
+                "REJECTED": BINARY_STATUS_REJECTED,
+                "GENERIC": BINARY_STATUS_GENERIC_REJECT,
+            }[step["expect"]]
+            reply_op = 0 if step["expect"] == "GENERIC" else step["op"]
+            reply_seq = 0 if step["expect"] == "GENERIC" else step["seq"]
+            reply_run = 0 if step["expect"] == "GENERIC" else BINARY_RUN
+            reply_data = (
+                output if step["expect"] == "OK" else b""
+            )
+            commit_s04_check(
+                recv["status"] == call_status
+                and recv["len"] == len(reply_frame)
+                and recv["seq"] == reply_seq
+                and recv["event_seq"] == reply_seq
+                and recv["kind"] == BINARY_KIND_REPLY
+                and recv["event_status"] == reply_status
+                and recv["op"] == reply_op
+                and recv["instance"] == LOOP_INSTANCE
+                and recv["run"] == reply_run
+                and recv["source"] == LOOP_SOURCE
+                and recv["frame_hex"] == reply_frame.hex()
+                and recv["data_hex"] == reply_data.hex()
+                and recv["data_len"] == len(reply_data),
+                "{} recv mismatch".format(label),
+                failures,
+            )
+            decision_frame_hex = reply_frame.hex()
+            decision_len = len(reply_frame)
+        else:
+            commit_s04_check(
+                recv["status"] == call_status
+                and recv["len"] == needed
+                and recv["seq"] == 0
+                and recv["event_seq"] == 0
+                and recv["kind"] == 0
+                and recv["op"] == 0
+                and recv["frame_hex"] == ""
+                and recv["data_hex"] == ""
+                and recv["data_len"] == 0,
+                "{} recv capacity mismatch".format(label),
+                failures,
+            )
+            decision_frame_hex = ""
+            decision_len = needed
+
+        decision_data = output if step["expect"] == "OK" else b""
+        commit_s04_check(
+            decision["seq"] == step["seq"]
+            and decision["event_seq"] == step["seq"]
+            and decision["kind"] == BINARY_KIND_DECISION
+            and decision["event_status"] == decision_code
+            and decision["op"] == step["op"]
+            and decision["instance"] == LOOP_INSTANCE
+            and decision["run"] == BINARY_RUN
+            and decision["source"] == LOOP_SOURCE
+            and decision["len"] == decision_len
+            and decision["status"] == call_status
+            and decision["frame_hex"] == decision_frame_hex
+            and decision["data_hex"] == decision_data.hex(),
+            "{} decision {} != {}".format(
+                label, decision["event_status"], decision_code
+            ),
+            failures,
+        )
+
+    execute_seqs = []
+    reject_records = []
+    for index, step in enumerate(wire_steps):
+        recv, action, reply = card_step_records[index]
+        frame = request_frames[step["seq"]]
+        payload = s04_request_payload(step)
+        label = "card step {}".format(step["seq"])
+        if step["recv_short"]:
+            commit_s04_check(
+                recv["status"] == -4
+                and recv["len"] == len(frame)
+                and recv["frame_hex"] == ""
+                and recv["kind"] == 0
+                and recv["event_seq"] == 0
+                and recv["data_hex"] == "",
+                "{} recv too small mismatch".format(label),
+                failures,
+            )
+        elif step["malformed"] == "short_header":
+            commit_s04_check(
+                recv["status"] == 0
+                and recv["len"] == len(frame)
+                and recv["frame_hex"] == frame.hex()
+                and recv["kind"] == 0
+                and recv["event_seq"] == 0
+                and recv["data_hex"] == "",
+                "{} short header recv mismatch".format(label),
+                failures,
+            )
+        elif step["malformed"] in (
+            "length_mismatch",
+            "length_overflow",
+            "length_wrap",
+        ):
+            commit_s04_check(
+                recv["status"] == 0
+                and recv["len"] == len(frame)
+                and recv["frame_hex"] == frame.hex()
+                and recv["kind"] == BINARY_KIND_REQUEST
+                and recv["event_status"] == 0
+                and recv["op"] == step["op"]
+                and recv["instance"] == LOOP_INSTANCE
+                and recv["run"] == BINARY_RUN
+                and recv["source"] == LOOP_SOURCE
+                and recv["event_seq"] == step["seq"]
+                and recv["data_hex"] == ""
+                and recv["data_len"] == 0,
+                "{} malformed length recv mismatch".format(label),
+                failures,
+            )
+        else:
+            commit_s04_check(
+                recv["status"] == 0
+                and recv["len"] == len(frame)
+                and recv["frame_hex"] == frame.hex()
+                and recv["kind"] == BINARY_KIND_REQUEST
+                and recv["event_status"] == 0
+                and recv["op"] == step["op"]
+                and recv["instance"] == LOOP_INSTANCE
+                and recv["run"] == BINARY_RUN
+                and recv["source"] == LOOP_SOURCE
+                and recv["event_seq"] == step["seq"]
+                and recv["data_hex"] == payload.hex()
+                and recv["data_len"] == len(payload),
+                "{} recv mismatch".format(label),
+                failures,
+            )
+
+        if step["compute"]:
+            output = expected_outputs[step["seq"]]
+            execute_seqs.append(action["event_seq"])
+            commit_s04_check(
+                action["operation"] == "execute"
+                and action["seq"] == step["seq"]
+                and action["event_seq"] == step["seq"]
+                and action["kind"] == BINARY_KIND_EXECUTE
+                and action["event_status"] == 0
+                and action["op"] == step["op"]
+                and action["instance"] == LOOP_INSTANCE
+                and action["run"] == BINARY_RUN
+                and action["source"] == LOOP_SOURCE
+                and action["len"] == len(output)
+                and action["frame_hex"] == ""
+                and action["data_hex"] == output.hex()
+                and action["data_len"] == len(output)
+                and action["status"] == 0,
+                "{} execute mismatch".format(label),
+                failures,
+            )
+        else:
+            reject_records.append((step["seq"], action))
+            header_available = not (
+                step["malformed"] == "short_header" or step["recv_short"]
+            )
+            want_op = step["op"] if header_available else 0
+            want_seq = step["seq"] if header_available else 0
+            commit_s04_check(
+                action["operation"] == "reject"
+                and action["seq"] == want_seq
+                and action["event_seq"] == want_seq
+                and action["kind"] == BINARY_KIND_REJECT
+                and action["event_status"] == step["reject_reason"]
+                and action["op"] == want_op
+                and action["instance"] == LOOP_INSTANCE
+                and action["run"] == BINARY_RUN
+                and action["source"] == LOOP_SOURCE
+                and action["len"] == 0
+                and action["data_hex"] == ""
+                and action["data_len"] == 0
+                and action["status"] == 0,
+                "{} reject reason {} != {}".format(
+                    label, action["event_status"], step["reject_reason"]
+                ),
+                failures,
+            )
+
+        reply_frame = s04_reply_frame(
+            step, expected_outputs[step["seq"]]
+        )
+        reply_status = BINARY_STATUS_OK
+        reply_op = step["op"]
+        reply_seq = step["seq"]
+        reply_run = BINARY_RUN
+        reply_data = expected_outputs[step["seq"]]
+        if step["expect"] == "REJECTED":
+            reply_status = BINARY_STATUS_REJECTED
+            reply_data = b""
+        elif step["expect"] == "GENERIC":
+            reply_status = BINARY_STATUS_GENERIC_REJECT
+            reply_op = 0
+            reply_seq = 0
+            reply_run = 0
+            reply_data = b""
+        commit_s04_check(
+            reply["status"] == 0
+            and reply["len"] == len(reply_frame)
+            and reply["frame_hex"] == reply_frame.hex()
+            and reply["seq"] == reply_seq
+            and reply["event_seq"] == reply_seq
+            and reply["kind"] == BINARY_KIND_REPLY
+            and reply["event_status"] == reply_status
+            and reply["op"] == reply_op
+            and reply["instance"] == LOOP_INSTANCE
+            and reply["run"] == reply_run
+            and reply["source"] == LOOP_SOURCE
+            and reply["data_hex"] == reply_data.hex()
+            and reply["data_len"] == len(reply_data),
+            "{} reply mismatch".format(label),
+            failures,
+        )
+
+    expected_execute_seqs = [
+        step["seq"] for step in wire_steps if step["compute"]
+    ]
+    commit_s04_check(
+        execute_seqs == expected_execute_seqs,
+        "execute seqs {} != {}".format(execute_seqs, expected_execute_seqs),
+        failures,
+    )
+    expected_rejects = [
+        (step["seq"], step["reject_reason"])
+        for step in wire_steps
+        if not step["compute"]
+    ]
+    actual_rejects = [
+        (seq, record["event_status"]) for seq, record in reject_records
+    ]
+    commit_s04_check(
+        actual_rejects == expected_rejects,
+        "reject reasons {} != {}".format(actual_rejects, expected_rejects),
+        failures,
+    )
+    commit_s04_check(
+        not any(
+            record["event_seq"] == 19
+            or record["len"] == BINARY_DEFAULT_MAX_MESSAGE_BYTES + 1
+            for record in card_events
+        ),
+        "card observed local M+1 request",
+        failures,
+    )
+
+    first_send, first_recv, first_decision = host_step_records[0]
+    reply_data = bytes.fromhex(first_recv["data_hex"])
+    request_op = first_send["op"]
+    reply_op = first_recv["op"]
+    try:
+        assert first_send["kind"] == BINARY_KIND_REQUEST
+        assert first_send["event_seq"] == 1
+        assert first_send["len"] == 50
+        assert first_send["data_len"] == 4
+        assert (
+            reply_data == bytes.fromhex("42 FF 00 41")
+            and reply_op == request_op
+        )
+        assert first_decision["event_status"] == BINARY_DECISION_OK
+    except AssertionError as exc:
+        failures.append(
+            "Binary.Reverse assertion reply.data == bytes.fromhex("
+            '"42 FF 00 41") and reply.op == request.op failed: '
+            "data={} reply_op={:#x} request_op={:#x}".format(
+                reply_data.hex(), reply_op, request_op
+            )
+        )
+
+    second_send, second_recv, _ = host_step_records[1]
+    second_data = bytes.fromhex(second_recv["data_hex"])
+    commit_s04_check(
+        second_recv["len"] == 48
+        and second_data == bytes.fromhex("00aa")
+        and second_data != reply_data
+        and second_send["event_seq"] == 2,
+        "different length vector reused old response",
+        failures,
+    )
+
+    empty_rejects = [
+        record["event_status"]
+        for seq, record in reject_records
+        if seq in (5, 15)
+    ]
+    commit_s04_check(
+        empty_rejects
+        == [BINARY_REJECT_EMPTY_INPUT, BINARY_REJECT_EMPTY_INPUT],
+        "empty segment reject convention mismatch: {}".format(empty_rejects),
+        failures,
+    )
+    dim_rejects = {
+        seq: record["event_status"]
+        for seq, record in reject_records
+        if seq in (16, 17, 18)
+    }
+    commit_s04_check(
+        dim_rejects
+        == {
+            16: BINARY_REJECT_ZERO_DIM,
+            17: BINARY_REJECT_DIM_OVERFLOW,
+            18: BINARY_REJECT_DIM_TOO_LARGE,
+        },
+        "dimension boundary rejects mismatch: {}".format(dim_rejects),
+        failures,
+    )
+
+    limit_send, limit_recv, limit_decision = host_step_records[18]
+    commit_s04_check(
+        limit_send["len"] == BINARY_DEFAULT_MAX_MESSAGE_BYTES + 1
+        and limit_send["status"] == -5
+        and limit_send["frame_hex"] == ""
+        and limit_recv["status"] == -5
+        and limit_recv["len"] == 0
+        and limit_decision["event_status"] == BINARY_DECISION_LOCAL_LIMIT,
+        "local M+1 limit handling mismatch",
+        failures,
+    )
+    small_send, small_recv, small_decision = host_step_records[2]
+    commit_s04_check(
+        small_send["status"] == -4
+        and small_recv["status"] == -4
+        and small_recv["len"] == 50
+        and small_recv["frame_hex"] == ""
+        and small_decision["event_status"] == BINARY_DECISION_REPLY_TOO_SMALL,
+        "host reply capacity one less mismatch",
+        failures,
+    )
+    recv_short_records = card_step_records[10]
+    commit_s04_check(
+        recv_short_records[0]["status"] == -4
+        and recv_short_records[0]["len"] == 50
+        and recv_short_records[1]["event_status"]
+        == BINARY_REJECT_RECV_TOO_SMALL,
+        "card receive capacity one less mismatch",
+        failures,
+    )
+    cyclic_expand = host_step_records[12]
+    cyclic_shrink = host_step_records[13]
+    commit_s04_check(
+        cyclic_expand[0]["len"] == 66
+        and cyclic_expand[1]["len"] == 56
+        and cyclic_expand[2]["event_status"] == BINARY_DECISION_OK
+        and cyclic_expand[2]["data_hex"] == "42ff004142ff004142ff",
+        "cyclic expand mismatch",
+        failures,
+    )
+    commit_s04_check(
+        cyclic_shrink[1]["len"] == 49
+        and cyclic_shrink[2]["event_status"] == BINARY_DECISION_OK
+        and cyclic_shrink[2]["data_hex"] == "050403",
+        "cyclic shrink mismatch",
+        failures,
+    )
+    commit_s04_check(
+        host_step_records[19][2]["event_status"] == BINARY_DECISION_OK
+        and host_step_records[19][1]["data_hex"] == "6655",
+        "post-limit request did not recover new response",
+        failures,
+    )
+
+    if failures:
+        for item in failures:
+            print("FAIL: T022 S04 {}".format(item))
+        return False
+
+    print(
+        "CASE T022.Binary.Reverse: reply_data={} reply_op={:#x} "
+        "request_op={:#x} request_frame_len=50 request_data_len=4".format(
+            reply_data.hex(), reply_op, request_op
+        )
+    )
+    print(
+        "CASE T022.Script: steps={} wire={} execute={} rejected={} "
+        "generic={} too_small={} local_limit=1".format(
+            len(steps),
+            len(wire_steps),
+            len(execute_seqs),
+            len(
+                [
+                    item
+                    for item in actual_rejects
+                    if item[1] != BINARY_REJECT_RECV_TOO_SMALL
+                    and item[1] != BINARY_REJECT_HEADER_TOO_SHORT
+                ]
+            ),
+            2,
+            1,
+        )
+    )
+    print(
+        "CASE T022.EmptyAndDims: empty_convention=REJECTED "
+        "empty_reasons={} dim_reasons={} execute_seqs={}".format(
+            empty_rejects, sorted(dim_rejects.items()), execute_seqs
+        )
+    )
+    print(
+        "CASE T022.Capacity: reply_cap_equal={} reply_cap_one_less={} "
+        "reply_cap_extra={} recv_cap_one_less={} local_m_plus_1={} "
+        "sentinels_unchanged=true".format(
+            s04_reply_cap(steps[0]) == s04_needed_reply(steps[0]),
+            s04_reply_cap(steps[2]) + 1 == s04_needed_reply(steps[2]),
+            s04_reply_cap(steps[12]) > s04_needed_reply(steps[12]),
+            recv_short_records[0]["status"] == -4,
+            limit_send["len"],
+        )
+    )
+    print(
+        "CASE T022.Cyclic: expand_hex={} shrink_hex={} index_recompute=true".format(
+            cyclic_expand[2]["data_hex"], cyclic_shrink[2]["data_hex"]
+        )
+    )
+    print(
+        "CASE T022.Events: host={} card={}".format(
+            host_events_path, card_events_path
+        )
+    )
+    return True
+
+
+def write_binary_profile(path, vectors):
+    """Create the shared S04 profile with canonical payload and vectors."""
+    lines = [
+        "case=S04",
+        "source={}".format(LOOP_SOURCE),
+        "count={}".format(BINARY_WIRE_COUNT),
+        "input_bytes={}".format(len(BINARY_CANONICAL_INPUT)),
+        "output_bytes={}".format(BINARY_MAX_SCRIPT_OUTPUT_BYTES),
+        "interval_ms=0",
+        "processing_ms=0",
+        "pause_at=-1",
+        "payload_hex={}".format(BINARY_CANONICAL_INPUT.hex()),
+    ]
+    for vector in vectors:
+        lines.append("vector_hex={}".format(vector.hex()))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def run_s04_pair(work_dir, bin_dir, case_name):
+    """Spawn card then host, run S04 binary fixture and verify records."""
+    card_bin = bin_dir / "ibcs_scenario_card"
+    host_bin = bin_dir / "ibcs_scenario_host"
+    for path in (card_bin, host_bin):
+        if not (path.is_file() and os.access(str(path), os.X_OK)):
+            print("FAIL: scenario executable missing or not executable: {}".format(path))
+            return False
+
+    profile_path = (work_dir / "profile.txt").resolve()
+    host_events_path = Path(str(profile_path) + ".host.events")
+    card_events_path = Path(str(profile_path) + ".card.events")
+    ready_path = Path(str(profile_path) + ".card.ready")
+    card_stdout = work_dir / "card.stdout.log"
+    card_stderr = work_dir / "card.stderr.log"
+    host_stdout = work_dir / "host.stdout.log"
+    host_stderr = work_dir / "host.stderr.log"
+    for stale_path in (
+        profile_path,
+        host_events_path,
+        card_events_path,
+        ready_path,
+        card_stdout,
+        card_stderr,
+        host_stdout,
+        host_stderr,
+    ):
+        try:
+            stale_path.unlink()
+        except FileNotFoundError:
+            pass
+
+    valid_request, vectors, expected_verdicts = build_functional_vectors(
+        FUNCTIONAL_PAYLOAD
+    )
+    del valid_request
+    write_binary_profile(profile_path, vectors)
+
+    ports, port_attempts = allocate_distinct_ports()
+    endpoints = ["tcp://127.0.0.1:{}".format(port) for port in ports]
+    if len(set(endpoints)) != PORT_COUNT:
+        print("FAIL: scenario endpoints are not distinct")
+        return False
+    ctrl_endpoint, job_endpoint, result_endpoint = endpoints
+    print(
+        "CASE T022.Ports: ctrl={} job={} result={} attempts={}".format(
+            ctrl_endpoint, job_endpoint, result_endpoint, port_attempts
+        )
+    )
+
+    card_files = []
+    host_files = []
+    card_proc = None
+    host_proc = None
+    try:
+        card_out = open(str(card_stdout), "wb")
+        card_err = open(str(card_stderr), "wb")
+        card_files.extend([card_out, card_err])
+        card_proc = subprocess.Popen(
+            [
+                str(card_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=card_out,
+            stderr=card_err,
+            start_new_session=True,
+        )
+        if not wait_for_ready(card_proc, ready_path, card_stdout, card_stderr):
+            return False
+        ready_seen = time.monotonic()
+
+        host_out = open(str(host_stdout), "wb")
+        host_err = open(str(host_stderr), "wb")
+        host_files.extend([host_out, host_err])
+        host_start = time.monotonic()
+        host_proc = subprocess.Popen(
+            [
+                str(host_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=host_out,
+            stderr=host_err,
+            start_new_session=True,
+        )
+        if host_proc.pid == card_proc.pid or host_proc.pid == os.getpid():
+            print("FAIL: scenario processes are not isolated")
+            return False
+        if host_start < ready_seen:
+            print("FAIL: host started before card readiness")
+            return False
+
+        try:
+            host_code = host_proc.wait(timeout=HOST_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print("FAIL: host timed out after {} s".format(HOST_TIMEOUT_S))
+            return False
+        try:
+            card_code = card_proc.wait(timeout=CARD_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print("FAIL: card timed out after {} s".format(CARD_TIMEOUT_S))
+            return False
+
+        card_out.close()
+        card_err.close()
+        host_out.close()
+        host_err.close()
+        print(
+            "CASE T022.Processes: card_pid={} card_exit={} host_pid={} "
+            "host_exit={} ready_before_host=true".format(
+                card_proc.pid, card_code, host_proc.pid, host_code
+            )
+        )
+        if card_code != 0 or host_code != 0:
+            print(
+                "FAIL: scenario exit codes card={} host={} card_stdout={} "
+                "card_stderr={} host_stdout={} host_stderr={}".format(
+                    card_code,
+                    host_code,
+                    read_text(card_stdout),
+                    read_text(card_stderr),
+                    read_text(host_stdout),
+                    read_text(host_stderr),
+                )
+            )
+            return False
+        if card_proc.poll() != card_code or host_proc.poll() != host_code:
+            print("FAIL: child processes not reaped cleanly")
+            return False
+
+        host_events = parse_events(
+            host_events_path, "host", host_proc.pid, case_name
+        )
+        card_events = parse_events(
+            card_events_path, "card", card_proc.pid, case_name
+        )
+        if host_events is None or card_events is None:
+            return False
+        return verify_s04_events(
+            host_events,
+            card_events,
+            vectors,
+            expected_verdicts,
+            host_events_path,
+            card_events_path,
+        )
+    finally:
+        terminate_process(host_proc)
+        terminate_process(card_proc)
+        for handle in card_files + host_files:
+            try:
+                handle.close()
+            except OSError:
+                pass
+
+
 def run_pair(work_dir, bin_dir, case_name):
     """Dispatch one scenario case to its two-process driver."""
     if case_name == "S01":
@@ -6418,6 +7545,8 @@ def run_pair(work_dir, bin_dir, case_name):
         return run_control_pair(work_dir, bin_dir, case_name)
     if case_name in ("S02", "S05"):
         return run_result_pair(work_dir, bin_dir, case_name)
+    if case_name == "S04":
+        return run_s04_pair(work_dir, bin_dir, case_name)
     return run_loop_pair(work_dir, bin_dir, case_name)
 
 
@@ -6703,7 +7832,7 @@ def main(argv=None):
             return 1
 
     cases = args.case if args.case else ["loop"]
-    supported = ("loop", "S01", "S02", "S03", "S05", "S06")
+    supported = ("loop", "S01", "S02", "S03", "S04", "S05", "S06")
     for case_name in cases:
         if case_name not in supported:
             print("FAIL: unsupported case {}".format(case_name))
@@ -6741,7 +7870,11 @@ def main(argv=None):
                     else (
                         "T021"
                         if case_name in ("S02", "S05")
-                        else "T020"
+                        else (
+                            "T022"
+                            if case_name == "S04"
+                            else "T020"
+                        )
                     )
                 )
             )

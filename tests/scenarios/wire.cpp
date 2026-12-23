@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Test-only scenario event wire fixture and support.
  * History:     2026-12-23  T018  initial scenario event wire fixture.
+ *              2026-12-23  T022  add header decode and frame validation.
  **********************************************************************/
 #include "wire.hpp"
 
@@ -343,6 +344,73 @@ Bytes encode(const Event &event)
 }
 
 /*
+ * Function Name:    decodeHeader
+ * Input:            bytes - one candidate scenario frame.
+ * Output:           header - parsed fixed header fields on success.
+ * Returns:          True when at least the fixed header is present.
+ * Description:      Parse the fixed 46-byte header without validating the
+ *                   payload length against the remaining bytes.
+ */
+bool decodeHeader(const Bytes &bytes, IBCS_SCENARIO_HEADER_T &header)
+{
+    if (bytes.size() < IBCS_SCENARIO_HEADER_BYTES)
+    {
+        return false;
+    }
+    IBCS_SCENARIO_HEADER_T parsed{};
+    parsed.kind = bytes[IBCS_WIRE_OFFSET_KIND];
+    parsed.status = bytes[IBCS_WIRE_OFFSET_STATUS];
+    parsed.op = readU64(bytes, IBCS_WIRE_OFFSET_OP);
+    parsed.instance = readU64(bytes, IBCS_WIRE_OFFSET_INSTANCE);
+    parsed.run = readU64(bytes, IBCS_WIRE_OFFSET_RUN);
+    parsed.source = readU64(bytes, IBCS_WIRE_OFFSET_SOURCE);
+    parsed.seq = readU64(bytes, IBCS_WIRE_OFFSET_SEQ);
+    parsed.dataLen = readU32(bytes, IBCS_WIRE_OFFSET_DATA_LEN);
+    header = parsed;
+    return true;
+}
+
+/*
+ * Function Name:    validateEventFrame
+ * Input:            bytes - one candidate scenario frame;
+ *                   maxFrameBytes - inclusive frame size limit;
+ * Output:           header - parsed fixed header fields on success.
+ * Returns:          True when header, declared length and frame limit fit.
+ * Description:      Check the minimum header, that data_len equals the
+ *                   remaining bytes, and that header plus data_len cannot
+ *                   overflow or exceed maxFrameBytes.
+ */
+bool validateEventFrame(const Bytes &bytes, std::uint32_t maxFrameBytes,
+                        IBCS_SCENARIO_HEADER_T &header)
+{
+    IBCS_SCENARIO_HEADER_T parsed{};
+    if (!decodeHeader(bytes, parsed))
+    {
+        return false;
+    }
+    if (bytes.size() > static_cast<std::size_t>(maxFrameBytes))
+    {
+        return false;
+    }
+    const std::size_t remaining =
+        bytes.size() - static_cast<std::size_t>(IBCS_SCENARIO_HEADER_BYTES);
+    if (static_cast<std::uint64_t>(parsed.dataLen) !=
+        static_cast<std::uint64_t>(remaining))
+    {
+        return false;
+    }
+    const std::uint64_t total =
+        static_cast<std::uint64_t>(IBCS_SCENARIO_HEADER_BYTES) +
+        static_cast<std::uint64_t>(parsed.dataLen);
+    if (total > static_cast<std::uint64_t>(maxFrameBytes))
+    {
+        return false;
+    }
+    header = parsed;
+    return true;
+}
+
+/*
  * Function Name:    decode
  * Input:            bytes - one candidate scenario frame.
  * Output:           event - decoded fields and payload on success.
@@ -352,26 +420,26 @@ Bytes encode(const Event &event)
  */
 bool decode(const Bytes &bytes, Event &event)
 {
-    if (bytes.size() < IBCS_SCENARIO_HEADER_BYTES)
+    IBCS_SCENARIO_HEADER_T header{};
+    if (!decodeHeader(bytes, header))
     {
         return false;
     }
-    const std::uint32_t dataLen = readU32(bytes, IBCS_WIRE_OFFSET_DATA_LEN);
     const std::size_t remaining =
         bytes.size() - static_cast<std::size_t>(IBCS_SCENARIO_HEADER_BYTES);
-    if (static_cast<std::uint64_t>(dataLen) !=
+    if (static_cast<std::uint64_t>(header.dataLen) !=
         static_cast<std::uint64_t>(remaining))
     {
         return false;
     }
     Event parsed{};
-    parsed.kind = bytes[IBCS_WIRE_OFFSET_KIND];
-    parsed.status = bytes[IBCS_WIRE_OFFSET_STATUS];
-    parsed.op = readU64(bytes, IBCS_WIRE_OFFSET_OP);
-    parsed.instance = readU64(bytes, IBCS_WIRE_OFFSET_INSTANCE);
-    parsed.run = readU64(bytes, IBCS_WIRE_OFFSET_RUN);
-    parsed.source = readU64(bytes, IBCS_WIRE_OFFSET_SOURCE);
-    parsed.seq = readU64(bytes, IBCS_WIRE_OFFSET_SEQ);
+    parsed.kind = header.kind;
+    parsed.status = header.status;
+    parsed.op = header.op;
+    parsed.instance = header.instance;
+    parsed.run = header.run;
+    parsed.source = header.source;
+    parsed.seq = header.seq;
     const std::ptrdiff_t bodyOffset =
         static_cast<std::ptrdiff_t>(IBCS_SCENARIO_HEADER_BYTES);
     parsed.data.assign(bytes.begin() + bodyOffset, bytes.end());

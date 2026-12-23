@@ -1,0 +1,84 @@
+=== exported symbols of libibcs.so ===
+ibcsCallChannel
+ibcsCloseChannel
+ibcsOpenChannel
+ibcsRecvMessage
+ibcsSendMessage
+=== direct NEEDED ibcs_scenario_host ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+=== direct NEEDED ibcs_scenario_card ===
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+=== ldd ibcs_scenario_host ===
+	linux-vdso.so.1 (0x00007d99fa43e000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007d99fa3c9000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007d99fa000000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007d99fa38f000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007d99f9c00000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007d99fa2a7000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007d99f9f19000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007d99fa440000)
+=== ldd ibcs_scenario_card ===
+	linux-vdso.so.1 (0x00007db72fa19000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007db72f9a4000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007db72f600000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007db72f96a000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007db72f200000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x00007db72f882000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007db72f519000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007db72fa1b000)
+=== forbidden scenario source references ===
+scenario_forbidden_refs=0
+=== scenario files ===
+binary.cpp
+binary.hpp
+card.cpp
+control.cpp
+control.hpp
+host.cpp
+locate.cpp
+locate.hpp
+result.cpp
+result.hpp
+wire.cpp
+wire.hpp
+=== default tree CTest list ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T022
+  Test #22: T013
+
+Total Tests: 22
+=== m38 build.ninja scenario/binary refs ===
+m38_scenario_target_refs=0
+=== protected paths diff vs HEAD (Windows host git) ===
+(none)
+protected_diff_count=0
+=== scenario event counts ===
+   68 /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T022/01/s04/profile.txt.host.events
+   66 /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T022/01/s04/profile.txt.card.events
+  134 total

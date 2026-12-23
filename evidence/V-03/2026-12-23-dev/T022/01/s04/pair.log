@@ -1,0 +1,10 @@
+CASE T022.Ports: ctrl=tcp://127.0.0.1:44907 job=tcp://127.0.0.1:41041 result=tcp://127.0.0.1:48497 attempts=1
+CASE T022.Processes: card_pid=326659 card_exit=0 host_pid=326662 host_exit=0 ready_before_host=true
+CASE T022.Binary.Reverse: reply_data=42ff0041 reply_op=0x42524556 request_op=0x42524556 request_frame_len=50 request_data_len=4
+CASE T022.Script: steps=20 wire=19 execute=8 rejected=9 generic=2 too_small=1 local_limit=1
+CASE T022.EmptyAndDims: empty_convention=REJECTED empty_reasons=[4, 4] dim_reasons=[(16, 6), (17, 7), (18, 8)] execute_seqs=[1, 2, 3, 4, 12, 13, 14, 20]
+CASE T022.Capacity: reply_cap_equal=True reply_cap_one_less=True reply_cap_extra=True recv_cap_one_less=True local_m_plus_1=4194305 sentinels_unchanged=true
+CASE T022.Cyclic: expand_hex=42ff004142ff004142ff shrink_hex=050403 index_recompute=true
+CASE T022.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T022/01/s04/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T022/01/s04/profile.txt.card.events
+CASE T022.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T022/01/s04
+PASS: T022 case=S04 pair completed and verified

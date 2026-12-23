@@ -42,6 +42,19 @@ struct IBCS_SCENARIO_EVENT_T
 };
 using Event = IBCS_SCENARIO_EVENT_T;
 
+/* Fixed header fields including the declared payload byte length. */
+struct IBCS_SCENARIO_HEADER_T
+{
+    std::uint8_t kind;      /* Event kind byte. */
+    std::uint8_t status;    /* Business status byte. */
+    std::uint64_t op;       /* Operation identifier. */
+    std::uint64_t instance; /* Service instance identifier. */
+    std::uint64_t run;      /* Run batch identifier. */
+    std::uint64_t source;   /* Observation source identifier. */
+    std::uint64_t seq;      /* Observation sequence number. */
+    std::uint32_t dataLen;  /* Declared payload byte count. */
+};
+
 /* Fixed network-order header size of one encoded scenario event. */
 inline constexpr std::uint32_t IBCS_SCENARIO_HEADER_BYTES = 46U;
 /* Scenario frame limit follows the public IBCS message limit M. */
@@ -91,6 +104,29 @@ class IBCS_SCENARIO_EVENT_LOG_T;
  *                   header followed by the declared payload bytes.
  */
 Bytes encode(const Event &event);
+
+/*
+ * Function Name:    decodeHeader
+ * Input:            bytes - one candidate scenario frame.
+ * Output:           header - parsed fixed header fields on success.
+ * Returns:          True when at least the fixed header is present.
+ * Description:      Parse the fixed 46-byte header without validating the
+ *                   payload length against the remaining bytes.
+ */
+bool decodeHeader(const Bytes &bytes, IBCS_SCENARIO_HEADER_T &header);
+
+/*
+ * Function Name:    validateEventFrame
+ * Input:            bytes - one candidate scenario frame;
+ *                   maxFrameBytes - inclusive frame size limit;
+ * Output:           header - parsed fixed header fields on success.
+ * Returns:          True when header, declared length and frame limit fit.
+ * Description:      Check the minimum header, that data_len equals the
+ *                   remaining bytes, and that header plus data_len cannot
+ *                   overflow or exceed maxFrameBytes.
+ */
+bool validateEventFrame(const Bytes &bytes, std::uint32_t maxFrameBytes,
+                        IBCS_SCENARIO_HEADER_T &header);
 
 /*
  * Function Name:    decode

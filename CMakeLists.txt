@@ -477,6 +477,15 @@ if(IBCS_BUILD_TESTS)
               --case S02
               --case S05)
     set_tests_properties(T021 PROPERTIES TIMEOUT 120)
+
+    # T022：主控供数往返（S04）；CTest 直接调用驱动脚本，外层在运行场景前
+    # 显式构建两个场景目标（verify.sh 已包含）。
+    add_test(
+      NAME T022
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/support/run_pair.py
+              --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --case S04)
+    set_tests_properties(T022 PROPERTIES TIMEOUT 120)
   endif()
 
   add_test(
@@ -496,6 +505,7 @@ if(NOT IBCS_SMALL_LIMIT_TREE)
                  tests/scenarios/locate.cpp
                  tests/scenarios/control.cpp
                  tests/scenarios/result.cpp
+                 tests/scenarios/binary.cpp
                  tests/scenarios/wire.cpp
                  tests/support/delay_peer.cpp)
   target_include_directories(ibcs_scenario_host PRIVATE
@@ -508,6 +518,7 @@ if(NOT IBCS_SMALL_LIMIT_TREE)
                  tests/scenarios/locate.cpp
                  tests/scenarios/control.cpp
                  tests/scenarios/result.cpp
+                 tests/scenarios/binary.cpp
                  tests/scenarios/wire.cpp
                  tests/support/delay_peer.cpp)
   target_include_directories(ibcs_scenario_card PRIVATE

@@ -1,0 +1,253 @@
+=== build_pair build/host && check_case T022 ===
+ninja: no work to do.
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 21
+    Start 21: T022
+
+21: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "S04"
+21: Test timeout computed to be: 120
+21: CASE T022.Ports: ctrl=tcp://127.0.0.1:38439 job=tcp://127.0.0.1:54393 result=tcp://127.0.0.1:37739 attempts=1
+21: CASE T022.Processes: card_pid=326643 card_exit=0 host_pid=326646 host_exit=0 ready_before_host=true
+21: CASE T022.Binary.Reverse: reply_data=42ff0041 reply_op=0x42524556 request_op=0x42524556 request_frame_len=50 request_data_len=4
+21: CASE T022.Script: steps=20 wire=19 execute=8 rejected=9 generic=2 too_small=1 local_limit=1
+21: CASE T022.EmptyAndDims: empty_convention=REJECTED empty_reasons=[4, 4] dim_reasons=[(16, 6), (17, 7), (18, 8)] execute_seqs=[1, 2, 3, 4, 12, 13, 14, 20]
+21: CASE T022.Capacity: reply_cap_equal=True reply_cap_one_less=True reply_cap_extra=True recv_cap_one_less=True local_m_plus_1=4194305 sentinels_unchanged=true
+21: CASE T022.Cyclic: expand_hex=42ff004142ff004142ff shrink_hex=050403 index_recompute=true
+21: CASE T022.Events: host=/tmp/ibcs-pair-S04-v3zjemoc/profile.txt.host.events card=/tmp/ibcs-pair-S04-v3zjemoc/profile.txt.card.events
+21: PASS: T022 case=S04 pair completed and verified
+1/1 Test #21: T022 .............................   Passed    0.23 sec
+
+The following tests passed:
+	T022
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.26 sec
+EXIT=0
+=== pair S04 ===
+ninja: no work to do.
+CASE T022.Ports: ctrl=tcp://127.0.0.1:60963 job=tcp://127.0.0.1:35803 result=tcp://127.0.0.1:33321 attempts=1
+CASE T022.Processes: card_pid=326652 card_exit=0 host_pid=326655 host_exit=0 ready_before_host=true
+CASE T022.Binary.Reverse: reply_data=42ff0041 reply_op=0x42524556 request_op=0x42524556 request_frame_len=50 request_data_len=4
+CASE T022.Script: steps=20 wire=19 execute=8 rejected=9 generic=2 too_small=1 local_limit=1
+CASE T022.EmptyAndDims: empty_convention=REJECTED empty_reasons=[4, 4] dim_reasons=[(16, 6), (17, 7), (18, 8)] execute_seqs=[1, 2, 3, 4, 12, 13, 14, 20]
+CASE T022.Capacity: reply_cap_equal=True reply_cap_one_less=True reply_cap_extra=True recv_cap_one_less=True local_m_plus_1=4194305 sentinels_unchanged=true
+CASE T022.Cyclic: expand_hex=42ff004142ff004142ff shrink_hex=050403 index_recompute=true
+CASE T022.Events: host=/tmp/ibcs-pair-S04-l3ia397p/profile.txt.host.events card=/tmp/ibcs-pair-S04-l3ia397p/profile.txt.card.events
+PASS: T022 case=S04 pair completed and verified
+EXIT=0
+=== pair S04 --artifacts-dir ===
+CASE T022.Ports: ctrl=tcp://127.0.0.1:44907 job=tcp://127.0.0.1:41041 result=tcp://127.0.0.1:48497 attempts=1
+CASE T022.Processes: card_pid=326659 card_exit=0 host_pid=326662 host_exit=0 ready_before_host=true
+CASE T022.Binary.Reverse: reply_data=42ff0041 reply_op=0x42524556 request_op=0x42524556 request_frame_len=50 request_data_len=4
+CASE T022.Script: steps=20 wire=19 execute=8 rejected=9 generic=2 too_small=1 local_limit=1
+CASE T022.EmptyAndDims: empty_convention=REJECTED empty_reasons=[4, 4] dim_reasons=[(16, 6), (17, 7), (18, 8)] execute_seqs=[1, 2, 3, 4, 12, 13, 14, 20]
+CASE T022.Capacity: reply_cap_equal=True reply_cap_one_less=True reply_cap_extra=True recv_cap_one_less=True local_m_plus_1=4194305 sentinels_unchanged=true
+CASE T022.Cyclic: expand_hex=42ff004142ff004142ff shrink_hex=050403 index_recompute=true
+CASE T022.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T022/01/s04/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T022/01/s04/profile.txt.card.events
+CASE T022.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T022/01/s04
+PASS: T022 case=S04 pair completed and verified
+EXIT=0
+=== pair S04 stability repeat 3 ===
+ninja: no work to do.
+CASE T022.Ports: ctrl=tcp://127.0.0.1:36659 job=tcp://127.0.0.1:37417 result=tcp://127.0.0.1:59629 attempts=1
+CASE T022.Processes: card_pid=326669 card_exit=0 host_pid=326672 host_exit=0 ready_before_host=true
+CASE T022.Binary.Reverse: reply_data=42ff0041 reply_op=0x42524556 request_op=0x42524556 request_frame_len=50 request_data_len=4
+CASE T022.Script: steps=20 wire=19 execute=8 rejected=9 generic=2 too_small=1 local_limit=1
+CASE T022.EmptyAndDims: empty_convention=REJECTED empty_reasons=[4, 4] dim_reasons=[(16, 6), (17, 7), (18, 8)] execute_seqs=[1, 2, 3, 4, 12, 13, 14, 20]
+CASE T022.Capacity: reply_cap_equal=True reply_cap_one_less=True reply_cap_extra=True recv_cap_one_less=True local_m_plus_1=4194305 sentinels_unchanged=true
+CASE T022.Cyclic: expand_hex=42ff004142ff004142ff shrink_hex=050403 index_recompute=true
+CASE T022.Events: host=/tmp/ibcs-pair-S04-sp14l4em/profile.txt.host.events card=/tmp/ibcs-pair-S04-sp14l4em/profile.txt.card.events
+PASS: T022 case=S04 pair completed and verified
+run=1 EXIT=0
+ninja: no work to do.
+CASE T022.Ports: ctrl=tcp://127.0.0.1:49805 job=tcp://127.0.0.1:56463 result=tcp://127.0.0.1:35815 attempts=1
+CASE T022.Processes: card_pid=326678 card_exit=0 host_pid=326681 host_exit=0 ready_before_host=true
+CASE T022.Binary.Reverse: reply_data=42ff0041 reply_op=0x42524556 request_op=0x42524556 request_frame_len=50 request_data_len=4
+CASE T022.Script: steps=20 wire=19 execute=8 rejected=9 generic=2 too_small=1 local_limit=1
+CASE T022.EmptyAndDims: empty_convention=REJECTED empty_reasons=[4, 4] dim_reasons=[(16, 6), (17, 7), (18, 8)] execute_seqs=[1, 2, 3, 4, 12, 13, 14, 20]
+CASE T022.Capacity: reply_cap_equal=True reply_cap_one_less=True reply_cap_extra=True recv_cap_one_less=True local_m_plus_1=4194305 sentinels_unchanged=true
+CASE T022.Cyclic: expand_hex=42ff004142ff004142ff shrink_hex=050403 index_recompute=true
+CASE T022.Events: host=/tmp/ibcs-pair-S04-b53dhs1w/profile.txt.host.events card=/tmp/ibcs-pair-S04-b53dhs1w/profile.txt.card.events
+PASS: T022 case=S04 pair completed and verified
+run=2 EXIT=0
+ninja: no work to do.
+CASE T022.Ports: ctrl=tcp://127.0.0.1:58733 job=tcp://127.0.0.1:57249 result=tcp://127.0.0.1:41537 attempts=1
+CASE T022.Processes: card_pid=326687 card_exit=0 host_pid=326690 host_exit=0 ready_before_host=true
+CASE T022.Binary.Reverse: reply_data=42ff0041 reply_op=0x42524556 request_op=0x42524556 request_frame_len=50 request_data_len=4
+CASE T022.Script: steps=20 wire=19 execute=8 rejected=9 generic=2 too_small=1 local_limit=1
+CASE T022.EmptyAndDims: empty_convention=REJECTED empty_reasons=[4, 4] dim_reasons=[(16, 6), (17, 7), (18, 8)] execute_seqs=[1, 2, 3, 4, 12, 13, 14, 20]
+CASE T022.Capacity: reply_cap_equal=True reply_cap_one_less=True reply_cap_extra=True recv_cap_one_less=True local_m_plus_1=4194305 sentinels_unchanged=true
+CASE T022.Cyclic: expand_hex=42ff004142ff004142ff shrink_hex=050403 index_recompute=true
+CASE T022.Events: host=/tmp/ibcs-pair-S04-ne39agdh/profile.txt.host.events card=/tmp/ibcs-pair-S04-ne39agdh/profile.txt.card.events
+PASS: T022 case=S04 pair completed and verified
+run=3 EXIT=0
+=== ctest --repeat until-fail:5 T022 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 21: T022
+    Test #21: T022 .............................   Passed    0.18 sec
+    Start 21: T022
+    Test #21: T022 .............................   Passed    0.18 sec
+    Start 21: T022
+    Test #21: T022 .............................   Passed    0.19 sec
+    Start 21: T022
+    Test #21: T022 .............................   Passed    0.18 sec
+    Start 21: T022
+1/1 Test #21: T022 .............................   Passed    0.19 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.97 sec
+EXIT=0
+=== regress_host ===
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T021
+  Test #21: T022
+  Test #22: T013
+
+Total Tests: 22
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/22 Test  #1: T001 .............................   Passed    4.36 sec
+      Start  2: T002
+ 2/22 Test  #2: T002 .............................   Passed   14.72 sec
+      Start  3: T003
+ 3/22 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/22 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/22 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/22 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/22 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/22 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/22 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/22 Test #10: T010 .............................   Passed    0.13 sec
+      Start 11: T011
+11/22 Test #11: T011 .............................   Passed   13.87 sec
+      Start 12: T012
+12/22 Test #12: T012 .............................   Passed    0.54 sec
+      Start 13: T014
+13/22 Test #13: T014 .............................   Passed    0.24 sec
+      Start 14: T015
+14/22 Test #14: T015 .............................   Passed    1.15 sec
+      Start 15: T016
+15/22 Test #15: T016 .............................   Passed    1.96 sec
+      Start 16: T017
+16/22 Test #16: T017 .............................   Passed    0.08 sec
+      Start 17: T018
+17/22 Test #17: T018 .............................   Passed    0.17 sec
+      Start 18: T019
+18/22 Test #18: T019 .............................   Passed    0.17 sec
+      Start 19: T020
+19/22 Test #19: T020 .............................   Passed    1.76 sec
+      Start 20: T021
+20/22 Test #20: T021 .............................   Passed    0.63 sec
+      Start 21: T022
+21/22 Test #21: T022 .............................   Passed    0.18 sec
+      Start 22: T013
+22/22 Test #22: T013 .............................   Passed    3.32 sec
+
+100% tests passed, 0 tests failed out of 22
+
+Total Test time (real) =  43.87 sec
+EXIT=0
+=== build/m38 reconfigure and T013 ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+M38_CONFIGURE_EXIT=0
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (397 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (314 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (717 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (661 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (540 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (349 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (388 ms)
+1: [----------] 7 tests from Frame (3370 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3370 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.49 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.51 sec
+EXIT=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+M38_SCENARIO_TARGET_REFS=0
+M38_CTEST_COUNT=1

@@ -1,0 +1,150 @@
+=== Initial TDD red (T022 placeholder reverse returns input unchanged) ===
+Command: build_pair build/host && check_case T022
+Expected behavior missing: card reverse algorithm does not reverse the data segment; Binary.Reverse assertion fails.
+Initial build output:
+[1/4] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/binary.cpp.o
+[2/4] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/binary.cpp.o
+[3/4] Linking CXX executable ibcs_scenario_host
+[4/4] Linking CXX executable ibcs_scenario_card
+--- initial check_case T022 ctest output (exit=8) ---
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 21
+    Start 21: T022
+
+21: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "S04"
+21: Test timeout computed to be: 120
+21: CASE T022.Ports: ctrl=tcp://127.0.0.1:56651 job=tcp://127.0.0.1:50045 result=tcp://127.0.0.1:48285 attempts=1
+21: CASE T022.Processes: card_pid=324916 card_exit=0 host_pid=324919 host_exit=0 ready_before_host=true
+21: FAIL: T022 S04 host step 1 recv mismatch
+21: FAIL: T022 S04 host step 1 decision 5 != 0
+21: FAIL: T022 S04 host step 2 recv mismatch
+21: FAIL: T022 S04 host step 2 decision 5 != 0
+21: FAIL: T022 S04 host step 4 recv mismatch
+21: FAIL: T022 S04 host step 4 decision 5 != 0
+21: FAIL: T022 S04 host step 12 recv mismatch
+21: FAIL: T022 S04 host step 12 decision 5 != 0
+21: FAIL: T022 S04 host step 20 recv mismatch
+21: FAIL: T022 S04 host step 20 decision 5 != 0
+21: FAIL: T022 S04 card step 1 execute mismatch
+21: FAIL: T022 S04 card step 1 reply mismatch
+21: FAIL: T022 S04 card step 2 execute mismatch
+21: FAIL: T022 S04 card step 2 reply mismatch
+21: FAIL: T022 S04 card step 3 execute mismatch
+21: FAIL: T022 S04 card step 3 reply mismatch
+21: FAIL: T022 S04 card step 4 execute mismatch
+21: FAIL: T022 S04 card step 4 reply mismatch
+21: FAIL: T022 S04 card step 12 execute mismatch
+21: FAIL: T022 S04 card step 12 reply mismatch
+21: FAIL: T022 S04 card step 20 execute mismatch
+21: FAIL: T022 S04 card step 20 reply mismatch
+21: FAIL: T022 S04 Binary.Reverse assertion reply.data == bytes.fromhex("42 FF 00 41") and reply.op == request.op failed: data=4100ff42 reply_op=0x42524556 request_op=0x42524556
+21: FAIL: T022 S04 different length vector reused old response
+21: FAIL: T022 S04 post-limit request did not recover new response
+21: FAIL: T022 case=S04 pair verification failed
+1/1 Test #21: T022 .............................***Failed    0.21 sec
+CASE T022.Ports: ctrl=tcp://127.0.0.1:56651 job=tcp://127.0.0.1:50045 result=tcp://127.0.0.1:48285 attempts=1
+CASE T022.Processes: card_pid=324916 card_exit=0 host_pid=324919 host_exit=0 ready_before_host=true
+FAIL: T022 S04 host step 1 recv mismatch
+FAIL: T022 S04 host step 1 decision 5 != 0
+FAIL: T022 S04 host step 2 recv mismatch
+FAIL: T022 S04 host step 2 decision 5 != 0
+FAIL: T022 S04 host step 4 recv mismatch
+FAIL: T022 S04 host step 4 decision 5 != 0
+FAIL: T022 S04 host step 12 recv mismatch
+FAIL: T022 S04 host step 12 decision 5 != 0
+FAIL: T022 S04 host step 20 recv mismatch
+FAIL: T022 S04 host step 20 decision 5 != 0
+FAIL: T022 S04 card step 1 execute mismatch
+FAIL: T022 S04 card step 1 reply mismatch
+FAIL: T022 S04 card step 2 execute mismatch
+FAIL: T022 S04 card step 2 reply mismatch
+FAIL: T022 S04 card step 3 execute mismatch
+FAIL: T022 S04 card step 3 reply mismatch
+FAIL: T022 S04 card step 4 execute mismatch
+FAIL: T022 S04 card step 4 reply mismatch
+FAIL: T022 S04 card step 12 execute mismatch
+FAIL: T022 S04 card step 12 reply mismatch
+FAIL: T022 S04 card step 20 execute mismatch
+FAIL: T022 S04 card step 20 reply mismatch
+FAIL: T022 S04 Binary.Reverse assertion reply.data == bytes.fromhex("42 FF 00 41") and reply.op == request.op failed: data=4100ff42 reply_op=0x42524556 request_op=0x42524556
+FAIL: T022 S04 different length vector reused old response
+FAIL: T022 S04 post-limit request did not recover new response
+FAIL: T022 case=S04 pair verification failed
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.24 sec
+
+The following tests FAILED:
+	 21 - T022 (Failed)
+Errors while running CTest
+
+=== Negative controls on temporary copy /tmp/ibcs-t022-negctl3 ===
+Baseline expected exit 0; each mutation expected to build successfully and check_case T022 exit 8 with corresponding assertion failures.
+Temporary copy files restored and removed after this run.
+=== baseline build_exit=0 check_exit=0 ===
+CASE T022.Binary.Reverse: reply_data=42ff0041 reply_op=0x42524556 request_op=0x42524556 request_frame_len=50 request_data_len=4
+=== accept_length_mismatch build_exit=0 check_exit=8 fail_lines=3 ===
+FAIL: card operations ['decode', 'decode', 'decode', 'decode', 'decode', 'decode', 'open', 'ready', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'close'] != expected ['decode', 'decode', 'decode', 'decode', 'decode', 'decode', 'open', 'ready', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'close']
+FAIL: T022 S04 operation sequences do not match script
+FAIL: T022 case=S04 pair verification failed
+=== string_read build_exit=0 check_exit=8 fail_lines=21 ===
+FAIL: T022 S04 host step 1 recv mismatch
+FAIL: T022 S04 host step 1 decision 5 != 0
+FAIL: T022 S04 host step 2 recv mismatch
+FAIL: T022 S04 host step 2 decision 5 != 0
+FAIL: T022 S04 host step 3 send mismatch
+FAIL: T022 S04 host step 3 recv capacity mismatch
+FAIL: T022 S04 host step 3 decision 5 != 3
+FAIL: T022 S04 host step 12 recv mismatch
+FAIL: T022 S04 Binary.Reverse assertion reply.data == bytes.fromhex("42 FF 00 41") and reply.op == request.op failed: data= reply_op=0x0 request_op=0x42524556
+=== compute_invalid_dims build_exit=0 check_exit=8 fail_lines=3 ===
+FAIL: card operations ['decode', 'decode', 'decode', 'decode', 'decode', 'decode', 'open', 'ready', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'close'] != expected ['decode', 'decode', 'decode', 'decode', 'decode', 'decode', 'open', 'ready', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'close']
+FAIL: T022 S04 operation sequences do not match script
+FAIL: T022 case=S04 pair verification failed
+=== empty_returns_ok build_exit=0 check_exit=8 fail_lines=3 ===
+FAIL: card operations ['decode', 'decode', 'decode', 'decode', 'decode', 'decode', 'open', 'ready', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'close'] != expected ['decode', 'decode', 'decode', 'decode', 'decode', 'decode', 'open', 'ready', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'execute', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'reject', 'reply', 'recv', 'execute', 'reply', 'close']
+FAIL: T022 S04 operation sequences do not match script
+FAIL: T022 case=S04 pair verification failed
+=== reuse_old_response build_exit=0 check_exit=8 fail_lines=23 ===
+FAIL: T022 S04 host step 2 send mismatch
+FAIL: T022 S04 host step 2 recv mismatch
+FAIL: T022 S04 host step 2 decision 5 != 0
+FAIL: T022 S04 host step 4 send mismatch
+FAIL: T022 S04 host step 4 recv mismatch
+FAIL: T022 S04 host step 4 decision 5 != 0
+FAIL: T022 S04 host step 12 send mismatch
+FAIL: T022 S04 host step 12 recv mismatch
+=== truncate_output build_exit=0 check_exit=8 fail_lines=30 ===
+FAIL: T022 S04 host step 1 recv mismatch
+FAIL: T022 S04 host step 1 decision 5 != 0
+FAIL: T022 S04 host step 2 recv mismatch
+FAIL: T022 S04 host step 2 decision 5 != 0
+FAIL: T022 S04 host step 3 send mismatch
+FAIL: T022 S04 host step 3 recv capacity mismatch
+FAIL: T022 S04 host step 3 decision 5 != 3
+FAIL: T022 S04 host step 4 recv mismatch
+FAIL: T022 S04 Binary.Reverse assertion reply.data == bytes.fromhex("42 FF 00 41") and reply.op == request.op failed: data= reply_op=0x0 request_op=0x42524556
+=== overwrite_sentinel build_exit=0 check_exit=8 fail_lines=3 ===
+FAIL: T022 S04 host step 3 decision 5 != 3
+FAIL: T022 S04 host reply capacity one less mismatch
+FAIL: T022 case=S04 pair verification failed
+=== cyclic_wrong_order build_exit=0 check_exit=8 fail_lines=11 ===
+FAIL: T022 S04 host step 13 recv mismatch
+FAIL: T022 S04 host step 13 decision 5 != 0
+FAIL: T022 S04 host step 14 recv mismatch
+FAIL: T022 S04 host step 14 decision 5 != 0
+FAIL: T022 S04 card step 13 execute mismatch
+FAIL: T022 S04 card step 13 reply mismatch
+FAIL: T022 S04 card step 14 execute mismatch
+FAIL: T022 S04 card step 14 reply mismatch
+Temporary copy /tmp/ibcs-t022-negctl3 restored original sources and was deleted after this run.

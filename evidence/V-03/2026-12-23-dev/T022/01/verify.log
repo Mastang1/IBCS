@@ -1,0 +1,88 @@
+OK: 必需文档存在且非空 (16 个)
+OK: AGENTS.md 行数 77 <= 100
+OK: CLAUDE.md 只包含一行 @AGENTS.md
+OK: .cursor/rules/project.mdc 设置 alwaysApply: true 且只引用 AGENTS.md
+OK: 存在实现计划，且找到 6 份顶部 status: approved 规格
+OK: 设计文档元数据与职责边界检查通过 (6 个)
+OK: C/C++ 源码基础静态规则通过 (53 个文件)
+OK: C/C++ 源码格式检查通过 (53 个文件)
+OK: 编码规范机检通过 (53 个文件)
+OK: 设计文档 C/C++ 代码块格式通过 (9 个代码块)
+12 turns / 47 inputs / 30 specifications / 23 checks / 2 recorded passes
+OK: trace structure and matrix only; no product tests run
+OK: 需求追溯检查通过
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+[1/3] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/scenarios/wire.cpp.o
+[2/3] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/wire.cpp.o
+[3/3] Linking CXX executable ibcs_unit_tests
+[1/14] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/host.cpp.o
+[2/14] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/card.cpp.o
+[3/14] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o
+[4/14] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o
+[5/14] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/binary.cpp.o
+[6/14] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/binary.cpp.o
+[7/14] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/locate.cpp.o
+[8/14] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/locate.cpp.o
+[9/14] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/control.cpp.o
+[10/14] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/control.cpp.o
+[11/14] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/result.cpp.o
+[12/14] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/result.cpp.o
+[13/14] Linking CXX executable ibcs_scenario_host
+[14/14] Linking CXX executable ibcs_scenario_card
+OK: 已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+      Start  1: T001
+ 1/22 Test  #1: T001 .............................   Passed    4.27 sec
+      Start  2: T002
+ 2/22 Test  #2: T002 .............................   Passed   13.91 sec
+      Start  3: T003
+ 3/22 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/22 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/22 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/22 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/22 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/22 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/22 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/22 Test #10: T010 .............................   Passed    0.14 sec
+      Start 11: T011
+11/22 Test #11: T011 .............................   Passed   14.11 sec
+      Start 12: T012
+12/22 Test #12: T012 .............................   Passed    0.47 sec
+      Start 13: T014
+13/22 Test #13: T014 .............................   Passed    0.24 sec
+      Start 14: T015
+14/22 Test #14: T015 .............................   Passed    1.15 sec
+      Start 15: T016
+15/22 Test #15: T016 .............................   Passed    1.94 sec
+      Start 16: T017
+16/22 Test #16: T017 .............................   Passed    0.07 sec
+      Start 17: T018
+17/22 Test #17: T018 .............................   Passed    0.18 sec
+      Start 18: T019
+18/22 Test #18: T019 .............................   Passed    0.18 sec
+      Start 19: T020
+19/22 Test #19: T020 .............................   Passed    1.77 sec
+      Start 20: T021
+20/22 Test #20: T021 .............................   Passed    0.63 sec
+      Start 21: T022
+21/22 Test #21: T022 .............................   Passed    0.19 sec
+      Start 22: T013
+22/22 Test #22: T013 .............................   Passed    3.39 sec
+
+100% tests passed, 0 tests failed out of 22
+
+Total Test time (real) =  43.20 sec
+OK: 主机构建与测试通过 (22 个用例全部执行)
+PASS: Harness 检查与主机产品构建/测试全部通过（主机结果不替代双板 V-19）

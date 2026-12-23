@@ -1,0 +1,35 @@
+branch: main
+head: bda0aa2cf51c11beecaa6781351effbacb41d277
+head_subject: T021 连续观测与有效空结果
+--- git status --short ---
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/scenarios/card.cpp
+ M tests/scenarios/host.cpp
+ M tests/scenarios/wire.cpp
+ M tests/scenarios/wire.hpp
+ M tests/support/run_pair.py
+?? evidence/V-03/2026-12-23-dev/T022/
+?? evidence/V-07/2026-12-23-dev/T022/
+?? evidence/V-10/2026-12-23-dev/T022/
+?? evidence/V-22/2026-12-23-dev/T022/
+?? tests/scenarios/binary.cpp
+?? tests/scenarios/binary.hpp
+--- git diff --stat (tracked) ---
+ AGENTS.md                           |    4 +-
+ CMakeLists.txt                      |   11 +
+ docs/build.md                       |   11 +-
+ docs/superpowers/handoffs/STATUS.md |    7 +-
+ docs/testing.md                     |   11 +-
+ tests/scenarios/card.cpp            |   17 +-
+ tests/scenarios/host.cpp            |   17 +-
+ tests/scenarios/wire.cpp            |   88 ++-
+ tests/scenarios/wire.hpp            |   36 ++
+ tests/support/run_pair.py           | 1139 ++++++++++++++++++++++++++++++++++-
+ 10 files changed, 1309 insertions(+), 32 deletions(-)
+--- protected paths diff (include src cmake scripts docs/requirements docs/superpowers/specs docs/superpowers/plans) ---
+protected_diff_exit=0
+--- protected diff name-only ---
