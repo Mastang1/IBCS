@@ -219,7 +219,8 @@ if(IBCS_BUILD_TESTS)
   # 契约测试只经 ibcs 的 PUBLIC include 获得公开头并链接共享库；
   # 不向消费方暴露 src/ 或 ibcs_core。
   add_executable(ibcs_contract_tests tests/contract/lifetime.cpp
-                                        tests/contract/stream.cpp)
+                                        tests/contract/stream.cpp
+                                        tests/contract/rpc.cpp)
   target_link_libraries(ibcs_contract_tests PRIVATE ibcs GTest::gtest_main)
   ibcs_enable_project_warnings(ibcs_contract_tests)
 
@@ -289,4 +290,10 @@ if(IBCS_BUILD_TESTS)
     COMMAND $<TARGET_FILE:ibcs_contract_tests>
             --gtest_filter=Stream.*)
   set_tests_properties(T008 PROPERTIES TIMEOUT 120)
+
+  add_test(
+    NAME T009
+    COMMAND $<TARGET_FILE:ibcs_contract_tests>
+            --gtest_filter=Rpc.*)
+  set_tests_properties(T009 PROPERTIES TIMEOUT 120)
 endif()

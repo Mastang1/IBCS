@@ -12,6 +12,7 @@
  * Description: M1 C ABI boundary and argument validation.
  * History:     2026-12-23  T007  ABI guard for open and close entries.
  *              2026-12-23  T008  ABI guard for stream send and recv entries.
+ *              2026-12-23  T009  ABI guard for the RPC call entry.
  **********************************************************************/
 #include <exception>
 #include <new>
@@ -63,6 +64,47 @@ ibcsCloseChannel(IBCS_CHANNEL_T **channel)
             return IBCS_OK;
         }
         return ibcs::internal::closeChannel(channel);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
+}
+
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsCallChannel(
+    IBCS_CHANNEL_T *channel, const void *request, uint32_t requestLen,
+    void *reply, uint32_t replyCap, uint32_t *replyLen, uint32_t timeoutMs)
+{
+    try
+    {
+        if (nullptr == replyLen)
+        {
+            return IBCS_INVALID;
+        }
+        *replyLen = 0U;
+        if (nullptr == channel)
+        {
+            return IBCS_INVALID;
+        }
+        if ((0U < requestLen) && (nullptr == request))
+        {
+            return IBCS_INVALID;
+        }
+        if ((0U < replyCap) && (nullptr == reply))
+        {
+            return IBCS_INVALID;
+        }
+        const ibcs::internal::IBCS_DEADLINE_T deadline(timeoutMs);
+        return ibcs::internal::callChannel(channel, request, requestLen, reply,
+                                           replyCap, replyLen, deadline);
     }
     catch (const std::bad_alloc &)
     {

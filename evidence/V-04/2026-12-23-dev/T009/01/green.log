@@ -1,0 +1,143 @@
+task: T009 RPC 往返与服务端阶段
+timestamp_utc: 2026-12-23T09:44:15Z
+base_commit: bbe363e5866da6b14c0e6c38f84cbdc18b332d91
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T009
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 9
+    Start 9: T009
+
+9: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=Rpc.*"
+9: Test timeout computed to be: 120
+9: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+9: Note: Google Test filter = Rpc.*
+9: [==========] Running 6 tests from 1 test suite.
+9: [----------] Global test environment set-up.
+9: [----------] 6 tests from Rpc
+9: [ RUN      ] Rpc.ShortRequest
+9: [       OK ] Rpc.ShortRequest (2 ms)
+9: [ RUN      ] Rpc.EntryGuards
+9: [       OK ] Rpc.EntryGuards (0 ms)
+9: [ RUN      ] Rpc.ServerPhase
+9: [       OK ] Rpc.ServerPhase (3 ms)
+9: [ RUN      ] Rpc.ReplyTooSmall
+9: [       OK ] Rpc.ReplyTooSmall (1 ms)
+9: [ RUN      ] Rpc.UnconnectedTimeout
+9: [       OK ] Rpc.UnconnectedTimeout (151 ms)
+9: [ RUN      ] Rpc.TimeoutRebuild
+9: [       OK ] Rpc.TimeoutRebuild (109 ms)
+9: [----------] 6 tests from Rpc (267 ms total)
+9: 
+9: [----------] Global test environment tear-down
+9: [==========] 6 tests from 1 test suite ran. (267 ms total)
+9: [  PASSED  ] 6 tests.
+1/1 Test #9: T009 .............................   Passed    0.28 sec
+
+The following tests passed:
+	T009
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.31 sec
+check_case_exit=0
+command: ctest -R '^T009$' --repeat until-fail:20 --output-on-failure
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.28 sec
+    Start 9: T009
+    Test #9: T009 .............................   Passed    0.27 sec
+    Start 9: T009
+1/1 Test #9: T009 .............................   Passed    0.27 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   5.65 sec
+repeat_exit=0
+command: regress_host
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test #1: T001
+  Test #2: T002
+  Test #3: T003
+  Test #4: T004
+  Test #5: T005
+  Test #6: T006
+  Test #7: T007
+  Test #8: T008
+  Test #9: T009
+
+Total Tests: 9
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 1: T001
+1/9 Test #1: T001 .............................   Passed    4.29 sec
+    Start 2: T002
+2/9 Test #2: T002 .............................   Passed   14.23 sec
+    Start 3: T003
+3/9 Test #3: T003 .............................   Passed    0.01 sec
+    Start 4: T004
+4/9 Test #4: T004 .............................   Passed    0.01 sec
+    Start 5: T005
+5/9 Test #5: T005 .............................   Passed    0.01 sec
+    Start 6: T006
+6/9 Test #6: T006 .............................   Passed    0.02 sec
+    Start 7: T007
+7/9 Test #7: T007 .............................   Passed    0.02 sec
+    Start 8: T008
+8/9 Test #8: T008 .............................   Passed    0.04 sec
+    Start 9: T009
+9/9 Test #9: T009 .............................   Passed    0.28 sec
+
+100% tests passed, 0 tests failed out of 9
+
+Total Test time (real) =  18.98 sec
+regress_exit=0

@@ -1,0 +1,1716 @@
+task: T009 RPC 往返与服务端阶段
+timestamp_utc: 2026-12-23T09:43:32Z
+base_commit: bbe363e5866da6b14c0e6c38f84cbdc18b332d91
+placeholder: src/channel.cpp callChannel and src/api.cpp ibcsCallChannel return IBCS_IO; REP branch still rejects as T008
+command: configure_host build/host
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+command: check_case T009
+[1/6] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[2/6] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[3/6] Linking CXX static library libibcs_core.a
+[4/6] Linking CXX shared library libibcs.so
+[5/6] Linking CXX executable ibcs_unit_tests
+[6/6] Linking CXX executable ibcs_contract_tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 9
+    Start 9: T009
+
+9: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=Rpc.*"
+9: Test timeout computed to be: 120
+9: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+9: Note: Google Test filter = Rpc.*
+9: [==========] Running 6 tests from 1 test suite.
+9: [----------] Global test environment set-up.
+9: [----------] 6 tests from Rpc
+9: [ RUN      ] Rpc.ShortRequest
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:649: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, request, static_cast<std::uint32_t>(sizeof(request)), reply.data(), 4U, &replyLen, ms)
+9:     Which is: -6
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:653: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 777
+9:   1U
+9:     Which is: 1
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:654: Failure
+9: Expected equality of these values:
+9:   reply[0]
+9:     Which is: '\xA5' (165)
+9:   0x7FU
+9:     Which is: 127
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:663: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, request2, static_cast<std::uint32_t>(sizeof(request2)), reply.data(), 8U, &replyLen, ms)
+9:     Which is: -6
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:667: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 666
+9:   4U
+9:     Which is: 4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:668: Failure
+9: Expected equality of these values:
+9:   reply[0]
+9:     Which is: '\xA5' (165)
+9:   0x42U
+9:     Which is: 66
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:669: Failure
+9: Expected equality of these values:
+9:   reply[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:670: Failure
+9: Expected equality of these values:
+9:   reply[2]
+9:     Which is: '\xA5' (165)
+9:   0x43U
+9:     Which is: 67
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:671: Failure
+9: Expected equality of these values:
+9:   reply[3]
+9:     Which is: '\xA5' (165)
+9:   0x44U
+9:     Which is: 68
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:683: Failure
+9: Expected equality of these values:
+9:   result.firstRecvStatus
+9:     Which is: -3
+9:   IBCS_TOO_SMALL
+9:     Which is: -4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:684: Failure
+9: Expected equality of these values:
+9:   result.firstLen
+9:     Which is: 0
+9:   4U
+9:     Which is: 4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:686: Failure
+9: Expected equality of these values:
+9:   result.repeatRecvStatus
+9:     Which is: -3
+9:   IBCS_STATE
+9:     Which is: -2
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:689: Failure
+9: Expected equality of these values:
+9:   result.refusalSendStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:690: Failure
+9: Expected equality of these values:
+9:   result.secondRecvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:691: Failure
+9: Expected equality of these values:
+9:   result.secondLen
+9:     Which is: 0
+9:   3U
+9:     Which is: 3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:692: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x05U
+9:     Which is: 5
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:693: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:694: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[2]
+9:     Which is: '\xA5' (165)
+9:   0x06U
+9:     Which is: 6
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:696: Failure
+9: Expected equality of these values:
+9:   result.replySendStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: [  FAILED  ] Rpc.ShortRequest (4068 ms)
+9: [ RUN      ] Rpc.EntryGuards
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:713: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, request, 2U, reply.data(), 4U, nullptr, IBCS_RPC_TIMEOUT_MS)
+9:     Which is: -6
+9:   IBCS_INVALID
+9:     Which is: -1
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:717: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(nullptr, request, 2U, reply.data(), 4U, &replyLen, IBCS_RPC_TIMEOUT_MS)
+9:     Which is: -6
+9:   IBCS_INVALID
+9:     Which is: -1
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:720: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 55
+9:   0U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:722: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, nullptr, 2U, reply.data(), 4U, &replyLen, IBCS_RPC_TIMEOUT_MS)
+9:     Which is: -6
+9:   IBCS_INVALID
+9:     Which is: -1
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:725: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 55
+9:   0U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:727: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, request, 2U, nullptr, 4U, &replyLen, IBCS_RPC_TIMEOUT_MS)
+9:     Which is: -6
+9:   IBCS_INVALID
+9:     Which is: -1
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:730: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 55
+9:   0U
+9:     Which is: 0
+9: 
+9: [  FAILED  ] Rpc.EntryGuards (0 ms)
+9: [ RUN      ] Rpc.ServerPhase
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:762: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, request, static_cast<std::uint32_t>(sizeof(request)), reply.data(), 8U, &replyLen, ms)
+9:     Which is: -6
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:766: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 555
+9:   2U
+9:     Which is: 2
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:767: Failure
+9: Expected equality of these values:
+9:   reply[0]
+9:     Which is: '\xA5' (165)
+9:   0x7EU
+9:     Which is: 126
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:768: Failure
+9: Expected equality of these values:
+9:   reply[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:774: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, request2, static_cast<std::uint32_t>(sizeof(request2)), reply.data(), 8U, &replyLen, ms)
+9:     Which is: -6
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:778: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 444
+9:   3U
+9:     Which is: 3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:779: Failure
+9: Expected equality of these values:
+9:   reply[0]
+9:     Which is: '\xA5' (165)
+9:   0x41U
+9:     Which is: 65
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:780: Failure
+9: Expected equality of these values:
+9:   reply[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:781: Failure
+9: Expected equality of these values:
+9:   reply[2]
+9:     Which is: '\xA5' (165)
+9:   0x42U
+9:     Which is: 66
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:791: Failure
+9: Expected equality of these values:
+9:   result.firstRecvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:792: Failure
+9: Expected equality of these values:
+9:   result.firstLen
+9:     Which is: 0
+9:   3U
+9:     Which is: 3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:793: Failure
+9: Expected equality of these values:
+9:   result.firstBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x01U
+9:     Which is: 1
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:794: Failure
+9: Expected equality of these values:
+9:   result.firstBytes[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:795: Failure
+9: Expected equality of these values:
+9:   result.firstBytes[2]
+9:     Which is: '\xA5' (165)
+9:   0x02U
+9:     Which is: 2
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:798: Failure
+9: Expected equality of these values:
+9:   result.limitStatus
+9:     Which is: -2
+9:   IBCS_LIMIT
+9:     Which is: -5
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:799: Failure
+9: Expected equality of these values:
+9:   result.replySendStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:801: Failure
+9: Expected equality of these values:
+9:   result.secondRecvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:802: Failure
+9: Expected equality of these values:
+9:   result.secondLen
+9:     Which is: 0
+9:   1U
+9:     Which is: 1
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:803: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x03U
+9:     Which is: 3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:805: Failure
+9: Expected equality of these values:
+9:   result.secondReplyStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: [  FAILED  ] Rpc.ServerPhase (4083 ms)
+9: [ RUN      ] Rpc.ReplyTooSmall
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:835: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, request1, static_cast<std::uint32_t>(sizeof(request1)), reply.data(), 4U, &replyLen, ms)
+9:     Which is: -6
+9:   IBCS_TOO_SMALL
+9:     Which is: -4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:839: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 777
+9:   5U
+9:     Which is: 5
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:846: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, request2, static_cast<std::uint32_t>(sizeof(request2)), reply.data(), 3U, &replyLen, ms)
+9:     Which is: -6
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:850: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 666
+9:   3U
+9:     Which is: 3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:851: Failure
+9: Expected equality of these values:
+9:   reply[0]
+9:     Which is: '\xA5' (165)
+9:   0x51U
+9:     Which is: 81
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:852: Failure
+9: Expected equality of these values:
+9:   reply[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:853: Failure
+9: Expected equality of these values:
+9:   reply[2]
+9:     Which is: '\xA5' (165)
+9:   0x52U
+9:     Which is: 82
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:862: Failure
+9: Expected equality of these values:
+9:   result.firstRecvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:863: Failure
+9: Expected equality of these values:
+9:   result.firstLen
+9:     Which is: 0
+9:   2U
+9:     Which is: 2
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:864: Failure
+9: Expected equality of these values:
+9:   result.firstBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x01U
+9:     Which is: 1
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:865: Failure
+9: Expected equality of these values:
+9:   result.firstBytes[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:867: Failure
+9: Expected equality of these values:
+9:   result.firstReplyStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:868: Failure
+9: Expected equality of these values:
+9:   result.secondRecvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:869: Failure
+9: Expected equality of these values:
+9:   result.secondLen
+9:     Which is: 0
+9:   3U
+9:     Which is: 3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:870: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x02U
+9:     Which is: 2
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:871: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:872: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[2]
+9:     Which is: '\xA5' (165)
+9:   0x03U
+9:     Which is: 3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:874: Failure
+9: Expected equality of these values:
+9:   result.secondReplyStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: [  FAILED  ] Rpc.ReplyTooSmall (4071 ms)
+9: [ RUN      ] Rpc.UnconnectedTimeout
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:951: Failure
+9: Expected equality of these values:
+9:   firstStatus
+9:     Which is: -6
+9:   IBCS_TIMEOUT
+9:     Which is: -3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:952: Failure
+9: Expected equality of these values:
+9:   firstLen
+9:     Which is: 999
+9:   0U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:954: Failure
+9: Expected equality of these values:
+9:   secondStatus
+9:     Which is: -6
+9:   IBCS_TIMEOUT
+9:     Which is: -3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:955: Failure
+9: Expected equality of these values:
+9:   secondLen
+9:     Which is: 999
+9:   0U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:957: Failure
+9: Expected equality of these values:
+9:   callStatus
+9:     Which is: -6
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:958: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 999
+9:   4U
+9:     Which is: 4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:959: Failure
+9: Expected equality of these values:
+9:   callReply[0]
+9:     Which is: '\xA5' (165)
+9:   0x61U
+9:     Which is: 97
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:960: Failure
+9: Expected equality of these values:
+9:   callReply[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:961: Failure
+9: Expected equality of these values:
+9:   callReply[2]
+9:     Which is: '\xA5' (165)
+9:   0x62U
+9:     Which is: 98
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:962: Failure
+9: Expected equality of these values:
+9:   callReply[3]
+9:     Which is: '\xA5' (165)
+9:   0x63U
+9:     Which is: 99
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:965: Failure
+9: Expected equality of these values:
+9:   serverResult.recvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:966: Failure
+9: Expected equality of these values:
+9:   serverResult.recvLen
+9:     Which is: 0
+9:   4U
+9:     Which is: 4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:967: Failure
+9: Expected equality of these values:
+9:   serverResult.recvBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x0CU
+9:     Which is: 12
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:968: Failure
+9: Expected equality of these values:
+9:   serverResult.recvBytes[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:969: Failure
+9: Expected equality of these values:
+9:   serverResult.recvBytes[2]
+9:     Which is: '\xA5' (165)
+9:   0x0DU
+9:     Which is: 13
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:970: Failure
+9: Expected equality of these values:
+9:   serverResult.recvBytes[3]
+9:     Which is: '\xA5' (165)
+9:   0x0EU
+9:     Which is: 14
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:972: Failure
+9: Expected equality of these values:
+9:   serverResult.replyStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: [  FAILED  ] Rpc.UnconnectedTimeout (2006 ms)
+9: [ RUN      ] Rpc.TimeoutRebuild
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1002: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, ping, static_cast<std::uint32_t>(sizeof(ping)), reply.data(), 8U, &replyLen, ms)
+9:     Which is: -6
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1006: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 123
+9:   4U
+9:     Which is: 4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1007: Failure
+9: Expected equality of these values:
+9:   reply[0]
+9:     Which is: '\xA5' (165)
+9:   0x50U
+9:     Which is: 80
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1008: Failure
+9: Expected equality of these values:
+9:   reply[1]
+9:     Which is: '\xA5' (165)
+9:   0x4FU
+9:     Which is: 79
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1009: Failure
+9: Expected equality of these values:
+9:   reply[2]
+9:     Which is: '\xA5' (165)
+9:   0x4EU
+9:     Which is: 78
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1010: Failure
+9: Expected equality of these values:
+9:   reply[3]
+9:     Which is: '\xA5' (165)
+9:   0x47U
+9:     Which is: 71
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1016: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, requestA, static_cast<std::uint32_t>(sizeof(requestA)), reply.data(), 8U, &replyLen, IBCS_RPC_REPLY_WAIT_MS)
+9:     Which is: -6
+9:   IBCS_TIMEOUT
+9:     Which is: -3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1021: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 777
+9:   0U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1030: Failure
+9: Expected equality of these values:
+9:   ibcsCallChannel(client, requestB, static_cast<std::uint32_t>(sizeof(requestB)), reply.data(), 8U, &replyLen, ms)
+9:     Which is: -6
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1034: Failure
+9: Expected equality of these values:
+9:   replyLen
+9:     Which is: 666
+9:   4U
+9:     Which is: 4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1035: Failure
+9: Expected equality of these values:
+9:   reply[0]
+9:     Which is: '\xA5' (165)
+9:   0x42U
+9:     Which is: 66
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1036: Failure
+9: Expected equality of these values:
+9:   reply[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1037: Failure
+9: Expected equality of these values:
+9:   reply[2]
+9:     Which is: '\xA5' (165)
+9:   0x4FU
+9:     Which is: 79
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1038: Failure
+9: Expected equality of these values:
+9:   reply[3]
+9:     Which is: '\xA5' (165)
+9:   0x4BU
+9:     Which is: 75
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1047: Failure
+9: Expected equality of these values:
+9:   result.warmupRecvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1048: Failure
+9: Expected equality of these values:
+9:   result.warmupLen
+9:     Which is: 0
+9:   4U
+9:     Which is: 4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1049: Failure
+9: Expected equality of these values:
+9:   result.warmupBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x50U
+9:     Which is: 80
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1050: Failure
+9: Expected equality of these values:
+9:   result.warmupBytes[1]
+9:     Which is: '\xA5' (165)
+9:   0x49U
+9:     Which is: 73
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1051: Failure
+9: Expected equality of these values:
+9:   result.warmupBytes[2]
+9:     Which is: '\xA5' (165)
+9:   0x4EU
+9:     Which is: 78
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1052: Failure
+9: Expected equality of these values:
+9:   result.warmupBytes[3]
+9:     Which is: '\xA5' (165)
+9:   0x47U
+9:     Which is: 71
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1054: Failure
+9: Expected equality of these values:
+9:   result.warmupReplyStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1055: Failure
+9: Expected equality of these values:
+9:   result.firstRecvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1056: Failure
+9: Expected equality of these values:
+9:   result.firstLen
+9:     Which is: 0
+9:   3U
+9:     Which is: 3
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1057: Failure
+9: Expected equality of these values:
+9:   result.firstBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x0AU
+9:     Which is: 10
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1058: Failure
+9: Expected equality of these values:
+9:   result.firstBytes[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1059: Failure
+9: Expected equality of these values:
+9:   result.firstBytes[2]
+9:     Which is: '\xA5' (165)
+9:   0x0BU
+9:     Which is: 11
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1061: Failure
+9: Expected equality of these values:
+9:   result.lateReplyStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1062: Failure
+9: Expected equality of these values:
+9:   result.secondRecvStatus
+9:     Which is: -3
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1063: Failure
+9: Expected equality of these values:
+9:   result.secondLen
+9:     Which is: 0
+9:   4U
+9:     Which is: 4
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1064: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[0]
+9:     Which is: '\xA5' (165)
+9:   0x0BU
+9:     Which is: 11
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1065: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[1]
+9:     Which is: '\xA5' (165)
+9:   0x00U
+9:     Which is: 0
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1066: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[2]
+9:     Which is: '\xA5' (165)
+9:   0x0CU
+9:     Which is: 12
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1067: Failure
+9: Expected equality of these values:
+9:   result.secondBytes[3]
+9:     Which is: '\xA5' (165)
+9:   0x0DU
+9:     Which is: 13
+9: 
+9: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1069: Failure
+9: Expected equality of these values:
+9:   result.secondReplyStatus
+9:     Which is: -2
+9:   IBCS_OK
+9:     Which is: 0
+9: 
+9: [  FAILED  ] Rpc.TimeoutRebuild (6069 ms)
+9: [----------] 6 tests from Rpc (20300 ms total)
+9: 
+9: [----------] Global test environment tear-down
+9: [==========] 6 tests from 1 test suite ran. (20300 ms total)
+9: [  PASSED  ] 0 tests.
+9: [  FAILED  ] 6 tests, listed below:
+9: [  FAILED  ] Rpc.ShortRequest
+9: [  FAILED  ] Rpc.EntryGuards
+9: [  FAILED  ] Rpc.ServerPhase
+9: [  FAILED  ] Rpc.ReplyTooSmall
+9: [  FAILED  ] Rpc.UnconnectedTimeout
+9: [  FAILED  ] Rpc.TimeoutRebuild
+9: 
+9:  6 FAILED TESTS
+1/1 Test #9: T009 .............................***Failed   20.36 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Rpc.*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from Rpc
+[ RUN      ] Rpc.ShortRequest
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:649: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, request, static_cast<std::uint32_t>(sizeof(request)), reply.data(), 4U, &replyLen, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:653: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 777
+  1U
+    Which is: 1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:654: Failure
+Expected equality of these values:
+  reply[0]
+    Which is: '\xA5' (165)
+  0x7FU
+    Which is: 127
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:663: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, request2, static_cast<std::uint32_t>(sizeof(request2)), reply.data(), 8U, &replyLen, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:667: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 666
+  4U
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:668: Failure
+Expected equality of these values:
+  reply[0]
+    Which is: '\xA5' (165)
+  0x42U
+    Which is: 66
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:669: Failure
+Expected equality of these values:
+  reply[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:670: Failure
+Expected equality of these values:
+  reply[2]
+    Which is: '\xA5' (165)
+  0x43U
+    Which is: 67
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:671: Failure
+Expected equality of these values:
+  reply[3]
+    Which is: '\xA5' (165)
+  0x44U
+    Which is: 68
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:683: Failure
+Expected equality of these values:
+  result.firstRecvStatus
+    Which is: -3
+  IBCS_TOO_SMALL
+    Which is: -4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:684: Failure
+Expected equality of these values:
+  result.firstLen
+    Which is: 0
+  4U
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:686: Failure
+Expected equality of these values:
+  result.repeatRecvStatus
+    Which is: -3
+  IBCS_STATE
+    Which is: -2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:689: Failure
+Expected equality of these values:
+  result.refusalSendStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:690: Failure
+Expected equality of these values:
+  result.secondRecvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:691: Failure
+Expected equality of these values:
+  result.secondLen
+    Which is: 0
+  3U
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:692: Failure
+Expected equality of these values:
+  result.secondBytes[0]
+    Which is: '\xA5' (165)
+  0x05U
+    Which is: 5
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:693: Failure
+Expected equality of these values:
+  result.secondBytes[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:694: Failure
+Expected equality of these values:
+  result.secondBytes[2]
+    Which is: '\xA5' (165)
+  0x06U
+    Which is: 6
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:696: Failure
+Expected equality of these values:
+  result.replySendStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Rpc.ShortRequest (4068 ms)
+[ RUN      ] Rpc.EntryGuards
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:713: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, request, 2U, reply.data(), 4U, nullptr, IBCS_RPC_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:717: Failure
+Expected equality of these values:
+  ibcsCallChannel(nullptr, request, 2U, reply.data(), 4U, &replyLen, IBCS_RPC_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:720: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 55
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:722: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, nullptr, 2U, reply.data(), 4U, &replyLen, IBCS_RPC_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:725: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 55
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:727: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, request, 2U, nullptr, 4U, &replyLen, IBCS_RPC_TIMEOUT_MS)
+    Which is: -6
+  IBCS_INVALID
+    Which is: -1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:730: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 55
+  0U
+    Which is: 0
+
+[  FAILED  ] Rpc.EntryGuards (0 ms)
+[ RUN      ] Rpc.ServerPhase
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:762: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, request, static_cast<std::uint32_t>(sizeof(request)), reply.data(), 8U, &replyLen, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:766: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 555
+  2U
+    Which is: 2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:767: Failure
+Expected equality of these values:
+  reply[0]
+    Which is: '\xA5' (165)
+  0x7EU
+    Which is: 126
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:768: Failure
+Expected equality of these values:
+  reply[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:774: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, request2, static_cast<std::uint32_t>(sizeof(request2)), reply.data(), 8U, &replyLen, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:778: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 444
+  3U
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:779: Failure
+Expected equality of these values:
+  reply[0]
+    Which is: '\xA5' (165)
+  0x41U
+    Which is: 65
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:780: Failure
+Expected equality of these values:
+  reply[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:781: Failure
+Expected equality of these values:
+  reply[2]
+    Which is: '\xA5' (165)
+  0x42U
+    Which is: 66
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:791: Failure
+Expected equality of these values:
+  result.firstRecvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:792: Failure
+Expected equality of these values:
+  result.firstLen
+    Which is: 0
+  3U
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:793: Failure
+Expected equality of these values:
+  result.firstBytes[0]
+    Which is: '\xA5' (165)
+  0x01U
+    Which is: 1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:794: Failure
+Expected equality of these values:
+  result.firstBytes[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:795: Failure
+Expected equality of these values:
+  result.firstBytes[2]
+    Which is: '\xA5' (165)
+  0x02U
+    Which is: 2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:798: Failure
+Expected equality of these values:
+  result.limitStatus
+    Which is: -2
+  IBCS_LIMIT
+    Which is: -5
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:799: Failure
+Expected equality of these values:
+  result.replySendStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:801: Failure
+Expected equality of these values:
+  result.secondRecvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:802: Failure
+Expected equality of these values:
+  result.secondLen
+    Which is: 0
+  1U
+    Which is: 1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:803: Failure
+Expected equality of these values:
+  result.secondBytes[0]
+    Which is: '\xA5' (165)
+  0x03U
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:805: Failure
+Expected equality of these values:
+  result.secondReplyStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Rpc.ServerPhase (4083 ms)
+[ RUN      ] Rpc.ReplyTooSmall
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:835: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, request1, static_cast<std::uint32_t>(sizeof(request1)), reply.data(), 4U, &replyLen, ms)
+    Which is: -6
+  IBCS_TOO_SMALL
+    Which is: -4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:839: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 777
+  5U
+    Which is: 5
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:846: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, request2, static_cast<std::uint32_t>(sizeof(request2)), reply.data(), 3U, &replyLen, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:850: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 666
+  3U
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:851: Failure
+Expected equality of these values:
+  reply[0]
+    Which is: '\xA5' (165)
+  0x51U
+    Which is: 81
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:852: Failure
+Expected equality of these values:
+  reply[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:853: Failure
+Expected equality of these values:
+  reply[2]
+    Which is: '\xA5' (165)
+  0x52U
+    Which is: 82
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:862: Failure
+Expected equality of these values:
+  result.firstRecvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:863: Failure
+Expected equality of these values:
+  result.firstLen
+    Which is: 0
+  2U
+    Which is: 2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:864: Failure
+Expected equality of these values:
+  result.firstBytes[0]
+    Which is: '\xA5' (165)
+  0x01U
+    Which is: 1
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:865: Failure
+Expected equality of these values:
+  result.firstBytes[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:867: Failure
+Expected equality of these values:
+  result.firstReplyStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:868: Failure
+Expected equality of these values:
+  result.secondRecvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:869: Failure
+Expected equality of these values:
+  result.secondLen
+    Which is: 0
+  3U
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:870: Failure
+Expected equality of these values:
+  result.secondBytes[0]
+    Which is: '\xA5' (165)
+  0x02U
+    Which is: 2
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:871: Failure
+Expected equality of these values:
+  result.secondBytes[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:872: Failure
+Expected equality of these values:
+  result.secondBytes[2]
+    Which is: '\xA5' (165)
+  0x03U
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:874: Failure
+Expected equality of these values:
+  result.secondReplyStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Rpc.ReplyTooSmall (4071 ms)
+[ RUN      ] Rpc.UnconnectedTimeout
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:951: Failure
+Expected equality of these values:
+  firstStatus
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:952: Failure
+Expected equality of these values:
+  firstLen
+    Which is: 999
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:954: Failure
+Expected equality of these values:
+  secondStatus
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:955: Failure
+Expected equality of these values:
+  secondLen
+    Which is: 999
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:957: Failure
+Expected equality of these values:
+  callStatus
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:958: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 999
+  4U
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:959: Failure
+Expected equality of these values:
+  callReply[0]
+    Which is: '\xA5' (165)
+  0x61U
+    Which is: 97
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:960: Failure
+Expected equality of these values:
+  callReply[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:961: Failure
+Expected equality of these values:
+  callReply[2]
+    Which is: '\xA5' (165)
+  0x62U
+    Which is: 98
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:962: Failure
+Expected equality of these values:
+  callReply[3]
+    Which is: '\xA5' (165)
+  0x63U
+    Which is: 99
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:965: Failure
+Expected equality of these values:
+  serverResult.recvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:966: Failure
+Expected equality of these values:
+  serverResult.recvLen
+    Which is: 0
+  4U
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:967: Failure
+Expected equality of these values:
+  serverResult.recvBytes[0]
+    Which is: '\xA5' (165)
+  0x0CU
+    Which is: 12
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:968: Failure
+Expected equality of these values:
+  serverResult.recvBytes[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:969: Failure
+Expected equality of these values:
+  serverResult.recvBytes[2]
+    Which is: '\xA5' (165)
+  0x0DU
+    Which is: 13
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:970: Failure
+Expected equality of these values:
+  serverResult.recvBytes[3]
+    Which is: '\xA5' (165)
+  0x0EU
+    Which is: 14
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:972: Failure
+Expected equality of these values:
+  serverResult.replyStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Rpc.UnconnectedTimeout (2006 ms)
+[ RUN      ] Rpc.TimeoutRebuild
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1002: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, ping, static_cast<std::uint32_t>(sizeof(ping)), reply.data(), 8U, &replyLen, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1006: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 123
+  4U
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1007: Failure
+Expected equality of these values:
+  reply[0]
+    Which is: '\xA5' (165)
+  0x50U
+    Which is: 80
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1008: Failure
+Expected equality of these values:
+  reply[1]
+    Which is: '\xA5' (165)
+  0x4FU
+    Which is: 79
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1009: Failure
+Expected equality of these values:
+  reply[2]
+    Which is: '\xA5' (165)
+  0x4EU
+    Which is: 78
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1010: Failure
+Expected equality of these values:
+  reply[3]
+    Which is: '\xA5' (165)
+  0x47U
+    Which is: 71
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1016: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, requestA, static_cast<std::uint32_t>(sizeof(requestA)), reply.data(), 8U, &replyLen, IBCS_RPC_REPLY_WAIT_MS)
+    Which is: -6
+  IBCS_TIMEOUT
+    Which is: -3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1021: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 777
+  0U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1030: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, requestB, static_cast<std::uint32_t>(sizeof(requestB)), reply.data(), 8U, &replyLen, ms)
+    Which is: -6
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1034: Failure
+Expected equality of these values:
+  replyLen
+    Which is: 666
+  4U
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1035: Failure
+Expected equality of these values:
+  reply[0]
+    Which is: '\xA5' (165)
+  0x42U
+    Which is: 66
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1036: Failure
+Expected equality of these values:
+  reply[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1037: Failure
+Expected equality of these values:
+  reply[2]
+    Which is: '\xA5' (165)
+  0x4FU
+    Which is: 79
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1038: Failure
+Expected equality of these values:
+  reply[3]
+    Which is: '\xA5' (165)
+  0x4BU
+    Which is: 75
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1047: Failure
+Expected equality of these values:
+  result.warmupRecvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1048: Failure
+Expected equality of these values:
+  result.warmupLen
+    Which is: 0
+  4U
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1049: Failure
+Expected equality of these values:
+  result.warmupBytes[0]
+    Which is: '\xA5' (165)
+  0x50U
+    Which is: 80
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1050: Failure
+Expected equality of these values:
+  result.warmupBytes[1]
+    Which is: '\xA5' (165)
+  0x49U
+    Which is: 73
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1051: Failure
+Expected equality of these values:
+  result.warmupBytes[2]
+    Which is: '\xA5' (165)
+  0x4EU
+    Which is: 78
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1052: Failure
+Expected equality of these values:
+  result.warmupBytes[3]
+    Which is: '\xA5' (165)
+  0x47U
+    Which is: 71
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1054: Failure
+Expected equality of these values:
+  result.warmupReplyStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1055: Failure
+Expected equality of these values:
+  result.firstRecvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1056: Failure
+Expected equality of these values:
+  result.firstLen
+    Which is: 0
+  3U
+    Which is: 3
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1057: Failure
+Expected equality of these values:
+  result.firstBytes[0]
+    Which is: '\xA5' (165)
+  0x0AU
+    Which is: 10
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1058: Failure
+Expected equality of these values:
+  result.firstBytes[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1059: Failure
+Expected equality of these values:
+  result.firstBytes[2]
+    Which is: '\xA5' (165)
+  0x0BU
+    Which is: 11
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1061: Failure
+Expected equality of these values:
+  result.lateReplyStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1062: Failure
+Expected equality of these values:
+  result.secondRecvStatus
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1063: Failure
+Expected equality of these values:
+  result.secondLen
+    Which is: 0
+  4U
+    Which is: 4
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1064: Failure
+Expected equality of these values:
+  result.secondBytes[0]
+    Which is: '\xA5' (165)
+  0x0BU
+    Which is: 11
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1065: Failure
+Expected equality of these values:
+  result.secondBytes[1]
+    Which is: '\xA5' (165)
+  0x00U
+    Which is: 0
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1066: Failure
+Expected equality of these values:
+  result.secondBytes[2]
+    Which is: '\xA5' (165)
+  0x0CU
+    Which is: 12
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1067: Failure
+Expected equality of these values:
+  result.secondBytes[3]
+    Which is: '\xA5' (165)
+  0x0DU
+    Which is: 13
+
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp:1069: Failure
+Expected equality of these values:
+  result.secondReplyStatus
+    Which is: -2
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Rpc.TimeoutRebuild (6069 ms)
+[----------] 6 tests from Rpc (20300 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (20300 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 6 tests, listed below:
+[  FAILED  ] Rpc.ShortRequest
+[  FAILED  ] Rpc.EntryGuards
+[  FAILED  ] Rpc.ServerPhase
+[  FAILED  ] Rpc.ReplyTooSmall
+[  FAILED  ] Rpc.UnconnectedTimeout
+[  FAILED  ] Rpc.TimeoutRebuild
+
+ 6 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =  20.38 sec
+
+The following tests FAILED:
+	  9 - T009 (Failed)
+Errors while running CTest
+check_case_exit=8

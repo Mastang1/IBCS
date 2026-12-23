@@ -1,0 +1,30 @@
+task: T009 RPC 往返与服务端阶段
+timestamp_utc: 2026-12-23T09:48:55Z
+command: git rev-parse HEAD
+bbe363e5866da6b14c0e6c38f84cbdc18b332d91
+command: git -c core.autocrlf=true status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M src/api.cpp
+ M src/channel.cpp
+?? evidence/V-04/
+?? evidence/V-06/
+?? evidence/V-07/
+?? evidence/V-09/2026-12-23-dev/T009/
+?? evidence/V-10/2026-12-23-dev/T009/
+?? evidence/V-12/2026-12-23-dev/T009/
+?? tests/contract/rpc.cpp
+command: git -c core.autocrlf=true diff --stat
+ AGENTS.md                           |   4 +-
+ CMakeLists.txt                      |   9 +-
+ docs/build.md                       |   7 +-
+ docs/superpowers/handoffs/STATUS.md |  21 ++--
+ docs/testing.md                     |  11 +-
+ src/api.cpp                         |  42 ++++++++
+ src/channel.cpp                     | 210 ++++++++++++++++++++++++++++++++----
+ 7 files changed, 267 insertions(+), 37 deletions(-)
+command: git -c core.autocrlf=true status --short -- include docs/requirements docs/superpowers/specs scripts
+note: working tree uncommitted; base commit bbe363e5866da6b14c0e6c38f84cbdc18b332d91; public headers, requirements, specs and scripts unchanged

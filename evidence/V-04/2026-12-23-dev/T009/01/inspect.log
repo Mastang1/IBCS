@@ -1,0 +1,137 @@
+task: T009 RPC 往返与服务端阶段
+timestamp_utc: 2026-12-23T09:44:57Z
+base_commit: bbe363e5866da6b14c0e6c38f84cbdc18b332d91
+tree: build/host (Debug)
+
+command: nm -D --defined-only build/host/libibcs.so
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+export_count=5
+
+command: readelf --dyn-syms -W build/host/libibcs.so | grep -v ' UND '
+
+Symbol table '.dynsym' contains 46 entries:
+   Num:    Value          Size Type    Bind   Vis      Ndx Name
+    41: 000000000000263b   138 FUNC    GLOBAL DEFAULT   14 ibcsSendMessage
+    42: 0000000000002569   210 FUNC    GLOBAL DEFAULT   14 ibcsCallChannel
+    43: 0000000000002529    64 FUNC    GLOBAL DEFAULT   14 ibcsCloseChannel
+    44: 00000000000026c5   174 FUNC    GLOBAL DEFAULT   14 ibcsRecvMessage
+    45: 00000000000024d9    80 FUNC    GLOBAL DEFAULT   14 ibcsOpenChannel
+
+command: readelf -Ws build/host/libibcs.so | grep -E '_ZN4ibcs8internal(11callChannel|11sendMessage|11recvMessage|13IBCS_SOCKET_T(4send|4recv|4open|11closeNormal|12closeFailure))|invalidateChannel|markNeedsRebuild|releaseSocket'
+    26: 0000000000002abf    84 FUNC    LOCAL  DEFAULT   14 _ZN12_GLOBAL__N_113releaseSocketER14IBCS_CHANNEL_T
+    27: 0000000000002b13    42 FUNC    LOCAL  DEFAULT   14 _ZN12_GLOBAL__N_117invalidateChannelER14IBCS_CHANNEL_T
+    28: 0000000000002b3d    42 FUNC    LOCAL  DEFAULT   14 _ZN12_GLOBAL__N_116markNeedsRebuildER14IBCS_CHANNEL_T
+   101: 0000000000004882   223 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_T11closeNormalEv
+   118: 0000000000004642   576 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_T4openE11IBCS_ROLE_ERKNS0_15IBCS_ENDPOINT_TERSt10unique_ptrIS1_St14default_deleteIS1_EE
+   170: 0000000000004c52   927 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_T4recvEPvjRjRKNS0_15IBCS_DEADLINE_TE
+   198: 0000000000002fde   327 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal11sendMessageEP14IBCS_CHANNEL_TPKvjRKNS0_15IBCS_DEADLINE_TE
+   254: 0000000000003125   363 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal11recvMessageEP14IBCS_CHANNEL_TPvjPjRKNS0_15IBCS_DEADLINE_TE
+   298: 00000000000049dc   630 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_T4sendEPKvjRKNS0_15IBCS_DEADLINE_TE
+   300: 0000000000004962    77 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal13IBCS_SOCKET_T12closeFailureEv
+   311: 0000000000002d84   602 FUNC    LOCAL  DEFAULT   14 _ZN4ibcs8internal11callChannelEP14IBCS_CHANNEL_TPKvjPvjPjRKNS0_15IBCS_DEADLINE_TE
+(internal C++ symbols above are LOCAL in .symtab, not exported in .dynsym)
+
+command: nm -C --defined-only build/host/libibcs_core.a | grep -E 'callChannel|sendMessage|recvMessage'
+0000000000000337 T ibcs::internal::callChannel(IBCS_CHANNEL_T*, void const*, unsigned int, void*, unsigned int, unsigned int*, ibcs::internal::IBCS_DEADLINE_T const&)
+00000000000006d8 T ibcs::internal::recvMessage(IBCS_CHANNEL_T*, void*, unsigned int, unsigned int*, ibcs::internal::IBCS_DEADLINE_T const&)
+0000000000000591 T ibcs::internal::sendMessage(IBCS_CHANNEL_T*, void const*, unsigned int, ibcs::internal::IBCS_DEADLINE_T const&)
+
+command: readelf -sW build/host/CMakeFiles/ibcs_core.dir/src/channel.cpp.o | grep -E 'callChannel|sendMessage|recvMessage|markNeedsRebuild|releaseSocket|invalidateChannel'
+     9: 0000000000000072    84 FUNC    LOCAL  DEFAULT   76 _ZN12_GLOBAL__N_113releaseSocketER14IBCS_CHANNEL_T
+    10: 00000000000000c6    42 FUNC    LOCAL  DEFAULT   76 _ZN12_GLOBAL__N_117invalidateChannelER14IBCS_CHANNEL_T
+    11: 00000000000000f0    42 FUNC    LOCAL  DEFAULT   76 _ZN12_GLOBAL__N_116markNeedsRebuildER14IBCS_CHANNEL_T
+   139: 0000000000000337   602 FUNC    GLOBAL HIDDEN    76 _ZN4ibcs8internal11callChannelEP14IBCS_CHANNEL_TPKvjPvjPjRKNS0_15IBCS_DEADLINE_TE
+   145: 0000000000000591   327 FUNC    GLOBAL HIDDEN    76 _ZN4ibcs8internal11sendMessageEP14IBCS_CHANNEL_TPKvjRKNS0_15IBCS_DEADLINE_TE
+   146: 00000000000006d8   363 FUNC    GLOBAL HIDDEN    76 _ZN4ibcs8internal11recvMessageEP14IBCS_CHANNEL_TPvjPjRKNS0_15IBCS_DEADLINE_TE
+
+command: readelf -sW build/host/CMakeFiles/ibcs.dir/src/api.cpp.o | grep -E 'ibcs(Open|Close|Call|Send|Recv)'
+    13: 0000000000000000    80 FUNC    GLOBAL DEFAULT    1 ibcsOpenChannel
+    15: 0000000000000050    64 FUNC    GLOBAL DEFAULT    1 ibcsCloseChannel
+    17: 0000000000000090   210 FUNC    GLOBAL DEFAULT    1 ibcsCallChannel
+    21: 0000000000000162   138 FUNC    GLOBAL DEFAULT    1 ibcsSendMessage
+    23: 00000000000001ec   174 FUNC    GLOBAL DEFAULT    1 ibcsRecvMessage
+
+command: readelf -d build/host/libibcs.so | grep -E 'NEEDED|SONAME|RUNPATH'
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000e (SONAME)             Library soname: [libibcs.so]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/home/tangyp/ibcs-deps/host/lib]
+
+command: ldd build/host/libibcs.so
+	linux-vdso.so.1 (0x0000787a4f3a7000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x0000787a4f2ab000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000787a4f000000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000787a4f271000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000787a4ec00000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x0000787a4ef19000)
+	/lib64/ld-linux-x86-64.so.2 (0x0000787a4f3a9000)
+
+command: ldd build/host/ibcs_contract_tests | grep -E 'ibcs|zmq'
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x0000744b34431000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x0000744b33f18000)
+
+command: ninja -C build/host -t commands ibcs_contract_tests | grep -E 'lifetime.cpp|stream.cpp|rpc.cpp'
+/usr/bin/c++  -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -isystem /home/tangyp/ibcs-deps/host/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o -MF CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o.d -o CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/lifetime.cpp
+/usr/bin/c++  -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -isystem /home/tangyp/ibcs-deps/host/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o -MF CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o.d -o CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/stream.cpp
+/usr/bin/c++  -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -isystem /home/tangyp/ibcs-deps/host/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs_contract_tests.dir/tests/contract/rpc.cpp.o -MF CMakeFiles/ibcs_contract_tests.dir/tests/contract/rpc.cpp.o.d -o CMakeFiles/ibcs_contract_tests.dir/tests/contract/rpc.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/rpc.cpp
+: && /usr/bin/c++ -g  CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o CMakeFiles/ibcs_contract_tests.dir/tests/contract/rpc.cpp.o -o ibcs_contract_tests  -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host  libibcs.so  /home/tangyp/ibcs-deps/host/lib/libgtest_main.a  /home/tangyp/ibcs-deps/host/lib/libgtest.a && :
+
+command: ninja -C build/host -t commands ibcs | grep -E 'api.cpp|libibcs.so'
+/usr/bin/c++ -Dibcs_EXPORTS -I/mnt/c/tangyapeng/wsl_workspace/ibcs/src -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -g -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs.dir/src/api.cpp.o -MF CMakeFiles/ibcs.dir/src/api.cpp.o.d -o CMakeFiles/ibcs.dir/src/api.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/src/api.cpp
+: && /usr/bin/c++ -fPIC -g  -Wl,--version-script=/mnt/c/tangyapeng/wsl_workspace/ibcs/src/ibcs.map -shared -Wl,-soname,libibcs.so -o libibcs.so CMakeFiles/ibcs.dir/src/api.cpp.o  -Wl,-rpath,/home/tangyp/ibcs-deps/host/lib  libibcs_core.a  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5  -lrt && :
+
+command: ctest -N -V -R '^T009$' in build/host
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+
+9: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=Rpc.*"
+  Test #9: T009
+
+Total Tests: 1
+
+command: grep -rn 'include <zmq.hpp>' src
+src/context.hpp:18:#include <zmq.hpp>
+src/transport.cpp:27:#include <zmq.hpp>
+command: grep -n 'zmq' src/channel.cpp src/channel.hpp src/api.cpp src/transport.hpp
+src/transport.hpp:12: * Description: Internal M3 cppzmq socket adapter interface.
+src/transport.hpp:25:namespace zmq
+src/transport.hpp:28:}  // namespace zmq
+src/transport.hpp:33: * Exclusive cppzmq socket adapter used by M2.
+src/transport.hpp:123:    std::unique_ptr<zmq::socket_t> pSocket; /* Owned ZeroMQ socket. */
+note: only M3 transport.cpp and M6 context.hpp include cppzmq; transport.hpp only forward-declares zmq::socket_t; M1/M2 do not touch ZeroMQ types
+
+command: grep -nE 'callChannel|NEEDS_REBUILD|AWAIT_REPLY|AWAIT_RECV|markNeedsRebuild|TOO_SMALL|ibcsCallChannel' src/channel.cpp src/api.cpp
+src/channel.cpp:47:        phase = ibcs::internal::IBCS_CHANNEL_PHASE_AWAIT_RECV;
+src/channel.cpp:99: * Function Name:    markNeedsRebuild
+src/channel.cpp:109:void markNeedsRebuild(IBCS_CHANNEL_T &channel) noexcept
+src/channel.cpp:112:    channel.phase = ibcs::internal::IBCS_CHANNEL_PHASE_NEEDS_REBUILD;
+src/channel.cpp:182: * Function Name:    callChannel
+src/channel.cpp:191: * Returns:          IBCS_OK/INVALID/STATE/TIMEOUT/TOO_SMALL/LIMIT/IO/
+src/channel.cpp:198: *                   other failures. A TOO_SMALL reply is already consumed.
+src/channel.cpp:200:IBCS_STATUS_E callChannel(IBCS_CHANNEL_T *channel, const void *request,
+src/channel.cpp:216:        (IBCS_CHANNEL_PHASE_NEEDS_REBUILD == channel->phase);
+src/channel.cpp:259:        if ((IBCS_OK == recvStatus) || (IBCS_TOO_SMALL == recvStatus))
+src/channel.cpp:267:            markNeedsRebuild(*channel);
+src/channel.cpp:318:                            (IBCS_CHANNEL_PHASE_AWAIT_REPLY == channel->phase);
+src/channel.cpp:338:                channel->phase = IBCS_CHANNEL_PHASE_AWAIT_RECV;
+src/channel.cpp:377: * Returns:          IBCS_OK/INVALID/STATE/TIMEOUT/TOO_SMALL/IO/PROTOCOL/
+src/channel.cpp:382: *                   OK or TOO_SMALL, stays awaiting receive after TIMEOUT
+src/channel.cpp:398:                             (IBCS_CHANNEL_PHASE_AWAIT_RECV == channel->phase);
+src/channel.cpp:415:        else if ((IBCS_OK == status) || (IBCS_TOO_SMALL == status))
+src/channel.cpp:420:                channel->phase = IBCS_CHANNEL_PHASE_AWAIT_REPLY;
+src/api.cpp:82:extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsCallChannel(
+src/api.cpp:106:        return ibcs::internal::callChannel(channel, request, requestLen, reply,
+
+command: git -c core.autocrlf=true status --short -- include docs/requirements docs/superpowers/specs scripts src/ibcs.map
+note: public headers, requirements, specs, scripts and version script unchanged
