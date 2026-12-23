@@ -1,0 +1,2 @@
+[scenario_card] ready case=loop job=tcp://127.0.0.1:57009
+[scenario_card] loop ok recv_len=50 reply_len=50 payload_hex=4100ff42

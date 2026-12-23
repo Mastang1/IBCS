@@ -1,0 +1,204 @@
+# T018 green log
+# timestamp_utc=2026-12-23T13:13:15Z
+# base_commit=cbb93c8eccbde60dcc1ebfe05ee2da13abc85767
+# command: build_pair build/host
+[1/2] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/host.cpp.o
+[2/2] Linking CXX executable ibcs_scenario_host
+green_build_pair_exit=0
+# command: check_case T018
+ninja: no work to do.
+green_build_all_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test #17: T018
+
+Total Tests: 1
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 17
+    Start 17: T018
+
+17: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "loop" "--protocol-binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_unit_tests"
+17: Test timeout computed to be: 120
+17: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+17: Note: Google Test filter = Fixture.Decode
+17: [==========] Running 1 test from 1 test suite.
+17: [----------] Global test environment set-up.
+17: [----------] 1 test from Fixture
+17: [ RUN      ] Fixture.Decode
+17: [       OK ] Fixture.Decode (0 ms)
+17: [----------] 1 test from Fixture (0 ms total)
+17: 
+17: [----------] Global test environment tear-down
+17: [==========] 1 test from 1 test suite ran. (0 ms total)
+17: [  PASSED  ] 1 test.
+17: CASE T018.Protocol: Fixture.Decode 1/1 passed exit=0
+17: CASE T018.Ports: ctrl=tcp://127.0.0.1:60611 job=tcp://127.0.0.1:37713 result=tcp://127.0.0.1:45217 attempts=1
+17: CASE T018.Processes: card_pid=269590 card_exit=0 host_pid=269593 host_exit=0 ready_before_host=true
+17: CASE T018.DecodeConsistency: host_verdicts=[True, False, False, False, False, False] card_verdicts=[True, False, False, False, False, False] vector_lens=[50, 50, 45, 46, 46, 49] payload_hex=4100ff42 header_bytes=46
+17: CASE T018.Loop: request_len=50 reply_len=50 data_hex=4100ff42 frame_hex=0100000000004c4f4f5000000000494e5354000000000000000100000000000000010000000000000000000000044100ff42
+17: CASE T018.Events: host=/tmp/ibcs-pair-loop-oq6mo_bk/profile.txt.host.events card=/tmp/ibcs-pair-loop-oq6mo_bk/profile.txt.card.events
+17: PASS: T018 case=loop pair completed and verified
+1/1 Test #17: T018 .............................   Passed    0.16 sec
+
+The following tests passed:
+	T018
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.19 sec
+green_check_case_T018_exit=0
+# command: python3 tests/support/run_pair.py --bin-dir build/host --case loop --artifacts-dir evidence/V-03/2026-12-23-dev/T018/01/loop
+CASE T018.Ports: ctrl=tcp://127.0.0.1:56121 job=tcp://127.0.0.1:57009 result=tcp://127.0.0.1:44061 attempts=1
+CASE T018.Processes: card_pid=269597 card_exit=0 host_pid=269600 host_exit=0 ready_before_host=true
+CASE T018.DecodeConsistency: host_verdicts=[True, False, False, False, False, False] card_verdicts=[True, False, False, False, False, False] vector_lens=[50, 50, 45, 46, 46, 49] payload_hex=4100ff42 header_bytes=46
+CASE T018.Loop: request_len=50 reply_len=50 data_hex=4100ff42 frame_hex=0100000000004c4f4f5000000000494e5354000000000000000100000000000000010000000000000000000000044100ff42
+CASE T018.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt.card.events
+CASE T018.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-03/2026-12-23-dev/T018/01/loop
+PASS: T018 case=loop pair completed and verified
+green_pair_loop_artifacts_exit=0
+# command: repeat T018 driver 5 times
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 17: T018
+    Test #17: T018 .............................   Passed    0.14 sec
+    Start 17: T018
+    Test #17: T018 .............................   Passed    0.13 sec
+    Start 17: T018
+    Test #17: T018 .............................   Passed    0.14 sec
+    Start 17: T018
+    Test #17: T018 .............................   Passed    0.16 sec
+    Start 17: T018
+1/1 Test #17: T018 .............................   Passed    0.13 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.73 sec
+green_repeat_T018_exit=0
+# command: regress_host
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T013
+
+Total Tests: 18
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/18 Test  #1: T001 .............................   Passed    4.44 sec
+      Start  2: T002
+ 2/18 Test  #2: T002 .............................   Passed   14.31 sec
+      Start  3: T003
+ 3/18 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/18 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/18 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/18 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/18 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/18 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/18 Test  #9: T009 .............................   Passed    0.27 sec
+      Start 10: T010
+10/18 Test #10: T010 .............................   Passed    0.13 sec
+      Start 11: T011
+11/18 Test #11: T011 .............................   Passed   14.57 sec
+      Start 12: T012
+12/18 Test #12: T012 .............................   Passed    0.47 sec
+      Start 13: T014
+13/18 Test #13: T014 .............................   Passed    0.24 sec
+      Start 14: T015
+14/18 Test #14: T015 .............................   Passed    1.15 sec
+      Start 15: T016
+15/18 Test #15: T016 .............................   Passed    1.94 sec
+      Start 16: T017
+16/18 Test #16: T017 .............................   Passed    0.07 sec
+      Start 17: T018
+17/18 Test #17: T018 .............................   Passed    0.13 sec
+      Start 18: T013
+18/18 Test #18: T013 .............................   Passed    3.34 sec
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) =  41.31 sec
+green_regress_host_exit=0
+# command: build/m38 boundary tree
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+m38_scenario_target_refs=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (400 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (320 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (682 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (723 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (529 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (253 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (339 ms)
+1: [----------] 7 tests from Frame (3249 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3249 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.36 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.38 sec
+green_m38_T013_exit=0

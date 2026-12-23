@@ -397,6 +397,13 @@ if [ -f CMakeLists.txt ]; then
         if ! cmake --build "$BUILD_DIR"; then
             echo "FAIL: 主机构建失败"
             build_ok=0
+        elif [ -f "$BUILD_DIR/build.ninja" ] && grep -q 'ibcs_scenario_host' "$BUILD_DIR/build.ninja"; then
+            if ! cmake --build "$BUILD_DIR" --target ibcs_scenario_host ibcs_scenario_card; then
+                echo "FAIL: 场景目标构建失败"
+                build_ok=0
+            else
+                echo "OK: 已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card"
+            fi
         fi
     else
         echo "FAIL: 主机配置失败（CMAKE_PREFIX_PATH=$HOST_DEPS）"

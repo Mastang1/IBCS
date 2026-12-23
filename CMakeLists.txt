@@ -258,7 +258,9 @@ if(IBCS_BUILD_TESTS)
                                    tests/unit/deadline.cpp
                                    tests/unit/context.cpp
                                    tests/support/ports.cpp
-                                   tests/unit/socket_open.cpp)
+                                   tests/unit/socket_open.cpp
+                                   tests/unit/wire.cpp
+                                   tests/scenarios/wire.cpp)
     target_include_directories(ibcs_unit_tests PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/src
                                ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -436,6 +438,16 @@ if(IBCS_BUILD_TESTS)
     set_tests_properties(T017 PROPERTIES TIMEOUT 120
                          FAIL_REGULAR_EXPRESSION
                          "Running 0 tests|SKIPPED|DISABLED")
+
+    # T018：场景事件协议夹具与两进程 loop 驱动；CTest 直接调用驱动脚本，
+    # 外层在运行场景前显式构建两个场景目标（verify.sh 已包含）。
+    add_test(
+      NAME T018
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/support/run_pair.py
+              --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --case loop
+              --protocol-binary $<TARGET_FILE:ibcs_unit_tests>)
+    set_tests_properties(T018 PROPERTIES TIMEOUT 120)
   endif()
 
   add_test(
@@ -444,4 +456,21 @@ if(IBCS_BUILD_TESTS)
             --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
             --binary $<TARGET_FILE:ibcs_integration_tests>)
   set_tests_properties(T013 PROPERTIES TIMEOUT 180)
+endif()
+
+# T018 场景程序：仅包含公开头并链接共享库 ibcs，不依赖 GTest，不接触内部头。
+# 使用 EXCLUDE_FROM_ALL，由外层 build_pair/verify.sh 显式构建；M=38 最小限额树
+# 只保留原始帧边界用例，不声明依赖 46 字节业务头的场景目标。
+if(NOT IBCS_SMALL_LIMIT_TREE)
+  add_executable(ibcs_scenario_host EXCLUDE_FROM_ALL
+                 tests/scenarios/host.cpp
+                 tests/scenarios/wire.cpp)
+  target_link_libraries(ibcs_scenario_host PRIVATE ibcs)
+  ibcs_enable_project_warnings(ibcs_scenario_host)
+
+  add_executable(ibcs_scenario_card EXCLUDE_FROM_ALL
+                 tests/scenarios/card.cpp
+                 tests/scenarios/wire.cpp)
+  target_link_libraries(ibcs_scenario_card PRIVATE ibcs)
+  ibcs_enable_project_warnings(ibcs_scenario_card)
 endif()

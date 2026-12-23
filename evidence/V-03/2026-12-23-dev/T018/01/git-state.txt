@@ -1,0 +1,54 @@
+task: T018 场景协议与两进程驱动
+timestamp_utc: 2026-12-23T13:18:19Z
+command: git -c core.autocrlf=true rev-parse HEAD
+cbb93c8eccbde60dcc1ebfe05ee2da13abc85767
+command: git -c core.autocrlf=true rev-parse --abbrev-ref HEAD
+main
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M scripts/verify.sh
+?? evidence/V-03/2026-12-23-dev/T018/01/environment.txt
+?? evidence/V-03/2026-12-23-dev/T018/01/git-state.txt
+?? evidence/V-03/2026-12-23-dev/T018/01/green.log
+?? evidence/V-03/2026-12-23-dev/T018/01/inspect.log
+?? evidence/V-03/2026-12-23-dev/T018/01/loop/card.stderr.log
+?? evidence/V-03/2026-12-23-dev/T018/01/loop/card.stdout.log
+?? evidence/V-03/2026-12-23-dev/T018/01/loop/host.stderr.log
+?? evidence/V-03/2026-12-23-dev/T018/01/loop/host.stdout.log
+?? evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt
+?? evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt.card.events
+?? evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt.card.ready
+?? evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt.host.events
+?? evidence/V-03/2026-12-23-dev/T018/01/red.log
+?? evidence/V-03/2026-12-23-dev/T018/01/self-test.log
+?? evidence/V-03/2026-12-23-dev/T018/01/summary.md
+?? evidence/V-03/2026-12-23-dev/T018/01/verify.log
+?? evidence/V-07/2026-12-23-dev/T018/01/summary.md
+?? evidence/V-18/2026-12-23-dev/T018/01/summary.md
+?? evidence/V-20/2026-12-23-dev/T018/01/summary.md
+?? evidence/V-22/2026-12-23-dev/T018/01/summary.md
+?? tests/scenarios/card.cpp
+?? tests/scenarios/host.cpp
+?? tests/scenarios/wire.cpp
+?? tests/scenarios/wire.hpp
+?? tests/support/run_pair.py
+?? tests/unit/wire.cpp
+command: git -c core.autocrlf=true diff --stat HEAD
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/verify.sh.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 31 ++++++++++++++++++++++++++++++-
+ docs/build.md                       | 27 ++++++++++++++++++++++-----
+ docs/superpowers/handoffs/STATUS.md | 23 ++++++++++++++++-------
+ docs/testing.md                     | 11 ++++++-----
+ scripts/verify.sh                   |  7 +++++++
+ 6 files changed, 83 insertions(+), 20 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src cmake docs/requirements docs/superpowers/specs docs/superpowers/plans src/ibcs.map
+protected_diff_exit=0
+note: working tree uncommitted; base commit cbb93c8eccbde60dcc1ebfe05ee2da13abc85767; public headers, product C++ sources, version script, cmake package config, requirements, specs and plans unchanged; scripts/verify.sh adds 7 guarded lines to build EXCLUDE_FROM_ALL scenario targets before CTest; tests, docs, AGENTS, CMake and evidence changes are in the working tree.

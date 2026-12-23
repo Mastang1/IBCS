@@ -1,0 +1,1 @@
+[scenario_host] loop ok request_len=50 reply_len=50 payload_hex=4100ff42

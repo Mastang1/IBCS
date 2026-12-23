@@ -1,0 +1,268 @@
+# T018 red and negative control log
+# task: T018 场景协议与两进程驱动
+# timestamp_utc: 2026-12-23T13:10:28Z (negative control run); log assembled after final verification
+# base_commit: cbb93c8eccbde60dcc1ebfe05ee2da13abc85767
+# scope: temporary copy /tmp/ibcs-t018-negctl built from the T018 working tree; mutations applied through build/t018_mutate.py; temporary copy and mutation artifacts removed after the run.
+# initial staged red (before scenario targets existed): CTest T018 was registered as GTest-only; the wire fixture stub returned an empty Bytes from encode() and false from decode(). The build succeeded (no missing scenario executable was treated as a behavior failure), and Fixture.Decode failed because the encoded size was 0 instead of 50 and decode lacked the expected behavior. Reproducible behavior-missing and negative controls with the final driver follow.
+# Each mutation built successfully (mutation_build_exit=0) and then failed for the expected behavior reason with exit 1. Baseline temporary copy passed all checks (negctl_baseline_exit=0).
+# Covered inputs: payload 41 00 ff 42 containing 00; forged data_len +1; truncated header 45 bytes; overflow dimensions 0xFFFFFFFF and 0xFFFFFFD6; truncated body; host/card verdict consistency and card hang timeout cleanup.
+=== T018 NEGCTL SETUP ===
+timestamp_utc=2026-12-23T13:10:28Z
+cbb93c8eccbde60dcc1ebfe05ee2da13abc85767
+negctl_configure_exit=0
+negctl_build_all_exit=0
+negctl_build_pair_exit=0
+negctl_baseline_build_exit=0
+=== BASELINE CTest T018 ===
+UpdateCTestConfiguration  from :/tmp/ibcs-t018-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t018-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t018-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 17
+    Start 17: T018
+
+17: Test command: /home/tangyp/bin/python "/tmp/ibcs-t018-negctl/tests/support/run_pair.py" "--bin-dir" "/tmp/ibcs-t018-negctl/build/host" "--case" "loop" "--protocol-binary" "/tmp/ibcs-t018-negctl/build/host/ibcs_unit_tests"
+17: Test timeout computed to be: 120
+17: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+17: Note: Google Test filter = Fixture.Decode
+17: [==========] Running 1 test from 1 test suite.
+17: [----------] Global test environment set-up.
+17: [----------] 1 test from Fixture
+17: [ RUN      ] Fixture.Decode
+17: [       OK ] Fixture.Decode (0 ms)
+17: [----------] 1 test from Fixture (0 ms total)
+17: 
+17: [----------] Global test environment tear-down
+17: [==========] 1 test from 1 test suite ran. (0 ms total)
+17: [  PASSED  ] 1 test.
+17: CASE T018.Protocol: Fixture.Decode 1/1 passed exit=0
+17: CASE T018.Ports: ctrl=tcp://127.0.0.1:39515 job=tcp://127.0.0.1:45391 result=tcp://127.0.0.1:42151 attempts=1
+17: CASE T018.Processes: card_pid=269222 card_exit=0 host_pid=269225 host_exit=0 ready_before_host=true
+17: CASE T018.DecodeConsistency: host_verdicts=[True, False, False, False, False, False] card_verdicts=[True, False, False, False, False, False] vector_lens=[50, 50, 45, 46, 46, 49] payload_hex=4100ff42 header_bytes=46
+17: CASE T018.Loop: request_len=50 reply_len=50 data_hex=4100ff42 frame_hex=0100000000004c4f4f5000000000494e5354000000000000000100000000000000010000000000000000000000044100ff42
+17: CASE T018.Events: host=/tmp/ibcs-pair-loop-p97conrx/profile.txt.host.events card=/tmp/ibcs-pair-loop-p97conrx/profile.txt.card.events
+17: PASS: T018 case=loop pair completed and verified
+1/1 Test #17: T018 .............................   Passed    0.07 sec
+
+The following tests passed:
+	T018
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.08 sec
+negctl_baseline_exit=0
+=== MUTATION decode_reject_all (missing decode behavior) ===
+applied mutation decode_reject_all
+[1/6] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/scenarios/wire.cpp.o
+[2/6] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o
+[3/6] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o
+[4/6] Linking CXX executable ibcs_scenario_host
+[5/6] Linking CXX executable ibcs_unit_tests
+[6/6] Linking CXX executable ibcs_scenario_card
+mutation_build_exit=0
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Fixture.Decode
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Fixture
+[ RUN      ] Fixture.Decode
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:81: Failure
+Value of: decode(encode(in), out)
+  Actual: false
+Expected: true
+
+[  FAILED  ] Fixture.Decode (0 ms)
+[----------] 1 test from Fixture (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Fixture.Decode
+
+ 1 FAILED TEST
+FAIL: protocol test check failed exit=1
+mutation_protocol_pair_exit=1 label=decode_reject_all
+CASE T018.Ports: ctrl=tcp://127.0.0.1:38323 job=tcp://127.0.0.1:53897 result=tcp://127.0.0.1:57257 attempts=1
+CASE T018.Processes: card_pid=269258 card_exit=1 host_pid=269261 host_exit=1 ready_before_host=true
+FAIL: scenario exit codes card=1 host=1 card_stdout=[scenario_card] ready case=loop job=tcp://127.0.0.1:53897 card_stderr=[scenario_card] request decode failed
+[scenario_card] reply length mismatch host_stdout= host_stderr=[scenario_host] reply length mismatch got=46 expected=50
+[scenario_host] reply decode failed
+FAIL: T018 case=loop pair verification failed
+mutation_pair_exit=1 label=decode_reject_all
+=== MUTATION accept_forged (length check removed) ===
+applied mutation accept_forged
+[1/6] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/scenarios/wire.cpp.o
+[2/6] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o
+[3/6] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o
+[4/6] Linking CXX executable ibcs_scenario_host
+[5/6] Linking CXX executable ibcs_scenario_card
+[6/6] Linking CXX executable ibcs_unit_tests
+mutation_build_exit=0
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Fixture.Decode
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Fixture
+[ RUN      ] Fixture.Decode
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:91: Failure
+Value of: decode(forged, unchanged)
+  Actual: true
+Expected: false
+
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:92: Failure
+Expected equality of these values:
+  unchanged.op
+    Which is: 72623859790382856
+  0xDEADBEEFULL
+    Which is: 3735928559
+
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:101: Failure
+Value of: decode(shortBody, unchanged)
+  Actual: true
+Expected: false
+
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:104: Failure
+Value of: decode(trailing, unchanged)
+  Actual: true
+Expected: false
+
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:112: Failure
+Value of: decode(maxDimension, unchanged)
+  Actual: true
+Expected: false
+
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:118: Failure
+Value of: decode(wrapDimension, unchanged)
+  Actual: true
+Expected: false
+
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:119: Failure
+Value of: sameEvent(unchanged, saved)
+  Actual: false
+Expected: true
+
+[  FAILED  ] Fixture.Decode (0 ms)
+[----------] 1 test from Fixture (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Fixture.Decode
+
+ 1 FAILED TEST
+FAIL: protocol test check failed exit=1
+mutation_protocol_pair_exit=1 label=accept_forged
+CASE T018.Ports: ctrl=tcp://127.0.0.1:53969 job=tcp://127.0.0.1:36465 result=tcp://127.0.0.1:45631 attempts=1
+CASE T018.Processes: card_pid=269294 card_exit=0 host_pid=269297 host_exit=0 ready_before_host=true
+FAIL: host decode 1 status 0 != -1
+FAIL: card decode 1 status 0 != -1
+FAIL: T018 case=loop pair verification failed
+mutation_pair_exit=1 label=accept_forged
+=== MUTATION wrong_endian (header byte order wrong) ===
+applied mutation wrong_endian
+[1/6] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/scenarios/wire.cpp.o
+[2/6] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o
+[3/6] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o
+[4/6] Linking CXX executable ibcs_scenario_host
+[5/6] Linking CXX executable ibcs_scenario_card
+[6/6] Linking CXX executable ibcs_unit_tests
+mutation_build_exit=0
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Fixture.Decode
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Fixture
+[ RUN      ] Fixture.Decode
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:75: Failure
+Expected equality of these values:
+  encoded
+    Which is: { '\x12' (18), '4' (52, 0x34), '\b' (8), '\a' (7), '\x6' (6), '\x5' (5), '\x4' (4), '\x3' (3), '\x2' (2), '\x1' (1), '\x18' (24), '\x17' (23), '\x16' (22), '\x15' (21), '\x14' (20), '\x13' (19), '\x12' (18), '\x11' (17), '(' (40, 0x28), '\'' (39, 0x27), '&' (38, 0x26), '%' (37, 0x25), '$' (36, 0x24), '#' (35, 0x23), '"' (34, 0x22), '!' (33, 0x21), '8' (56, 0x38), '7' (55, 0x37), '6' (54, 0x36), '5' (53, 0x35), '4' (52, 0x34), '3' (51, 0x33), ... }
+  expected
+    Which is: { '\x12' (18), '4' (52, 0x34), '\x1' (1), '\x2' (2), '\x3' (3), '\x4' (4), '\x5' (5), '\x6' (6), '\a' (7), '\b' (8), '\x11' (17), '\x12' (18), '\x13' (19), '\x14' (20), '\x15' (21), '\x16' (22), '\x17' (23), '\x18' (24), '!' (33, 0x21), '"' (34, 0x22), '#' (35, 0x23), '$' (36, 0x24), '%' (37, 0x25), '&' (38, 0x26), '\'' (39, 0x27), '(' (40, 0x28), '1' (49, 0x31), '2' (50, 0x32), '3' (51, 0x33), '4' (52, 0x34), '5' (53, 0x35), '6' (54, 0x36), ... }
+
+/tmp/ibcs-t018-negctl/tests/unit/wire.cpp:81: Failure
+Value of: decode(encode(in), out)
+  Actual: false
+Expected: true
+
+[  FAILED  ] Fixture.Decode (0 ms)
+[----------] 1 test from Fixture (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Fixture.Decode
+
+ 1 FAILED TEST
+FAIL: protocol test check failed exit=1
+mutation_protocol_pair_exit=1 label=wrong_endian
+CASE T018.Ports: ctrl=tcp://127.0.0.1:55899 job=tcp://127.0.0.1:35319 result=tcp://127.0.0.1:42349 attempts=1
+CASE T018.Processes: card_pid=269330 card_exit=1 host_pid=269333 host_exit=1 ready_before_host=true
+FAIL: scenario exit codes card=1 host=1 card_stdout=[scenario_card] ready case=loop job=tcp://127.0.0.1:35319 card_stderr=[scenario_card] request decode failed
+[scenario_card] reply length mismatch host_stdout= host_stderr=[scenario_host] reply length mismatch got=46 expected=50
+[scenario_host] reply event fields mismatch
+FAIL: T018 case=loop pair verification failed
+mutation_pair_exit=1 label=wrong_endian
+=== MUTATION card_disagree (card verdict differs) ===
+applied mutation card_disagree
+[1/7] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/card.cpp.o
+[2/7] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/scenarios/wire.cpp.o
+[3/7] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o
+[4/7] Linking CXX executable ibcs_scenario_card
+[5/7] Linking CXX executable ibcs_unit_tests
+[6/7] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o
+[7/7] Linking CXX executable ibcs_scenario_host
+mutation_build_exit=0
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Fixture.Decode
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Fixture
+[ RUN      ] Fixture.Decode
+[       OK ] Fixture.Decode (0 ms)
+[----------] 1 test from Fixture (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 1 test.
+CASE T018.Protocol: Fixture.Decode 1/1 passed exit=0
+CASE T018.Ports: ctrl=tcp://127.0.0.1:59755 job=tcp://127.0.0.1:38845 result=tcp://127.0.0.1:48031 attempts=1
+CASE T018.Processes: card_pid=269369 card_exit=0 host_pid=269372 host_exit=0 ready_before_host=true
+FAIL: host/card decode verdicts differ: [True, False, False, False, False, False] vs [True, True, False, False, False, False]
+FAIL: T018 case=loop pair verification failed
+mutation_protocol_pair_exit=1 label=card_disagree
+CASE T018.Ports: ctrl=tcp://127.0.0.1:40277 job=tcp://127.0.0.1:38887 result=tcp://127.0.0.1:48061 attempts=1
+CASE T018.Processes: card_pid=269376 card_exit=0 host_pid=269379 host_exit=0 ready_before_host=true
+FAIL: host/card decode verdicts differ: [True, False, False, False, False, False] vs [True, True, False, False, False, False]
+FAIL: T018 case=loop pair verification failed
+mutation_pair_exit=1 label=card_disagree
+=== MUTATION hang_card (timeout cleanup) ===
+applied mutation hang_card
+[1/2] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/card.cpp.o
+[2/2] Linking CXX executable ibcs_scenario_card
+mutation_build_exit=0
+CASE T018.Ports: ctrl=tcp://127.0.0.1:60727 job=tcp://127.0.0.1:60677 result=tcp://127.0.0.1:54415 attempts=1
+FAIL: card ready timeout; stdout= stderr=
+FAIL: T018 case=loop pair verification failed
+mutation_pair_exit=1 label=hang_card
+hang_card_elapsed_s=10
+hang_card_leftover_processes_begin
+hang_card_leftover_processes_end
+hang_card_artifacts_begin
+total 16
+drwxr-xr-x 2 tangyp tangyp 4096 Dec 23 21:10 .
+drwxr-xr-x 7 tangyp tangyp 4096 Dec 23 21:10 ..
+-rw-r--r-- 1 tangyp tangyp    0 Dec 23 21:10 card.stderr.log
+-rw-r--r-- 1 tangyp tangyp    0 Dec 23 21:10 card.stdout.log
+-rw-r--r-- 1 tangyp tangyp  763 Dec 23 21:10 profile.txt
+-rw-r--r-- 1 tangyp tangyp 2291 Dec 23 21:10 profile.txt.card.events
+hang_card_artifacts_end
+=== T018 NEGCTL DONE ===

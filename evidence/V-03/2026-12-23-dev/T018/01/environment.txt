@@ -1,0 +1,81 @@
+task: T018 场景协议与两进程驱动
+timestamp_utc: 2026-12-23T13:18:19Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: cbb93c8eccbde60dcc1ebfe05ee2da13abc85767
+git_head_subject: T017 并发通道隔离
+branch: main
+working_tree: uncommitted T018 changes on top of base commit
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- changed/new source and doc files sha256 ---
+d70e93e2f6a7d4ae99586b3f590dc6314ceea9d4784de77a61f91673765fb97c  CMakeLists.txt
+0cc96e7aa7820ebc9173b76e46c2cff1e003e204ba91bd9a135befe425ab3fb9  AGENTS.md
+ed5e4fbaf7c17d5920d504cb7153b832312097cf0c8880736e6800b4f543b737  docs/build.md
+0256a46039238e45086e540d654e37b9a8086f98f64b14b7207d3d08527435d6  docs/testing.md
+3aae1878efadcd7098523e1e6974ccf47fd68d7f03b9f95806c6bab86e954de7  docs/superpowers/handoffs/STATUS.md
+55f6dd507b92586131ec397f81257cb020b80ed4cd73a1830e08f6f4f1d2b538  scripts/verify.sh
+e2211d6a50cd49e47cf15b828cbc0c09d8d2fdd141aee9b2b6bc702879e80505  tests/scenarios/wire.hpp
+c8a5d28c172c96cfa0c36072e6dce701bd78cf97333d06dda882bf4eeb83686b  tests/scenarios/wire.cpp
+e506b2c9cf023eb9a4f87acfe635779307d6bfc811ddce7d0a745e250bd2b8e2  tests/scenarios/host.cpp
+b473927e6882feaca54792f4d2308936d128f2b5a2dfd96335a1616856e9287e  tests/scenarios/card.cpp
+965672cc9a612a19349b241e7e357638ce38dc83f548eae081a668ae7d668db1  tests/support/run_pair.py
+4d13ea94b3beade7dbf8a05978189586e06126ee76796d61e8453f7a000496c5  tests/unit/wire.cpp
+--- unchanged public/product files sha256 ---
+56139648937b458489ebfea97f531b90644c7d67f6a643ff63e2a16cb6fe2e1d  include/ibcs.h
+b0b97d4eac574ef3a4da50e3c1d4e04803fa064a06efbb5b6d19ac5c7ff70564  include/ibcs_config.h
+fc4b32bca49cfbee0048f867e9f26ccbd3d4f1011ab8481663cc222eff1fdfb8  src/api.cpp
+e1647c300a77822d84b468ee5919d8ed68f7d1706af1ce5a9c268977f971fef7  src/channel.cpp
+110bc66900ab1e4b501f04effcc9deeac9fdbbe55aae76d97e4ece885bc1c96e  src/channel.hpp
+600441bb0cca91bdefed150b17a01e0511bc30b7208a32302d81216616547c1a  src/context.cpp
+d5928c8277a526325255bf8ee4988c6ba7cab09d1d0e3967903e6a4710da5085  src/context.hpp
+48b5ad878f1eab22d4fcd64da38d7ae1bc2840bd0f8090223a6e952d2f795fd7  src/deadline.cpp
+11a5162c1d1c4ccf87e99fee74ac4c19101b271ccfac8193a79f71995febab39  src/deadline.hpp
+150394e0974dcfb553d5cf0d61df4246ae268d6c75b5052f9dc4176fab7e1596  src/endpoint.cpp
+4d6e5c07d33f84a06501fb1f278510f7a8b9295c1e321171f6adf32cc912d11e  src/endpoint.hpp
+a1fc7e0fa182f0358962b065ad3798c6a75832c39259cc1ae4d589890f7fe927  src/transport.cpp
+cbd3c05c4ccf89894d622f6dd5a1efeda46ce3bee16075d95d7e1cdf7eb901f1  src/transport.hpp
+49c3fdf2785fcf2197162a1e5717029fd096bce9de2b078c493c92ee943f96c0  src/config.hpp
+b7e2a9fd43bbbfb404c2167b6deebcc88fe4a5938bc002836707b36647e315e2  src/ibcs.map
+cfe05819cf0bc875bf4065c505b66dcf285a299a64e7f8c47499d4ceba101e2b  docs/requirements/04-trace.md
+--- binary sha256 ---
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+e1d20f239e0d49bc61571ff7496040ae1001d9761d01f757250ae911699adcf8  build/host/ibcs_scenario_host
+bdfea03de0ab9c8130b1168679b6640f3c661ad4d147f9431a58bbfb441ce814  build/host/ibcs_scenario_card
+8a89a6e9c918e87f7690a0ec0f6f7e72f1f7f03b0b1c06dc575797f8d8ab0641  build/host/ibcs_unit_tests
+a3ef1b801943b363e0b801c0367b276d259a71cb83f589451d74c4b7f7fd4c77  build/verify/ibcs_scenario_host
+2ef5e4d76b750b7283b2f157cbaff532c63bfa96636b629603bc5dea6d46a4d8  build/verify/ibcs_scenario_card
+--- libibcs exports ---
+T ibcsCallChannel
+T ibcsCloseChannel
+T ibcsOpenChannel
+T ibcsRecvMessage
+T ibcsSendMessage
+--- scenario binary direct NEEDED ---
+ibcs_scenario_host:
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ibcs_scenario_card:
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+--- loop artifacts sha256 ---
+b0bbf12bb107b7653d59c3f60fb2485b2944c37a2fac8f3d0d8f3ba6e9e27bb6  evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt
+c16a7659d9dbaa20a5db91366a2eb2fc38ff3152271a643157db479f5c9f9642  evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt.host.events
+ca671427dee6dcf0ebed37f7993748a1de93d54c7b6cc98e1e1a7c0d80331b47  evidence/V-03/2026-12-23-dev/T018/01/loop/profile.txt.card.events
