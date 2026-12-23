@@ -27,7 +27,7 @@
 
 - B05 需求基线见[需求基线入口](requirements/README.md)，由 `check.py` 校验追溯一致性。
 - 六份设计文档（01–06）位于 `docs/superpowers/specs/`，顶部元数据为 `status: approved`（用户 2026-12-23 批准，批准日期与范围见 [STATUS.md](superpowers/handoffs/STATUS.md)）。用户已选择[方案 A](adr/0004-channel-contract-and-boundaries.md)，第二轮决定见 [ADR-0005](adr/0005-observation-and-recovery.md)。设计已可进入实施计划编写。
-- `docs/superpowers/plans/` 尚无实施计划；按流程由获批设计编写并另行交审。
+- [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已按获批设计编写，经 P2 复核后由用户 2026-12-23 批准（范围 T001–T036）。审批范围以 [STATUS.md](superpowers/handoffs/STATUS.md) 为准。
 
 ## 校验边界
 

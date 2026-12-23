@@ -1,0 +1,12 @@
+command: python3 tests/contract/deps.py (source copy without CMakeLists.txt)
+expected: exit != 0, positive configure fails because correct project is missing
+FAIL: 空前缀失败原因不是缺少 ZeroMQ 包配置
+CMake Error: The source directory "/tmp/ibcs-t001-red.89vkeE" does not appear to contain CMakeLists.txt.
+Specify --help for usage, or press the help button on the CMake GUI.
+
+FAIL: 合法前缀配置失败
+CMake Error: The source directory "/tmp/ibcs-t001-red.89vkeE" does not appear to contain CMakeLists.txt.
+Specify --help for usage, or press the help button on the CMake GUI.
+
+FAIL: Deps.Exact 未通过
+exit=1

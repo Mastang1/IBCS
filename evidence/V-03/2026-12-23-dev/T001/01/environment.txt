@@ -1,0 +1,59 @@
+task: T001 主机依赖与测试入口
+timestamp_utc: 2026-12-23T03:59:52Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: bd66bfab19c3965d566ec660cfe1c4b288f84319
+os: Ubuntu 22.04.5 LTS
+kernel: Linux DESKTOP-6Q9NPHI 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format: clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+cmake_python: /home/tangyp/bin/python -> /usr/bin/python3.10
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+libzmq_src_commit=622fc6dde99ee172ebaa9c8628d85a7a1995a21d
+cppzmq_src_commit=c94c20743ed7d4aa37835a5c46567ab0790d4acc
+googletest_src_commit=f8d7d77c06936315286eb55f8de22cd23c188571
+source_origin: git clone --depth 1 --branch <fixed tag> https://github.com/zeromq/libzmq.git | cppzmq.git | google/googletest.git (2026-12-23, network)
+--- installed files ---
+/home/tangyp/ibcs-deps/host/include/zmq.h
+/home/tangyp/ibcs-deps/host/include/zmq.hpp
+/home/tangyp/ibcs-deps/host/lib/cmake/GTest/GTestConfig.cmake
+/home/tangyp/ibcs-deps/host/lib/cmake/GTest/GTestTargets-release.cmake
+/home/tangyp/ibcs-deps/host/lib/cmake/GTest/GTestTargets.cmake
+/home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ/ZeroMQConfig.cmake
+/home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ/ZeroMQTargets-release.cmake
+/home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ/ZeroMQTargets.cmake
+/home/tangyp/ibcs-deps/host/lib/libgtest.a
+/home/tangyp/ibcs-deps/host/lib/libgtest_main.a
+/home/tangyp/ibcs-deps/host/lib/libzmq.so
+/home/tangyp/ibcs-deps/host/lib/libzmq.so.5
+/home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+/home/tangyp/ibcs-deps/host/share/cmake/cppzmq/cppzmqConfig.cmake
+/home/tangyp/ibcs-deps/host/share/cmake/cppzmq/cppzmqTargets.cmake
+--- sha256 ---
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+af28f65648ab8fbf3c000bdf6395776249fc5d98d28c720f4350c61fb2d91b1a  /home/tangyp/ibcs-deps/host/include/zmq.h
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+3194ab04fa11c3e7ecc1eb372f7bcdb94c10b2bc1a152ad6449bc6d6a44d8c19  /home/tangyp/ibcs-deps/host/lib/libgtest_main.a
+--- network ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP group default qlen 1000
+    inet 172.18.58.243/20 brd 172.18.63.255 scope global eth0
+       valid_lft forever preferred_lft forever
+3: docker0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc noqueue state DOWN group default 
+    inet 172.17.0.1/16 brd 172.17.255.255 scope global docker0
+       valid_lft forever preferred_lft forever
+--- system packages ---
+googletest 1.11.0-3
+libgtest-dev 1.11.0-3
+libzmq5 4.3.4-2
+libzmq3-dev/cppzmq-dev: not installed
+system ZeroMQConfig.cmake/zmq.hpp:

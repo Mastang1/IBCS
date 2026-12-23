@@ -61,5 +61,5 @@ U11 已选择 DQ-1、DQ-2、DQ-3 的处理边界。见 [ADR-0005](../adr/0005-ob
 - `specs/` 存放按日期命名的设计。保留原始输入和稳定编号。新产品决策先记录依据，同步规格、相关场景与验证清单。设计文档遵循 Superpowers 约束与职责边界（不含后续计划、任务清单、进度/交接或实施计划），生成或修改后运行 `./scripts/verify.sh`；规则见 [conventions](../conventions.md) “编写或修改设计文档（Superpowers 规范）”。
 - `reviews/` 存放按日期命名的设计评审问题单，编号 `DR-xx` 稳定；处理沿用审核单记录方式并保留原意见，不改变确认等级。
 - `refs/` 存放固定版本外部参考源码（来源清单见 [refs/README.md](../../refs/README.md)，源码目录由 `.gitignore` 排除），仅供查阅，不进入提交、构建与测试。
-- [plans/](plans/README.md) 预留给设计确认后的实施计划。按任务阶段使用 Superpowers 的 writing-plans。当前没有产品实现、依赖或编译工程。
+- [计划目录](plans/README.md) 收录 [IBCS 实施计划 v1.0](plans/2026-12-23-ibcs-implementation.md)，已按 [NEXT.md](handoffs/NEXT.md#step) 完成 P2 复核，并经用户 2026-12-23 批准（范围 T001–T036）。按计划从 T001 逐项执行。
 - 在项目根运行 `./scripts/verify.sh` 检查 Harness 与基线（内部调用 `check.py`）；追溯矩阵维护见[需求基线入口](../requirements/README.md)。故障注入、代码及双板验证单独记录。

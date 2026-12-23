@@ -54,6 +54,7 @@ if [ "$MODE" = "self-test" ]; then
 fi
 
 FAILED=0
+product_checked=0
 
 # 1. 必需文档存在且非空
 REQUIRED_DOCS=(
@@ -303,9 +304,94 @@ if [ -f docs/requirements/check.py ]; then
     fi
 fi
 
+# 8. 产品构建与主机测试（存在 CMakeLists.txt 后启用）
+if [ -f CMakeLists.txt ]; then
+    product_checked=1
+    HOST_DEPS="${HOST_DEPS:-$HOME/ibcs-deps/host}"
+    deps_missing=0
+    for pkg_config in \
+        "$HOST_DEPS/lib/cmake/ZeroMQ/ZeroMQConfig.cmake" \
+        "$HOST_DEPS/share/cmake/cppzmq/cppzmqConfig.cmake" \
+        "$HOST_DEPS/lib/cmake/GTest/GTestConfig.cmake"; do
+        if [ ! -f "$pkg_config" ]; then
+            deps_missing=1
+        fi
+    done
+    if [ "$deps_missing" -ne 0 ]; then
+        echo "TOOL-MISSING: 缺少主机依赖前缀 $HOST_DEPS 中的 ZeroMQ/cppzmq/GTest 固定版本包配置（设置 HOST_DEPS）" >&2
+        exit 2
+    fi
+    tools_missing=0
+    for tool in cmake ctest ninja; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            echo "TOOL-MISSING: 缺少必要构建工具 $tool" >&2
+            tools_missing=1
+        fi
+    done
+    if [ "$tools_missing" -ne 0 ]; then
+        exit 2
+    fi
+
+    BUILD_DIR="build/verify"
+    build_ok=1
+    if cmake -S . -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+        -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON; then
+        if ! cmake --build "$BUILD_DIR"; then
+            echo "FAIL: 主机构建失败"
+            build_ok=0
+        fi
+    else
+        echo "FAIL: 主机配置失败（CMAKE_PREFIX_PATH=$HOST_DEPS）"
+        build_ok=0
+    fi
+    if [ "$build_ok" -eq 1 ]; then
+        registered=$(cd "$BUILD_DIR" && ctest -N 2>/dev/null | awk '/Total Tests:/ { print $3 }')
+        case "$registered" in
+            ''|*[!0-9]*) registered=0 ;;
+        esac
+        if [ "$registered" -eq 0 ]; then
+            echo "FAIL: 主机测试未注册任何用例"
+            build_ok=0
+        else
+            ctest_output=$(cd "$BUILD_DIR" && ctest --output-on-failure 2>&1)
+            ctest_rc=$?
+            printf '%s\n' "$ctest_output"
+            summary=$(printf '%s\n' "$ctest_output" | sed -n \
+                's/^\([0-9][0-9]*\)% tests passed, \([0-9][0-9]*\) tests failed out of \([0-9][0-9]*\).*/\1 \2 \3/p' | tail -n 1)
+            if [ "$ctest_rc" -ne 0 ] || [ -z "$summary" ]; then
+                echo "FAIL: 主机测试执行失败（退出码 $ctest_rc，注册 $registered 个用例）"
+                build_ok=0
+            else
+                set -- $summary
+                test_pct=$1
+                test_failed=$2
+                test_ran=$3
+                if [ "$test_pct" -ne 100 ] || [ "$test_failed" -ne 0 ] || [ "$test_ran" -ne "$registered" ]; then
+                    echo "FAIL: 主机测试用例计数不符（注册 $registered，执行 $test_ran，失败 $test_failed）"
+                    build_ok=0
+                elif printf '%s\n' "$ctest_output" | grep -qE 'The following tests did not run:|\*\*\*Skipped|\*\*\*Not Run'; then
+                    echo "FAIL: 主机测试存在跳过、禁用或未运行用例"
+                    build_ok=0
+                else
+                    echo "OK: 主机构建与测试通过 ($registered 个用例全部执行)"
+                fi
+            fi
+        fi
+    fi
+    if [ "$build_ok" -ne 1 ]; then
+        FAILED=1
+    fi
+else
+    echo "OK: 未发现 CMakeLists.txt，产品构建检查跳过"
+fi
+
 if [ "$FAILED" -ne 0 ]; then
-    echo "FAILED: Harness 检查未通过（不代表已执行产品测试）" >&2
+    echo "FAILED: 验证未通过（详见以上失败项；不代表产品通过）" >&2
     exit 1
 fi
-echo "PASS: Harness 检查全部通过（仅文档/结构/静态规则；未运行产品测试）"
+if [ "$product_checked" -eq 1 ]; then
+    echo "PASS: Harness 检查与主机产品构建/测试全部通过（主机结果不替代双板 V-19）"
+else
+    echo "PASS: Harness 检查全部通过（仅文档/结构/静态规则；未运行产品测试）"
+fi
 exit 0

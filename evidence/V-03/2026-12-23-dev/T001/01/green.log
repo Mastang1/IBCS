@@ -1,0 +1,52 @@
+command: configure_host build/host
+command: check_case T001
+command: regress_host
+expected: exit 0, Total Tests: 1, Deps.Exact positive/negative configure and probe 41 00 42
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_host_exit=0
+ninja: no work to do.
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T001
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/deps.py" "--prefix" "/home/tangyp/ibcs-deps/host" "--probe" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_peer"
+1: Test timeout computed to be: 180
+1: CASE Deps.Exact: 空前缀配置被拒绝（缺少 ZeroMQ 包配置）
+1: CASE Deps.Exact: 合法前缀配置通过，版本与路径限定在前缀内
+1: CASE Deps.Exact: 探针经本地 TCP 收发 41 00 42 成功
+1: PASS: Deps.Exact
+1/1 Test #1: T001 .............................   Passed    3.44 sec
+
+The following tests passed:
+	T001
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.46 sec
+check_case_exit=0
+ninja: no work to do.
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test #1: T001
+
+Total Tests: 1
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 1: T001
+1/1 Test #1: T001 .............................   Passed    3.42 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.44 sec
+regress_host_exit=0

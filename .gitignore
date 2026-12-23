@@ -1,3 +1,5 @@
 # 外部参考源码快照（来源与固定版本见 refs/README.md）；不进入主仓库提交、构建与测试
 /refs/cppzmq/
 /refs/libzmq/
+# 构建目录（主机与交叉构建树、验证临时产物）
+/build/

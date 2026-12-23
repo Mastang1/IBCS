@@ -2,9 +2,9 @@
 
 适用于本项目根目录及子目录。接手先读[进度与交接](docs/superpowers/handoffs/STATUS.md)与[协作约定](docs/conventions.md)；规则正文只在原始位置维护，本页只做导航与阶段摘要，阶段变化时同步更新。以最新用户指示、已记录决策、获批规格和实际验证证据为准。
 
-## 当前阶段 · 设计已批准 / 实施计划（2026-12-23）
+## 当前阶段 · 实施计划已批准 / 实现与验证（2026-12-23）
 
-**方案 A 已确认；六份设计文档（01–06，含[详细设计说明书](docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）经用户 2026-12-23 批准（`status: approved`），可编写实施计划，尚未进入实现。** 见 [D01 设计文档地图](docs/superpowers/README.md)。独立评审 [D01 评审问题单](docs/superpowers/reviews/2026-12-22-d01-design-review.md) DR-01 至 DR-11 已于 2026-12-22 关闭，[06 详细设计评审](docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md) 21 项全部关闭（DR-30 随批准 06 当前版本关闭）。B01 五项[审核意见](docs/requirements/audit-B01.md)已完成勘误复核。项目尚无通信库源码、构建配置和产品测试；仅 V-15、V-16 文档核对通过，尚未验证通信功能、性能或双板运行。
+**方案 A 已确认；六份设计文档（01–06，含[详细设计说明书](docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）经用户 2026-12-23 批准（`status: approved`）；[IBCS 实施计划 v1.0](docs/superpowers/plans/2026-12-23-ibcs-implementation.md)（T001–T036）经 P2 复核后由用户 2026-12-23 批准，按 [NEXT.md 单步约定](docs/superpowers/handoffs/NEXT.md#step) 从 T001 逐项进入实现。** 见 [D01 设计文档地图](docs/superpowers/README.md)。独立评审 [D01 评审问题单](docs/superpowers/reviews/2026-12-22-d01-design-review.md) DR-01 至 DR-11 已于 2026-12-22 关闭，[06 详细设计评审](docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md) 21 项全部关闭（DR-30 随批准 06 当前版本关闭）。B01 五项[审核意见](docs/requirements/audit-B01.md)已完成勘误复核。T001 已建立主机依赖前缀、CMake 构建与主机测试入口（主机探针通过；V-03、V-18 仅完成主机预验证，尚未通过）；通信库源码与产品测试尚未创建；仅 V-15、V-16 文档核对通过，尚未验证通信功能、性能或双板运行。
 
 **P0（R-01 至 R-03）** 先满足功能，杜绝过度设计，公开 API 尽量精简。增加接口、线程或配置前，先说明删掉它会导致哪项已确认业务无法完成，或哪个具体错误无法避免。
 
@@ -23,7 +23,7 @@
 ## 需求交接
 
 - 需求基线入口：[docs/requirements/README.md](docs/requirements/README.md)。原话只追加，编号稳定；变更沿 U ↔ IN ↔ R ↔ V 核对影响后按流程重建矩阵。
-- 六份设计文档已获用户批准（`status: approved`，2026-12-23），可编写实施计划；计划须另行交审，获批前不写产品代码或构建配置。
+- 六份设计文档已获用户批准（`status: approved`，2026-12-23）；[IBCS 实施计划 v1.0](docs/superpowers/plans/2026-12-23-ibcs-implementation.md) 经 P2 复核后由用户 2026-12-23 批准（范围 T001–T036），按 [NEXT.md 单步约定](docs/superpowers/handoffs/NEXT.md#step) 逐项执行（T001 已完成，下次 T002）；每项只做获批任务范围。
 - R-30 为定位取帧建议。不得把示例宏值和产品预算混同。
 
 ## 需求参考必读
@@ -45,7 +45,7 @@
 | 需求、架构、接口、场景与详细设计 | [D01 设计文档地图](docs/superpowers/README.md) |
 | D01 设计评审问题单（首轮已关闭） | [reviews/2026-12-22-d01-design-review.md](docs/superpowers/reviews/2026-12-22-d01-design-review.md) |
 | 06 详细设计评审（21 项全部关闭） | [详细评审问题单](docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md) |
-| 实施计划（设计获批后） | [plans/README.md](docs/superpowers/plans/README.md) |
+| 实施计划（已批准，T001–T036） | [plans/README.md](docs/superpowers/plans/README.md) |
 
 ## 常见任务
 

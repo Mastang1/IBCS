@@ -1,6 +1,6 @@
 # IBCS · 验证与构建
 
-2026-12-23 · 当前阶段：实施计划（设计已获用户批准，`status: approved`），尚无产品源码与构建配置。本页记录验证命令、依赖、测试环境与退出码。
+2026-12-23 · 当前阶段：实现与验证（六份设计与 [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已获批，范围 T001–T036）。T001 已建立主机依赖前缀、CMake 构建与 CTest 入口；通信库产品源码尚未创建。本页记录验证命令、依赖、测试环境与退出码。
 
 ## 验证入口
 
@@ -11,7 +11,8 @@
 ~~~
 
 - 在仓库根目录用 Bash 执行；脚本按自身位置定位仓库根目录。
-- 当前阶段执行：必需文档检查、AGENTS.md 行数检查、CLAUDE.md 与 Cursor 规则引用检查、实现计划对应的规格批准标记检查、设计文档元数据与职责边界检查、自写 C/C++ 源码基础静态规则检查（发现源码时）以及需求追溯检查 `docs/requirements/check.py`。
+- 当前阶段执行：必需文档检查、AGENTS.md 行数检查、CLAUDE.md 与 Cursor 规则引用检查、实现计划对应的规格批准标记检查、设计文档元数据与职责边界检查、自写 C/C++ 源码基础静态规则检查（发现源码时）、需求追溯检查 `docs/requirements/check.py`，以及发现 `CMakeLists.txt` 时的主机构建与 CTest（见“主机构建与测试”）。
+- 主机构建与测试：`verify.sh` 使用 `HOST_DEPS`（默认 `$HOME/ibcs-deps/host`）指向的主机依赖前缀；前缀中缺少 ZeroMQ/cppzmq/GTest 固定版本包配置，或缺少 `cmake`、`ctest`、`ninja` 时输出 `TOOL-MISSING` 并以退出码 2 结束。构建在 `build/verify` 进行，依次核对 CTest 注册总数、实际执行数、通过数与跳过、禁用或未运行项；零用例、计数不符、任一失败或跳过均判失败（退出码 1）。
 - 改动验证逻辑后必须同时运行自测：
 
 ~~~sh
@@ -22,7 +23,72 @@
 
 - Bash、grep、awk、find：结构检查（运行验证所用工具不限定产品技术选型）。
 - Python 3.9+ 标准库：运行 `docs/requirements/check.py` 与自测脚本 `scripts/selftest_verify.py`（自测要求 Python 3.8+）。Windows 也可用 `py -3` 单独调用 `check.py`；`verify.sh` 查找 `python3` 或 `python`。
-- 产品设计采用 C ABI 与 C++ 实现，依赖 cppzmq 和 libzmq。尚无产品构建配置；工具链和依赖版本见 [06 详细设计](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)（已于 2026-12-23 获批，`status: approved`）。
+- 产品采用 C ABI 与 C++17 实现，固定依赖见 [06 详细设计 §4](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)（2026-12-23 获批）：
+  - cppzmq v4.10.0，提交 `c94c20743ed7d4aa37835a5c46567ab0790d4acc`（头文件 `zmq.hpp`）；
+  - libzmq v4.3.5，提交 `622fc6dde99ee172ebaa9c8628d85a7a1995a21d`（共享库 `libzmq.so.5`）；
+  - GoogleTest v1.14.0，提交 `f8d7d77c06936315286eb55f8de22cd23c188571`（仅主机测试）。
+- 主机依赖前缀为隔离的绝对路径（默认 `$HOME/ibcs-deps/host`，本次记录 `/home/tangyp/ibcs-deps/host`；源码在 `/home/tangyp/ibcs-deps/src`，构建在 `/home/tangyp/ibcs-deps/build`）。源码按固定标签从上游 GitHub 克隆到独立目录，提交与 `refs/` 固定版本一致但不复用 `refs/`；实际安装文件的 SHA-256 记录于 `evidence/V-03/2026-12-23-dev/T001/01/environment.txt`。
+- 项目配置 `CMakeLists.txt` 只从 `CMAKE_PREFIX_PATH` 给出的前缀查找 `ZeroMQ 4.3.5 EXACT CONFIG`、`cppzmq 4.10.0 EXACT CONFIG` 与主机测试用 `GTest 1.14.0 EXACT CONFIG`（`PATHS ... NO_DEFAULT_PATH`）；并核对包目录、头文件、共享库均在前缀内，libzmq SONAME 为 `libzmq.so.5`、ELF 架构与 `CMAKE_SYSTEM_PROCESSOR` 一致、cppzmq 传递链接 `libzmq`。系统 GTest 1.11.0-3 与其他系统包不会被选用。
+- clang-format 14.0.6 安装于用户前缀 `~/.local/bin/clang-format`；源码格式化以仓库根 `.clang-format` 为准。
+
+## 主机依赖准备
+
+在 WSL2 Ubuntu-22.04 内使用独立前缀准备固定版本依赖（不复制、不引用 `refs/`）：
+
+~~~sh
+DEPS="$HOME/ibcs-deps"
+mkdir -p "$DEPS/src" "$DEPS/build" "$DEPS/host"
+git clone --depth 1 --branch v4.3.5 https://github.com/zeromq/libzmq.git "$DEPS/src/libzmq"
+git clone --depth 1 --branch v4.10.0 https://github.com/zeromq/cppzmq.git "$DEPS/src/cppzmq"
+git clone --depth 1 --branch v1.14.0 https://github.com/google/googletest.git "$DEPS/src/googletest"
+cmake -S "$DEPS/src/libzmq" -B "$DEPS/build/libzmq" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$DEPS/host" -DBUILD_SHARED=ON -DBUILD_STATIC=OFF -DBUILD_TESTS=OFF \
+  -DWITH_DOC=OFF -DWITH_DOCS=OFF -DENABLE_DRAFTS=OFF -DENABLE_CPACK=OFF \
+  -DWITH_OPENPGM=OFF -DWITH_NORM=OFF -DWITH_VMCI=OFF -DWITH_LIBSODIUM=OFF \
+  -DENABLE_WS=OFF -DWITH_TLS=OFF -DENABLE_CURVE=OFF -DWITH_PERF_TOOL=OFF -DWITH_LIBBSD=OFF
+cmake --build "$DEPS/build/libzmq" && cmake --install "$DEPS/build/libzmq"
+cmake -S "$DEPS/src/cppzmq" -B "$DEPS/build/cppzmq" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$DEPS/host" -DCMAKE_INSTALL_PREFIX="$DEPS/host" \
+  -DCPPZMQ_BUILD_TESTS=OFF -DENABLE_DRAFTS=OFF
+cmake --build "$DEPS/build/cppzmq" && cmake --install "$DEPS/build/cppzmq"
+cmake -S "$DEPS/src/googletest" -B "$DEPS/build/googletest" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$DEPS/host" -DBUILD_GMOCK=ON -DINSTALL_GTEST=ON \
+  -Dgtest_build_tests=OFF -Dgtest_build_samples=OFF
+cmake --build "$DEPS/build/googletest" && cmake --install "$DEPS/build/googletest"
+pip3 install --user clang-format==14.0.6
+~~~
+
+## 主机构建与测试
+
+在 WSL 仓库根目录执行；`HOST_DEPS` 为隔离依赖前缀的绝对路径。`configure_host`、`check_case`、`regress_host` 与实施计划执行约定一致：
+
+~~~sh
+export HOST_DEPS="$HOME/ibcs-deps/host"
+configure_host() {
+  cmake -S . -B "$1" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+    -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON "${@:2}"
+}
+configure_host build/host
+check_case() (
+  set -eu
+  tree=${2:-build/host}
+  cmake --build "$tree"
+  cd "$tree"
+  ctest -N -R "^$1$" | grep -Eq 'Total Tests: 1$'
+  ctest -V -R "^$1$" --output-on-failure
+)
+check_case T001
+regress_host() (
+  set -eu
+  cmake --build build/host
+  cd build/host
+  ctest -N
+  ctest --output-on-failure
+)
+regress_host
+~~~
+
+当前注册的主机测试为 `T001`：`tests/contract/deps.py` 正反配置检查加 `ibcs_peer` 探针（`tests/tools/deps.cpp` 经 cppzmq PUSH/PULL 在本地 TCP 传送 `41 00 42`）。`ibcs_peer` 仅在 `IBCS_BUILD_TESTS=ON` 时构建，供测试复用。
 
 ## 测试环境
 
@@ -33,8 +99,8 @@
 | 退出码 | 含义 |
 |---|---|
 | 0 | 当前模式检查通过 |
-| 1 | 参数、文件、流程检查或自测失败 |
-| 2 | 缺少必要工具 |
+| 1 | 参数、文件、流程检查、主机构建/测试或自测失败 |
+| 2 | 缺少必要工具（含构建工具）或主机依赖前缀 |
 
 验证通过只表示本次执行的 Harness 检查通过，不代表产品测试通过、双板运行验证通过或设计已批准。
 
@@ -57,4 +123,4 @@ python docs/requirements/check.py
 
 ## 后续接入
 
-设计批准并明确构建步骤后，把实际构建、静态分析与产品测试接入 `./scripts/verify.sh`，同步更新本页与 [testing.md](testing.md)。
+主机构建与 CTest 已于 T001 接入 `./scripts/verify.sh`；后续任务继续注册同名 CTest 并保持实际用例计数核对，同步更新本页与 [testing.md](testing.md)。

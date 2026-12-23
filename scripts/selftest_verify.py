@@ -87,8 +87,8 @@ def set_spec(root, content, name="2026-12-22-spec.md"):
 CASES = []
 
 
-def case(name, expect_code, setup=None, contains=None, args=()):
-    CASES.append((name, expect_code, setup, contains, args))
+def case(name, expect_code, setup=None, contains=None, args=(), env_setup=None):
+    CASES.append((name, expect_code, setup, contains, args, env_setup))
 
 
 # 基础与参数
@@ -210,8 +210,73 @@ case("生成代码文件排除", 0,
      contains="未发现自写 C/C++ 源码")
 
 
-def run_verify(root, args):
+# 产品构建与主机测试接入
+MIN_CMAKE = "cmake_minimum_required(VERSION 3.16)\nproject(p NONE)\n"
+FAKE_DEPS = (
+    "lib/cmake/ZeroMQ/ZeroMQConfig.cmake",
+    "share/cmake/cppzmq/cppzmqConfig.cmake",
+    "lib/cmake/GTest/GTestConfig.cmake",
+)
+
+
+def add_fake_deps(root):
+    deps = Path(root) / "deps"
+    for rel in FAKE_DEPS:
+        write_text(deps / rel, "# stub\n")
+    return {"HOST_DEPS": str(deps)}
+
+
+def fake_deps_env(root):
+    return {"HOST_DEPS": str(Path(root) / "deps")}
+
+
+def setup_no_tests(root):
+    write_text(Path(root) / "CMakeLists.txt", MIN_CMAKE + "enable_testing()\n")
+    add_fake_deps(root)
+
+
+def setup_one_test(root):
+    write_text(
+        Path(root) / "CMakeLists.txt",
+        MIN_CMAKE
+        + "enable_testing()\n"
+        + 'add_test(NAME dummy COMMAND "${CMAKE_COMMAND}" -E true)\n',
+    )
+    add_fake_deps(root)
+
+
+def setup_skipped_test(root):
+    write_text(
+        Path(root) / "CMakeLists.txt",
+        MIN_CMAKE
+        + "enable_testing()\n"
+        + "add_test(NAME skip COMMAND /bin/false)\n"
+        + "set_tests_properties(skip PROPERTIES SKIP_RETURN_CODE 1)\n",
+    )
+    add_fake_deps(root)
+
+
+case("原文档副本（无产品构建）通过", 0,
+     contains="产品构建检查跳过")
+case("产品构建缺依赖返回 2", 2,
+     setup=lambda r: write_text(Path(r) / "CMakeLists.txt", MIN_CMAKE),
+     contains="TOOL-MISSING",
+     env_setup=lambda r: {"HOST_DEPS": str(Path(r) / "missing-deps")})
+case("产品构建未注册测试失败", 1,
+     setup=setup_no_tests, contains="未注册任何用例", env_setup=fake_deps_env)
+case("产品构建跳过用例失败", 1,
+     setup=setup_skipped_test, contains="跳过", env_setup=fake_deps_env)
+case("产品构建测试全部通过", 0,
+     setup=setup_one_test, contains="主机构建与测试通过 (1 个用例全部执行)",
+     env_setup=fake_deps_env)
+
+
+def run_verify(root, args, env_setup=None):
     command = [BASH, "scripts/verify.sh"] + list(args)
+    env = os.environ.copy()
+    env.pop("HOST_DEPS", None)
+    if env_setup is not None:
+        env.update(env_setup(root))
     proc = subprocess.run(
         command,
         cwd=str(root),
@@ -220,6 +285,7 @@ def run_verify(root, args):
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=env,
     )
     return proc.returncode, proc.stdout or ""
 
@@ -236,13 +302,13 @@ def main():
     VERIFY_SOURCE = verify_path
 
     failures = []
-    for name, expect_code, setup, contains, args in CASES:
+    for name, expect_code, setup, contains, args, env_setup in CASES:
         with tempfile.TemporaryDirectory(prefix="ibcs-verify-selftest-") as tmp:
             root = Path(tmp)
             make_repo(root)
             if setup is not None:
                 setup(root)
-            code, output = run_verify(root, args)
+            code, output = run_verify(root, args, env_setup)
             ok = code == expect_code
             if ok and contains is not None and contains not in output:
                 ok = False
