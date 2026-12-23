@@ -1,0 +1,36 @@
+task: T012 独立对端核对透明传输
+timestamp_utc: 2026-12-23T10:42:25Z
+command: git -c core.autocrlf=true rev-parse HEAD
+911c8bb95f55842957f0d3c9e7df2baefbe6a935
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ D tests/tools/deps.cpp
+?? evidence/V-03/2026-12-23-dev/T012/01/environment.txt
+?? evidence/V-03/2026-12-23-dev/T012/01/git-state.txt
+?? evidence/V-03/2026-12-23-dev/T012/01/green.log
+?? evidence/V-03/2026-12-23-dev/T012/01/inspect.log
+?? evidence/V-03/2026-12-23-dev/T012/01/red.log
+?? evidence/V-03/2026-12-23-dev/T012/01/self-test.log
+?? evidence/V-03/2026-12-23-dev/T012/01/summary.md
+?? evidence/V-03/2026-12-23-dev/T012/01/verify.log
+?? evidence/V-18/2026-12-23-dev/T012/01/summary.md
+?? evidence/V-22/2026-12-23-dev/T012/01/summary.md
+?? tests/integration/wire.cpp
+?? tests/support/peer_process.cpp
+?? tests/support/peer_process.hpp
+?? tests/tools/peer.cpp
+command: git -c core.autocrlf=true diff --stat
+ AGENTS.md                           |   4 +-
+ CMakeLists.txt                      |  21 +++++++-
+ docs/build.md                       |  11 ++--
+ docs/superpowers/handoffs/STATUS.md |  21 +++++---
+ docs/testing.md                     |  11 ++--
+ tests/tools/deps.cpp                | 104 ------------------------------------
+ 6 files changed, 49 insertions(+), 123 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+note: working tree uncommitted; base commit 911c8bb95f55842957f0d3c9e7df2baefbe6a935; public headers, product C++ sources, version script, requirements, specs, plans and verification scripts unchanged

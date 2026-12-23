@@ -1,0 +1,156 @@
+=== T012 green: configure_host build/host + check_case T012 ===
+=== T012 green: configure_host build/host + check_case T012 ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_exit=0
+ninja: no work to do.
+build_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test #12: T012
+
+Total Tests: 1
+ctest_list_exit=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 12
+    Start 12: T012
+
+12: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests "--gtest_filter=Wire.*"
+12: Test timeout computed to be: 120
+12: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+12: Note: Google Test filter = Wire.*
+12: [==========] Running 5 tests from 1 test suite.
+12: [----------] Global test environment set-up.
+12: [----------] 5 tests from Wire
+12: [ RUN      ] Wire.NoEnvelope
+12: [       OK ] Wire.NoEnvelope (138 ms)
+12: [ RUN      ] Wire.RpcInjectedReply
+12: [       OK ] Wire.RpcInjectedReply (198 ms)
+12: [ RUN      ] Wire.RpcServerWithPeerClient
+12: [       OK ] Wire.RpcServerWithPeerClient (6 ms)
+12: [ RUN      ] Wire.StreamTxWithPeerPull
+12: [       OK ] Wire.StreamTxWithPeerPull (5 ms)
+12: [ RUN      ] Wire.StreamRxWithPeerPush
+12: [       OK ] Wire.StreamRxWithPeerPush (145 ms)
+12: [----------] 5 tests from Wire (493 ms total)
+12: 
+12: [----------] Global test environment tear-down
+12: [==========] 5 tests from 1 test suite ran. (493 ms total)
+12: [  PASSED  ] 5 tests.
+1/1 Test #12: T012 .............................   Passed    0.51 sec
+
+The following tests passed:
+	T012
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.53 sec
+check_case_exit=0
+
+=== T012 repeat until-fail:20 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.52 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.50 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.56 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.50 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.49 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.55 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.53 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.48 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.50 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.47 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.47 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.55 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.52 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.47 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.51 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.55 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.46 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.50 sec
+    Start 12: T012
+    Test #12: T012 .............................   Passed    0.50 sec
+    Start 12: T012
+1/1 Test #12: T012 .............................   Passed    0.50 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  10.23 sec
+repeat20_exit=0
+
+=== regress_host (12 CTest cases) ===
+ninja: no work to do.
+build_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+
+Total Tests: 12
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/12 Test  #1: T001 .............................   Passed    4.07 sec
+      Start  2: T002
+ 2/12 Test  #2: T002 .............................   Passed   13.75 sec
+      Start  3: T003
+ 3/12 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/12 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/12 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/12 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/12 Test  #7: T007 .............................   Passed    0.01 sec
+      Start  8: T008
+ 8/12 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/12 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/12 Test #10: T010 .............................   Passed    0.13 sec
+      Start 11: T011
+11/12 Test #11: T011 .............................   Passed   14.64 sec
+      Start 12: T012
+12/12 Test #12: T012 .............................   Passed    0.54 sec
+
+100% tests passed, 0 tests failed out of 12
+
+Total Test time (real) =  33.61 sec
+regress_host_exit=0

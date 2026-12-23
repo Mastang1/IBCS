@@ -1,0 +1,1000 @@
+=== T012 red: peer.cpp contains probe and usage stub only, peer modes absent ===
+=== configure_host build/host ===
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+configure_exit=0
+=== build ===
+[1/5] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[2/5] Linking CXX executable ibcs_peer
+[3/5] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o
+[4/5] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o
+[5/5] Linking CXX executable ibcs_integration_tests
+build_exit=0
+=== check_case T012 ===
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test #12: T012
+
+Total Tests: 1
+ctest_list_exit=0
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 12
+    Start 12: T012
+
+12: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests "--gtest_filter=Wire.*"
+12: Test timeout computed to be: 120
+12: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+12: Note: Google Test filter = Wire.*
+12: [==========] Running 5 tests from 1 test suite.
+12: [----------] Global test environment set-up.
+12: [----------] 5 tests from Wire
+12: [ RUN      ] Wire.NoEnvelope
+12: usage: ibcs_peer ROLE ENDPOINT MODE
+12:   ROLE: req | rep | push | pull
+12:   MODE: echo | capture | inject
+12: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:307: Failure
+12: Expected equality of these values:
+12:   ibcsCallChannel(client, requestData, static_cast<std::uint32_t>(input.size()), replyBuffer.data(), IBCS_WIRE_MAX_VECTOR, &replyLen, IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -3
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.NoEnvelope (5012 ms)
+12: [ RUN      ] Wire.RpcInjectedReply
+12: usage: ibcs_peer ROLE ENDPOINT MODE
+12:   ROLE: req | rep | push | pull
+12:   MODE: echo | capture | inject
+12: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:353: Failure
+12: Expected equality of these values:
+12:   ibcsCallChannel(client, requestData, static_cast<std::uint32_t>(request.size()), replyBuffer.data(), IBCS_WIRE_MAX_VECTOR, &replyLen, IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -3
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.RpcInjectedReply (5056 ms)
+12: [ RUN      ] Wire.RpcServerWithPeerClient
+12: usage: ibcs_peer ROLE ENDPOINT MODE
+12:   ROLE: req | rep | push | pull
+12:   MODE: echo | capture | inject
+12: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:387: Failure
+12: Expected equality of these values:
+12:   ibcsRecvMessage(server, requestBuffer.data(), IBCS_WIRE_MAX_VECTOR, &actualLen, IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -3
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.RpcServerWithPeerClient (5017 ms)
+12: [ RUN      ] Wire.StreamTxWithPeerPull
+12: usage: ibcs_peer ROLE ENDPOINT MODE
+12:   ROLE: req | rep | push | pull
+12:   MODE: echo | capture | inject
+12: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:425: Failure
+12: Expected equality of these values:
+12:   ibcsSendMessage(tx, data, static_cast<std::uint32_t>(input.size()), IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -3
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.StreamTxWithPeerPull (5053 ms)
+12: [ RUN      ] Wire.StreamRxWithPeerPush
+12: usage: ibcs_peer ROLE ENDPOINT MODE
+12:   ROLE: req | rep | push | pull
+12:   MODE: echo | capture | inject
+12: /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:462: Failure
+12: Expected equality of these values:
+12:   ibcsRecvMessage(rx, buffer.data(), IBCS_WIRE_MAX_VECTOR, &actualLen, IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -3
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.StreamRxWithPeerPush (5250 ms)
+12: [----------] 5 tests from Wire (25391 ms total)
+12: 
+12: [----------] Global test environment tear-down
+12: [==========] 5 tests from 1 test suite ran. (25391 ms total)
+12: [  PASSED  ] 0 tests.
+12: [  FAILED  ] 5 tests, listed below:
+12: [  FAILED  ] Wire.NoEnvelope
+12: [  FAILED  ] Wire.RpcInjectedReply
+12: [  FAILED  ] Wire.RpcServerWithPeerClient
+12: [  FAILED  ] Wire.StreamTxWithPeerPull
+12: [  FAILED  ] Wire.StreamRxWithPeerPush
+12: 
+12:  5 FAILED TESTS
+1/1 Test #12: T012 .............................***Failed   25.40 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Wire.*
+[==========] Running 5 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 5 tests from Wire
+[ RUN      ] Wire.NoEnvelope
+usage: ibcs_peer ROLE ENDPOINT MODE
+  ROLE: req | rep | push | pull
+  MODE: echo | capture | inject
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:307: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, requestData, static_cast<std::uint32_t>(input.size()), replyBuffer.data(), IBCS_WIRE_MAX_VECTOR, &replyLen, IBCS_WIRE_TIMEOUT_MS)
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.NoEnvelope (5012 ms)
+[ RUN      ] Wire.RpcInjectedReply
+usage: ibcs_peer ROLE ENDPOINT MODE
+  ROLE: req | rep | push | pull
+  MODE: echo | capture | inject
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:353: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, requestData, static_cast<std::uint32_t>(request.size()), replyBuffer.data(), IBCS_WIRE_MAX_VECTOR, &replyLen, IBCS_WIRE_TIMEOUT_MS)
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.RpcInjectedReply (5056 ms)
+[ RUN      ] Wire.RpcServerWithPeerClient
+usage: ibcs_peer ROLE ENDPOINT MODE
+  ROLE: req | rep | push | pull
+  MODE: echo | capture | inject
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:387: Failure
+Expected equality of these values:
+  ibcsRecvMessage(server, requestBuffer.data(), IBCS_WIRE_MAX_VECTOR, &actualLen, IBCS_WIRE_TIMEOUT_MS)
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.RpcServerWithPeerClient (5017 ms)
+[ RUN      ] Wire.StreamTxWithPeerPull
+usage: ibcs_peer ROLE ENDPOINT MODE
+  ROLE: req | rep | push | pull
+  MODE: echo | capture | inject
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:425: Failure
+Expected equality of these values:
+  ibcsSendMessage(tx, data, static_cast<std::uint32_t>(input.size()), IBCS_WIRE_TIMEOUT_MS)
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.StreamTxWithPeerPull (5053 ms)
+[ RUN      ] Wire.StreamRxWithPeerPush
+usage: ibcs_peer ROLE ENDPOINT MODE
+  ROLE: req | rep | push | pull
+  MODE: echo | capture | inject
+/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp:462: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), IBCS_WIRE_MAX_VECTOR, &actualLen, IBCS_WIRE_TIMEOUT_MS)
+    Which is: -3
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.StreamRxWithPeerPush (5250 ms)
+[----------] 5 tests from Wire (25391 ms total)
+
+[----------] Global test environment tear-down
+[==========] 5 tests from 1 test suite ran. (25391 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 5 tests, listed below:
+[  FAILED  ] Wire.NoEnvelope
+[  FAILED  ] Wire.RpcInjectedReply
+[  FAILED  ] Wire.RpcServerWithPeerClient
+[  FAILED  ] Wire.StreamTxWithPeerPull
+[  FAILED  ] Wire.StreamRxWithPeerPush
+
+ 5 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =  25.42 sec
+
+The following tests FAILED:
+	 12 - T012 (Failed)
+Errors while running CTest
+check_case_exit=8
+
+=== T012 negative control baseline: unmodified temp copy /tmp/ibcs-t012-negctl ===
+=== negctl baseline configure/build/check_case T012 ===
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /usr/bin/python3.10 (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-t012-negctl/build/host
+baseline_configure_exit=0
+[1/24] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/24] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/support/ports.cpp.o
+[3/24] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[4/24] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[5/24] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[6/24] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[7/24] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[8/24] Linking CXX static library libibcs_core.a
+[9/24] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[10/24] Linking CXX shared library libibcs.so
+[11/24] Linking CXX executable ibcs_peer
+[12/24] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/endpoint.cpp.o
+[13/24] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/deadline.cpp.o
+[14/24] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o
+[15/24] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o
+[16/24] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/context.cpp.o
+[17/24] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/socket_open.cpp.o
+[18/24] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o
+[19/24] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/rpc.cpp.o
+[20/24] Linking CXX executable ibcs_unit_tests
+[21/24] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/arguments.cpp.o
+[22/24] Linking CXX executable ibcs_contract_tests
+[23/24] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o
+[24/24] Linking CXX executable ibcs_integration_tests
+baseline_build_exit=0
+UpdateCTestConfiguration  from :/tmp/ibcs-t012-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t012-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t012-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 12
+    Start 12: T012
+
+12: Test command: /tmp/ibcs-t012-negctl/build/host/ibcs_integration_tests "--gtest_filter=Wire.*"
+12: Test timeout computed to be: 120
+12: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+12: Note: Google Test filter = Wire.*
+12: [==========] Running 5 tests from 1 test suite.
+12: [----------] Global test environment set-up.
+12: [----------] 5 tests from Wire
+12: [ RUN      ] Wire.NoEnvelope
+12: [       OK ] Wire.NoEnvelope (136 ms)
+12: [ RUN      ] Wire.RpcInjectedReply
+12: [       OK ] Wire.RpcInjectedReply (196 ms)
+12: [ RUN      ] Wire.RpcServerWithPeerClient
+12: [       OK ] Wire.RpcServerWithPeerClient (5 ms)
+12: [ RUN      ] Wire.StreamTxWithPeerPull
+12: [       OK ] Wire.StreamTxWithPeerPull (4 ms)
+12: [ RUN      ] Wire.StreamRxWithPeerPush
+12: [       OK ] Wire.StreamRxWithPeerPush (144 ms)
+12: [----------] 5 tests from Wire (486 ms total)
+12: 
+12: [----------] Global test environment tear-down
+12: [==========] 5 tests from 1 test suite ran. (486 ms total)
+12: [  PASSED  ] 5 tests.
+1/1 Test #12: T012 .............................   Passed    0.49 sec
+
+The following tests passed:
+	T012
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.49 sec
+baseline_check_case_exit=0
+
+=== T012 negative control mutation: independent peer sendFrame appends one 0x5A byte to every sent frame ===
+=== negctl mutated build/check_case T012 ===
+[1/2] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[2/2] Linking CXX executable ibcs_peer
+mutation_build_exit=0
+UpdateCTestConfiguration  from :/tmp/ibcs-t012-negctl/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/ibcs-t012-negctl/build/host/DartConfiguration.tcl
+Test project /tmp/ibcs-t012-negctl/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 12
+    Start 12: T012
+
+12: Test command: /tmp/ibcs-t012-negctl/build/host/ibcs_integration_tests "--gtest_filter=Wire.*"
+12: Test timeout computed to be: 120
+12: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+12: Note: Google Test filter = Wire.*
+12: [==========] Running 5 tests from 1 test suite.
+12: [----------] Global test environment set-up.
+12: [----------] 5 tests from Wire
+12: [ RUN      ] Wire.NoEnvelope
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 1
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 0
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 2
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 1
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 5
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 4
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 256
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 255
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 257
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 256
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:307: Failure
+12: Expected equality of these values:
+12:   ibcsCallChannel(client, requestData, static_cast<std::uint32_t>(input.size()), replyBuffer.data(), IBCS_WIRE_MAX_VECTOR, &replyLen, IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -4
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.NoEnvelope (131 ms)
+12: [ RUN      ] Wire.RpcInjectedReply
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 1
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 0
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 2
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 1
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 5
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 4
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 256
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 255
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 257
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 256
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:353: Failure
+12: Expected equality of these values:
+12:   ibcsCallChannel(client, requestData, static_cast<std::uint32_t>(request.size()), replyBuffer.data(), IBCS_WIRE_MAX_VECTOR, &replyLen, IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -4
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.RpcInjectedReply (204 ms)
+12: [ RUN      ] Wire.RpcServerWithPeerClient
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 1
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 0
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 2
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 1
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 5
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 4
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 256
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 255
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 257
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 256
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:387: Failure
+12: Expected equality of these values:
+12:   ibcsRecvMessage(server, requestBuffer.data(), IBCS_WIRE_MAX_VECTOR, &actualLen, IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -4
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.RpcServerWithPeerClient (4 ms)
+12: [ RUN      ] Wire.StreamTxWithPeerPull
+12: [       OK ] Wire.StreamTxWithPeerPull (3 ms)
+12: [ RUN      ] Wire.StreamRxWithPeerPush
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 1
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 0
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 2
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 1
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 5
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 4
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 256
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 255
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+12: Expected equality of these values:
+12:   length
+12:     Which is: 257
+12:   static_cast<std::uint32_t>(expected.size())
+12:     Which is: 256
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+12: Expected equality of these values:
+12:   buffer[expected.size()]
+12:     Which is: 'Z' (90, 0x5A)
+12:   IBCS_WIRE_SENTINEL
+12:     Which is: '\xA5' (165)
+12: 
+12: /tmp/ibcs-t012-negctl/tests/integration/wire.cpp:462: Failure
+12: Expected equality of these values:
+12:   ibcsRecvMessage(rx, buffer.data(), IBCS_WIRE_MAX_VECTOR, &actualLen, IBCS_WIRE_TIMEOUT_MS)
+12:     Which is: -4
+12:   IBCS_OK
+12:     Which is: 0
+12: 
+12: [  FAILED  ] Wire.StreamRxWithPeerPush (141 ms)
+12: [----------] 5 tests from Wire (486 ms total)
+12: 
+12: [----------] Global test environment tear-down
+12: [==========] 5 tests from 1 test suite ran. (486 ms total)
+12: [  PASSED  ] 1 test.
+12: [  FAILED  ] 4 tests, listed below:
+12: [  FAILED  ] Wire.NoEnvelope
+12: [  FAILED  ] Wire.RpcInjectedReply
+12: [  FAILED  ] Wire.RpcServerWithPeerClient
+12: [  FAILED  ] Wire.StreamRxWithPeerPush
+12: 
+12:  4 FAILED TESTS
+1/1 Test #12: T012 .............................***Failed    0.49 sec
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Note: Google Test filter = Wire.*
+[==========] Running 5 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 5 tests from Wire
+[ RUN      ] Wire.NoEnvelope
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 1
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 0
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 2
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 1
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 5
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 4
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 256
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 255
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 257
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 256
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:307: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, requestData, static_cast<std::uint32_t>(input.size()), replyBuffer.data(), IBCS_WIRE_MAX_VECTOR, &replyLen, IBCS_WIRE_TIMEOUT_MS)
+    Which is: -4
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.NoEnvelope (131 ms)
+[ RUN      ] Wire.RpcInjectedReply
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 1
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 0
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 2
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 1
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 5
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 4
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 256
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 255
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 257
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 256
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:353: Failure
+Expected equality of these values:
+  ibcsCallChannel(client, requestData, static_cast<std::uint32_t>(request.size()), replyBuffer.data(), IBCS_WIRE_MAX_VECTOR, &replyLen, IBCS_WIRE_TIMEOUT_MS)
+    Which is: -4
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.RpcInjectedReply (204 ms)
+[ RUN      ] Wire.RpcServerWithPeerClient
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 1
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 0
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 2
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 1
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 5
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 4
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 256
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 255
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 257
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 256
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:387: Failure
+Expected equality of these values:
+  ibcsRecvMessage(server, requestBuffer.data(), IBCS_WIRE_MAX_VECTOR, &actualLen, IBCS_WIRE_TIMEOUT_MS)
+    Which is: -4
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.RpcServerWithPeerClient (4 ms)
+[ RUN      ] Wire.StreamTxWithPeerPull
+[       OK ] Wire.StreamTxWithPeerPull (3 ms)
+[ RUN      ] Wire.StreamRxWithPeerPush
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 1
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 0
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 2
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 1
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 5
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 4
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 256
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 255
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:224: Failure
+Expected equality of these values:
+  length
+    Which is: 257
+  static_cast<std::uint32_t>(expected.size())
+    Which is: 256
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:228: Failure
+Expected equality of these values:
+  buffer[expected.size()]
+    Which is: 'Z' (90, 0x5A)
+  IBCS_WIRE_SENTINEL
+    Which is: '\xA5' (165)
+
+/tmp/ibcs-t012-negctl/tests/integration/wire.cpp:462: Failure
+Expected equality of these values:
+  ibcsRecvMessage(rx, buffer.data(), IBCS_WIRE_MAX_VECTOR, &actualLen, IBCS_WIRE_TIMEOUT_MS)
+    Which is: -4
+  IBCS_OK
+    Which is: 0
+
+[  FAILED  ] Wire.StreamRxWithPeerPush (141 ms)
+[----------] 5 tests from Wire (486 ms total)
+
+[----------] Global test environment tear-down
+[==========] 5 tests from 1 test suite ran. (486 ms total)
+[  PASSED  ] 1 test.
+[  FAILED  ] 4 tests, listed below:
+[  FAILED  ] Wire.NoEnvelope
+[  FAILED  ] Wire.RpcInjectedReply
+[  FAILED  ] Wire.RpcServerWithPeerClient
+[  FAILED  ] Wire.StreamRxWithPeerPush
+
+ 4 FAILED TESTS
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.49 sec
+
+The following tests FAILED:
+	 12 - T012 (Failed)
+Errors while running CTest
+mutation_check_case_exit=8

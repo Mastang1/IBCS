@@ -1,0 +1,142 @@
+=== peer binary dependencies ===
+	linux-vdso.so.1 (0x0000711203e66000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x0000711203d68000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000711203a00000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000711203d2e000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000711203600000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x0000711203c47000)
+	/lib64/ld-linux-x86-64.so.2 (0x0000711203e68000)
+--- readelf -d ibcs_peer NEEDED ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libzmq.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/home/tangyp/ibcs-deps/host/lib]
+--- nm -D --defined-only ibcs_peer ---
+00000000000060e6 W _ZNSt6vectorIhSaIhEE17_M_default_appendEm
+0000000000006742 W _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructIPKcEEvT_S8_St20forward_iterator_tag
+000000000000d160 B _ZSt4cerr@GLIBCXX_3.4
+000000000000d040 B _ZSt4cout@GLIBCXX_3.4
+000000000000cb30 V _ZTVSt9exception@GLIBCXX_3.4
+
+=== integration test binary dependencies ===
+	linux-vdso.so.1 (0x000079714a85d000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x000079714a7c1000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000079714a400000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000079714a6c0000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000079714a6a0000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000079714a000000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x000079714a318000)
+	/lib64/ld-linux-x86-64.so.2 (0x000079714a85f000)
+--- readelf -d ibcs_integration_tests NEEDED ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+
+=== peer and wire source zmq boundary ===
+src/context.hpp:18:#include <zmq.hpp>
+src/transport.cpp:27:#include <zmq.hpp>
+tests/tools/peer.cpp:48:#include <zmq.hpp>
+--- peer include ibcs check ---
+peer_ibcs_reference=0
+--- integration test include check ---
+34:#include "ibcs.h"
+35:#include "support/peer_process.hpp"
+tests/support/peer_process.cpp:15:#include "peer_process.hpp"
+tests/support/peer_process.cpp:17:#include <poll.h>
+tests/support/peer_process.cpp:18:#include <signal.h>
+tests/support/peer_process.cpp:19:#include <sys/wait.h>
+tests/support/peer_process.cpp:20:#include <unistd.h>
+tests/support/peer_process.cpp:22:#include <array>
+tests/support/peer_process.cpp:23:#include <cerrno>
+tests/support/peer_process.cpp:24:#include <chrono>
+tests/support/peer_process.cpp:25:#include <cstddef>
+tests/support/peer_process.cpp:26:#include <cstdint>
+tests/support/peer_process.cpp:27:#include <thread>
+tests/support/peer_process.hpp:18:#include <sys/types.h>
+tests/support/peer_process.hpp:20:#include <cstdint>
+tests/support/peer_process.hpp:21:#include <string>
+tests/support/peer_process.hpp:22:#include <vector>
+
+=== build commands linkage check ===
+164:build ibcs_peer: CXX_EXECUTABLE_LINKER__ibcs_peer_Debug CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o | /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+165-  FLAGS = -g
+166-  LINK_LIBRARIES = -Wl,-rpath,/home/tangyp/ibcs-deps/host/lib  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5  -lrt
+167-  OBJECT_DIR = CMakeFiles/ibcs_peer.dir
+168-  POST_BUILD = :
+169-  PRE_LINK = :
+321:build ibcs_integration_tests: CXX_EXECUTABLE_LINKER__ibcs_integration_tests_Debug CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o | libibcs.so /home/tangyp/ibcs-deps/host/lib/libgtest_main.a /home/tangyp/ibcs-deps/host/lib/libgtest.a || ibcs_peer libibcs.so
+322-  FLAGS = -g
+323-  LINK_LIBRARIES = -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host  libibcs.so  /home/tangyp/ibcs-deps/host/lib/libgtest_main.a  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+324-  OBJECT_DIR = CMakeFiles/ibcs_integration_tests.dir
+325-  POST_BUILD = :
+326-  PRE_LINK = :
+327-  TARGET_FILE = ibcs_integration_tests
+328-  TARGET_PDB = ibcs_integration_tests.dbg
+329-
+--- compile flags for wire.cpp ---
+297:build CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o: CXX_COMPILER__ibcs_integration_tests_Debug /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/integration/wire.cpp || cmake_object_order_depends_target_ibcs_integration_tests
+298-  DEFINES = -DIBCS_PEER_PATH=\"/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_peer\"
+299-  DEP_FILE = CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o.d
+300-  FLAGS = -g -Wall -Wextra -Wpedantic -Werror -std=c++17
+301-  INCLUDES = -I/mnt/c/tangyapeng/wsl_workspace/ibcs/tests -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -isystem /home/tangyp/ibcs-deps/host/include
+302-  OBJECT_DIR = CMakeFiles/ibcs_integration_tests.dir
+303-  OBJECT_FILE_DIR = CMakeFiles/ibcs_integration_tests.dir/tests/integration
+
+=== exported library symbols still five ===
+0000000000002569 T ibcsCallChannel
+0000000000002529 T ibcsCloseChannel
+00000000000024d9 T ibcsOpenChannel
+00000000000026c5 T ibcsRecvMessage
+000000000000263b T ibcsSendMessage
+
+=== T012 vector definitions and assertion markers ===
+58:constexpr std::uint32_t IBCS_WIRE_LEN_255 = 255U;
+59:constexpr std::uint32_t IBCS_WIRE_LEN_256 = 256U;
+60:constexpr std::uint32_t IBCS_WIRE_LEN_300 = 300U;
+177:    vectors.push_back(IBCS_TEST_BYTES_T{0x5AU});
+178:    vectors.push_back(IBCS_TEST_BYTES_T{0x41U, 0x00U, 0xFFU, 0x42U});
+179:    vectors.push_back(makePattern(IBCS_WIRE_LEN_255));
+180:    vectors.push_back(makePattern(IBCS_WIRE_LEN_256));
+181:    vectors.push_back(makePattern(IBCS_WIRE_LEN_300));
+248:    EXPECT_EQ(observed, input);
+249:    EXPECT_FALSE(more);
+250:    EXPECT_EQ(observed.size(), input.size());
+318:        EXPECT_EQ(observed, input);
+319:        EXPECT_FALSE(more);
+320:        EXPECT_EQ(observed.size(), input.size());
+
+=== T012 test list ===
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+Wire.
+  NoEnvelope
+  RpcInjectedReply
+  RpcServerWithPeerClient
+  StreamTxWithPeerPull
+  StreamRxWithPeerPush
+
+=== wire test vector construction (includes zero-length vector) ===
+ */
+std::vector<IBCS_TEST_BYTES_T> makeVectors()
+{
+    std::vector<IBCS_TEST_BYTES_T> vectors;
+    vectors.push_back(IBCS_TEST_BYTES_T{});
+    vectors.push_back(IBCS_TEST_BYTES_T{0x5AU});
+    vectors.push_back(IBCS_TEST_BYTES_T{0x41U, 0x00U, 0xFFU, 0x42U});
+    vectors.push_back(makePattern(IBCS_WIRE_LEN_255));
+    vectors.push_back(makePattern(IBCS_WIRE_LEN_256));
+    vectors.push_back(makePattern(IBCS_WIRE_LEN_300));
+    return vectors;
+}
+
+
+=== wire assertions in helper and Wire.NoEnvelope ===
+248:    EXPECT_EQ(observed, input);
+249:    EXPECT_FALSE(more);
+250:    EXPECT_EQ(observed.size(), input.size());
+318:        EXPECT_EQ(observed, input);
+319:        EXPECT_FALSE(more);
+320:        EXPECT_EQ(observed.size(), input.size());

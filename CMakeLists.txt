@@ -218,7 +218,7 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/IBCSConfig.cmake"
 if(IBCS_BUILD_TESTS)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
-  add_executable(ibcs_peer tests/tools/deps.cpp)
+  add_executable(ibcs_peer tests/tools/peer.cpp)
   target_link_libraries(ibcs_peer PRIVATE cppzmq)
   ibcs_enable_project_warnings(ibcs_peer)
 
@@ -244,6 +244,19 @@ if(IBCS_BUILD_TESTS)
                                         tests/contract/arguments.cpp)
   target_link_libraries(ibcs_contract_tests PRIVATE ibcs GTest::gtest_main)
   ibcs_enable_project_warnings(ibcs_contract_tests)
+
+  # 集成测试：IBCS 角色经公开头与共享库，对端为独立构建、不链接 ibcs
+  # 的 cppzmq 可执行文件 ibcs_peer。
+  add_executable(ibcs_integration_tests tests/integration/wire.cpp
+                                          tests/support/peer_process.cpp)
+  target_include_directories(ibcs_integration_tests PRIVATE
+                             ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  target_link_libraries(ibcs_integration_tests PRIVATE ibcs GTest::gtest_main)
+  target_compile_definitions(
+    ibcs_integration_tests PRIVATE
+    "IBCS_PEER_PATH=\"$<TARGET_FILE:ibcs_peer>\"")
+  add_dependencies(ibcs_integration_tests ibcs_peer)
+  ibcs_enable_project_warnings(ibcs_integration_tests)
 
   enable_testing()
   add_test(
@@ -333,4 +346,10 @@ if(IBCS_BUILD_TESTS)
             --cc "${CMAKE_C_COMPILER}"
             --cxx "${CMAKE_CXX_COMPILER}")
   set_tests_properties(T011 PROPERTIES TIMEOUT 300)
+
+  add_test(
+    NAME T012
+    COMMAND $<TARGET_FILE:ibcs_integration_tests>
+            --gtest_filter=Wire.*)
+  set_tests_properties(T012 PROPERTIES TIMEOUT 120)
 endif()
