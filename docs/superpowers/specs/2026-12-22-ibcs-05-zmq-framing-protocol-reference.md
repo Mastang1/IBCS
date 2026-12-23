@@ -39,7 +39,7 @@ flowchart BT
 - 端点是带终止符的 `tcp://IP:端口` 地址（示例见接口 §3）。每条通道一个本地 socket、一个对端端点；卡端 `bind`，主控 `connect`，端点方向不决定消息方向（接口 §2、[ADR-0004](../../adr/0004-channel-contract-and-boundaries.md)）。
 - libzmq 的 TCP transport 建立连接（[zmq_tcp(7)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_tcp.txt)）。TCP 提供连接内有序、可靠字节流和重传，但不保留消息边界；消息边界由 ZMTP 恢复。双板经 PCIe 虚拟网卡通信（R-24）。
 - libzmq v4.3.5 的默认连接参数（均可由 socket 选项调整）：
-  - `ZMQ_IO_THREADS` 默认 1（[zmq.h:193](https://github.com/zeromq/libzmq/blob/v4.3.5/include/zmq.h#L193)、[ctx.cpp:56](https://github.com/zeromq/libzmq/blob/v4.3.5/src/ctx.cpp#L56)）。架构 §3.1 保留 libzmq 自有 I/O 线程。
+  - `ZMQ_IO_THREADS` 默认 1（[zmq.h:193](https://github.com/zeromq/libzmq/blob/v4.3.5/include/zmq.h#L193)、[ctx.cpp:56](https://github.com/zeromq/libzmq/blob/v4.3.5/src/ctx.cpp#L56)）。架构 §3.1 保留 libzmq 自有 I/O 线程。 首次创建 socket 时另启动 reaper，见 `refs/libzmq/src/ctx.cpp:410–435,469–478` 和 `reaper.cpp:42–47`。
   - 自动重连 `ZMQ_RECONNECT_IVL` 默认 100 ms，`ZMQ_RECONNECT_IVL_MAX` 默认 0（不进行指数退避）（[options.cpp:188-189](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L188-L189)）；握手期限 `ZMQ_HANDSHAKE_IVL` 默认 30000 ms（[options.cpp:212](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L212)）。
 - 重连与握手归 libzmq 管理；TCP 确认或本地入队都不证明对端应用已读取或执行（架构 §3.2、§5）。
 
@@ -71,6 +71,8 @@ libzmq v4.3.5 面对 ZMTP 3.x 且次版本非 0 的对端时使用 3.1 编码器
 - libzmq 为所有 socket 添加 `Socket-Type` 属性；对 `ZMQ_REQ`、`ZMQ_DEALER`、`ZMQ_ROUTER` 额外添加 `Identity`（默认长度为 0）（[mechanism.cpp:141-166](https://github.com/zeromq/libzmq/blob/v4.3.5/src/mechanism.cpp#L141-L166)）。本方案用到的值：`REQ`、`REP`、`PUSH`、`PULL`（[mechanism.cpp:52-57](https://github.com/zeromq/libzmq/blob/v4.3.5/src/mechanism.cpp#L52-L57)）。
 - 对端 `Socket-Type` 必须兼容：REQ 配 REP 或 ROUTER，REP 配 REQ 或 DEALER，PUSH 配 PULL，PULL 配 PUSH（[mechanism.cpp:283-304](https://github.com/zeromq/libzmq/blob/v4.3.5/src/mechanism.cpp#L283-L304)）；不匹配时握手失败并断开连接。
 - REP 一侧 `READY` 命令帧示例（单帧，25 字节 body）：`04 19 05 52 45 41 44 59 0B 53 6F 63 6B 65 74 2D 54 79 70 65 00 00 00 03 52 45 50`，即 flags=`0x04`、size=`0x19`、`0x05`+`READY`、名称 `Socket-Type`（11 字节）与值 `REP`（3 字节）。REQ 一侧默认还会多一条值长度为 0 的 `Identity` 属性。
+
+**配置下限的推导**　固定版本使用 NULL、默认空 Identity、无附加元数据。READY 命令前缀为 6 字节，Socket-Type 属性占 1 + 11 + 4 + 类型名长度。REP 正文共 25，PUSH/PULL 各 26，REQ 另含 1 + 8 + 4 字节的空 Identity，共 38。握手时已启用同一限长解码器（`refs/libzmq/src/zmtp_engine.cpp:377–404`、`v2_decoder.cpp:35–75`）。四角色共用 `ZMQ_MAXMSGSIZE = M` 时，M 至少 38 才能容纳默认握手。这不限制应用消息最小长度。机制、元数据或版本变化需重新推导。
 
 ### 3.3 帧格式
 
@@ -127,7 +129,7 @@ RPC 的帧 1 由 libzmq 的 REQ/REP 层添加并剥离（见 §4.2），应用�
 - **REQ 发送**（[req.cpp:28-94](https://github.com/zeromq/libzmq/blob/v4.3.5/src/req.cpp#L28-L94)）：发请求前先发一个**空分隔帧**并置 MORE 位（[req.cpp:61-69](https://github.com/zeromq/libzmq/blob/v4.3.5/src/req.cpp#L61-L69)），再发应用 body 帧；最后一个 body 帧发出后进入等待应答状态。默认严格模式下，等待应答期间再次发送会返回 `EFSM`（[req.cpp:28-39](https://github.com/zeromq/libzmq/blob/v4.3.5/src/req.cpp#L28-L39)）。发送新请求前会先丢弃当前已到达的旧应答（[req.cpp:73-86](https://github.com/zeromq/libzmq/blob/v4.3.5/src/req.cpp#L73-L86)）。
 - **REQ 接收**（[req.cpp:104-170](https://github.com/zeromq/libzmq/blob/v4.3.5/src/req.cpp#L104-L170)）：只在等待应答状态下允许接收；跳过不匹配的消息，直到遇到「空分隔帧（MORE=1）」之后才把 body 帧交给应用（[req.cpp:135-150](https://github.com/zeromq/libzmq/blob/v4.3.5/src/req.cpp#L135-L150)），收到最后一帧后回到可发送状态。
 - **REP 接收**（[rep.cpp:42-92](https://github.com/zeromq/libzmq/blob/v4.3.5/src/rep.cpp#L42-L92)）：请求开始处把首批帧（含回程路由信息与空分隔帧）复制到应答管道，之后才把 body 帧交给应用；收到最后一帧后进入待发应答状态。
-- **REP 发送**（[rep.cpp:20-40](https://github.com/zeromq/libzmq/blob/v4.3.5/src/rep.cpp#L20-L40)）：只在待发应答状态下允许发送；发出的应答沿用已保存的回程信息（同样带空分隔帧），最后一帧发出后回到待收状态。
+- **REP 发送**（[rep.cpp:20-40](https://github.com/zeromq/libzmq/blob/v4.3.5/src/rep.cpp#L20-L40)）：只在待发应答状态下允许发送；发出的应答沿用已保存的回程信息（同样带空分隔帧），最后一帧发出后回到待收状态。 回程管道终止时，底层可清空 `_current_out` 并在回复时丢弃消息而返回成功。可写事件也不保证该路径存在（`refs/libzmq/src/router.cpp:136–144,221–260,392–401`）。
 - 因此在 REQ 与 REP 之间的线缆上，每条请求和每条应答都是：**空分隔帧（MORE=1）+ 一个 body 帧（MORE=0）**。空分隔帧由 libzmq 生成和消费，socket API 与应用/IBCS 都看不到它。
 - `ZMQ_REQ_CORRELATE`、`ZMQ_REQ_RELAXED` 默认均为 0（[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt) 对应条目；实现见 [req.cpp:182-208](https://github.com/zeromq/libzmq/blob/v4.3.5/src/req.cpp#L182-L208)）。启用关联会在分隔帧前再加一个请求 ID 帧；启用宽松模式会允许未答先发并丢弃旧应答。现行设计均未启用；若考虑启用，须按设计变更流程评审，且不能把传输关联 ID 当作业务任务号（架构 §3.3、R-29）。
 
@@ -140,7 +142,7 @@ RPC 的帧 1 由 libzmq 的 REQ/REP 层添加并剥离（见 §4.2），应用�
 ### 4.4 多帧、截断与 IBCS 单帧契约
 
 - libzmq 本身支持多帧消息：发送时用 `ZMQ_SNDMORE` 标记除最后一帧外的各帧，接收时每帧是一个单独的 `message_t`，用 `ZMQ_RCVMORE`（cppzmq 中为 `message_t::more()`）判断是否还有后续帧（[zmq_msg_recv(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_msg_recv.txt#L41-L48)、[zmq_getsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_getsockopt.txt#L574-L590)、[zmq.cpp:652-660](https://github.com/zeromq/libzmq/blob/v4.3.5/src/zmq.cpp#L652-L660)）。兼容对端 `DEALER` 连 `REP` 时，分隔帧也必须是多帧消息的一部分（[zmq_socket(7)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_socket.txt) 的 DEALER 小节）。
-- **IBCS 契约是单帧**：一次操作只提交或接收一条单帧消息（架构 §3）。收到多帧消息属于不符合约定的协议错误：`IBCS_PROTOCOL`，不向应用交付首段，并使该通道失效、关闭后重开（接口 §4）。实现上应在 `message_t` 上检查 `more()`，发现多帧后不再复制首段。
+- **IBCS 契约是单帧**：一次操作只提交或接收一条单帧消息（架构 §3）。收到多帧消息属于不符合约定的协议错误：`IBCS_PROTOCOL`，不向应用交付首段，并使该通道失效、关闭后重开（接口 §4）。实现上应在 `message_t` 上检查 `more()`，发现多帧后不再复制首段。 普通管道只发布完整消息，末段到达前可能等待超时。只有完整消息计入 HWM，单帧上限不能约束未结束的多帧累计字节（`refs/libzmq/src/pipe.cpp:222–231,533–537`、`ypipe.hpp:50–55,73–89`）。
 - **截断陷阱**：C 缓冲接口 `zmq_recv` 会把超长消息静默截断，但返回的是完整消息长度（[zmq.cpp:487-520](https://github.com/zeromq/libzmq/blob/v4.3.5/src/zmq.cpp#L487-L520)、[zmq_recv(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_recv.txt)）；cppzmq 的 `recv(mutable_buffer)` 返回 `recv_buffer_size{size, untruncated_size}` 并提供 `truncated()`（[zmq.hpp:919-928](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L919-L928)、[2020-2033](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L2020-L2033)）。接口 §3、§4 要求先接收完整单帧再与调用方容量比较，`TOO_SMALL` 时整帧已消费、输出区保持原样；因此候选实现应先用 `recv(message_t&)`（[zmq.hpp:2036-2047](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L2036-L2047) → [zmq_msg_recv](https://github.com/zeromq/libzmq/blob/v4.3.5/src/zmq.cpp#L617-L624)）取得完整消息对象，再检查长度和协议约定。
 - **零长度消息**：`zmq::message_t(nullptr, 0)` 合法（[zmq.hpp:437-449](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L437-L449)）。流模式零字节消息是单帧 `00 00`；RPC 零字节请求在 wire 上仍是「空分隔帧 `01 00` + 空 body 帧 `00 00`」，分隔帧被 REQ/REP 层去掉后，REP 应用收到的就是零字节 body。零长度消息不能被解释成“无目标”（R-19、接口 §3）。
 - 接收保护：解码器在 `size_ready` 中检查 `ZMQ_MAXMSGSIZE`，超限返回 `EMSGSIZE` 导致连接错误（[v2_decoder.cpp:67-81](https://github.com/zeromq/libzmq/blob/v4.3.5/src/v2_decoder.cpp#L67-L81)）；默认 `-1` 为不限制（[options.cpp:191](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L191)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L514-L526)）。架构 §4 规定以 `ZMQ_MAXMSGSIZE = M`（M 为 `IBCS_MAX_MESSAGE_BYTES`）设置；对端发送超过 M 的消息会断开连接，不能指望业务收到错误回复（架构 §4）。
@@ -152,16 +154,16 @@ cppzmq 以头文件 `zmq.hpp` 接入，未单独链接库（架构 §1、ADR-000
 | IBCS 操作（接口 §1） | cppzmq 包装（v4.10.0） | 底层 libzmq 调用 | 在线协议上的体现 |
 |---|---|---|---|
 | `ibcs_open` | 创建 context / `socket_t(ctx, type)`，设置选项，`connect` 或 `bind` | `zmq_ctx_new`、`zmq_socket`、`zmq_setsockopt`、`zmq_connect`/`zmq_bind` | 连接建立；I/O 线程完成 Greeting 与 READY 握手 |
-| `ibcs_call`（RPC_CLIENT） | `send(const_buffer)` 后 `recv(message_t&)` | `zmq_send` / `zmq_msg_send`，`zmq_msg_recv` | 发：空分隔帧 + 请求 body 帧；收：空分隔帧 + 应答 body 帧 |
+| `ibcs_call`（RPC_CLIENT） | `send(const_buffer)` 后 `recv(message_t&)` | `zmq_send`，`zmq_msg_recv` | 发：空分隔帧 + 请求 body 帧；收：空分隔帧 + 应答 body 帧 |
 | `ibcs_recv`（RPC_SERVER） | `recv(message_t&)` | `zmq_msg_recv` | REP 已剥离分隔帧；得到请求 body 帧 |
-| `ibcs_send`（RPC_SERVER） | `send(const_buffer)` 或 `send(message_t&)` | `zmq_send` / `zmq_msg_send` | 空分隔帧 + 应答 body 帧 |
-| `ibcs_send`（STREAM_TX） | `send(const_buffer)` 或 `send(message_t&)` | `zmq_send` / `zmq_msg_send` | 单帧 body（无信封） |
+| `ibcs_send`（RPC_SERVER） | `send(const_buffer)` | `zmq_send` | 空分隔帧 + 应答 body 帧 |
+| `ibcs_send`（STREAM_TX） | `send(const_buffer)` | `zmq_send` | 单帧 body（无信封） |
 | `ibcs_recv`（STREAM_RX） | `recv(message_t&)` | `zmq_msg_recv` | 单帧 body（无信封） |
 | `ibcs_close` | 关闭并释放 socket 与本地资源 | `zmq_close` | 连接关闭；受 `ZMQ_LINGER` 影响 |
 
 - cppzmq 的 C++11 接口：`send(const_buffer)` 调用 `zmq_send`，`send(message_t&)` 调用 `zmq_msg_send`，`recv(message_t&)` 调用 `zmq_msg_recv`，`recv(mutable_buffer)` 调用 `zmq_recv`（[zmq.hpp:1967-1986](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L1967-L1986)、[2020-2047](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L2020-L2047)）。这些接口在 `EAGAIN` 时返回空 optional，其他错误抛出 `zmq::error_t`；`send_flags` 含 `dontwait`、`sndmore`，`recv_flags` 含 `dontwait`（[zmq.hpp:932-934](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L932-L934)、[1030-1059](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L1030-L1059)）。
-- C++ 异常不能穿过 C ABI：IBCS 在边界捕获并把等待到期、资源不足与底层故障映射为接口 §4 的错误码（架构 §1、接口 §4）。
-- 等待预算：libzmq 的 `ZMQ_RCVTIMEO`、`ZMQ_SNDTIMEO` 默认均为 `-1`（无限等待）（[options.cpp:192-193](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L192-L193)；[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L721-L735)）。接口 §3 规定 `timeout_ms` 由应用显式传入、按单调时钟计算整个操作预算；库内采用何种等待方式（每次等待设置剩余超时、非阻塞轮询或 poll）属于后续实现设计，不在本页细化。
+- M3 捕获 cppzmq 异常并按接口 §4 分类，M1 作 ABI 最后保护。`socket_t::close()` 返回 void，原生返回值仅用于断言（`refs/cppzmq/zmq.hpp:2219–2234`）。
+- 等待预算：libzmq 的 `ZMQ_RCVTIMEO`、`ZMQ_SNDTIMEO` 默认均为 `-1`（无限等待）（[options.cpp:192-193](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L192-L193)；[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L721-L735)）。接口 §3 规定 `timeout_ms` 由应用显式传入、按单调时钟计算整个操作预算。06 §5.6 选用 chrono 毫秒版 `poll` 与非阻塞收发。
 - 上表是沿用现行接口和 socket 模式推导的对应关系，用于说明中间层；具体实现计划在设计获批后另行编写（[设计入口](../README.md)）。
 
 ## 6　配置项与 libzmq 选项对照
@@ -171,7 +173,7 @@ cppzmq 以头文件 `zmq.hpp` 接入，未单独链接库（架构 §1、ADR-000
 | 现行设计项 | 含义（接口 §6、架构 §3.3/§4/§5） | libzmq v4.3.5 对应机制与默认 | 依据 |
 |---|---|---|---|
 | `IBCS_MAX_MESSAGE_BYTES`（示例 4 MiB） | 双端约定的单帧上限 M；发送前检查长度，超 M 返回 `LIMIT`；实现以 `ZMQ_MAXMSGSIZE = M` 设置入站保护，入站超 M 断连且不交付（架构 §4） | 接收保护可用 `ZMQ_MAXMSGSIZE`，默认 `-1`（不限制）；超限会断连 | [options.cpp:191](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L191)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L514-L526)、[v2_decoder.cpp:67-81](https://github.com/zeromq/libzmq/blob/v4.3.5/src/v2_decoder.cpp#L67-L81) |
-| `IBCS_SNDHWM` / `IBCS_RCVHWM`（示例各 4） | 每方向每个对端的消息数高水位；禁止用 0 表示无限 | `ZMQ_SNDHWM` / `ZMQ_RCVHWM` 默认 1000；0 表示无限制；实际队列数可能偏差 | [options.cpp:168-172](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L168-L172)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L696-L718) 与 [L948-L971](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L948-L971) |
+| `IBCS_SNDHWM` / `IBCS_RCVHWM`（示例各 4） | 每方向每个对端的消息数高水位；当前设计取 1–2147483646 | `ZMQ_SNDHWM` / `ZMQ_RCVHWM` 默认 1000；0 表示无限制；实际队列数可能偏差 | [options.cpp:168-172](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L168-L172)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L696-L718) 与 [L948-L971](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L948-L971) |
 | `IBCS_DEFAULT_TIMEOUT_MS`（示例 1000） | 仅作应用传入 `timeout_ms` 的默认值；传 0 仍立即尝试；整个操作共享预算 | 不是 libzmq 选项；`ZMQ_RCVTIMEO` / `ZMQ_SNDTIMEO` 默认均为 `-1`（无限） | [options.cpp:192-193](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L192-L193)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L721-L735) |
 | `IBCS_RESULT_PREFER_LATEST` | 应用层对可替代 RESULT 的消费策略，只影响应用消费循环 | 无对应选项；`ZMQ_CONFLATE` 默认 false，只保留最后一条且与 IBCS 单帧契约/丢弃语义不同，不应混用 | [options.cpp:211](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L211)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L138-L153) |
 | 关闭等待（架构 §5） | 正常 close 使用内部固定有限 LINGER；超时丢弃、失效与重建等故障路径为 0；context 不终止 | `ZMQ_LINGER` 默认 `-1`（无限等待） | [options.cpp:184](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L184)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L484-L500) |
@@ -180,7 +182,9 @@ cppzmq 以头文件 `zmq.hpp` 接入，未单独链接库（架构 §1、ADR-000
 | 心跳（架构 §3.1） | 首版不自建心跳、不设空闲失联期限；需要时先评估底层心跳 | `ZMQ_HEARTBEAT_IVL` 默认 0（关闭）、`ZMQ_HEARTBEAT_TTL` 默认 0、`ZMQ_HEARTBEAT_TIMEOUT` 默认 -1 | [options.cpp:214-216](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L214-L216)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L380-L425) |
 | 握手期限 | 底层连接建立与握手管理归 libzmq | `ZMQ_HANDSHAKE_IVL` 默认 30000 ms；0 表示不限 | [options.cpp:212](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L212)、[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt#L352-L365) |
 | 重连 | 底层管理可恢复连接的重连；不补交旧任务 | `ZMQ_RECONNECT_IVL` 默认 100 ms；`ZMQ_RECONNECT_IVL_MAX` 默认 0 | [options.cpp:188-189](https://github.com/zeromq/libzmq/blob/v4.3.5/src/options.cpp#L188-L189) |
-| I/O 线程 | 保留 libzmq 自有 I/O 线程 | `ZMQ_IO_THREADS` 默认 1 | [zmq.h:193](https://github.com/zeromq/libzmq/blob/v4.3.5/include/zmq.h#L193)、[ctx.cpp:56](https://github.com/zeromq/libzmq/blob/v4.3.5/src/ctx.cpp#L56) |
+| I/O 线程 | 保留 libzmq 自有 I/O 线程和独立 reaper | `ZMQ_IO_THREADS` 默认 1 | [zmq.h:193](https://github.com/zeromq/libzmq/blob/v4.3.5/include/zmq.h#L193)、[ctx.cpp:56](https://github.com/zeromq/libzmq/blob/v4.3.5/src/ctx.cpp#L56) |
+
+在 32 位 int 平台，`refs/libzmq/src/pipe.cpp:39–44,78–87,452–472` 用 `(hwm_ + 1) / 2` 计算低水位，故收发 HWM 均排除 `INT_MAX`。`socket_base.cpp:1396–1405` 将关闭交给 reaper，`session_base.cpp:483–509` 在处理终止时才启动有限 LINGER 计时器。
 
 ## 7　完整走查与字节归属
 

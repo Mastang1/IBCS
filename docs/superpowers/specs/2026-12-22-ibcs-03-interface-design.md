@@ -76,17 +76,17 @@ ibcs_status_t ibcs_recv(ibcs_channel_t *channel,
 
 | 操作 | 前置条件 | 成功后 | 失败与边界 |
 |---|---|---|---|
-| open | out 非空且 *out 初值为空。endpoint 为带终止符的字符串，仅接受 `tcp://<IPv4>:<port>`：IPv4 为点分十进制单播地址（拒绝 `*`、`0.0.0.0`、主机名、IPv6），port 为 1–65535 的十进制数字（拒绝 0、`*`、缺失）；拒绝其他 scheme、`source_endpoint` 扩展、多余字符及超过内部固定上限的长串 | 复制端点，分配独立通道。请求端在 connect 前设置 `ZMQ_IMMEDIATE=1`，异步建立连接 | 端点格式（含超长）、角色无效返回 INVALID。已占用输出槽原值不变；合法空槽在创建失败后保持空，回滚部分资源 |
-| close | 传句柄地址，当前没有进行中的操作 | 立即释放本地句柄并将 *channel 置空；未发消息最多在内部固定 LINGER 上限内后台保留或丢弃，不等待对端确认。对已为空的槽重复关闭返回 OK | 外层指针为空返回 INVALID。清理期间发生底层错误返回 IO，槽仍置空。不等价于远端 STOP，不保证对端收到最后一条消息 |
+| open | out 非空且 *out 初值为空。endpoint 为带终止符的字符串，仅接受 `tcp://<IPv4>:<port>`：IPv4 为四段 ASCII 十进制单播地址，每段 1–3 位且为 0–255，首段限 1–223。端口为 1–5 位十进制数字且为 1–65535。各段除单个 0 外禁止前导零，端口也禁止前导零。拒绝通配、主机名及 IPv6，应用按网卡前缀排除定向广播；拒绝其他 scheme、`source_endpoint` 扩展、多余字符及超过 27 字符的长串 | 复制端点，分配独立通道。请求端在 connect 前设置 `ZMQ_IMMEDIATE=1`，异步建立连接 | 端点格式（含超长）、角色无效返回 INVALID。已占用输出槽原值不变；合法空槽在创建失败后保持空，回滚部分资源 |
+| close | 传句柄地址，当前没有进行中的操作 | 释放本地句柄并将 *channel 置空，不等待对端确认。健康关闭前设置有限 LINGER，后台异步回收。空槽重复关闭返回 OK | 外层指针为空返回 INVALID。可观察的清理失败（如设置正常 LINGER 失败）返回 IO，仍关闭置空。cppzmq 的 void close 无法报告后台回收结果。无立即重绑或末条送达保证，不等价于远端 STOP |
 | call | 请求端独占句柄、输入和接收区，reply_len 必填 | 取得整条回复，写入准确长度。业务状态由调用方解码 | 预算包括建立可用连接的等待（未连接时不排队）、发送与接收。超时不自动重试。收到完整但放不下的答复也已结束本次调用 |
-| send | 发送端或待答的应答端，输入长度在上限内 | 成功交给本地传输队列，返回后输入可立即复用 | 超限或参数不合法不提交，应答端仍待答，可换合法回复。待答时底层发送超时按第 2 节处理 |
+| send | 发送端或待答的应答端，输入长度在上限内 | PUSH 成功表示本地入队。REP 成功表示本地回复操作完成并回到待收，回程消失时可能已丢弃。返回后输入可立即复用 | 超限或参数不合法不提交，应答端仍待答，可换合法回复。待答时底层发送超时按第 2 节处理 |
 | recv | 接收端或待收的应答端，actual_len 必填 | 消费一条完整消息并返回长度 | 不提供窥视或重复提取。容量不足的消息已消耗，详见第 4 节 |
 
 **缓冲区。** 应用分配并释放输入和输出。操作期间保持其有效，输入、输出和长度指针指向的存储区互不重叠。长度大于零时对应指针必须非空。长度为零的输入允许空指针，形成合法的零字节消息。零容量接收允许空指针，仍然消费消息。空消息仅有传输含义，不能替代上层定义的“无目标”。
 
-**长度。** 以字节为单位，size_t 仅用于本机。非空输出长度槽在进入操作时置零。成功写实际值，TOO_SMALL 写所需容量，其他失败保持零。失败不向应用交付部分数据。M 为双端约定的单帧上限，由最大合法业务载荷和板端内存预算确定；所有 socket 在 bind/connect 前以 `ZMQ_MAXMSGSIZE = M` 设置入站保护（M 不超过 INT32_MAX）。发送侧超 M 返回 LIMIT；入站帧超过 M 时 libzmq 丢弃并断开连接，不向调用方交付，应用只能观察到 IO 或 TIMEOUT。TOO_SMALL 仅指整帧 ≤M 但超过调用方容量。
+**长度。** 以字节为单位，size_t 仅用于本机。非空输出长度槽在进入操作时置零。成功写实际值，TOO_SMALL 写所需容量，其他失败保持零。失败不向应用交付部分数据。M 为双端约定的单帧上限，由最大合法业务载荷和板端内存预算确定；所有 socket 在 bind/connect 前以 `ZMQ_MAXMSGSIZE = M` 设置入站保护（当前直接映射要求 38 ≤ M ≤ INT32_MAX，见 §6）。发送侧超 M 返回 LIMIT；入站帧超过 M 时 libzmq 丢弃并断开连接，不向调用方交付，在无后续消息的独立用例中应用观察到 IO 或 TIMEOUT。TOO_SMALL 仅指整帧 ≤M 但超过调用方容量。
 
-**时间。** timeout_ms 为毫秒，0 表示立即尝试，不为等待预留时间；正值均有限，覆盖完整 `uint32_t` 范围：入口按单调时钟计算一次饱和截止点，每次等待取剩余并截到 `INT_MAX` 毫秒，`EAGAIN`/`EINTR` 后按同一截止点重算，仅剩余 ≤0 时返回 TIMEOUT。call 的非阻塞尝试可能已提交请求却来不及收到答复。等待失败返回 TIMEOUT，不承诺远端未执行。进程内时间预算由单调时钟计算，不能直接用于两端帧龄相减。
+**时间。** timeout_ms 为毫秒，0 表示立即尝试，不为等待预留时间；正值均有限，覆盖完整 `uint32_t` 范围：入口按单调时钟计算一次饱和截止点，每次等待取剩余并截到 `INT_MAX` 毫秒，`EAGAIN`、`EINTR` 或单次等待分片结束后按同一截止点重算，仅剩余 ≤0 时返回 TIMEOUT。0 预算对每个可达阶段最多非阻塞尝试一次。call 的非阻塞尝试可能已提交请求却来不及收到答复。等待失败返回 TIMEOUT，不承诺远端未执行。进程内时间预算由单调时钟计算，不能直接用于两端帧龄相减。
 
 ## 4　错误与句柄后置条件
 
@@ -97,10 +97,10 @@ ibcs_status_t ibcs_recv(ibcs_channel_t *channel,
 | TIMEOUT | 等待期限内未完成 | call 不推断执行结论。STREAM_TX 本次未成功入队。接收方不制造空结果 |
 | TOO_SMALL | 已消费的整帧在 M 内，但超过调用方容量，原输出区不改写 | 客户端不能据此自动重发；流接收端记一次缺口。服务端已进入待答阶段，须返回约定的通用业务拒绝，或关闭重开 |
 | LIMIT | 提交的输入超过本地上限 | 未提交，减小输入或回送合法业务拒绝 |
-| PROTOCOL | 收到多帧等不符合单帧约定的消息 | 不向上层交付首段，使该通道失效并关闭重开 |
+| PROTOCOL | 收到完整可读的多帧等不符合单帧约定的消息，未完成的分段可能先超时 | 不向上层交付首段，使该通道失效并关闭重开 |
 | IO / NOMEM | 底层异常、重建失败或资源不足 | 保守地将已打开的出错句柄置为仅可关闭。若请求可能送达，先查实际状态 |
 
-不能让 C++ 异常穿过 ABI。在 ABI 边界捕获 `zmq::error_t` 与 `std::exception`。实现级映射：`EAGAIN`（非阻塞尝试或预算耗尽）→ TIMEOUT；`EINTR` → 按同一单调截止点重算剩余并重试等待，不返回错误；`ENOMEM`/`std::bad_alloc` → NOMEM；其余底层错误（如 `EFSM`、`EMSGSIZE`、`ETERM`、`ENOTSOCK`、`EFAULT`、`EINVAL`、`ENOTSUP`、`EHOSTUNREACH`）→ IO，并使出错句柄仅可关闭。`EFSM` 应由前置角色与阶段校验避免，出现时按内部状态异常（IO）处理，不返回 STATE。底层系统错误与命令执行失败分别报告。禁止把返回长度和错误码复用为一个有歧义的整数。
+M3 在无抛出边界内处理 cppzmq 异常，M2 就地处理分配等异常，ABI 入口兜底，禁止 C++ 异常跨 ABI。非阻塞收发的 `EAGAIN`（空 optional）、等待中断 `EINTR` 和分片到期，按 §3 继续使用原截止点，预算耗尽才返回 `TIMEOUT`。创建、收发与重建时 `ENOMEM` 或 `std::bad_alloc` 返回 `NOMEM`，其余不可恢复底层错误（含 `EFSM`）返回 `IO`。已打开的出错句柄仅可关闭。关闭错误按 §3。阶段检查产生 `STATE`，底层 `EFSM` 不映射为 `STATE`。长度、通信状态及业务状态分别报告。
 
 ## 5　调用走查
 
@@ -159,27 +159,45 @@ R-28、V-21。该头文件服务于预处理阶段，不进入线协议。以下
 #define IBCS_RESULT_PREFER_LATEST 1
 #endif
 
-#if IBCS_MAX_MESSAGE_BYTES < 1 || IBCS_MAX_MESSAGE_BYTES > 2147483647
-#error "IBCS_MAX_MESSAGE_BYTES must fit a positive signed 32-bit length"
+#if (IBCS_MAX_MESSAGE_BYTES) < 38 || (IBCS_MAX_MESSAGE_BYTES) > 2147483647
+#error "IBCS_MAX_MESSAGE_BYTES outside 38..2147483647"
 #endif
-#if IBCS_SNDHWM < 1 || IBCS_SNDHWM > 2147483647 || IBCS_RCVHWM < 1 || IBCS_RCVHWM > 2147483647
-#error "IBCS queue limits must be positive signed 32-bit values"
+#if (IBCS_SNDHWM) < 1 || (IBCS_SNDHWM) > 2147483646 || \
+    (IBCS_RCVHWM) < 1 || (IBCS_RCVHWM) > 2147483646
+#error "IBCS HWM outside 1..2147483646"
 #endif
-#if IBCS_DEFAULT_TIMEOUT_MS < 0 || IBCS_DEFAULT_TIMEOUT_MS > 4294967295ULL
+#if (IBCS_DEFAULT_TIMEOUT_MS) < 0 || (IBCS_DEFAULT_TIMEOUT_MS) > 4294967295ULL
 #error "Invalid IBCS_DEFAULT_TIMEOUT_MS"
 #endif
-#if IBCS_RESULT_PREFER_LATEST != 0 && IBCS_RESULT_PREFER_LATEST != 1
+#if (IBCS_RESULT_PREFER_LATEST) != 0 && (IBCS_RESULT_PREFER_LATEST) != 1
 #error "IBCS_RESULT_PREFER_LATEST must be 0 or 1"
+#endif
+
+/* Check the expressions in the consumer's language as well. */
+#ifdef __cplusplus
+static_assert((IBCS_MAX_MESSAGE_BYTES) >= 38 && (IBCS_MAX_MESSAGE_BYTES) <= 2147483647, "M");
+static_assert((IBCS_SNDHWM) >= 1 && (IBCS_SNDHWM) <= 2147483646, "SNDHWM");
+static_assert((IBCS_RCVHWM) >= 1 && (IBCS_RCVHWM) <= 2147483646, "RCVHWM");
+static_assert((unsigned long long)(IBCS_DEFAULT_TIMEOUT_MS) <= 4294967295ULL, "timeout");
+static_assert((IBCS_RESULT_PREFER_LATEST) == 0 || (IBCS_RESULT_PREFER_LATEST) == 1, "policy");
+#else
+_Static_assert((IBCS_MAX_MESSAGE_BYTES) >= 38 && (IBCS_MAX_MESSAGE_BYTES) <= 2147483647, "M");
+_Static_assert((IBCS_SNDHWM) >= 1 && (IBCS_SNDHWM) <= 2147483646, "SNDHWM");
+_Static_assert((IBCS_RCVHWM) >= 1 && (IBCS_RCVHWM) <= 2147483646, "RCVHWM");
+_Static_assert((unsigned long long)(IBCS_DEFAULT_TIMEOUT_MS) <= 4294967295ULL, "timeout");
+_Static_assert((IBCS_RESULT_PREFER_LATEST) == 0 || (IBCS_RESULT_PREFER_LATEST) == 1, "policy");
 #endif
 #endif
 ~~~
 
 | 参数 | 生效点与限制 |
 |---|---|
-| IBCS_MAX_MESSAGE_BYTES | 单条应用载荷总字节数 M，含业务自定义字段。超限本地拒绝，示例上界保守限制在有符号 32 位长度内 |
-| IBCS_SNDHWM / IBCS_RCVHWM | 各方向每个对端队列的消息数高水位。禁止零值表示无限。水位无法代表整个进程内存上限 |
+| IBCS_MAX_MESSAGE_BYTES | 单条应用载荷总字节数 M，含业务自定义字段。超限本地拒绝，范围 38–2147483647，最小值由当前四角色共用的握手解码上限推导，零字节应用消息仍合法 |
+| IBCS_SNDHWM / IBCS_RCVHWM | 各方向每个对端队列的消息数高水位。限 1–2147483646，排除无限值 0 和低水位公式加一溢出的 INT_MAX。水位无法代表整个进程内存上限 |
 | IBCS_DEFAULT_TIMEOUT_MS | 由应用作为显式 timeout_ms 实参传入。传 0 仍立即尝试，库不把 0 替换为默认值 |
 | IBCS_RESULT_PREFER_LATEST | 应用对可替代 RESULT 的消费策略，1 择新，0 顺序。对 RPC 和底层 recv 的单消息契约无影响 |
+
+宏使用无溢出的整数常量表达式，所有比较都包住完整展开值，语言级断言同时检查只供应用使用的两个宏。当前下限与水位公式的固定版本推导见 [05 §3.2 与 §6](2026-12-22-ibcs-05-zmq-framing-protocol-reference.md)。这些边界与初值均属实现草案。
 
 可在统一构建参数中传入 -DIBCS_MAX_MESSAGE_BYTES=8388608 -DIBCS_RESULT_PREFER_LATEST=0 覆盖默认值。也可在首次包含 `ibcs.h` 前预定义。对所有相关编译单元使用相同配置，重编受影响的库和应用。单改应用宏不会改变预编译库内部限制。两板核对兼容的载荷上限、有效宏清单和版本，禁止假定在线协商。无需新增函数或运行时 QoS 对象。
 

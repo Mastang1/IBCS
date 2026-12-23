@@ -1,6 +1,6 @@
 # IBCS · 阶段交接指南
 
-[STATUS.md](STATUS.md) 是进度与交接的唯一来源；本页说明如何接手与交班。提示词见 [NEXT.md](NEXT.md)，工作规则见[协作约定](../../conventions.md)，审批流程见[需求与设计审批流程](../../architecture.md)。
+[STATUS.md](STATUS.md) 是进度与交接的唯一来源；本页说明如何接手与交班。提示词见 [NEXT.md](NEXT.md)，工作规则与编码规范见[协作约定](../../conventions.md) §5，审批流程见[需求与设计审批流程](../../architecture.md)。
 
 ## 接手
 

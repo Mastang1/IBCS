@@ -1,6 +1,6 @@
 # IBCS · 验证与构建
 
-2026-12-22 · 当前阶段 B05 需求基线 / D01 设计评审，尚无产品源码与构建配置。本页记录验证命令、依赖与退出码。
+2026-12-23 · 当前阶段 B05 需求基线 / D01 设计评审，尚无产品源码与构建配置。本页记录验证命令、依赖、测试环境与退出码。
 
 ## 验证入口
 
@@ -22,7 +22,11 @@
 
 - Bash、grep、awk、find：结构检查（运行验证所用工具不限定产品技术选型）。
 - Python 3.9+ 标准库：运行 `docs/requirements/check.py` 与自测脚本 `scripts/selftest_verify.py`（自测要求 Python 3.8+）。Windows 也可用 `py -3` 单独调用 `check.py`；`verify.sh` 查找 `python3` 或 `python`。
-- 产品设计采用 C ABI 与 C++ 实现，依赖 cppzmq 和 libzmq。尚无产品构建配置，工具链和依赖版本待定。
+- 产品设计采用 C ABI 与 C++ 实现，依赖 cppzmq 和 libzmq。尚无产品构建配置；工具链和依赖版本见 [06 详细设计草案](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)（尚未获批）。
+
+## 测试环境
+
+所有测试用例的开发、构建与模拟测试运行在当前 Windows 主机的 WSL2 `Ubuntu-22.04` 内完成，仓库路径 `/mnt/c/tangyapeng/wsl_workspace/ibcs`；模拟测试通过本地网络 IP 经 TCP 通信。在 WSL 内于仓库根目录运行 `./scripts/verify.sh`。环境快照、工具链与边界见 [testing.md](testing.md) “测试环境”。
 
 ## 退出码
 

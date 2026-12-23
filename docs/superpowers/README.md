@@ -1,6 +1,6 @@
 # IBCS · Superpowers 工作区
 
-**D01 · 2026-12-22 · 正在评审设计。** 当前基线 B05 已确认技术路线与四场景强制测试门禁，B01 已完成审核，勘误见[审核单](../requirements/audit-B01.md)。本次按用户要求拆为四份独立 Markdown 初稿。D01 以 B05 为准，其余提案保留原评审状态。独立评审问题见[评审问题单](reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11 已于 2026-12-22 关闭，不改变确认等级）。另于 2026-12-22 形成 [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md)（`status: draft`），按用户确认的推荐基线给出工具链、依赖组织、单元设计、函数签名、资源生命周期、配置与测试工程框架。
+**D01 · 2026-12-23 · 正在评审设计。** 当前基线 B05 已确认技术路线与四场景强制测试门禁，B01 已完成审核，勘误见[审核单](../requirements/audit-B01.md)。本次按用户要求拆为四份独立 Markdown 初稿。D01 以 B05 为准，其余提案保留原评审状态。独立评审问题见[评审问题单](reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11 已于 2026-12-22 关闭，不改变确认等级）。另于 2026-12-22 形成 [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md)（`status: draft`），已按详细评审修订，按推荐基线给出工具链、依赖组织、单元设计、函数签名、资源生命周期、配置与测试工程框架。
 
 ## 阅读顺序
 
@@ -10,7 +10,7 @@
 | [02 架构设计](specs/2026-12-22-ibcs-02-architecture-design.md) | 进程、线程、通道与业务协议的职责，固定通信栈与可调整的部署选择 | 架构、平台与开发 |
 | [03 接口设计](specs/2026-12-22-ibcs-03-interface-design.md) | 角色、参数、所有权、长度、期限及失败后仍可进行的操作 | 库开发与应用接入 |
 | [04 关键场景详细设计](specs/2026-12-22-ibcs-04-scenarios-design.md) | 八条时序中的正常路径、错误处理和可观察结果 | 开发、测试与板端联调 |
-| [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) | 工具链、依赖组织、单元与函数签名、资源生命周期、配置、测试工程能否作为实施依据 | 开发、构建与测试 |
+| [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) | 五函数导出、错误及资源边界、配置、WSL 模拟与双板证据、[§12 代码分层与设计模式](specs/2026-12-22-ibcs-06-detailed-design.md#code-guide)。§5.9 的日志范围待裁决 | 开发、构建与测试 |
 
 初读先看[需求基线](../requirements/README.md)、[用户输入](../requirements/01-input.md)与[协作指南](../../AGENTS.md)。正式决策见 [ADR-0001](../adr/0001-communication-boundary.md)、[ADR-0002](../adr/0002-point-to-point-channels.md)、[ADR-0003](../adr/0003-ibcs-api-and-tcp-stack.md)。U07 已确认五个公开通信函数和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。U09 已确认[方案 A](../adr/0004-channel-contract-and-boundaries.md) 的 C ABI、角色、模式和线程约束。架构 §3.1 记录七项裁剪。四份文档与详细设计说明书仍为 draft。
 
@@ -18,6 +18,7 @@
 
 ## 评审记录
 
+- [06 详细设计评审问题单（2026-12-23）](reviews/2026-12-23-06-detailed-design-review.md)　DR-12 至 DR-32 共 21 项（高 5 / 中 14 / 低 2）。已修订 02–06，20 项按文档关闭。DR-30 首版日志范围待用户决定。设计仍为 draft。
 - [D01 设计评审问题单（2026-12-22）](reviews/2026-12-22-d01-design-review.md)：DR-01 至 DR-11，逐项含位置、问题、建议、依据与处理状态；全部已于 2026-12-22 关闭，保留为历史评审记录。评审不改变规格确认等级，也不写入产品验证通过结论。
 
 ## 从需求到场景再到验收
@@ -55,6 +56,7 @@ U11 已选择 DQ-1、DQ-2、DQ-3 的处理边界。见 [ADR-0005](../adr/0005-ob
 
 ## 文件维护
 
+- 所有 Superpowers 阶段与子代理（计划、实现、评审）在编码、写计划或评审前须参考 [协作约定与编码规范](../conventions.md) §5 编码规范；实施计划 Global Constraints、任务 brief 与子代理/评审提示词须携带该引用。
 - `specs/` 存放按日期命名的设计。保留原始输入和稳定编号。新产品决策先记录依据，同步规格、相关场景与验证清单。设计文档遵循 Superpowers 约束与职责边界（不含后续计划、任务清单、进度/交接或实施计划），生成或修改后运行 `./scripts/verify.sh`；规则见 [conventions](../conventions.md) “编写或修改设计文档（Superpowers 规范）”。
 - `reviews/` 存放按日期命名的设计评审问题单，编号 `DR-xx` 稳定；处理沿用审核单记录方式并保留原意见，不改变确认等级。
 - `refs/` 存放固定版本外部参考源码（来源清单见 [refs/README.md](../../refs/README.md)，源码目录由 `.gitignore` 排除），仅供查阅，不进入提交、构建与测试。

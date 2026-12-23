@@ -2,7 +2,7 @@
 
 适用于本项目根目录及子目录。接手先读[进度与交接](docs/superpowers/handoffs/STATUS.md)与[协作约定](docs/conventions.md)；规则正文只在原始位置维护，本页只做导航与阶段摘要，阶段变化时同步更新。以最新用户指示、已记录决策、获批规格和实际验证证据为准。
 
-## 当前阶段 · B05 需求基线 / D01 设计评审（2026-12-22）
+## 当前阶段 · B05 需求基线 / D01 设计评审（2026-12-23）
 
 **方案 A 已确认，四份设计稿与[详细设计说明书](docs/superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)均在评审，尚未进入实现。** 见 [D01 设计文档地图](docs/superpowers/README.md)。独立评审形成 [D01 评审问题单](docs/superpowers/reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11，已于 2026-12-22 关闭）。B01 五项[审核意见](docs/requirements/audit-B01.md)已完成勘误复核。项目尚无通信库源码、构建配置和产品测试；仅 V-15、V-16 文档核对通过，尚未验证通信功能、性能或双板运行。
 
@@ -43,7 +43,8 @@
 | 验证入口、依赖与退出码 | [build.md](docs/build.md) |
 | 当前检查范围与后续产品测试 | [testing.md](docs/testing.md) |
 | 需求、架构、接口、场景与详细设计 | [D01 设计文档地图](docs/superpowers/README.md) |
-| D01 设计评审问题单（已关闭） | [reviews/2026-12-22-d01-design-review.md](docs/superpowers/reviews/2026-12-22-d01-design-review.md) |
+| D01 设计评审问题单（首轮已关闭） | [reviews/2026-12-22-d01-design-review.md](docs/superpowers/reviews/2026-12-22-d01-design-review.md) |
+| 06 详细设计评审（20 项关闭，DR-30 待决定） | [详细评审问题单](docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md) |
 | 实施计划（设计获批后） | [plans/README.md](docs/superpowers/plans/README.md) |
 
 ## 常见任务
@@ -69,4 +70,6 @@
 
 - 设计文档（`docs/superpowers/specs/`）遵循 Superpowers 约束：保留 `date` 与唯一 `status` 元数据，只写设计职责内内容，不包含后续计划、任务清单、进度/交接或实施计划；生成或修改后运行 `./scripts/verify.sh`（含设计文档元数据与职责边界检查），细节见 [conventions.md](docs/conventions.md)。
 - 唯一验证入口为仓库根目录 Bash：`./scripts/verify.sh`；改动验证逻辑后运行 `./scripts/verify.sh --self-test`。报告检查范围与退出码，并与产品测试分开说明。
+- Superpowers 各阶段及子代理（计划、实现、评审）须参考 [conventions.md](docs/conventions.md) §5 编码规范；实施计划 Global Constraints、任务 brief 与子代理/评审提示词须携带该引用。
+- 测试环境：所有测试用例的开发、构建与模拟测试运行在当前 Windows 主机的 WSL2 `Ubuntu-22.04` 内完成，模拟测试通过本地网络 IP 经 TCP 通信；环境快照与边界见 [testing.md](docs/testing.md)。
 - 需求或文档变更沿 U ↔ IN ↔ R ↔ V 核对影响，保留历史编号与旧证据；追溯矩阵由 `python docs/requirements/check.py` 校验，仅在核对语义后按 [requirements/README.md](docs/requirements/README.md) 重建，不手改。
