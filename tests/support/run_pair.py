@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""T018/T019 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
+"""T018/T019/T020 场景两进程驱动：创建负载文件、启动卡端与主控并核对事件。
 
 用法：
   python3 tests/support/run_pair.py --bin-dir BUILD --case loop
   python3 tests/support/run_pair.py --bin-dir BUILD --case S01
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S03
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S06
+  python3 tests/support/run_pair.py --bin-dir BUILD --case S03 --case S06
 
 断言：
 - 可选 --protocol-binary：先运行 Fixture.Decode GTest 并核对退出码、用例名
@@ -18,6 +21,12 @@
   事件文件、进程隔离与退出清理；超时回收全部子进程。
 - S01 单次定位：触发前缓存 81、触发后合格流帧、触发新采、无合格帧、工件
   切换、模型未就绪与推理失败；核对采集时基/可靠标记与业务字段。
+- S03 启停、查询和未决操作：立即成功、先受理再生效、未就绪拒绝、停止中、
+  先受理待生效时空闲采样与执行后回包超时；服务观测与未决操作分开保存，
+  冲突命令本地受阻，旧批次观测不进入下一批次。
+- S06 时序子例：复用 T016 双连接延迟逻辑（延迟请求到达、旧连接断开后延迟
+  回复），记录提交/到达/执行/回复/重建次序，旧回复不串入 B，空闲采样不消除
+  未决状态且不自动重发；夹具仅用于故障实验，不作直连证据。
 
 仅使用 Python 标准库。
 """
@@ -152,6 +161,392 @@ S01_OP_INFERENCE_FAILED = 0x4C4F434A
 S01_OP_HISTORY_CANDIDATE = 0x4C4F434B
 S01_OP_SEED_SWITCH = 0x4C4F434C
 S01_OP_ARTIFACT_SWITCH = 0x4C4F434D
+CTRL_PAYLOAD_BYTES = 12
+CTRL_REPLY_BYTES = 48
+CTRL_DECISION_BYTES = 104
+CTRL_SERVICE_BYTES = 56
+CTRL_INSTANCE = LOOP_INSTANCE
+CTRL_SOURCE = LOOP_SOURCE
+CTRL_OP_START = 0x53544152
+CTRL_OP_QUERY = 0x51554552
+CTRL_OP_STOP = 0x53544F50
+CTRL_ACTION_START = 1
+CTRL_ACTION_QUERY = 2
+CTRL_ACTION_STOP = 3
+CTRL_ACTION_OPS = {
+    CTRL_ACTION_START: CTRL_OP_START,
+    CTRL_ACTION_QUERY: CTRL_OP_QUERY,
+    CTRL_ACTION_STOP: CTRL_OP_STOP,
+}
+CTRL_ACTION_NAMES = {
+    CTRL_ACTION_START: "START",
+    CTRL_ACTION_QUERY: "QUERY",
+    CTRL_ACTION_STOP: "STOP",
+}
+CTRL_MODE_START_IMMEDIATE = 0
+CTRL_MODE_START_ASYNC = 1
+CTRL_MODE_START_REJECT = 2
+CTRL_MODE_START_EXEC_TIMEOUT = 3
+CTRL_MODE_START_DEFER_ACCEPTED = 4
+CTRL_MODE_QUERY_NORMAL = 0
+CTRL_MODE_QUERY_ACTIVATE = 1
+CTRL_MODE_QUERY_STOPPING = 2
+CTRL_MODE_QUERY_STOP_DONE = 3
+CTRL_MODE_QUERY_IDLE_SAMPLE = 4
+CTRL_MODE_QUERY_STALE_OBS = 5
+CTRL_MODE_STOP_IMMEDIATE = 0
+CTRL_MODE_STOP_NONPREEMPTIVE = 1
+CTRL_RESULT_OK = 0
+CTRL_RESULT_ACCEPTED = 1
+CTRL_RESULT_REJECTED = 2
+CTRL_RESULT_NONE = 0xFF
+CTRL_STATE_UNKNOWN = 0
+CTRL_STATE_IDLE = 1
+CTRL_STATE_STARTING = 2
+CTRL_STATE_RUNNING = 3
+CTRL_STATE_STOPPING = 4
+CTRL_STATE_NAMES = {
+    CTRL_STATE_UNKNOWN: "UNKNOWN",
+    CTRL_STATE_IDLE: "IDLE",
+    CTRL_STATE_STARTING: "STARTING",
+    CTRL_STATE_RUNNING: "RUNNING",
+    CTRL_STATE_STOPPING: "STOPPING",
+}
+CTRL_RESULT_NAMES = {
+    CTRL_RESULT_OK: "OK",
+    CTRL_RESULT_ACCEPTED: "ACCEPTED",
+    CTRL_RESULT_REJECTED: "REJECTED",
+    CTRL_RESULT_NONE: "NONE",
+}
+CTRL_OBS_NONE = 0
+CTRL_OBS_ACCEPTED = 1
+CTRL_OBS_REJECTED = 2
+CTRL_OBS_REASON_NONE = 0
+CTRL_OBS_REASON_OLD_BATCH = 1
+CTRL_OBS_REASON_RUN_MISMATCH = 2
+CTRL_OBS_REASON_NO_ACTIVE_RUN = 3
+CTRL_OBS_REASON_REPLY_MISMATCH = 4
+CTRL_OBS_REASON_DECODE_FAIL = 5
+CTRL_DECISION_REASON_OK = 0
+CTRL_DECISION_REASON_ACCEPTED = 1
+CTRL_DECISION_REASON_REJECTED = 2
+CTRL_DECISION_REASON_TIMEOUT_UNKNOWN = 3
+CTRL_DECISION_REASON_BLOCKED_CONFLICT = 4
+CTRL_DECISION_REASON_REPLY_MISMATCH = 5
+CTRL_DECISION_REASON_CALL_FAILED = 6
+CTRL_DECISION_REASON_DECODE_FAIL = 7
+CTRL_DECISION_REASON_OBSERVATION_REJECTED = 8
+CTRL_DECISION_REASON_RESOLVED = 9
+CTRL_FLAG_PENDING_START = 1
+CTRL_FLAG_PENDING_STOP = 2
+CTRL_S03_STEP_COUNT = 29
+CTRL_S03_WIRE_COUNT = 26
+CTRL_S06_STEP_COUNT = 10
+CTRL_S06_WIRE_COUNT = 9
+CTRL_S06_RUN_REQUEST = 7
+CTRL_S06_RUN_REPLY = 8
+CTRL_IO_TIMEOUT_MS = 5000
+CTRL_SHORT_TIMEOUT_MS = 120
+CTRL_S06_TIMEOUT_MS = 500
+CTRL_S06_OBS_REQUEST_BASE = 700
+CTRL_S06_OBS_REPLY_BASE = 800
+
+
+def ctrl_step(
+    seq,
+    action,
+    mode,
+    wire=True,
+    new_run=0,
+    result=CTRL_RESULT_OK,
+    state=CTRL_STATE_IDLE,
+    run=0,
+    obs_run=0,
+    obs_seq=0,
+    timeout=CTRL_IO_TIMEOUT_MS,
+):
+    """Build one S03 expected control fixture step description."""
+    return {
+        "seq": seq,
+        "action": action,
+        "mode": mode,
+        "wire": wire,
+        "new_run": new_run,
+        "result": result,
+        "state": state,
+        "run": run,
+        "obs_run": obs_run,
+        "obs_seq": obs_seq,
+        "timeout": timeout,
+    }
+
+
+CTRL_S03_STEPS = [
+    ctrl_step(0, CTRL_ACTION_QUERY, CTRL_MODE_QUERY_NORMAL),
+    ctrl_step(
+        1,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_IMMEDIATE,
+        new_run=1,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=1,
+        obs_run=1,
+        obs_seq=101,
+    ),
+    ctrl_step(
+        2,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=1,
+        obs_run=1,
+        obs_seq=102,
+    ),
+    ctrl_step(
+        3,
+        CTRL_ACTION_STOP,
+        CTRL_MODE_STOP_IMMEDIATE,
+    ),
+    ctrl_step(4, CTRL_ACTION_QUERY, CTRL_MODE_QUERY_NORMAL),
+    ctrl_step(
+        5,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_ASYNC,
+        new_run=7,
+        result=CTRL_RESULT_ACCEPTED,
+        state=CTRL_STATE_STARTING,
+        run=7,
+    ),
+    ctrl_step(
+        6,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_IMMEDIATE,
+        wire=False,
+        result=CTRL_RESULT_REJECTED,
+    ),
+    ctrl_step(
+        7,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_ACTIVATE,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=7,
+        obs_run=7,
+        obs_seq=701,
+    ),
+    ctrl_step(
+        8,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=7,
+        obs_run=7,
+        obs_seq=702,
+    ),
+    ctrl_step(
+        9,
+        CTRL_ACTION_STOP,
+        CTRL_MODE_STOP_NONPREEMPTIVE,
+        result=CTRL_RESULT_ACCEPTED,
+        state=CTRL_STATE_STOPPING,
+        run=7,
+    ),
+    ctrl_step(
+        10,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_IMMEDIATE,
+        wire=False,
+        result=CTRL_RESULT_REJECTED,
+    ),
+    ctrl_step(
+        11,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_STOPPING,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_STOPPING,
+        run=7,
+        obs_run=7,
+        obs_seq=703,
+    ),
+    ctrl_step(
+        12,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_STOP_DONE,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_IDLE,
+    ),
+    ctrl_step(
+        13,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_IMMEDIATE,
+        new_run=8,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=8,
+        obs_run=8,
+        obs_seq=801,
+    ),
+    ctrl_step(
+        14,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_STALE_OBS,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=8,
+        obs_run=7,
+        obs_seq=704,
+    ),
+    ctrl_step(15, CTRL_ACTION_STOP, CTRL_MODE_STOP_IMMEDIATE),
+    ctrl_step(16, CTRL_ACTION_QUERY, CTRL_MODE_QUERY_NORMAL),
+    ctrl_step(
+        17,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_REJECT,
+        result=CTRL_RESULT_REJECTED,
+        state=CTRL_STATE_IDLE,
+    ),
+    ctrl_step(18, CTRL_ACTION_QUERY, CTRL_MODE_QUERY_NORMAL),
+    ctrl_step(
+        19,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_DEFER_ACCEPTED,
+        new_run=10,
+        result=CTRL_RESULT_ACCEPTED,
+        state=CTRL_STATE_STARTING,
+        run=10,
+    ),
+    ctrl_step(
+        20,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_IDLE_SAMPLE,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_IDLE,
+    ),
+    ctrl_step(
+        21,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_IMMEDIATE,
+        wire=False,
+        result=CTRL_RESULT_REJECTED,
+    ),
+    ctrl_step(
+        22,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=10,
+        obs_run=10,
+        obs_seq=1001,
+    ),
+    ctrl_step(23, CTRL_ACTION_STOP, CTRL_MODE_STOP_IMMEDIATE),
+    ctrl_step(24, CTRL_ACTION_QUERY, CTRL_MODE_QUERY_NORMAL),
+    ctrl_step(
+        25,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_EXEC_TIMEOUT,
+        new_run=9,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=9,
+        obs_run=9,
+        obs_seq=900,
+        timeout=CTRL_SHORT_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        26,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        result=CTRL_RESULT_OK,
+        state=CTRL_STATE_RUNNING,
+        run=9,
+        obs_run=9,
+        obs_seq=901,
+    ),
+    ctrl_step(27, CTRL_ACTION_STOP, CTRL_MODE_STOP_IMMEDIATE),
+    ctrl_step(28, CTRL_ACTION_QUERY, CTRL_MODE_QUERY_NORMAL),
+]
+CTRL_S06_STEPS = [
+    ctrl_step(
+        0,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_IMMEDIATE,
+        new_run=CTRL_S06_RUN_REQUEST,
+        state=CTRL_STATE_RUNNING,
+        run=CTRL_S06_RUN_REQUEST,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        1,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        2,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_IMMEDIATE,
+        wire=False,
+        result=CTRL_RESULT_REJECTED,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        3,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        state=CTRL_STATE_RUNNING,
+        run=CTRL_S06_RUN_REQUEST,
+        obs_run=CTRL_S06_RUN_REQUEST,
+        obs_seq=CTRL_S06_OBS_REQUEST_BASE + 2,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        4,
+        CTRL_ACTION_STOP,
+        CTRL_MODE_STOP_IMMEDIATE,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        5,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        6,
+        CTRL_ACTION_START,
+        CTRL_MODE_START_IMMEDIATE,
+        new_run=CTRL_S06_RUN_REPLY,
+        state=CTRL_STATE_RUNNING,
+        run=CTRL_S06_RUN_REPLY,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        7,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        state=CTRL_STATE_RUNNING,
+        run=CTRL_S06_RUN_REPLY,
+        obs_run=CTRL_S06_RUN_REPLY,
+        obs_seq=CTRL_S06_OBS_REPLY_BASE + 2,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        8,
+        CTRL_ACTION_STOP,
+        CTRL_MODE_STOP_IMMEDIATE,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+    ctrl_step(
+        9,
+        CTRL_ACTION_QUERY,
+        CTRL_MODE_QUERY_NORMAL,
+        timeout=CTRL_S06_TIMEOUT_MS,
+    ),
+]
 
 
 def s01_step(
@@ -661,6 +1056,195 @@ def decode_s01_artifact(data):
         return None
     old_artifact, new_artifact = struct.unpack(">QQ", data)
     return old_artifact, new_artifact
+
+
+def encode_ctrl_request(action, mode, command_id):
+    """Serialize one S03/S06 control request business payload."""
+    return struct.pack(">BBBBQ", 1, action, mode, 0, command_id)
+
+
+def decode_ctrl_request(data):
+    """Decode and validate one control request business payload."""
+    if len(data) != CTRL_PAYLOAD_BYTES:
+        return None
+    version, action, mode, reserved, command_id = struct.unpack(
+        ">BBBBQ", data
+    )
+    if version != 1 or reserved != 0 or action not in CTRL_ACTION_OPS:
+        return None
+    return {
+        "action": action,
+        "mode": mode,
+        "command_id": command_id,
+    }
+
+
+def decode_ctrl_reply(data):
+    """Decode and validate one control reply business payload."""
+    if len(data) != CTRL_REPLY_BYTES:
+        return None
+    fields = struct.unpack(">BBBB5QI", data)
+    (
+        version,
+        result,
+        action,
+        state,
+        command_id,
+        instance,
+        run,
+        observed_run,
+        observed_seq,
+        reserved,
+    ) = fields
+    if (
+        version != 1
+        or reserved != 0
+        or result not in (
+            CTRL_RESULT_OK,
+            CTRL_RESULT_ACCEPTED,
+            CTRL_RESULT_REJECTED,
+        )
+        or action not in CTRL_ACTION_OPS
+        or state
+        not in (
+            CTRL_STATE_UNKNOWN,
+            CTRL_STATE_IDLE,
+            CTRL_STATE_STARTING,
+            CTRL_STATE_RUNNING,
+            CTRL_STATE_STOPPING,
+        )
+    ):
+        return None
+    return {
+        "result": result,
+        "action": action,
+        "state": state,
+        "command_id": command_id,
+        "instance": instance,
+        "run": run,
+        "observed_run": observed_run,
+        "observed_seq": observed_seq,
+    }
+
+
+def decode_ctrl_decision(data):
+    """Decode one host control decision payload."""
+    if len(data) != CTRL_DECISION_BYTES:
+        return None
+    header = struct.unpack(">12BI", data[:16])
+    (
+        version,
+        accepted,
+        running,
+        pending_a,
+        pending_stop,
+        result_unknown,
+        start_failure,
+        service_state,
+        obs_status,
+        obs_reason,
+        decision_result,
+        decision_reason,
+        reserved,
+    ) = header
+    if version != 1 or reserved != 0:
+        return None
+    values = struct.unpack(">11Q", data[16:])
+    (
+        command_id,
+        service_instance,
+        service_run,
+        observed_run,
+        observed_seq,
+        adopted_run,
+        adopted_seq,
+        conflicting_starts,
+        conflicting_start_attempts,
+        blocked_commands,
+        auto_retries,
+    ) = values
+    return {
+        "accepted": bool(accepted),
+        "running": bool(running),
+        "pending_a": bool(pending_a),
+        "pending_stop": bool(pending_stop),
+        "result_unknown": bool(result_unknown),
+        "start_failure": bool(start_failure),
+        "service_state": service_state,
+        "obs_status": obs_status,
+        "obs_reason": obs_reason,
+        "decision_result": decision_result,
+        "decision_reason": decision_reason,
+        "command_id": command_id,
+        "service_instance": service_instance,
+        "service_run": service_run,
+        "observed_run": observed_run,
+        "observed_seq": observed_seq,
+        "adopted_run": adopted_run,
+        "adopted_seq": adopted_seq,
+        "conflicting_starts": conflicting_starts,
+        "conflicting_start_attempts": conflicting_start_attempts,
+        "blocked_commands": blocked_commands,
+        "auto_retries": auto_retries,
+    }
+
+
+def decode_ctrl_service(data):
+    """Decode one card true service state snapshot payload."""
+    if len(data) != CTRL_SERVICE_BYTES:
+        return None
+    version, state, flags, reserved, command_id, instance, run, pending_run, request_count, start_count, tail = struct.unpack(
+        ">BBBB6QI", data
+    )
+    if version != 1 or reserved != 0 or tail != 0:
+        return None
+    if state not in CTRL_STATE_NAMES:
+        return None
+    return {
+        "state": state,
+        "flags": flags,
+        "command_id": command_id,
+        "instance": instance,
+        "run": run,
+        "pending_run": pending_run,
+        "request_count": request_count,
+        "start_count": start_count,
+    }
+
+
+def write_control_profile(path, case_name, vectors):
+    """Create the shared S03/S06 profile with template and vectors."""
+    template = encode_ctrl_request(CTRL_ACTION_START, 0, 0)
+    count = (
+        CTRL_S03_WIRE_COUNT if case_name == "S03" else CTRL_S06_WIRE_COUNT
+    )
+    lines = [
+        "case={}".format(case_name),
+        "source={}".format(CTRL_SOURCE),
+        "count={}".format(count),
+        "input_bytes={}".format(CTRL_PAYLOAD_BYTES),
+        "output_bytes={}".format(CTRL_REPLY_BYTES),
+        "interval_ms=0",
+        "processing_ms=0",
+        "pause_at=-1",
+        "payload_hex={}".format(template.hex()),
+    ]
+    for vector in vectors:
+        lines.append("vector_hex={}".format(vector.hex()))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def ctrl_event_from_record(record):
+    """Decode one event log frame and payload into a control record."""
+    try:
+        frame = bytes.fromhex(record["frame_hex"])
+    except ValueError:
+        return None, None
+    event = decode_event_frame(frame)
+    if event is None:
+        return None, None
+    payload = decode_ctrl_reply(event["data"]) if event["kind"] == KIND_REPLY else None
+    return event, payload
 
 
 def allocate_distinct_ports():
@@ -2110,10 +2694,1988 @@ def run_s01_pair(work_dir, bin_dir, case_name):
                 pass
 
 
+def control_decode_record(record):
+    """Decode one recorded scenario frame into its Event and payload."""
+    try:
+        frame = bytes.fromhex(record["frame_hex"])
+    except ValueError:
+        return None, None
+    event = decode_event_frame(frame)
+    if event is None:
+        return None, None
+    return frame, event
+
+
+def expect_decision(decisions, seq, failures, **expected):
+    """Verify selected fields of one decoded host decision."""
+    record = decisions.get(seq)
+    if record is None:
+        failures.append("missing host decision seq={}".format(seq))
+        return None
+    for key, value in expected.items():
+        if record.get(key) != value:
+            failures.append(
+                "decision seq={} {}={} != expected {}".format(
+                    seq, key, record.get(key), value
+                )
+            )
+    return record
+
+
+def check_control_decode(role, records, vectors, expected, failures):
+    """Verify the shared decode vector prefix on one endpoint."""
+    if len(records) < len(vectors):
+        failures.append(
+            "{} event file shorter than decode vector battery".format(role)
+        )
+        return
+    prefix = records[: len(vectors)]
+    if not all(record["operation"] == "decode" for record in prefix):
+        failures.append("{} initial events are not decode vectors".format(role))
+        return
+    ok, verdicts = check_decode_vectors(role, prefix, vectors, expected)
+    if not ok:
+        failures.append("{} decode vector checks failed".format(role))
+    elif verdicts != expected:
+        failures.append(
+            "{} decode verdicts {} != expected {}".format(
+                role, verdicts, expected
+            )
+        )
+
+
+def verify_s03_events(
+    host_events, card_events, vectors, expected_verdicts, host_path, card_path
+):
+    """Validate S03 control events, assertions and Control.Pending state."""
+    failures = []
+    for index, record in enumerate(host_events):
+        record["_index"] = index
+    for index, record in enumerate(card_events):
+        record["_index"] = index
+
+    def check(condition, message):
+        if not condition:
+            failures.append(message)
+        return condition
+
+    check_control_decode(
+        "host", host_events, vectors, expected_verdicts, failures
+    )
+    check_control_decode(
+        "card", card_events, vectors, expected_verdicts, failures
+    )
+    for role, records in (("host", host_events), ("card", card_events)):
+        opens = [r for r in records if r["operation"] == "open"]
+        closes = [r for r in records if r["operation"] == "close"]
+        check(len(opens) == 1, "{} open count {} != 1".format(role, len(opens)))
+        check(len(closes) == 1, "{} close count {} != 1".format(role, len(closes)))
+        if opens:
+            check(opens[0]["status"] == 0, "{} open status".format(role))
+        if closes:
+            check(closes[0]["status"] == 0, "{} close status".format(role))
+    ready = [r for r in card_events if r["operation"] == "ready"]
+    check(len(ready) == 1 and ready[0]["status"] == 0, "card ready status")
+
+    host_sends = [r for r in host_events if r["operation"] == "send"]
+    host_blocked = [r for r in host_events if r["operation"] == "blocked"]
+    host_decisions = [r for r in host_events if r["operation"] == "decision"]
+    host_recv_ok = [
+        r
+        for r in host_events
+        if r["operation"] == "recv" and r["status"] == 0 and r["frame_hex"]
+    ]
+    host_recv_timeouts = [
+        r for r in host_events if r["operation"] == "recv" and r["status"] == -3
+    ]
+    host_gates = [r for r in host_events if r["operation"] == "gate"]
+    card_recvs = [r for r in card_events if r["operation"] == "recv"]
+    card_replies = [r for r in card_events if r["operation"] == "reply"]
+    card_states = [r for r in card_events if r["operation"] == "state"]
+    card_executes = [r for r in card_events if r["operation"] == "execute"]
+    card_gates = [r for r in card_events if r["operation"] == "gate"]
+    card_unexpected = [r for r in card_events if r["operation"] == "unexpected"]
+
+    steps_by_seq = {step["seq"]: step for step in CTRL_S03_STEPS}
+    wire_steps = [step for step in CTRL_S03_STEPS if step["wire"]]
+    blocked_steps = [step for step in CTRL_S03_STEPS if not step["wire"]]
+    wire_seqs = [step["seq"] for step in wire_steps]
+    blocked_seqs = [step["seq"] for step in blocked_steps]
+    check(
+        [r["seq"] for r in host_sends] == wire_seqs,
+        "host send seq order {} != {}".format(
+            [r["seq"] for r in host_sends], wire_seqs
+        ),
+    )
+    check(
+        [r["seq"] for r in host_blocked] == blocked_seqs,
+        "host blocked seq order {} != {}".format(
+            [r["seq"] for r in host_blocked], blocked_seqs
+        ),
+    )
+    check(
+        [r["seq"] for r in card_recvs] == wire_seqs,
+        "card recv seq order {} != {}".format(
+            [r["seq"] for r in card_recvs], wire_seqs
+        ),
+    )
+    check(
+        [r["seq"] for r in card_replies] == wire_seqs,
+        "card reply seq order {} != {}".format(
+            [r["seq"] for r in card_replies], wire_seqs
+        ),
+    )
+    check(not card_unexpected, "card received unexpected requests")
+    check(
+        [r["seq"] for r in host_decisions] == list(range(CTRL_S03_STEP_COUNT)),
+        "host decision seq order mismatch: {}".format(
+            [r["seq"] for r in host_decisions]
+        ),
+    )
+    check(
+        len(host_recv_timeouts) == 1
+        and host_recv_timeouts[0]["status"] == -3
+        and host_recv_timeouts[0]["len"] == 0
+        and host_recv_timeouts[0]["frame_hex"] == "",
+        "host timeout recv record mismatch",
+    )
+
+    send_map = {}
+    blocked_map = {}
+    decision_map = {}
+    for record in host_sends:
+        send_map.setdefault(record["seq"], []).append(record)
+    for record in host_blocked:
+        blocked_map.setdefault(record["seq"], []).append(record)
+    for record in host_decisions:
+        payload = decode_ctrl_decision(bytes.fromhex(record["data_hex"]))
+        if payload is None:
+            failures.append(
+                "host decision seq={} decode failed".format(record["seq"])
+            )
+        else:
+            decision_map[record["seq"]] = payload
+    recv_ok_map = {}
+    for record in host_recv_ok:
+        recv_ok_map.setdefault(record["seq"], []).append(record)
+    card_recv_map = {}
+    card_reply_map = {}
+    card_state_map = {}
+    card_execute_map = {}
+    for record in card_recvs:
+        card_recv_map.setdefault(record["seq"], []).append(record)
+    for record in card_replies:
+        card_reply_map.setdefault(record["seq"], []).append(record)
+    for record in card_states:
+        card_state_map.setdefault(record["seq"], []).append(record)
+    for record in card_executes:
+        card_execute_map.setdefault(record["seq"], []).append(record)
+
+    for seq, items in send_map.items():
+        check(len(items) == 1, "host send seq={} count {}".format(seq, len(items)))
+    for seq, items in card_recv_map.items():
+        check(len(items) == 1, "card recv seq={} count {}".format(seq, len(items)))
+    for seq, items in card_reply_map.items():
+        check(len(items) == 1, "card reply seq={} count {}".format(seq, len(items)))
+
+    for step in wire_steps:
+        seq = step["seq"]
+        send = send_map.get(seq, [None])[0]
+        card_recv = card_recv_map.get(seq, [None])[0]
+        reply = card_reply_map.get(seq, [None])[0]
+        if send is None or card_recv is None or reply is None:
+            continue
+        expected_call = -3 if seq == 25 else 0
+        check(
+            send["status"] == expected_call,
+            "host send seq={} status {} != {}".format(
+                seq, send["status"], expected_call
+            ),
+        )
+        request_frame, request_event = control_decode_record(send)
+        request_payload = None
+        if request_event is not None:
+            request_payload = decode_ctrl_request(request_event["data"])
+        expected_request_payload = encode_ctrl_request(
+            step["action"], step["mode"], seq
+        )
+        check(
+            request_event is not None
+            and request_event["kind"] == KIND_REQUEST
+            and request_event["status"] == 0
+            and request_event["op"] == CTRL_ACTION_OPS[step["action"]]
+            and request_event["seq"] == seq
+            and request_event["instance"] == CTRL_INSTANCE
+            and request_event["source"] == CTRL_SOURCE
+            and request_payload == {
+                "action": step["action"],
+                "mode": step["mode"],
+                "command_id": seq,
+            }
+            and request_event["data"] == expected_request_payload,
+            "host send seq={} request frame mismatch".format(seq),
+        )
+        check(
+            card_recv["status"] == 0
+            and card_recv["frame_hex"] == send["frame_hex"]
+            and card_recv["data_hex"] == send["data_hex"],
+            "card recv seq={} mismatch".format(seq),
+        )
+        reply_frame, reply_event = control_decode_record(reply)
+        reply_payload = None
+        if reply_event is not None:
+            reply_payload = decode_ctrl_reply(reply_event["data"])
+        check(
+            reply["status"] == 0,
+            "card reply seq={} status {} != 0".format(seq, reply["status"]),
+        )
+        check(
+            reply_event is not None
+            and reply_event["kind"] == KIND_REPLY
+            and reply_event["status"] == step["result"]
+            and reply_event["op"] == CTRL_ACTION_OPS[step["action"]]
+            and reply_event["seq"] == seq
+            and reply_event["instance"] == CTRL_INSTANCE
+            and reply_event["source"] == CTRL_SOURCE
+            and reply_payload is not None
+            and reply_payload["result"] == step["result"]
+            and reply_payload["action"] == step["action"]
+            and reply_payload["state"] == step["state"]
+            and reply_payload["command_id"] == seq
+            and reply_payload["instance"] == CTRL_INSTANCE
+            and reply_payload["run"] == step["run"]
+            and reply_payload["observed_run"] == step["obs_run"]
+            and reply_payload["observed_seq"] == step["obs_seq"],
+            "card reply seq={} payload mismatch".format(seq),
+        )
+        if seq == 25:
+            check(
+                not recv_ok_map.get(25),
+                "host accepted reply for timed-out executed start",
+            )
+        else:
+            host_recv = recv_ok_map.get(seq, [])
+            if len(host_recv) != 1:
+                failures.append(
+                    "host recv seq={} count {} != 1".format(
+                        seq, len(host_recv)
+                    )
+                )
+            else:
+                recv_rec = host_recv[0]
+                recv_frame, recv_event = control_decode_record(recv_rec)
+                check(
+                    recv_rec["status"] == 0
+                    and recv_rec["frame_hex"] == reply["frame_hex"]
+                    and recv_frame is not None
+                    and recv_event is not None
+                    and recv_event["kind"] == KIND_REPLY
+                    and recv_event["status"] == step["result"]
+                    and recv_event["op"] == CTRL_ACTION_OPS[step["action"]]
+                    and recv_event["seq"] == seq
+                    and recv_event["instance"] == CTRL_INSTANCE,
+                    "host recv seq={} mismatch".format(seq),
+                )
+        states = card_state_map.get(seq, [])
+        if not states:
+            failures.append("card state seq={} missing".format(seq))
+        else:
+            if seq == 20:
+                expected_state = {
+                    "state": CTRL_STATE_STARTING,
+                    "flags": CTRL_FLAG_PENDING_START,
+                    "run": 10,
+                    "pending_run": 10,
+                }
+            else:
+                expected_state = {
+                    "state": step["state"],
+                    "flags": (
+                        CTRL_FLAG_PENDING_START
+                        if step["action"] == CTRL_ACTION_START
+                        and step["result"] == CTRL_RESULT_ACCEPTED
+                        else (
+                            CTRL_FLAG_PENDING_STOP
+                            if step["action"] == CTRL_ACTION_STOP
+                            and step["result"] == CTRL_RESULT_ACCEPTED
+                            else (
+                                CTRL_FLAG_PENDING_STOP
+                                if step["action"] == CTRL_ACTION_QUERY
+                                and step["mode"] == CTRL_MODE_QUERY_STOPPING
+                                else 0
+                            )
+                        )
+                    ),
+                    "run": step["run"],
+                    "pending_run": (
+                        step["run"]
+                        if step["action"] == CTRL_ACTION_START
+                        and step["result"] == CTRL_RESULT_ACCEPTED
+                        else 0
+                    ),
+                }
+            first_state = decode_ctrl_service(
+                bytes.fromhex(states[0]["data_hex"])
+            )
+            check(
+                first_state is not None
+                and first_state["state"] == expected_state["state"]
+                and first_state["flags"] == expected_state["flags"]
+                and first_state["run"] == expected_state["run"]
+                and first_state["pending_run"] == expected_state["pending_run"],
+                "card state seq={} {} != expected {}".format(
+                    seq, first_state, expected_state
+                ),
+            )
+            check(
+                states[0]["_index"] < reply["_index"],
+                "card state seq={} not logged before reply".format(seq),
+            )
+            if seq == 20:
+                check(
+                    len(states) >= 2,
+                    "card idle-sample seq20 missing post-execute state",
+                )
+                if len(states) >= 2:
+                    post_state = decode_ctrl_service(
+                        bytes.fromhex(states[1]["data_hex"])
+                    )
+                    check(
+                        post_state is not None
+                        and post_state["state"] == CTRL_STATE_RUNNING
+                        and post_state["flags"] == 0
+                        and post_state["run"] == 10
+                        and post_state["pending_run"] == 0,
+                        "card seq20 post state mismatch: {}".format(post_state),
+                    )
+                    check(
+                        states[1]["_index"] > reply["_index"],
+                        "card seq20 post state not after reply",
+                    )
+                executes = card_execute_map.get(20, [])
+                check(
+                    any(
+                        record["_index"] > reply["_index"]
+                        for record in executes
+                    ),
+                    "card seq20 execute not after idle reply",
+                )
+        if seq == 25:
+            executes = card_execute_map.get(25, [])
+            check(bool(executes), "card timeout start missing execute event")
+            if executes:
+                check(
+                    executes[0]["_index"] < reply["_index"],
+                    "card timeout execute not before late reply",
+                )
+            check(
+                len(card_gates) >= 1
+                and card_gates[0]["seq"] == 25
+                and card_gates[0]["status"] == 0,
+                "card timeout gate record mismatch",
+            )
+
+    check(
+        len(host_gates) == 1
+        and host_gates[0]["seq"] == 25
+        and host_gates[0]["status"] == 0,
+        "host timeout gate record mismatch",
+    )
+
+    expected_decisions = {
+        0: dict(
+            accepted=False,
+            running=False,
+            pending_a=False,
+            pending_stop=False,
+            result_unknown=False,
+            start_failure=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        1: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=1,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=1,
+            observed_seq=101,
+            adopted_run=1,
+            adopted_seq=101,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        2: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=1,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=1,
+            observed_seq=102,
+            adopted_run=1,
+            adopted_seq=102,
+        ),
+        3: dict(
+            accepted=False,
+            running=False,
+            pending_stop=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        4: dict(
+            accepted=False,
+            running=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        5: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            pending_stop=False,
+            result_unknown=False,
+            start_failure=False,
+            service_state=CTRL_STATE_STARTING,
+            service_run=7,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_ACCEPTED,
+            decision_reason=CTRL_DECISION_REASON_ACCEPTED,
+        ),
+        6: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            pending_stop=False,
+            obs_status=CTRL_OBS_NONE,
+            blocked_commands=1,
+            conflicting_start_attempts=1,
+            conflicting_starts=0,
+            decision_result=CTRL_RESULT_NONE,
+            decision_reason=CTRL_DECISION_REASON_BLOCKED_CONFLICT,
+        ),
+        7: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            result_unknown=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=7,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=7,
+            observed_seq=701,
+            adopted_run=7,
+            adopted_seq=701,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_RESOLVED,
+        ),
+        8: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=7,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=7,
+            observed_seq=702,
+            adopted_run=7,
+            adopted_seq=702,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        9: dict(
+            accepted=False,
+            running=False,
+            pending_stop=True,
+            pending_a=False,
+            service_state=CTRL_STATE_STOPPING,
+            service_run=7,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_ACCEPTED,
+            decision_reason=CTRL_DECISION_REASON_ACCEPTED,
+        ),
+        10: dict(
+            accepted=False,
+            running=False,
+            pending_stop=True,
+            pending_a=False,
+            blocked_commands=2,
+            conflicting_start_attempts=2,
+            conflicting_starts=0,
+            decision_result=CTRL_RESULT_NONE,
+            decision_reason=CTRL_DECISION_REASON_BLOCKED_CONFLICT,
+        ),
+        11: dict(
+            running=False,
+            pending_stop=True,
+            service_state=CTRL_STATE_STOPPING,
+            service_run=7,
+            obs_status=CTRL_OBS_REJECTED,
+            obs_reason=CTRL_OBS_REASON_OLD_BATCH,
+            observed_run=7,
+            observed_seq=703,
+            adopted_run=7,
+            adopted_seq=702,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OBSERVATION_REJECTED,
+        ),
+        12: dict(
+            accepted=False,
+            running=False,
+            pending_stop=False,
+            pending_a=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        13: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=8,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=8,
+            observed_seq=801,
+            adopted_run=8,
+            adopted_seq=801,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        14: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=8,
+            obs_status=CTRL_OBS_REJECTED,
+            obs_reason=CTRL_OBS_REASON_OLD_BATCH,
+            observed_run=7,
+            observed_seq=704,
+            adopted_run=8,
+            adopted_seq=801,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OBSERVATION_REJECTED,
+        ),
+        15: dict(
+            accepted=False,
+            running=False,
+            pending_stop=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        16: dict(
+            accepted=False,
+            running=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+        ),
+        17: dict(
+            accepted=False,
+            running=False,
+            pending_a=False,
+            result_unknown=False,
+            start_failure=True,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_REJECTED,
+            decision_reason=CTRL_DECISION_REASON_REJECTED,
+        ),
+        18: dict(
+            accepted=False,
+            running=False,
+            pending_a=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        19: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            result_unknown=False,
+            start_failure=False,
+            service_state=CTRL_STATE_STARTING,
+            service_run=10,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_ACCEPTED,
+            decision_reason=CTRL_DECISION_REASON_ACCEPTED,
+        ),
+        20: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            pending_stop=False,
+            result_unknown=False,
+            start_failure=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        21: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            blocked_commands=3,
+            conflicting_start_attempts=3,
+            conflicting_starts=0,
+            decision_result=CTRL_RESULT_NONE,
+            decision_reason=CTRL_DECISION_REASON_BLOCKED_CONFLICT,
+        ),
+        22: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            result_unknown=False,
+            start_failure=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=10,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=10,
+            observed_seq=1001,
+            adopted_run=10,
+            adopted_seq=1001,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_RESOLVED,
+        ),
+        23: dict(
+            accepted=False,
+            running=False,
+            pending_stop=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        24: dict(
+            accepted=False,
+            running=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+        ),
+        25: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            pending_stop=False,
+            result_unknown=True,
+            start_failure=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_NONE,
+            decision_reason=CTRL_DECISION_REASON_TIMEOUT_UNKNOWN,
+        ),
+        26: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            result_unknown=False,
+            start_failure=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=9,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=9,
+            observed_seq=901,
+            adopted_run=9,
+            adopted_seq=901,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_RESOLVED,
+        ),
+        27: dict(
+            accepted=False,
+            running=False,
+            pending_stop=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        28: dict(
+            accepted=False,
+            running=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+        ),
+    }
+    for seq, expected in expected_decisions.items():
+        record = expect_decision(decision_map, seq, failures, **expected)
+        if record is not None:
+            check(
+                record["command_id"] == seq,
+                "decision seq={} command_id mismatch".format(seq),
+            )
+            check(
+                record["service_instance"] == CTRL_INSTANCE,
+                "decision seq={} instance mismatch".format(seq),
+            )
+            check(
+                record["auto_retries"] == 0,
+                "decision seq={} auto_retries {}".format(
+                    seq, record["auto_retries"]
+                ),
+            )
+            check(
+                record["conflicting_starts"] == 0,
+                "decision seq={} conflicting_starts {}".format(
+                    seq, record["conflicting_starts"]
+                ),
+            )
+    for seq, item in decision_map.items():
+        check(
+            item["conflicting_starts"] == 0,
+            "decision seq={} host conflicting_starts {}".format(
+                seq, item["conflicting_starts"]
+            ),
+        )
+
+    dec20 = decision_map.get(20, {})
+    dec21 = decision_map.get(21, {})
+    accepted = dec20.get("accepted")
+    running = dec20.get("running")
+    pending_a = bool(dec20.get("pending_a")) and bool(dec21.get("pending_a"))
+    conflicting_starts = sum(
+        1 for record in host_sends if record["seq"] in blocked_seqs
+    )
+    check(
+        accepted != running,
+        "Control.Pending assertion accepted != running failed: "
+        "accepted={} running={}".format(accepted, running),
+    )
+    check(
+        pending_a and conflicting_starts == 0,
+        "Control.Pending assertion pending_a and conflicting_starts == 0 "
+        "failed: pending_a={} conflicting_starts={}".format(
+            pending_a, conflicting_starts
+        ),
+    )
+    check(
+        len([r for r in host_sends if r["seq"] == 19]) == 1
+        and len(card_recv_map.get(19, [])) == 1,
+        "S03 auto retry of pending START A detected",
+    )
+    check(
+        all(
+            record["auto_retries"] == 0
+            for record in decision_map.values()
+        ),
+        "S03 automatic retry counter nonzero",
+    )
+
+    if failures:
+        for item in failures:
+            print("FAIL: T020 S03 {}".format(item))
+        return False
+
+    dec5 = decision_map[5]
+    dec20 = decision_map[20]
+    dec21 = decision_map[21]
+    dec25 = decision_map[25]
+    dec26 = decision_map[26]
+    dec17 = decision_map[17]
+    print(
+        "CASE T020.Control.Pending: accepted={} running={} pending_a={} "
+        "conflicting_starts={} idle_query_seq=20 conflict_seq=21".format(
+            int(dec20["accepted"]),
+            int(dec20["running"]),
+            str(pending_a).lower(),
+            conflicting_starts,
+        )
+    )
+    print(
+        "CASE T020.S03.Immediate: start_run=1 query_run=1 stop_idle=true "
+        "adopted={}/{}".format(
+            decision_map[1]["adopted_run"], decision_map[1]["adopted_seq"]
+        )
+    )
+    print(
+        "CASE T020.S03.Async: accepted={} running_after_accept={} "
+        "resolved_run={} pending_a={}".format(
+            dec5["decision_result"],
+            int(dec5["running"]),
+            decision_map[7]["service_run"],
+            str(decision_map[7]["pending_a"]).lower(),
+        )
+    )
+    print(
+        "CASE T020.S03.Reject: call_status={} result={} running={} "
+        "adopted_run={} start_failure={}".format(
+            send_map[17][0]["status"],
+            dec17["decision_result"],
+            int(dec17["running"]),
+            dec17["adopted_run"],
+            str(dec17["start_failure"]).lower(),
+        )
+    )
+    print(
+        "CASE T020.S03.Stopping: stop_result={} query_state={} old_obs={}/{} "
+        "old_rejected={} adopted={}/{}".format(
+            decision_map[9]["decision_result"],
+            dec11_state(decision_map),
+            decision_map[11]["observed_run"],
+            decision_map[11]["observed_seq"],
+            str(decision_map[11]["obs_reason"] == CTRL_OBS_REASON_OLD_BATCH).lower(),
+            decision_map[14]["adopted_run"],
+            decision_map[14]["adopted_seq"],
+        )
+    )
+    print(
+        "CASE T020.S03.Timeout: call_status={} result_unknown={} "
+        "start_failure={} card_run=9 query_run={} resolved={}".format(
+            send_map[25][0]["status"],
+            str(dec25["result_unknown"]).lower(),
+            str(dec25["start_failure"]).lower(),
+            dec26["service_run"],
+            str(dec26["decision_reason"] == CTRL_DECISION_REASON_RESOLVED).lower(),
+        )
+    )
+    print("CASE T020.S03.Events: host={} card={}".format(host_path, card_path))
+    return True
+
+
+def dec11_state(decision_map):
+    """Return the stopping query state name for evidence output."""
+    state = decision_map[11].get("service_state")
+    return CTRL_STATE_NAMES.get(state, "UNKNOWN")
+
+
+def peer_event_entries(records, failures, label):
+    """Decode S06 card peer records with connection suffixes."""
+    entries = []
+    for record in records:
+        operation = record["operation"]
+        if not operation.startswith("peer_"):
+            continue
+        base, separator, suffix = operation.rpartition("_c")
+        if not separator or not suffix.isdigit():
+            failures.append(
+                "{} malformed peer operation {}".format(label, operation)
+            )
+            continue
+        frame = None
+        event = None
+        payload = None
+        if record["frame_hex"]:
+            try:
+                frame = bytes.fromhex(record["frame_hex"])
+            except ValueError:
+                frame = None
+            if frame is not None:
+                event = decode_event_frame(frame)
+            if event is not None:
+                if event["kind"] == KIND_REQUEST:
+                    payload = decode_ctrl_request(event["data"])
+                elif event["kind"] == KIND_REPLY:
+                    payload = decode_ctrl_reply(event["data"])
+        entries.append(
+            {
+                "record": record,
+                "base": base,
+                "conn": int(suffix),
+                "event": event,
+                "payload": payload,
+                "frame_hex": record["frame_hex"],
+                "index": record["_index"],
+            }
+        )
+    return entries
+
+
+def find_peer(entries, base=None, conn=None, event_seq=None, event_kind=None):
+    """Find the first peer entry matching all provided selectors."""
+    for entry in entries:
+        if base is not None and entry["base"] != base:
+            continue
+        if conn is not None and entry["conn"] != conn:
+            continue
+        event = entry["event"]
+        if event_seq is not None:
+            if event is None or event["seq"] != event_seq:
+                continue
+        if event_kind is not None:
+            if event is None or event["kind"] != event_kind:
+                continue
+        return entry
+    return None
+
+
+def count_peer(entries, base=None, conn=None, event_seq=None, event_kind=None):
+    """Count peer entries matching all provided selectors."""
+    total = 0
+    for entry in entries:
+        if base is not None and entry["base"] != base:
+            continue
+        if conn is not None and entry["conn"] != conn:
+            continue
+        event = entry["event"]
+        if event_seq is not None:
+            if event is None or event["seq"] != event_seq:
+                continue
+        if event_kind is not None:
+            if event is None or event["kind"] != event_kind:
+                continue
+        total += 1
+    return total
+
+
+def verify_s06_events(
+    host_events, card_events, vectors, expected_verdicts, host_path, card_path
+):
+    """Validate S06 late-request, late-reply and pending control subcases."""
+    failures = []
+    for index, record in enumerate(host_events):
+        record["_index"] = index
+    for index, record in enumerate(card_events):
+        record["_index"] = index
+
+    def check(condition, message):
+        if not condition:
+            failures.append(message)
+        return condition
+
+    check_control_decode(
+        "host", host_events, vectors, expected_verdicts, failures
+    )
+    check_control_decode(
+        "card", card_events, vectors, expected_verdicts, failures
+    )
+    host_opens = [r for r in host_events if r["operation"] == "open"]
+    host_closes = [r for r in host_events if r["operation"] == "close"]
+    check(
+        len(host_opens) == 2
+        and [r["seq"] for r in host_opens] == [1, 2]
+        and all(r["status"] == 0 for r in host_opens),
+        "host S06 open records mismatch",
+    )
+    check(
+        len(host_closes) == 2
+        and [r["seq"] for r in host_closes] == [1, 2]
+        and all(r["status"] == 0 for r in host_closes),
+        "host S06 close records mismatch",
+    )
+    ready = [r for r in card_events if r["operation"] == "ready"]
+    check(len(ready) == 1 and ready[0]["status"] == 0, "card S06 ready status")
+
+    host_sends = [r for r in host_events if r["operation"] == "send"]
+    host_blocked = [r for r in host_events if r["operation"] == "blocked"]
+    host_decisions = [r for r in host_events if r["operation"] == "decision"]
+    host_waits = [r for r in host_events if r["operation"] == "wait"]
+    host_recv_ok = [
+        r
+        for r in host_events
+        if r["operation"] == "recv" and r["status"] == 0 and r["frame_hex"]
+    ]
+    host_recv_timeouts = [
+        r for r in host_events if r["operation"] == "recv" and r["status"] == -3
+    ]
+    decision_map = {}
+    for record in host_decisions:
+        payload = decode_ctrl_decision(bytes.fromhex(record["data_hex"]))
+        if payload is None:
+            failures.append(
+                "host S06 decision seq={} decode failed".format(record["seq"])
+            )
+        else:
+            decision_map[record["seq"]] = payload
+
+    wire_seqs = [step["seq"] for step in CTRL_S06_STEPS if step["wire"]]
+    blocked_seqs = [step["seq"] for step in CTRL_S06_STEPS if not step["wire"]]
+    check(
+        [r["seq"] for r in host_sends] == wire_seqs,
+        "host S06 send seq order {} != {}".format(
+            [r["seq"] for r in host_sends], wire_seqs
+        ),
+    )
+    check(
+        [r["seq"] for r in host_blocked] == blocked_seqs,
+        "host S06 blocked seq order mismatch",
+    )
+    check(
+        [r["seq"] for r in host_decisions]
+        == list(range(CTRL_S06_STEP_COUNT)),
+        "host S06 decision seq order mismatch",
+    )
+    check(
+        len(host_recv_timeouts) == 2
+        and all(
+            r["status"] == -3 and r["len"] == 0 and r["frame_hex"] == ""
+            for r in host_recv_timeouts
+        ),
+        "host S06 timeout recv records mismatch",
+    )
+    check(
+        len(host_waits) == 2
+        and [r["seq"] for r in host_waits] == [3, 7]
+        and all(r["status"] == 0 for r in host_waits),
+        "host S06 marker waits mismatch",
+    )
+
+    send_map = {}
+    for record in host_sends:
+        send_map.setdefault(record["seq"], []).append(record)
+    recv_ok_map = {}
+    for record in host_recv_ok:
+        recv_ok_map.setdefault(record["seq"], []).append(record)
+    for seq, items in send_map.items():
+        check(len(items) == 1, "host S06 send seq={} count != 1".format(seq))
+        expected_call = -3 if seq in (0, 6) else 0
+        check(
+            items[0]["status"] == expected_call,
+            "host S06 send seq={} status {} != {}".format(
+                seq, items[0]["status"], expected_call
+            ),
+        )
+
+    host_send_index = {
+        record["seq"]: record["_index"] for record in host_sends
+    }
+    wait_by_seq = {record["seq"]: record for record in host_waits}
+    check(
+        wait_by_seq[3]["_index"] < host_send_index.get(3, 10**9),
+        "host phase1 wait not before query C",
+    )
+    check(
+        wait_by_seq[7]["_index"] < host_send_index.get(7, 10**9),
+        "host phase2 wait not before query B",
+    )
+
+    expected_decisions = {
+        0: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            pending_stop=False,
+            result_unknown=True,
+            start_failure=False,
+            service_state=CTRL_STATE_UNKNOWN,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_NONE,
+            decision_reason=CTRL_DECISION_REASON_TIMEOUT_UNKNOWN,
+        ),
+        1: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            pending_stop=False,
+            result_unknown=True,
+            start_failure=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        2: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            blocked_commands=1,
+            conflicting_start_attempts=1,
+            conflicting_starts=0,
+            decision_result=CTRL_RESULT_NONE,
+            decision_reason=CTRL_DECISION_REASON_BLOCKED_CONFLICT,
+        ),
+        3: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            result_unknown=False,
+            start_failure=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=CTRL_S06_RUN_REQUEST,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=CTRL_S06_RUN_REQUEST,
+            observed_seq=CTRL_S06_OBS_REQUEST_BASE + 2,
+            adopted_run=CTRL_S06_RUN_REQUEST,
+            adopted_seq=CTRL_S06_OBS_REQUEST_BASE + 2,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_RESOLVED,
+        ),
+        4: dict(
+            accepted=False,
+            running=False,
+            pending_a=False,
+            pending_stop=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        5: dict(
+            accepted=False,
+            running=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        6: dict(
+            accepted=True,
+            running=False,
+            pending_a=True,
+            pending_stop=False,
+            result_unknown=True,
+            start_failure=False,
+            service_state=CTRL_STATE_UNKNOWN,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_NONE,
+            decision_reason=CTRL_DECISION_REASON_TIMEOUT_UNKNOWN,
+        ),
+        7: dict(
+            accepted=True,
+            running=True,
+            pending_a=False,
+            result_unknown=False,
+            start_failure=False,
+            service_state=CTRL_STATE_RUNNING,
+            service_run=CTRL_S06_RUN_REPLY,
+            obs_status=CTRL_OBS_ACCEPTED,
+            observed_run=CTRL_S06_RUN_REPLY,
+            observed_seq=CTRL_S06_OBS_REPLY_BASE + 2,
+            adopted_run=CTRL_S06_RUN_REPLY,
+            adopted_seq=CTRL_S06_OBS_REPLY_BASE + 2,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_RESOLVED,
+        ),
+        8: dict(
+            accepted=False,
+            running=False,
+            pending_a=False,
+            pending_stop=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+        9: dict(
+            accepted=False,
+            running=False,
+            service_state=CTRL_STATE_IDLE,
+            service_run=0,
+            obs_status=CTRL_OBS_NONE,
+            decision_result=CTRL_RESULT_OK,
+            decision_reason=CTRL_DECISION_REASON_OK,
+        ),
+    }
+    for seq, expected in expected_decisions.items():
+        record = expect_decision(decision_map, seq, failures, **expected)
+        if record is None:
+            continue
+        check(
+            record["command_id"] == seq,
+            "S06 decision seq={} command_id mismatch".format(seq),
+        )
+        check(
+            record["service_instance"] == CTRL_INSTANCE,
+            "S06 decision seq={} instance mismatch".format(seq),
+        )
+        check(
+            record["auto_retries"] == 0,
+            "S06 decision seq={} auto_retries {}".format(
+                seq, record["auto_retries"]
+            ),
+        )
+        check(
+            record["conflicting_starts"] == 0,
+            "S06 decision seq={} conflicting_starts {}".format(
+                seq, record["conflicting_starts"]
+            ),
+        )
+
+    dec1 = decision_map.get(1, {})
+    dec2 = decision_map.get(2, {})
+    accepted = dec1.get("accepted")
+    running = dec1.get("running")
+    pending_a = bool(dec1.get("pending_a")) and bool(dec2.get("pending_a"))
+    conflicting_starts = sum(
+        1 for record in host_sends if record["seq"] in blocked_seqs
+    )
+    check(
+        accepted != running,
+        "Control.Pending assertion accepted != running failed: "
+        "accepted={} running={}".format(accepted, running),
+    )
+    check(
+        pending_a and conflicting_starts == 0,
+        "Control.Pending assertion pending_a and conflicting_starts == 0 "
+        "failed: pending_a={} conflicting_starts={}".format(
+            pending_a, conflicting_starts
+        ),
+    )
+
+    card_phases = {}
+    current_phase = None
+    for record in card_events:
+        if record["operation"] == "phase":
+            current_phase = record["seq"]
+            card_phases.setdefault(current_phase, [])
+        elif record["operation"].startswith("peer_") and current_phase in (1, 2):
+            card_phases[current_phase].append(record)
+    check(1 in card_phases and 2 in card_phases, "card S06 phase records missing")
+    phase_markers = [r for r in card_events if r["operation"] == "marker"]
+    check(
+        len(phase_markers) == 2
+        and [r["seq"] for r in phase_markers] == [1, 2]
+        and all(r["status"] == 0 for r in phase_markers),
+        "card S06 marker records mismatch",
+    )
+    phase_states = {
+        r["seq"]: r for r in card_events if r["operation"] == "state"
+    }
+    check(
+        len(phase_states) == 2 and 1 in phase_states and 2 in phase_states,
+        "card S06 service state records missing",
+    )
+
+    entries_one = peer_event_entries(card_phases.get(1, []), failures, "S06P1")
+    entries_two = peer_event_entries(card_phases.get(2, []), failures, "S06P2")
+    if entries_one:
+        buffered_a = find_peer(
+            entries_one, base="peer_buffered", conn=1, event_seq=0
+        )
+        request_b = find_peer(
+            entries_one,
+            base="peer_request",
+            conn=2,
+            event_seq=1,
+            event_kind=KIND_REQUEST,
+        )
+        reply_b = find_peer(
+            entries_one,
+            base="peer_reply",
+            conn=2,
+            event_seq=1,
+            event_kind=KIND_REPLY,
+        )
+        request_a = find_peer(
+            entries_one,
+            base="peer_request",
+            conn=1,
+            event_seq=0,
+            event_kind=KIND_REQUEST,
+        )
+        execute_a = find_peer(
+            entries_one,
+            base="peer_execute",
+            conn=1,
+            event_seq=0,
+            event_kind=KIND_REQUEST,
+        )
+        reply_a = find_peer(
+            entries_one,
+            base="peer_reply",
+            conn=1,
+            event_seq=0,
+            event_kind=KIND_REPLY,
+        )
+        request_c = find_peer(
+            entries_one,
+            base="peer_request",
+            conn=2,
+            event_seq=3,
+            event_kind=KIND_REQUEST,
+        )
+        reply_c = find_peer(
+            entries_one,
+            base="peer_reply",
+            conn=2,
+            event_seq=3,
+            event_kind=KIND_REPLY,
+        )
+        request_stop = find_peer(
+            entries_one,
+            base="peer_request",
+            conn=2,
+            event_seq=4,
+            event_kind=KIND_REQUEST,
+        )
+        reply_stop = find_peer(
+            entries_one,
+            base="peer_reply",
+            conn=2,
+            event_seq=4,
+            event_kind=KIND_REPLY,
+        )
+        request_d = find_peer(
+            entries_one,
+            base="peer_request",
+            conn=2,
+            event_seq=5,
+            event_kind=KIND_REQUEST,
+        )
+        reply_d = find_peer(
+            entries_one,
+            base="peer_reply",
+            conn=2,
+            event_seq=5,
+            event_kind=KIND_REPLY,
+        )
+        for name, entry in (
+            ("buffered_A", buffered_a),
+            ("request_B", request_b),
+            ("reply_B", reply_b),
+            ("request_A", request_a),
+            ("execute_A", execute_a),
+            ("reply_A", reply_a),
+            ("request_C", request_c),
+            ("reply_C", reply_c),
+            ("request_STOP", request_stop),
+            ("reply_STOP", reply_stop),
+            ("request_D", request_d),
+            ("reply_D", reply_d),
+        ):
+            check(entry is not None, "S06 phase1 missing {}".format(name))
+        if all(
+            item is not None
+            for item in (
+                buffered_a,
+                request_b,
+                reply_b,
+                request_a,
+                execute_a,
+                reply_a,
+                request_c,
+                reply_stop,
+                request_d,
+            )
+        ):
+            check(
+                buffered_a["index"]
+                < request_b["index"]
+                < reply_b["index"]
+                < request_a["index"]
+                < execute_a["index"]
+                < reply_a["index"]
+                < request_c["index"]
+                < request_stop["index"]
+                < reply_stop["index"]
+                < request_d["index"],
+                "S06 phase1 event order is not buffered/B/A/C/STOP/D",
+            )
+            check(
+                buffered_a["index"] < request_b["index"],
+                "S06 phase1 request A not delayed after B query",
+            )
+        check(
+            count_peer(
+                entries_one,
+                base="peer_request",
+                conn=1,
+                event_seq=0,
+            )
+            == 1
+            and count_peer(
+                entries_one,
+                base="peer_buffered",
+                conn=1,
+                event_seq=0,
+            )
+            == 1
+            and count_peer(
+                entries_one,
+                base="peer_execute",
+                conn=1,
+                event_seq=0,
+            )
+            == 1,
+            "S06 phase1 A replay or duplicate execution",
+        )
+        check(
+            count_peer(entries_one, conn=2, event_seq=0) == 0,
+            "S06 phase1 A appeared on rebuilt connection",
+        )
+        check(
+            count_peer(
+                entries_one,
+                base="peer_request",
+                conn=2,
+                event_seq=1,
+            )
+            == 1
+            and count_peer(
+                entries_one,
+                base="peer_request",
+                conn=1,
+                event_seq=1,
+            )
+            == 0,
+            "S06 phase1 B connection association mismatch",
+        )
+        if reply_b is not None and reply_b["payload"] is not None:
+            check(
+                reply_b["payload"]["result"] == CTRL_RESULT_OK
+                and reply_b["payload"]["state"] == CTRL_STATE_IDLE
+                and reply_b["payload"]["run"] == 0,
+                "S06 phase1 B idle reply mismatch: {}".format(
+                    reply_b["payload"]
+                ),
+            )
+        if reply_a is not None and reply_a["payload"] is not None:
+            check(
+                reply_a["payload"]["state"] == CTRL_STATE_RUNNING
+                and reply_a["payload"]["run"] == CTRL_S06_RUN_REQUEST
+                and reply_a["payload"]["observed_run"]
+                == CTRL_S06_RUN_REQUEST
+                and reply_a["payload"]["observed_seq"]
+                == CTRL_S06_OBS_REQUEST_BASE + 1,
+                "S06 phase1 A late reply mismatch: {}".format(
+                    reply_a["payload"]
+                ),
+            )
+        if reply_c is not None and reply_c["payload"] is not None:
+            check(
+                reply_c["payload"]["state"] == CTRL_STATE_RUNNING
+                and reply_c["payload"]["run"] == CTRL_S06_RUN_REQUEST
+                and reply_c["payload"]["observed_seq"]
+                == CTRL_S06_OBS_REQUEST_BASE + 2,
+                "S06 phase1 C running reply mismatch: {}".format(
+                    reply_c["payload"]
+                ),
+            )
+        if reply_stop is not None and reply_stop["payload"] is not None:
+            check(
+                reply_stop["payload"]["state"] == CTRL_STATE_IDLE
+                and reply_stop["payload"]["run"] == 0,
+                "S06 phase1 STOP reply mismatch",
+            )
+        if reply_d is not None and reply_d["payload"] is not None:
+            check(
+                reply_d["payload"]["state"] == CTRL_STATE_IDLE,
+                "S06 phase1 D reply mismatch",
+            )
+        host_recv_b = recv_ok_map.get(1, [])
+        check(
+            len(host_recv_b) == 1 and reply_b is not None,
+            "S06 phase1 host B recv count mismatch",
+        )
+        if len(host_recv_b) == 1 and reply_b is not None:
+            check(
+                host_recv_b[0]["frame_hex"] == reply_b["frame_hex"],
+                "S06 phase1 host B reply is not B's own reply",
+            )
+            _, host_b_event = control_decode_record(host_recv_b[0])
+            check(
+                host_b_event is not None
+                and host_b_event["op"] == CTRL_OP_QUERY
+                and host_b_event["seq"] == 1
+                and host_b_event["status"] == CTRL_RESULT_OK,
+                "S06 phase1 host B reply association mismatch",
+            )
+        reply_a_frame = reply_a["frame_hex"] if reply_a is not None else ""
+        check(
+            all(
+                rec["frame_hex"] != reply_a_frame
+                for rec in host_recv_ok
+            ),
+            "S06 phase1 late A reply leaked into host",
+        )
+
+    if entries_two:
+        request_a = find_peer(
+            entries_two,
+            base="peer_request",
+            conn=1,
+            event_seq=6,
+            event_kind=KIND_REQUEST,
+        )
+        execute_a = find_peer(
+            entries_two,
+            base="peer_execute",
+            conn=1,
+            event_seq=6,
+            event_kind=KIND_REQUEST,
+        )
+        old_closed = find_peer(
+            entries_two, base="peer_old_closed", conn=1
+        )
+        reply_a = find_peer(
+            entries_two,
+            base="peer_reply",
+            conn=1,
+            event_seq=6,
+            event_kind=KIND_REPLY,
+        )
+        await_receive = find_peer(
+            entries_two, base="peer_await_receive", conn=1
+        )
+        request_b = find_peer(
+            entries_two,
+            base="peer_request",
+            conn=2,
+            event_seq=7,
+            event_kind=KIND_REQUEST,
+        )
+        reply_b = find_peer(
+            entries_two,
+            base="peer_reply",
+            conn=2,
+            event_seq=7,
+            event_kind=KIND_REPLY,
+        )
+        request_stop = find_peer(
+            entries_two,
+            base="peer_request",
+            conn=2,
+            event_seq=8,
+            event_kind=KIND_REQUEST,
+        )
+        reply_stop = find_peer(
+            entries_two,
+            base="peer_reply",
+            conn=2,
+            event_seq=8,
+            event_kind=KIND_REPLY,
+        )
+        request_d = find_peer(
+            entries_two,
+            base="peer_request",
+            conn=2,
+            event_seq=9,
+            event_kind=KIND_REQUEST,
+        )
+        reply_d = find_peer(
+            entries_two,
+            base="peer_reply",
+            conn=2,
+            event_seq=9,
+            event_kind=KIND_REPLY,
+        )
+        for name, entry in (
+            ("request_A", request_a),
+            ("execute_A", execute_a),
+            ("old_closed", old_closed),
+            ("reply_A", reply_a),
+            ("await_receive", await_receive),
+            ("request_B", request_b),
+            ("reply_B", reply_b),
+            ("request_STOP", request_stop),
+            ("reply_STOP", reply_stop),
+            ("request_D", request_d),
+            ("reply_D", reply_d),
+        ):
+            check(entry is not None, "S06 phase2 missing {}".format(name))
+        if all(
+            item is not None
+            for item in (
+                request_a,
+                execute_a,
+                old_closed,
+                reply_a,
+                await_receive,
+                request_b,
+                reply_b,
+            )
+        ):
+            check(
+                request_a["index"]
+                < execute_a["index"]
+                < old_closed["index"]
+                < reply_a["index"]
+                < await_receive["index"]
+                < request_b["index"]
+                < reply_b["index"],
+                "S06 phase2 event order is not A/oldClosed/reply/await/B",
+            )
+        check(
+            count_peer(
+                entries_two,
+                base="peer_request",
+                conn=1,
+                event_seq=6,
+            )
+            == 1
+            and count_peer(
+                entries_two,
+                base="peer_execute",
+                conn=1,
+                event_seq=6,
+            )
+            == 1
+            and count_peer(
+                entries_two,
+                base="peer_request",
+                conn=2,
+                event_seq=6,
+            )
+            == 0,
+            "S06 phase2 A replay or connection mismatch",
+        )
+        check(
+            count_peer(entries_two, conn=1, event_seq=7) == 0
+            and count_peer(
+                entries_two,
+                base="peer_request",
+                conn=2,
+                event_seq=7,
+            )
+            == 1,
+            "S06 phase2 B connection association mismatch",
+        )
+        if reply_a is not None and reply_a["payload"] is not None:
+            check(
+                reply_a["payload"]["state"] == CTRL_STATE_RUNNING
+                and reply_a["payload"]["run"] == CTRL_S06_RUN_REPLY
+                and reply_a["payload"]["observed_run"]
+                == CTRL_S06_RUN_REPLY
+                and reply_a["payload"]["observed_seq"]
+                == CTRL_S06_OBS_REPLY_BASE + 1,
+                "S06 phase2 A reply mismatch: {}".format(reply_a["payload"]),
+            )
+        if reply_b is not None and reply_b["payload"] is not None:
+            check(
+                reply_b["payload"]["state"] == CTRL_STATE_RUNNING
+                and reply_b["payload"]["run"] == CTRL_S06_RUN_REPLY
+                and reply_b["payload"]["observed_run"]
+                == CTRL_S06_RUN_REPLY
+                and reply_b["payload"]["observed_seq"]
+                == CTRL_S06_OBS_REPLY_BASE + 2,
+                "S06 phase2 B reply mismatch: {}".format(reply_b["payload"]),
+            )
+        host_recv_b = recv_ok_map.get(7, [])
+        check(
+            len(host_recv_b) == 1 and reply_b is not None,
+            "S06 phase2 host B recv count mismatch",
+        )
+        if len(host_recv_b) == 1 and reply_b is not None:
+            check(
+                host_recv_b[0]["frame_hex"] == reply_b["frame_hex"],
+                "S06 phase2 host B reply is not B's own reply",
+            )
+            _, host_b_event = control_decode_record(host_recv_b[0])
+            check(
+                host_b_event is not None
+                and host_b_event["op"] == CTRL_OP_QUERY
+                and host_b_event["seq"] == 7
+                and host_b_event["status"] == CTRL_RESULT_OK,
+                "S06 phase2 host B reply association mismatch",
+            )
+        reply_a_frame = reply_a["frame_hex"] if reply_a is not None else ""
+        check(
+            all(
+                rec["frame_hex"] != reply_a_frame
+                for rec in host_recv_ok
+            ),
+            "S06 phase2 late A reply leaked into host",
+        )
+        check(
+            all(
+                not (
+                    record["operation"] == "recv"
+                    and record["status"] == 0
+                    and record["seq"] == 6
+                )
+                for record in host_events
+            ),
+            "S06 phase2 host accepted A reply",
+        )
+
+    if 1 in phase_states:
+        state_one = decode_ctrl_service(
+            bytes.fromhex(phase_states[1]["data_hex"])
+        )
+        check(
+            state_one is not None
+            and state_one["state"] == CTRL_STATE_IDLE
+            and state_one["run"] == 0
+            and state_one["request_count"] == 5
+            and state_one["start_count"] == 1,
+            "S06 phase1 card final state mismatch: {}".format(state_one),
+        )
+    if 2 in phase_states:
+        state_two = decode_ctrl_service(
+            bytes.fromhex(phase_states[2]["data_hex"])
+        )
+        check(
+            state_two is not None
+            and state_two["state"] == CTRL_STATE_IDLE
+            and state_two["run"] == 0
+            and state_two["request_count"] == 4
+            and state_two["start_count"] == 1,
+            "S06 phase2 card final state mismatch: {}".format(state_two),
+        )
+
+    check(
+        len([r for r in host_sends if r["seq"] == 0]) == 1
+        and len([r for r in host_sends if r["seq"] == 6]) == 1
+        and all(
+            record["auto_retries"] == 0
+            for record in decision_map.values()
+        ),
+        "S06 automatic retry of START A detected",
+    )
+
+    if failures:
+        for item in failures:
+            print("FAIL: T020 S06 {}".format(item))
+        return False
+
+    dec1 = decision_map[1]
+    dec7 = decision_map[7]
+    print(
+        "CASE T020.Control.Pending: accepted={} running={} pending_a={} "
+        "conflicting_starts={} idle_query_seq=1 conflict_seq=2".format(
+            int(dec1["accepted"]),
+            int(dec1["running"]),
+            str(pending_a).lower(),
+            conflicting_starts,
+        )
+    )
+    print(
+        "CASE T020.S06.LateRequest: buffered_A<request_B<reply_B<request_A<"
+        "execute_A<reply_A reply_B_idle=true host_reply_B_own=true "
+        "executions_A=1 rebuilt_connection=2 a_pending_after_idle=true "
+        "conflicting_starts=0"
+    )
+    print(
+        "CASE T020.S06.LateReply: request_A<execute_A<old_closed<reply_A<"
+        "await_receive<request_B<reply_B host_reply_B_own=true "
+        "executions_A=1 old_reply_into_B=0 submitted_A_timeout={}".format(
+            send_map[6][0]["status"]
+        )
+    )
+    print(
+        "CASE T020.S06.Pending: accepted={} running_after_idle={} "
+        "pending_a={} auto_retries=0".format(
+            int(dec1["accepted"]),
+            int(dec1["running"]),
+            str(pending_a).lower(),
+        )
+    )
+    print(
+        "CASE T020.S06.Fixture: fault_experiment_only=true "
+        "direct_evidence=false"
+    )
+    print(
+        "CASE T020.S06.Running: run={} decision_reason={} state={}".format(
+            dec7["service_run"],
+            dec7["decision_reason"],
+            CTRL_STATE_NAMES.get(dec7["service_state"], "UNKNOWN"),
+        )
+    )
+    print("CASE T020.S06.Events: host={} card={}".format(host_path, card_path))
+    return True
+
+
+def run_control_pair(work_dir, bin_dir, case_name):
+    """Spawn card then host, run S03 or S06 fixture and verify records."""
+    card_bin = bin_dir / "ibcs_scenario_card"
+    host_bin = bin_dir / "ibcs_scenario_host"
+    for path in (card_bin, host_bin):
+        if not (path.is_file() and os.access(str(path), os.X_OK)):
+            print("FAIL: scenario executable missing or not executable: {}".format(path))
+            return False
+    profile_path = (work_dir / "profile.txt").resolve()
+    host_events_path = Path(str(profile_path) + ".host.events")
+    card_events_path = Path(str(profile_path) + ".card.events")
+    ready_path = Path(str(profile_path) + ".card.ready")
+    marker_paths = [
+        Path(str(profile_path) + ".gate.timeout"),
+        Path(str(profile_path) + ".s06.phase1.released"),
+        Path(str(profile_path) + ".s06.phase2.reply_done"),
+        Path(str(profile_path) + ".s06.host.done"),
+    ]
+    card_stdout = work_dir / "card.stdout.log"
+    card_stderr = work_dir / "card.stderr.log"
+    host_stdout = work_dir / "host.stdout.log"
+    host_stderr = work_dir / "host.stderr.log"
+    for stale_path in (
+        [profile_path, host_events_path, card_events_path, ready_path]
+        + marker_paths
+        + [card_stdout, card_stderr, host_stdout, host_stderr]
+    ):
+        try:
+            stale_path.unlink()
+        except FileNotFoundError:
+            pass
+
+    valid_request, vectors, expected_verdicts = build_functional_vectors(
+        FUNCTIONAL_PAYLOAD
+    )
+    del valid_request
+    write_control_profile(profile_path, case_name, vectors)
+
+    ports, port_attempts = allocate_distinct_ports()
+    endpoints = ["tcp://127.0.0.1:{}".format(port) for port in ports]
+    if len(set(endpoints)) != PORT_COUNT:
+        print("FAIL: scenario endpoints are not distinct")
+        return False
+    ctrl_endpoint, job_endpoint, result_endpoint = endpoints
+    print(
+        "CASE {}.Ports: ctrl={} job={} result={} attempts={}".format(
+            "T020" if case_name in ("S03", "S06") else "T018",
+            ctrl_endpoint,
+            job_endpoint,
+            result_endpoint,
+            port_attempts,
+        )
+    )
+
+    card_files = []
+    host_files = []
+    card_proc = None
+    host_proc = None
+    try:
+        card_out = open(str(card_stdout), "wb")
+        card_err = open(str(card_stderr), "wb")
+        card_files.extend([card_out, card_err])
+        card_proc = subprocess.Popen(
+            [
+                str(card_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=card_out,
+            stderr=card_err,
+            start_new_session=True,
+        )
+        if not wait_for_ready(
+            card_proc, ready_path, card_stdout, card_stderr
+        ):
+            return False
+        ready_seen = time.monotonic()
+
+        host_out = open(str(host_stdout), "wb")
+        host_err = open(str(host_stderr), "wb")
+        host_files.extend([host_out, host_err])
+        host_start = time.monotonic()
+        host_proc = subprocess.Popen(
+            [
+                str(host_bin),
+                case_name,
+                ctrl_endpoint,
+                job_endpoint,
+                result_endpoint,
+                str(profile_path),
+            ],
+            stdout=host_out,
+            stderr=host_err,
+            start_new_session=True,
+        )
+        if host_proc.pid == card_proc.pid or host_proc.pid == os.getpid():
+            print("FAIL: scenario processes are not isolated")
+            return False
+        if host_start < ready_seen:
+            print("FAIL: host started before card readiness")
+            return False
+
+        try:
+            host_code = host_proc.wait(timeout=HOST_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print("FAIL: host timed out after {} s".format(HOST_TIMEOUT_S))
+            return False
+        try:
+            card_code = card_proc.wait(timeout=CARD_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            print("FAIL: card timed out after {} s".format(CARD_TIMEOUT_S))
+            return False
+
+        card_out.close()
+        card_err.close()
+        host_out.close()
+        host_err.close()
+        print(
+            "CASE T020.Processes: case={} card_pid={} card_exit={} "
+            "host_pid={} host_exit={} ready_before_host=true".format(
+                case_name,
+                card_proc.pid,
+                card_code,
+                host_proc.pid,
+                host_code,
+            )
+        )
+        if card_code != 0 or host_code != 0:
+            print(
+                "FAIL: scenario exit codes card={} host={} card_stdout={} "
+                "card_stderr={} host_stdout={} host_stderr={}".format(
+                    card_code,
+                    host_code,
+                    read_text(card_stdout),
+                    read_text(card_stderr),
+                    read_text(host_stdout),
+                    read_text(host_stderr),
+                )
+            )
+            return False
+        if card_proc.poll() != card_code or host_proc.poll() != host_code:
+            print("FAIL: child processes not reaped cleanly")
+            return False
+
+        host_events = parse_events(
+            host_events_path, "host", host_proc.pid, case_name
+        )
+        card_events = parse_events(
+            card_events_path, "card", card_proc.pid, case_name
+        )
+        if host_events is None or card_events is None:
+            return False
+        if case_name == "S03":
+            return verify_s03_events(
+                host_events,
+                card_events,
+                vectors,
+                expected_verdicts,
+                host_events_path,
+                card_events_path,
+            )
+        return verify_s06_events(
+            host_events,
+            card_events,
+            vectors,
+            expected_verdicts,
+            host_events_path,
+            card_events_path,
+        )
+    finally:
+        terminate_process(host_proc)
+        terminate_process(card_proc)
+        for handle in card_files + host_files:
+            try:
+                handle.close()
+            except OSError:
+                pass
+
+
 def run_pair(work_dir, bin_dir, case_name):
     """Dispatch one scenario case to its two-process driver."""
     if case_name == "S01":
         return run_s01_pair(work_dir, bin_dir, case_name)
+    if case_name in ("S03", "S06"):
+        return run_control_pair(work_dir, bin_dir, case_name)
     return run_loop_pair(work_dir, bin_dir, case_name)
 
 
@@ -2389,7 +4951,7 @@ def run_loop_pair(work_dir, bin_dir, case_name):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin-dir", default="build/host")
-    parser.add_argument("--case", default="loop")
+    parser.add_argument("--case", action="append", default=None)
     parser.add_argument("--protocol-binary", default=None)
     parser.add_argument("--artifacts-dir", default=None)
     args = parser.parse_args(argv)
@@ -2398,39 +4960,64 @@ def main(argv=None):
         if not run_protocol_test(args.protocol_binary):
             return 1
 
+    cases = args.case if args.case else ["loop"]
+    supported = ("loop", "S01", "S03", "S06")
+    for case_name in cases:
+        if case_name not in supported:
+            print("FAIL: unsupported case {}".format(case_name))
+            return 1
+
     bin_dir = Path(args.bin_dir)
     if not bin_dir.is_absolute():
         bin_dir = (Path.cwd() / bin_dir).resolve()
     temp_dir = None
     if args.artifacts_dir is not None:
-        work_dir = Path(args.artifacts_dir)
-        if not work_dir.is_absolute():
-            work_dir = (Path.cwd() / work_dir).resolve()
-        work_dir.mkdir(parents=True, exist_ok=True)
+        base_dir = Path(args.artifacts_dir)
+        if not base_dir.is_absolute():
+            base_dir = (Path.cwd() / base_dir).resolve()
+        base_dir.mkdir(parents=True, exist_ok=True)
     else:
-        temp_dir = tempfile.mkdtemp(prefix="ibcs-pair-{}-".format(args.case))
-        work_dir = Path(temp_dir)
+        temp_dir = tempfile.mkdtemp(
+            prefix="ibcs-pair-{}-".format("-".join(cases))
+        )
+        base_dir = Path(temp_dir)
+    all_ok = True
     try:
-        ok = run_pair(work_dir, bin_dir, args.case)
+        for case_name in cases:
+            if len(cases) > 1:
+                work_dir = base_dir / case_name
+                work_dir.mkdir(parents=True, exist_ok=True)
+            else:
+                work_dir = base_dir
+            ok = run_pair(work_dir, bin_dir, case_name)
+            task_label = (
+                "T018"
+                if case_name == "loop"
+                else ("T019" if case_name == "S01" else "T020")
+            )
+            if ok:
+                if args.artifacts_dir is not None:
+                    print(
+                        "CASE {}.Artifacts: dir={}".format(
+                            task_label, work_dir
+                        )
+                    )
+                print(
+                    "PASS: {} case={} pair completed and verified".format(
+                        task_label, case_name
+                    )
+                )
+            else:
+                print(
+                    "FAIL: {} case={} pair verification failed".format(
+                        task_label, case_name
+                    )
+                )
+                all_ok = False
     finally:
         if temp_dir is not None:
             shutil.rmtree(temp_dir, ignore_errors=True)
-    task_label = S01_TASK if args.case == "S01" else "T018"
-    if ok:
-        if args.artifacts_dir is not None:
-            print("CASE {}.Artifacts: dir={}".format(task_label, work_dir))
-        print(
-            "PASS: {} case={} pair completed and verified".format(
-                task_label, args.case
-            )
-        )
-        return 0
-    print(
-        "FAIL: {} case={} pair verification failed".format(
-            task_label, args.case
-        )
-    )
-    return 1
+    return 0 if all_ok else 1
 
 
 if __name__ == "__main__":

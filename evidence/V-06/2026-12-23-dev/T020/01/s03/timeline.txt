@@ -1,0 +1,185 @@
+# S03 host/card timeline (relative microseconds)
+# host base_ns=108697442142683 card base_ns=108697416507437
+## host events
+host +     2856us open      seq=0   evseq=0   op=0x0 st=0   len=0   run=0
+host +     4478us send      seq=0   evseq=0   op=0x51554552 st=0   len=58  run=0
+host +     4796us recv      seq=0   evseq=0   op=0x51554552 st=0   len=94  run=0
+host +     5114us decision  seq=0   evseq=0   op=0x51554552 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(0, 0) decision=OK/0 conflict_starts=0 conflict_attempts=0 blocked=0 retries=0
+host +     6638us send      seq=1   evseq=1   op=0x53544152 st=0   len=58  run=0
+host +     6998us recv      seq=1   evseq=1   op=0x53544152 st=0   len=94  run=1
+host +     7301us decision  seq=1   evseq=1   op=0x53544152 st=0   len=94  run=1 accepted=1 running=1 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=RUNNING/1 obs_status=1 obs_reason=0 observed=(1, 101) adopted=(1, 101) decision=OK/0 conflict_starts=0 conflict_attempts=0 blocked=0 retries=0
+host +     8503us send      seq=2   evseq=2   op=0x51554552 st=0   len=58  run=0
+host +     8850us recv      seq=2   evseq=2   op=0x51554552 st=0   len=94  run=1
+host +     9135us decision  seq=2   evseq=2   op=0x51554552 st=0   len=94  run=1 accepted=1 running=1 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=RUNNING/1 obs_status=1 obs_reason=0 observed=(1, 102) adopted=(1, 102) decision=OK/0 conflict_starts=0 conflict_attempts=0 blocked=0 retries=0
+host +    10616us send      seq=3   evseq=3   op=0x53544f50 st=0   len=58  run=0
+host +    10977us recv      seq=3   evseq=3   op=0x53544f50 st=0   len=94  run=0
+host +    11262us decision  seq=3   evseq=3   op=0x53544f50 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(1, 102) decision=OK/0 conflict_starts=0 conflict_attempts=0 blocked=0 retries=0
+host +    12415us send      seq=4   evseq=4   op=0x51554552 st=0   len=58  run=0
+host +    12735us recv      seq=4   evseq=4   op=0x51554552 st=0   len=94  run=0
+host +    13024us decision  seq=4   evseq=4   op=0x51554552 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(1, 102) decision=OK/0 conflict_starts=0 conflict_attempts=0 blocked=0 retries=0
+host +    14484us send      seq=5   evseq=5   op=0x53544152 st=0   len=58  run=0
+host +    14832us recv      seq=5   evseq=5   op=0x53544152 st=0   len=94  run=7
+host +    15244us decision  seq=5   evseq=5   op=0x53544152 st=0   len=94  run=7 accepted=1 running=0 pending_a=1 pending_stop=0 result_unknown=0 start_failure=0 service=STARTING/7 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(1, 102) decision=ACCEPTED/1 conflict_starts=0 conflict_attempts=0 blocked=0 retries=0
+host +    15545us blocked   seq=6   evseq=6   op=0x53544152 st=0   len=58  run=0
+host +    15849us decision  seq=6   evseq=6   op=0x53544152 st=0   len=0   run=7 accepted=1 running=0 pending_a=1 pending_stop=0 result_unknown=0 start_failure=0 service=STARTING/7 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(1, 102) decision=NONE/4 conflict_starts=0 conflict_attempts=1 blocked=1 retries=0
+host +    17322us send      seq=7   evseq=7   op=0x51554552 st=0   len=58  run=0
+host +    17679us recv      seq=7   evseq=7   op=0x51554552 st=0   len=94  run=7
+host +    17989us decision  seq=7   evseq=7   op=0x51554552 st=0   len=94  run=7 accepted=1 running=1 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=RUNNING/7 obs_status=1 obs_reason=0 observed=(7, 701) adopted=(7, 701) decision=OK/9 conflict_starts=0 conflict_attempts=1 blocked=1 retries=0
+host +    19168us send      seq=8   evseq=8   op=0x51554552 st=0   len=58  run=0
+host +    19507us recv      seq=8   evseq=8   op=0x51554552 st=0   len=94  run=7
+host +    19797us decision  seq=8   evseq=8   op=0x51554552 st=0   len=94  run=7 accepted=1 running=1 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=RUNNING/7 obs_status=1 obs_reason=0 observed=(7, 702) adopted=(7, 702) decision=OK/0 conflict_starts=0 conflict_attempts=1 blocked=1 retries=0
+host +    21203us send      seq=9   evseq=9   op=0x53544f50 st=0   len=58  run=0
+host +    21544us recv      seq=9   evseq=9   op=0x53544f50 st=0   len=94  run=7
+host +    21868us decision  seq=9   evseq=9   op=0x53544f50 st=0   len=94  run=7 accepted=0 running=0 pending_a=0 pending_stop=1 result_unknown=0 start_failure=0 service=STOPPING/7 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(7, 702) decision=ACCEPTED/1 conflict_starts=0 conflict_attempts=1 blocked=1 retries=0
+host +    22162us blocked   seq=10  evseq=10  op=0x53544152 st=0   len=58  run=0
+host +    22484us decision  seq=10  evseq=10  op=0x53544152 st=0   len=0   run=7 accepted=0 running=0 pending_a=0 pending_stop=1 result_unknown=0 start_failure=0 service=STOPPING/7 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(7, 702) decision=NONE/4 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    23614us send      seq=11  evseq=11  op=0x51554552 st=0   len=58  run=0
+host +    23972us recv      seq=11  evseq=11  op=0x51554552 st=0   len=94  run=7
+host +    24272us decision  seq=11  evseq=11  op=0x51554552 st=0   len=94  run=7 accepted=0 running=0 pending_a=0 pending_stop=1 result_unknown=0 start_failure=0 service=STOPPING/7 obs_status=2 obs_reason=1 observed=(7, 703) adopted=(7, 702) decision=OK/8 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    25706us send      seq=12  evseq=12  op=0x51554552 st=0   len=58  run=0
+host +    26037us recv      seq=12  evseq=12  op=0x51554552 st=0   len=94  run=0
+host +    26388us decision  seq=12  evseq=12  op=0x51554552 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(7, 702) decision=OK/0 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    27797us send      seq=13  evseq=13  op=0x53544152 st=0   len=58  run=0
+host +    28102us recv      seq=13  evseq=13  op=0x53544152 st=0   len=94  run=8
+host +    28396us decision  seq=13  evseq=13  op=0x53544152 st=0   len=94  run=8 accepted=1 running=1 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=RUNNING/8 obs_status=1 obs_reason=0 observed=(8, 801) adopted=(8, 801) decision=OK/0 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    29709us send      seq=14  evseq=14  op=0x51554552 st=0   len=58  run=0
+host +    30028us recv      seq=14  evseq=14  op=0x51554552 st=0   len=94  run=8
+host +    30398us decision  seq=14  evseq=14  op=0x51554552 st=0   len=94  run=8 accepted=1 running=1 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=RUNNING/8 obs_status=2 obs_reason=1 observed=(7, 704) adopted=(8, 801) decision=OK/8 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    31859us send      seq=15  evseq=15  op=0x53544f50 st=0   len=58  run=0
+host +    32179us recv      seq=15  evseq=15  op=0x53544f50 st=0   len=94  run=0
+host +    32488us decision  seq=15  evseq=15  op=0x53544f50 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(8, 801) decision=OK/0 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    33601us send      seq=16  evseq=16  op=0x51554552 st=0   len=58  run=0
+host +    33891us recv      seq=16  evseq=16  op=0x51554552 st=0   len=94  run=0
+host +    34211us decision  seq=16  evseq=16  op=0x51554552 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(8, 801) decision=OK/0 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    35331us send      seq=17  evseq=17  op=0x53544152 st=0   len=58  run=0
+host +    35632us recv      seq=17  evseq=17  op=0x53544152 st=0   len=94  run=0
+host +    35927us decision  seq=17  evseq=17  op=0x53544152 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=1 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(8, 801) decision=REJECTED/2 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    37073us send      seq=18  evseq=18  op=0x51554552 st=0   len=58  run=0
+host +    37386us recv      seq=18  evseq=18  op=0x51554552 st=0   len=94  run=0
+host +    37720us decision  seq=18  evseq=18  op=0x51554552 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=1 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(8, 801) decision=OK/0 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    38869us send      seq=19  evseq=19  op=0x53544152 st=0   len=58  run=0
+host +    39141us recv      seq=19  evseq=19  op=0x53544152 st=0   len=94  run=10
+host +    39441us decision  seq=19  evseq=19  op=0x53544152 st=0   len=94  run=10 accepted=1 running=0 pending_a=1 pending_stop=0 result_unknown=0 start_failure=0 service=STARTING/10 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(8, 801) decision=ACCEPTED/1 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    40535us send      seq=20  evseq=20  op=0x51554552 st=0   len=58  run=0
+host +    40852us recv      seq=20  evseq=20  op=0x51554552 st=0   len=94  run=0
+host +    41211us decision  seq=20  evseq=20  op=0x51554552 st=0   len=94  run=0 accepted=1 running=0 pending_a=1 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(8, 801) decision=OK/0 conflict_starts=0 conflict_attempts=2 blocked=2 retries=0
+host +    41517us blocked   seq=21  evseq=21  op=0x53544152 st=0   len=58  run=0
+host +    41806us decision  seq=21  evseq=21  op=0x53544152 st=0   len=0   run=0 accepted=1 running=0 pending_a=1 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(8, 801) decision=NONE/4 conflict_starts=0 conflict_attempts=3 blocked=3 retries=0
+host +    42964us send      seq=22  evseq=22  op=0x51554552 st=0   len=58  run=0
+host +    43282us recv      seq=22  evseq=22  op=0x51554552 st=0   len=94  run=10
+host +    43572us decision  seq=22  evseq=22  op=0x51554552 st=0   len=94  run=10 accepted=1 running=1 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=RUNNING/10 obs_status=1 obs_reason=0 observed=(10, 1001) adopted=(10, 1001) decision=OK/9 conflict_starts=0 conflict_attempts=3 blocked=3 retries=0
+host +    44988us send      seq=23  evseq=23  op=0x53544f50 st=0   len=58  run=0
+host +    45300us recv      seq=23  evseq=23  op=0x53544f50 st=0   len=94  run=0
+host +    45596us decision  seq=23  evseq=23  op=0x53544f50 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(10, 1001) decision=OK/0 conflict_starts=0 conflict_attempts=3 blocked=3 retries=0
+host +    46864us send      seq=24  evseq=24  op=0x51554552 st=0   len=58  run=0
+host +    47219us recv      seq=24  evseq=24  op=0x51554552 st=0   len=94  run=0
+host +    47589us decision  seq=24  evseq=24  op=0x51554552 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(10, 1001) decision=OK/0 conflict_starts=0 conflict_attempts=3 blocked=3 retries=0
+host +   175036us send      seq=25  evseq=25  op=0x53544152 st=-3  len=58  run=0
+host +   175781us recv      seq=0   evseq=0   op=0x0 st=-3  len=0   run=0
+host +   178361us gate      seq=25  evseq=25  op=0x0 st=0   len=0   run=0
+host +   178904us decision  seq=25  evseq=25  op=0x53544152 st=-3  len=0   run=0 accepted=1 running=0 pending_a=1 pending_stop=0 result_unknown=1 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(10, 1001) decision=NONE/3 conflict_starts=0 conflict_attempts=3 blocked=3 retries=0
+host +   183950us send      seq=26  evseq=26  op=0x51554552 st=0   len=58  run=0
+host +   184397us recv      seq=26  evseq=26  op=0x51554552 st=0   len=94  run=9
+host +   184747us decision  seq=26  evseq=26  op=0x51554552 st=0   len=94  run=9 accepted=1 running=1 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=RUNNING/9 obs_status=1 obs_reason=0 observed=(9, 901) adopted=(9, 901) decision=OK/9 conflict_starts=0 conflict_attempts=3 blocked=3 retries=0
+host +   186426us send      seq=27  evseq=27  op=0x53544f50 st=0   len=58  run=0
+host +   186771us recv      seq=27  evseq=27  op=0x53544f50 st=0   len=94  run=0
+host +   187123us decision  seq=27  evseq=27  op=0x53544f50 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(9, 901) decision=OK/0 conflict_starts=0 conflict_attempts=3 blocked=3 retries=0
+host +   188417us send      seq=28  evseq=28  op=0x51554552 st=0   len=58  run=0
+host +   188837us recv      seq=28  evseq=28  op=0x51554552 st=0   len=94  run=0
+host +   189173us decision  seq=28  evseq=28  op=0x51554552 st=0   len=94  run=0 accepted=0 running=0 pending_a=0 pending_stop=0 result_unknown=0 start_failure=0 service=IDLE/0 obs_status=0 obs_reason=0 observed=(0, 0) adopted=(9, 901) decision=OK/0 conflict_starts=0 conflict_attempts=3 blocked=3 retries=0
+host +   189501us close     seq=0   evseq=0   op=0x0 st=0   len=0   run=0
+## card events
+card +     4602us open             seq=0   evseq=0   op=0x0 st=0   len=0   run=0
+card +     6395us ready            seq=0   evseq=0   op=0x0 st=0   len=0   run=0
+card +    29344us recv             seq=0   evseq=0   op=0x51554552 st=0   len=58  run=0
+card +    29671us state            seq=0   evseq=0   op=0x51554552 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=1 starts=0
+card +    30000us reply            seq=0   evseq=0   op=0x51554552 st=0   len=94  run=0
+card +    31175us recv             seq=1   evseq=1   op=0x53544152 st=0   len=58  run=0
+card +    31512us execute          seq=1   evseq=1   op=0x53544152 st=0   len=56  run=1
+card +    31834us state            seq=1   evseq=1   op=0x53544152 st=0   len=56  run=1 state=RUNNING flags=0 run=1 pending_run=0 requests=2 starts=1
+card +    32174us reply            seq=1   evseq=1   op=0x53544152 st=0   len=94  run=1
+card +    33336us recv             seq=2   evseq=2   op=0x51554552 st=0   len=58  run=0
+card +    33654us state            seq=2   evseq=2   op=0x51554552 st=0   len=56  run=1 state=RUNNING flags=0 run=1 pending_run=0 requests=3 starts=1
+card +    34000us reply            seq=2   evseq=2   op=0x51554552 st=0   len=94  run=1
+card +    35187us recv             seq=3   evseq=3   op=0x53544f50 st=0   len=58  run=0
+card +    35507us execute          seq=3   evseq=3   op=0x53544f50 st=0   len=56  run=0
+card +    35838us state            seq=3   evseq=3   op=0x53544f50 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=4 starts=1
+card +    36155us reply            seq=3   evseq=3   op=0x53544f50 st=0   len=94  run=0
+card +    37333us recv             seq=4   evseq=4   op=0x51554552 st=0   len=58  run=0
+card +    37643us state            seq=4   evseq=4   op=0x51554552 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=5 starts=1
+card +    37955us reply            seq=4   evseq=4   op=0x51554552 st=0   len=94  run=0
+card +    39067us recv             seq=5   evseq=5   op=0x53544152 st=0   len=58  run=0
+card +    39376us state            seq=5   evseq=5   op=0x53544152 st=0   len=56  run=7 state=STARTING flags=1 run=7 pending_run=7 requests=6 starts=2
+card +    40022us reply            seq=5   evseq=5   op=0x53544152 st=0   len=94  run=7
+card +    41929us recv             seq=7   evseq=7   op=0x51554552 st=0   len=58  run=0
+card +    42241us execute          seq=7   evseq=7   op=0x51554552 st=0   len=56  run=7
+card +    42547us state            seq=7   evseq=7   op=0x51554552 st=0   len=56  run=7 state=RUNNING flags=0 run=7 pending_run=0 requests=7 starts=3
+card +    42869us reply            seq=7   evseq=7   op=0x51554552 st=0   len=94  run=7
+card +    44085us recv             seq=8   evseq=8   op=0x51554552 st=0   len=58  run=0
+card +    44393us state            seq=8   evseq=8   op=0x51554552 st=0   len=56  run=7 state=RUNNING flags=0 run=7 pending_run=0 requests=8 starts=3
+card +    44712us reply            seq=8   evseq=8   op=0x51554552 st=0   len=94  run=7
+card +    45839us recv             seq=9   evseq=9   op=0x53544f50 st=0   len=58  run=0
+card +    46145us execute          seq=9   evseq=9   op=0x53544f50 st=0   len=56  run=7
+card +    46423us state            seq=9   evseq=9   op=0x53544f50 st=0   len=56  run=7 state=STOPPING flags=2 run=7 pending_run=0 requests=9 starts=3
+card +    46748us reply            seq=9   evseq=9   op=0x53544f50 st=0   len=94  run=7
+card +    48532us recv             seq=11  evseq=11  op=0x51554552 st=0   len=58  run=0
+card +    48819us state            seq=11  evseq=11  op=0x51554552 st=0   len=56  run=7 state=STOPPING flags=2 run=7 pending_run=0 requests=10 starts=3
+card +    49142us reply            seq=11  evseq=11  op=0x51554552 st=0   len=94  run=7
+card +    50335us recv             seq=12  evseq=12  op=0x51554552 st=0   len=58  run=0
+card +    50638us execute          seq=12  evseq=12  op=0x51554552 st=0   len=56  run=0
+card +    50931us state            seq=12  evseq=12  op=0x51554552 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=11 starts=3
+card +    51241us reply            seq=12  evseq=12  op=0x51554552 st=0   len=94  run=0
+card +    52439us recv             seq=13  evseq=13  op=0x53544152 st=0   len=58  run=0
+card +    52746us execute          seq=13  evseq=13  op=0x53544152 st=0   len=56  run=8
+card +    53035us state            seq=13  evseq=13  op=0x53544152 st=0   len=56  run=8 state=RUNNING flags=0 run=8 pending_run=0 requests=12 starts=4
+card +    53342us reply            seq=13  evseq=13  op=0x53544152 st=0   len=94  run=8
+card +    54480us recv             seq=14  evseq=14  op=0x51554552 st=0   len=58  run=0
+card +    54808us state            seq=14  evseq=14  op=0x51554552 st=0   len=56  run=8 state=RUNNING flags=0 run=8 pending_run=0 requests=13 starts=4
+card +    55241us reply            seq=14  evseq=14  op=0x51554552 st=0   len=94  run=8
+card +    56490us recv             seq=15  evseq=15  op=0x53544f50 st=0   len=58  run=0
+card +    56791us execute          seq=15  evseq=15  op=0x53544f50 st=0   len=56  run=0
+card +    57100us state            seq=15  evseq=15  op=0x53544f50 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=14 starts=4
+card +    57403us reply            seq=15  evseq=15  op=0x53544f50 st=0   len=94  run=0
+card +    58537us recv             seq=16  evseq=16  op=0x51554552 st=0   len=58  run=0
+card +    58823us state            seq=16  evseq=16  op=0x51554552 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=15 starts=4
+card +    59141us reply            seq=16  evseq=16  op=0x51554552 st=0   len=94  run=0
+card +    60271us recv             seq=17  evseq=17  op=0x53544152 st=0   len=58  run=0
+card +    60574us state            seq=17  evseq=17  op=0x53544152 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=16 starts=4
+card +    60876us reply            seq=17  evseq=17  op=0x53544152 st=0   len=94  run=0
+card +    61971us recv             seq=18  evseq=18  op=0x51554552 st=0   len=58  run=0
+card +    62286us state            seq=18  evseq=18  op=0x51554552 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=17 starts=4
+card +    62607us reply            seq=18  evseq=18  op=0x51554552 st=0   len=94  run=0
+card +    63780us recv             seq=19  evseq=19  op=0x53544152 st=0   len=58  run=0
+card +    64100us state            seq=19  evseq=19  op=0x53544152 st=0   len=56  run=10 state=STARTING flags=1 run=10 pending_run=10 requests=18 starts=5
+card +    64403us reply            seq=19  evseq=19  op=0x53544152 st=0   len=94  run=10
+card +    65483us recv             seq=20  evseq=20  op=0x51554552 st=0   len=58  run=0
+card +    65776us state            seq=20  evseq=20  op=0x51554552 st=0   len=56  run=10 state=STARTING flags=1 run=10 pending_run=10 requests=19 starts=5
+card +    66080us reply            seq=20  evseq=20  op=0x51554552 st=0   len=94  run=0
+card +    66378us execute          seq=20  evseq=20  op=0x51554552 st=0   len=56  run=10
+card +    66716us state            seq=20  evseq=20  op=0x51554552 st=0   len=56  run=10 state=RUNNING flags=0 run=10 pending_run=0 requests=19 starts=5
+card +    67900us recv             seq=22  evseq=22  op=0x51554552 st=0   len=58  run=0
+card +    68196us state            seq=22  evseq=22  op=0x51554552 st=0   len=56  run=10 state=RUNNING flags=0 run=10 pending_run=0 requests=20 starts=5
+card +    68503us reply            seq=22  evseq=22  op=0x51554552 st=0   len=94  run=10
+card +    69618us recv             seq=23  evseq=23  op=0x53544f50 st=0   len=58  run=0
+card +    69922us execute          seq=23  evseq=23  op=0x53544f50 st=0   len=56  run=0
+card +    70220us state            seq=23  evseq=23  op=0x53544f50 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=21 starts=5
+card +    70524us reply            seq=23  evseq=23  op=0x53544f50 st=0   len=94  run=0
+card +    71642us recv             seq=24  evseq=24  op=0x51554552 st=0   len=58  run=0
+card +    71949us state            seq=24  evseq=24  op=0x51554552 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=22 starts=5
+card +    72350us reply            seq=24  evseq=24  op=0x51554552 st=0   len=94  run=0
+card +    73675us recv             seq=25  evseq=25  op=0x53544152 st=0   len=58  run=0
+card +    73985us execute          seq=25  evseq=25  op=0x53544152 st=0   len=56  run=9
+card +    74328us state            seq=25  evseq=25  op=0x53544152 st=0   len=56  run=9 state=RUNNING flags=0 run=9 pending_run=0 requests=23 starts=6
+card +   207409us gate             seq=25  evseq=25  op=0x53544152 st=0   len=0   run=0
+card +   207849us reply            seq=25  evseq=25  op=0x53544152 st=0   len=94  run=9
+card +   208288us recv             seq=26  evseq=26  op=0x51554552 st=0   len=58  run=0
+card +   208722us state            seq=26  evseq=26  op=0x51554552 st=0   len=56  run=9 state=RUNNING flags=0 run=9 pending_run=0 requests=24 starts=6
+card +   209275us reply            seq=26  evseq=26  op=0x51554552 st=0   len=94  run=9
+card +   210878us recv             seq=27  evseq=27  op=0x53544f50 st=0   len=58  run=0
+card +   211208us execute          seq=27  evseq=27  op=0x53544f50 st=0   len=56  run=0
+card +   211532us state            seq=27  evseq=27  op=0x53544f50 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=25 starts=6
+card +   211906us reply            seq=27  evseq=27  op=0x53544f50 st=0   len=94  run=0
+card +   213221us recv             seq=28  evseq=28  op=0x51554552 st=0   len=58  run=0
+card +   213572us state            seq=28  evseq=28  op=0x51554552 st=0   len=56  run=0 state=IDLE flags=0 run=0 pending_run=0 requests=26 starts=6
+card +   213922us reply            seq=28  evseq=28  op=0x51554552 st=0   len=94  run=0
+card +   214382us close            seq=0   evseq=0   op=0x0 st=0   len=0   run=0

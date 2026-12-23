@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Test-only dual-connection ZMTP timing fixture interface.
  * History:     2026-12-23  T016  initial delayed request and reply fixture.
+ *              2026-12-23  T020  reply hook and fixed-port listener reuse.
  **********************************************************************/
 #ifndef IBCS_TESTS_SUPPORT_DELAY_PEER_HPP
 #define IBCS_TESTS_SUPPORT_DELAY_PEER_HPP
@@ -24,6 +25,10 @@ namespace ibcstest
 {
 /* Opaque fixture state owned by one test instance. */
 struct IBCS_DELAY_PEER_STATE_T;
+
+/* Optional business reply builder invoked when a request is executed. */
+using IBCS_DELAY_PEER_REPLY_FN_T = std::vector<std::uint8_t> (*)(
+    void *context, const std::vector<std::uint8_t> &request, bool executing);
 
 /* Fixture modes for dual TCP connection fault experiments. */
 enum IBCS_DELAY_PEER_MODE_E : std::uint32_t
@@ -104,6 +109,30 @@ public:
      *                   dual connections for the selected fixture mode.
      */
     bool start(std::uint32_t mode, std::string &endpoint) noexcept;
+
+    /*
+     * Function Name:    startOnPort
+     * Input:            mode - hold-request or hold-reply fixture mode;
+     *                   port - loopback TCP port to bind;
+     * Output:           endpoint - tcp://127.0.0.1:<port> listener text.
+     * Returns:          True when the listener and accept thread started.
+     * Description:      Bind one requested loopback TCP port and start
+     *                   accepting dual connections for the selected mode.
+     */
+    bool startOnPort(std::uint32_t mode, std::uint16_t port,
+                     std::string &endpoint) noexcept;
+
+    /*
+     * Function Name:    setReplyHandler
+     * Input:            handler - reply builder or nullptr for echo;
+     *                   context - caller context passed to the builder.
+     * Output:           none
+     * Returns:          none
+     * Description:      Install or clear the reply builder used for every
+     *                   parsed request; the default echoes the request.
+     */
+    void setReplyHandler(IBCS_DELAY_PEER_REPLY_FN_T handler,
+                         void *context) noexcept;
 
     /*
      * Function Name:    stop
@@ -230,6 +259,18 @@ public:
     void report(IBCS_DELAY_PEER_REPORT_T &out) const;
 
 private:
+    /*
+     * Function Name:    startInternal
+     * Input:            mode - hold-request or hold-reply fixture mode;
+     *                   port - loopback TCP port or zero for ephemeral;
+     *                   endpoint - receives listener endpoint text.
+     * Output:           endpoint - canonical listener endpoint text.
+     * Returns:          True when listener and accept thread started.
+     * Description:      Shared start path for ephemeral and fixed ports.
+     */
+    bool startInternal(std::uint32_t mode, std::uint16_t port,
+                       std::string &endpoint) noexcept;
+
     std::unique_ptr<IBCS_DELAY_PEER_STATE_T> pState; /* Fixture state. */
 };
 

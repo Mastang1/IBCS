@@ -1,0 +1,199 @@
+# inspect timestamp_utc=2026-12-23T14:09:11Z
+--- default CTest list ---
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T013
+
+Total Tests: 20
+--- m38 CTest list ---
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+--- m38 scenario target references ---
+m38_scenario_target_refs=0
+--- libibcs exports ---
+00000000000024d9 T ibcsOpenChannel
+0000000000002529 T ibcsCloseChannel
+0000000000002569 T ibcsCallChannel
+000000000000263b T ibcsSendMessage
+00000000000026c5 T ibcsRecvMessage
+export_count=5
+--- scenario link commands (ninja -t commands, filtered) ---
+: && /usr/bin/c++ -g  CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/host.cpp.o CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/locate.cpp.o CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/control.cpp.o CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o CMakeFiles/ibcs_scenario_host.dir/tests/support/delay_peer.cpp.o -o ibcs_scenario_host  -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host  libibcs.so && :
+: && /usr/bin/c++ -g  CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/card.cpp.o CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/locate.cpp.o CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/control.cpp.o CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o CMakeFiles/ibcs_scenario_card.dir/tests/support/delay_peer.cpp.o -o ibcs_scenario_card  -Wl,-rpath,/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host  libibcs.so && :
+--- scenario compile commands include paths (filtered) ---
+/usr/bin/c++  -I/mnt/c/tangyapeng/wsl_workspace/ibcs/tests -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/control.cpp.o -MF CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/control.cpp.o.d -o CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/control.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/scenarios/control.cpp
+/usr/bin/c++  -I/mnt/c/tangyapeng/wsl_workspace/ibcs/tests -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/control.cpp.o -MF CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/control.cpp.o.d -o CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/control.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/scenarios/control.cpp
+--- protected paths diff ---
+warning: LF will be replaced by CRLF in cmake/IBCSConfig.cmake.in.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/01-input.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/04-trace.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/audit-B01.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/check.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/requirements/review-B01.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/plans/2026-12-23-ibcs-implementation.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/plans/README.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/specs/2026-12-22-ibcs-05-zmq-framing-protocol-reference.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in include/ibcs.h.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in include/ibcs_config.h.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/check_coding_standard.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/check_doc_code_format.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/selftest_verify.py.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in scripts/verify.sh.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/api.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/channel.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/channel.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/config.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/context.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/context.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/deadline.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/deadline.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/endpoint.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/endpoint.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/ibcs.map.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/transport.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in src/transport.hpp.
+The file will have its original line endings in your working directory
+protected_diff_exit=0
+--- changed files ---
+warning: LF will be replaced by CRLF in AGENTS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/build.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/testing.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/scenarios/card.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/scenarios/host.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/delay_peer.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/delay_peer.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/run_pair.py.
+The file will have its original line endings in your working directory
+AGENTS.md
+CMakeLists.txt
+docs/build.md
+docs/superpowers/handoffs/STATUS.md
+docs/testing.md
+tests/scenarios/card.cpp
+tests/scenarios/host.cpp
+tests/support/delay_peer.cpp
+tests/support/delay_peer.hpp
+tests/support/run_pair.py
+--- evidence artifacts inventory ---
+evidence/V-06/2026-12-23-dev/T020/01/environment.txt
+evidence/V-06/2026-12-23-dev/T020/01/git-state.txt
+evidence/V-06/2026-12-23-dev/T020/01/green.log
+evidence/V-06/2026-12-23-dev/T020/01/inspect.log
+evidence/V-06/2026-12-23-dev/T020/01/red.log
+evidence/V-06/2026-12-23-dev/T020/01/s03/card.stderr.log
+evidence/V-06/2026-12-23-dev/T020/01/s03/card.stdout.log
+evidence/V-06/2026-12-23-dev/T020/01/s03/host.stderr.log
+evidence/V-06/2026-12-23-dev/T020/01/s03/host.stdout.log
+evidence/V-06/2026-12-23-dev/T020/01/s03/pair.log
+evidence/V-06/2026-12-23-dev/T020/01/s03/payloads.txt
+evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt
+evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.card.events
+evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.card.ready
+evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.gate.timeout
+evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.host.events
+evidence/V-06/2026-12-23-dev/T020/01/s03/timeline.txt
+evidence/V-06/2026-12-23-dev/T020/01/s06/card.stderr.log
+evidence/V-06/2026-12-23-dev/T020/01/s06/card.stdout.log
+evidence/V-06/2026-12-23-dev/T020/01/s06/host.stderr.log
+evidence/V-06/2026-12-23-dev/T020/01/s06/host.stdout.log
+evidence/V-06/2026-12-23-dev/T020/01/s06/pair.log
+evidence/V-06/2026-12-23-dev/T020/01/s06/payloads.txt
+evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt
+evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.card.events
+evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.card.ready
+evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.host.events
+evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.host.done
+evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.phase1.released
+evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.phase2.reply_done
+evidence/V-06/2026-12-23-dev/T020/01/s06/timeline.txt
+evidence/V-06/2026-12-23-dev/T020/01/self-test.log
+evidence/V-06/2026-12-23-dev/T020/01/summary.md
+evidence/V-06/2026-12-23-dev/T020/01/verify.log
+--- evidence key lines ---
+CASE T020.Ports: ctrl=tcp://127.0.0.1:32933 job=tcp://127.0.0.1:52597 result=tcp://127.0.0.1:36989 attempts=1
+CASE T020.Processes: case=S03 card_pid=306586 card_exit=0 host_pid=306589 host_exit=0 ready_before_host=true
+CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=20 conflict_seq=21
+CASE T020.S03.Immediate: start_run=1 query_run=1 stop_idle=true adopted=1/101
+CASE T020.S03.Async: accepted=1 running_after_accept=0 resolved_run=7 pending_a=false
+CASE T020.S03.Reject: call_status=0 result=2 running=0 adopted_run=8 start_failure=true
+CASE T020.S03.Stopping: stop_result=1 query_state=STOPPING old_obs=7/703 old_rejected=true adopted=8/801
+CASE T020.S03.Timeout: call_status=-3 result_unknown=true start_failure=false card_run=9 query_run=9 resolved=true
+CASE T020.S03.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.card.events
+CASE T020.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03
+CASE T020.Ports: ctrl=tcp://127.0.0.1:40457 job=tcp://127.0.0.1:48213 result=tcp://127.0.0.1:54137 attempts=1
+CASE T020.Processes: case=S06 card_pid=306594 card_exit=0 host_pid=306597 host_exit=0 ready_before_host=true
+CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=1 conflict_seq=2
+CASE T020.S06.LateRequest: buffered_A<request_B<reply_B<request_A<execute_A<reply_A reply_B_idle=true host_reply_B_own=true executions_A=1 rebuilt_connection=2 a_pending_after_idle=true conflicting_starts=0
+CASE T020.S06.LateReply: request_A<execute_A<old_closed<reply_A<await_receive<request_B<reply_B host_reply_B_own=true executions_A=1 old_reply_into_B=0 submitted_A_timeout=-3
+CASE T020.S06.Pending: accepted=1 running_after_idle=0 pending_a=true auto_retries=0
+CASE T020.S06.Fixture: fault_experiment_only=true direct_evidence=false
+CASE T020.S06.Running: run=8 decision_reason=9 state=RUNNING
+CASE T020.S06.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.card.events
+CASE T020.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06
+    93 evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.host.events
+   100 evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.card.events
+    42 evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.host.events
+    42 evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.card.events
+   277 total
+--- scenario source forbidden include scan ---
+--- marker files ---
+-rwxrwxrwx 1 tangyp tangyp 6 Dec 23 22:05 evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.gate.timeout
+-rwxrwxrwx 1 tangyp tangyp 6 Dec 23 22:05 evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.host.done
+-rwxrwxrwx 1 tangyp tangyp 6 Dec 23 22:05 evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.phase1.released
+-rwxrwxrwx 1 tangyp tangyp 6 Dec 23 22:05 evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.phase2.reply_done

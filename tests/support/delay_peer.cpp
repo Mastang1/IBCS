@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Test-only dual-connection ZMTP timing fixture.
  * History:     2026-12-23  T016  delayed request and reply fixture.
+ *              2026-12-23  T020  reply hook and fixed-port listener reuse.
  **********************************************************************/
 #include "delay_peer.hpp"
 
@@ -61,8 +62,10 @@ struct IBCS_DELAY_PEER_STATE_T
     std::uint32_t replyCount;         /* Attempted reply count. */
     std::vector<bool> handshakeReady; /* Per-connection ready flags. */
     std::vector<IBCS_DELAY_PEER_EVENT_T> events; /* Ordered event log. */
-    std::thread acceptThread;                    /* Listener poll and accept. */
-    std::vector<std::thread> workers;            /* Per-connection workers. */
+    IBCS_DELAY_PEER_REPLY_FN_T replyFn;          /* Optional reply builder. */
+    void *replyContext;               /* Caller context for replyFn. */
+    std::thread acceptThread;         /* Listener poll and accept. */
+    std::vector<std::thread> workers; /* Per-connection workers. */
 
     /*
      * Function Name:    IBCS_DELAY_PEER_STATE_T
@@ -92,6 +95,8 @@ struct IBCS_DELAY_PEER_STATE_T
           replyCount(0U),
           handshakeReady(),
           events(),
+          replyFn(nullptr),
+          replyContext(nullptr),
           acceptThread(),
           workers()
     {}
@@ -333,14 +338,15 @@ bool setNonBlocking(int fd) noexcept
 
 /*
  * Function Name:    allocateListener
- * Input:            none
+ * Input:            requestedPort - loopback port to bind or zero.
  * Output:           endpoint - canonical loopback endpoint text;
  *                   listenerFd - bound non-blocking listener or -1.
- * Returns:          True when a fresh loopback listener was prepared.
- * Description:      Allocate an ephemeral loopback TCP port, bind and
- *                   listen, then format tcp://127.0.0.1:<port> text.
+ * Returns:          True when a loopback listener was prepared.
+ * Description:      Allocate an ephemeral or requested loopback TCP port,
+ *                   bind and listen, then format tcp://127.0.0.1:<port>.
  */
-bool allocateListener(std::string &endpoint, int &listenerFd) noexcept
+bool allocateListener(std::uint16_t requestedPort, std::string &endpoint,
+                      int &listenerFd) noexcept
 {
     endpoint.clear();
     listenerFd = -1;
@@ -359,7 +365,7 @@ bool allocateListener(std::string &endpoint, int &listenerFd) noexcept
     sockaddr_in address = {};
     address.sin_family = AF_INET;
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    address.sin_port = 0;
+    address.sin_port = htons(requestedPort);
     if (::bind(fd, reinterpret_cast<sockaddr *>(&address), sizeof(address)) !=
         0)
     {
@@ -380,7 +386,8 @@ bool allocateListener(std::string &endpoint, int &listenerFd) noexcept
         return false;
     }
     const std::uint16_t port = ntohs(assigned.sin_port);
-    if ((0U == port) || !setNonBlocking(fd))
+    if ((0U == port) || ((0U != requestedPort) && (port != requestedPort)) ||
+        !setNonBlocking(fd))
     {
         static_cast<void>(::close(fd));
         return false;
@@ -654,6 +661,42 @@ void appendReply(ibcstest::IBCS_DELAY_PEER_STATE_T &state,
 }
 
 /*
+ * Function Name:    buildReply
+ * Input:            state - fixture state holding the optional handler;
+ *                   request - complete parsed request payload bytes;
+ *                   executing - true when called at execution time.
+ * Output:           none
+ * Returns:          Reply payload from the hook or the request echo.
+ * Description:      Invoke the configured reply builder outside the
+ *                   fixture lock and fall back to echo when none is set
+ *                   or the handler throws.
+ */
+std::vector<std::uint8_t> buildReply(ibcstest::IBCS_DELAY_PEER_STATE_T &state,
+                                     const std::vector<std::uint8_t> &request,
+                                     bool executing) noexcept
+{
+    ibcstest::IBCS_DELAY_PEER_REPLY_FN_T handler = nullptr;
+    void *context = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        handler = state.replyFn;
+        context = state.replyContext;
+    }
+    if (nullptr == handler)
+    {
+        return request;
+    }
+    try
+    {
+        return handler(context, request, executing);
+    }
+    catch (...)
+    {
+        return std::vector<std::uint8_t>();
+    }
+}
+
+/*
  * Function Name:    handleHoldRequest
  * Input:            state - fixture state reference;
  *                   fd - connection one socket;
@@ -701,10 +744,12 @@ void handleHoldRequest(ibcstest::IBCS_DELAY_PEER_STATE_T &state, int fd,
                     0, payload);
         state.changed.notify_all();
     }
-    const bool writeOk = writeReply(fd, payload, state.stopping);
+    const std::vector<std::uint8_t> replyPayload =
+        buildReply(state, payload, true);
+    const bool writeOk = writeReply(fd, replyPayload, state.stopping);
     {
         std::lock_guard<std::mutex> lock(state.mutex);
-        appendReply(state, connection, payload, writeOk);
+        appendReply(state, connection, replyPayload, writeOk);
         state.changed.notify_all();
     }
 }
@@ -738,6 +783,8 @@ void handleHoldReply(ibcstest::IBCS_DELAY_PEER_STATE_T &state, int fd,
                     0, payload);
         state.changed.notify_all();
     }
+    const std::vector<std::uint8_t> replyPayload =
+        buildReply(state, payload, true);
     bool closed = false;
     while (!state.stopping.load(std::memory_order_acquire))
     {
@@ -803,10 +850,10 @@ void handleHoldReply(ibcstest::IBCS_DELAY_PEER_STATE_T &state, int fd,
             return;
         }
     }
-    const bool writeOk = writeReply(fd, payload, state.stopping);
+    const bool writeOk = writeReply(fd, replyPayload, state.stopping);
     {
         std::lock_guard<std::mutex> lock(state.mutex);
-        appendReply(state, connection, payload, writeOk);
+        appendReply(state, connection, replyPayload, writeOk);
         state.firstReplyAttempted = true;
         state.firstReplyWriteOk = writeOk;
         state.awaitingReceive = true;
@@ -848,10 +895,12 @@ void handleAutoConnection(ibcstest::IBCS_DELAY_PEER_STATE_T &state, int fd,
         }
         if (autoReply)
         {
-            const bool writeOk = writeReply(fd, payload, state.stopping);
+            const std::vector<std::uint8_t> replyPayload =
+                buildReply(state, payload, true);
+            const bool writeOk = writeReply(fd, replyPayload, state.stopping);
             {
                 std::lock_guard<std::mutex> lock(state.mutex);
-                appendReply(state, connection, payload, writeOk);
+                appendReply(state, connection, replyPayload, writeOk);
                 state.changed.notify_all();
             }
         }
@@ -1121,6 +1170,41 @@ IBCS_DELAY_PEER_T::~IBCS_DELAY_PEER_T() noexcept
 bool IBCS_DELAY_PEER_T::start(std::uint32_t mode,
                               std::string &endpoint) noexcept
 {
+    return startInternal(mode, 0U, endpoint);
+}
+
+/*
+ * Function Name:    startOnPort
+ * Input:            mode - hold-request or hold-reply mode value;
+ *                   port - loopback TCP port to bind.
+ * Output:           endpoint - canonical loopback endpoint text.
+ * Returns:          True when the listener and accept thread started.
+ * Description:      Bind the requested loopback port, reset run state and
+ *                   start the accept thread for dual TCP connections.
+ */
+bool IBCS_DELAY_PEER_T::startOnPort(std::uint32_t mode, std::uint16_t port,
+                                    std::string &endpoint) noexcept
+{
+    if (0U == port)
+    {
+        endpoint.clear();
+        return false;
+    }
+    return startInternal(mode, port, endpoint);
+}
+
+/*
+ * Function Name:    startInternal
+ * Input:            mode - hold-request or hold-reply mode value;
+ *                   port - loopback TCP port or zero for ephemeral;
+ *                   endpoint - receives canonical listener endpoint text.
+ * Output:           endpoint - canonical loopback endpoint text.
+ * Returns:          True when listener and accept thread started.
+ * Description:      Shared start path for ephemeral and fixed ports.
+ */
+bool IBCS_DELAY_PEER_T::startInternal(std::uint32_t mode, std::uint16_t port,
+                                      std::string &endpoint) noexcept
+{
     endpoint.clear();
     if (!pState)
     {
@@ -1141,7 +1225,7 @@ bool IBCS_DELAY_PEER_T::start(std::uint32_t mode,
     }
     std::string localEndpoint;
     int listenerFd = -1;
-    if (!allocateListener(localEndpoint, listenerFd))
+    if (!allocateListener(port, localEndpoint, listenerFd))
     {
         return false;
     }
@@ -1175,6 +1259,27 @@ bool IBCS_DELAY_PEER_T::start(std::uint32_t mode,
     }
     endpoint = localEndpoint;
     return true;
+}
+
+/*
+ * Function Name:    setReplyHandler
+ * Input:            handler - reply builder or nullptr for echo;
+ *                   context - caller context passed to the builder.
+ * Output:           none
+ * Returns:          none
+ * Description:      Install or clear the reply builder used for every
+ *                   parsed request; the default echoes the request.
+ */
+void IBCS_DELAY_PEER_T::setReplyHandler(IBCS_DELAY_PEER_REPLY_FN_T handler,
+                                        void *context) noexcept
+{
+    if (!pState)
+    {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(pState->mutex);
+    pState->replyFn = handler;
+    pState->replyContext = context;
 }
 
 /*

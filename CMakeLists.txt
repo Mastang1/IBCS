@@ -457,6 +457,16 @@ if(IBCS_BUILD_TESTS)
               --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
               --case S01)
     set_tests_properties(T019 PROPERTIES TIMEOUT 120)
+
+    # T020：启停、查询和未决操作（S03 与 S06 子例）；CTest 直接调用驱动脚本，
+    # 外层在运行场景前显式构建两个场景目标（verify.sh 已包含）。
+    add_test(
+      NAME T020
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/support/run_pair.py
+              --bin-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --case S03
+              --case S06)
+    set_tests_properties(T020 PROPERTIES TIMEOUT 120)
   endif()
 
   add_test(
@@ -474,14 +484,22 @@ if(NOT IBCS_SMALL_LIMIT_TREE)
   add_executable(ibcs_scenario_host EXCLUDE_FROM_ALL
                  tests/scenarios/host.cpp
                  tests/scenarios/locate.cpp
-                 tests/scenarios/wire.cpp)
+                 tests/scenarios/control.cpp
+                 tests/scenarios/wire.cpp
+                 tests/support/delay_peer.cpp)
+  target_include_directories(ibcs_scenario_host PRIVATE
+                             ${CMAKE_CURRENT_SOURCE_DIR}/tests)
   target_link_libraries(ibcs_scenario_host PRIVATE ibcs)
   ibcs_enable_project_warnings(ibcs_scenario_host)
 
   add_executable(ibcs_scenario_card EXCLUDE_FROM_ALL
                  tests/scenarios/card.cpp
                  tests/scenarios/locate.cpp
-                 tests/scenarios/wire.cpp)
+                 tests/scenarios/control.cpp
+                 tests/scenarios/wire.cpp
+                 tests/support/delay_peer.cpp)
+  target_include_directories(ibcs_scenario_card PRIVATE
+                             ${CMAKE_CURRENT_SOURCE_DIR}/tests)
   target_link_libraries(ibcs_scenario_card PRIVATE ibcs)
   ibcs_enable_project_warnings(ibcs_scenario_card)
 endif()

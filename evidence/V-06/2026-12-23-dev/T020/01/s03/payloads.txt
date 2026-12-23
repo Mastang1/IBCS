@@ -1,0 +1,106 @@
+host send seq=0 data_len=12 payload_hex=010200000000000000000000 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 0}
+host recv seq=0 data_len=48 payload_hex=01000201000000000000000000000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 0, 'run': 0, 'obs': (0, 0)}
+host send seq=1 data_len=12 payload_hex=010100000000000000000001 decoded={'action': 'START', 'mode': 0, 'command_id': 1}
+host recv seq=1 data_len=48 payload_hex=01000103000000000000000100000000494e535400000000000000010000000000000001000000000000006500000000 decoded={'result': 'OK', 'action': 'START', 'state': 'RUNNING', 'command_id': 1, 'run': 1, 'obs': (1, 101)}
+host send seq=2 data_len=12 payload_hex=010200000000000000000002 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 2}
+host recv seq=2 data_len=48 payload_hex=01000203000000000000000200000000494e535400000000000000010000000000000001000000000000006600000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 2, 'run': 1, 'obs': (1, 102)}
+host send seq=3 data_len=12 payload_hex=010300000000000000000003 decoded={'action': 'STOP', 'mode': 0, 'command_id': 3}
+host recv seq=3 data_len=48 payload_hex=01000301000000000000000300000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'STOP', 'state': 'IDLE', 'command_id': 3, 'run': 0, 'obs': (0, 0)}
+host send seq=4 data_len=12 payload_hex=010200000000000000000004 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 4}
+host recv seq=4 data_len=48 payload_hex=01000201000000000000000400000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 4, 'run': 0, 'obs': (0, 0)}
+host send seq=5 data_len=12 payload_hex=010101000000000000000005 decoded={'action': 'START', 'mode': 1, 'command_id': 5}
+host recv seq=5 data_len=48 payload_hex=01010102000000000000000500000000494e535400000000000000070000000000000000000000000000000000000000 decoded={'result': 'ACCEPTED', 'action': 'START', 'state': 'STARTING', 'command_id': 5, 'run': 7, 'obs': (0, 0)}
+host blocked seq=6 data_len=12 payload_hex=010100000000000000000006 decoded={'action': 'START', 'mode': 0, 'command_id': 6}
+host send seq=7 data_len=12 payload_hex=010201000000000000000007 decoded={'action': 'QUERY', 'mode': 1, 'command_id': 7}
+host recv seq=7 data_len=48 payload_hex=01000203000000000000000700000000494e53540000000000000007000000000000000700000000000002bd00000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 7, 'run': 7, 'obs': (7, 701)}
+host send seq=8 data_len=12 payload_hex=010200000000000000000008 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 8}
+host recv seq=8 data_len=48 payload_hex=01000203000000000000000800000000494e53540000000000000007000000000000000700000000000002be00000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 8, 'run': 7, 'obs': (7, 702)}
+host send seq=9 data_len=12 payload_hex=010301000000000000000009 decoded={'action': 'STOP', 'mode': 1, 'command_id': 9}
+host recv seq=9 data_len=48 payload_hex=01010304000000000000000900000000494e535400000000000000070000000000000000000000000000000000000000 decoded={'result': 'ACCEPTED', 'action': 'STOP', 'state': 'STOPPING', 'command_id': 9, 'run': 7, 'obs': (0, 0)}
+host blocked seq=10 data_len=12 payload_hex=01010000000000000000000a decoded={'action': 'START', 'mode': 0, 'command_id': 10}
+host send seq=11 data_len=12 payload_hex=01020200000000000000000b decoded={'action': 'QUERY', 'mode': 2, 'command_id': 11}
+host recv seq=11 data_len=48 payload_hex=01000204000000000000000b00000000494e53540000000000000007000000000000000700000000000002bf00000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'STOPPING', 'command_id': 11, 'run': 7, 'obs': (7, 703)}
+host send seq=12 data_len=12 payload_hex=01020300000000000000000c decoded={'action': 'QUERY', 'mode': 3, 'command_id': 12}
+host recv seq=12 data_len=48 payload_hex=01000201000000000000000c00000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 12, 'run': 0, 'obs': (0, 0)}
+host send seq=13 data_len=12 payload_hex=01010000000000000000000d decoded={'action': 'START', 'mode': 0, 'command_id': 13}
+host recv seq=13 data_len=48 payload_hex=01000103000000000000000d00000000494e535400000000000000080000000000000008000000000000032100000000 decoded={'result': 'OK', 'action': 'START', 'state': 'RUNNING', 'command_id': 13, 'run': 8, 'obs': (8, 801)}
+host send seq=14 data_len=12 payload_hex=01020500000000000000000e decoded={'action': 'QUERY', 'mode': 5, 'command_id': 14}
+host recv seq=14 data_len=48 payload_hex=01000203000000000000000e00000000494e53540000000000000008000000000000000700000000000002c000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 14, 'run': 8, 'obs': (7, 704)}
+host send seq=15 data_len=12 payload_hex=01030000000000000000000f decoded={'action': 'STOP', 'mode': 0, 'command_id': 15}
+host recv seq=15 data_len=48 payload_hex=01000301000000000000000f00000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'STOP', 'state': 'IDLE', 'command_id': 15, 'run': 0, 'obs': (0, 0)}
+host send seq=16 data_len=12 payload_hex=010200000000000000000010 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 16}
+host recv seq=16 data_len=48 payload_hex=01000201000000000000001000000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 16, 'run': 0, 'obs': (0, 0)}
+host send seq=17 data_len=12 payload_hex=010102000000000000000011 decoded={'action': 'START', 'mode': 2, 'command_id': 17}
+host recv seq=17 data_len=48 payload_hex=01020101000000000000001100000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'REJECTED', 'action': 'START', 'state': 'IDLE', 'command_id': 17, 'run': 0, 'obs': (0, 0)}
+host send seq=18 data_len=12 payload_hex=010200000000000000000012 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 18}
+host recv seq=18 data_len=48 payload_hex=01000201000000000000001200000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 18, 'run': 0, 'obs': (0, 0)}
+host send seq=19 data_len=12 payload_hex=010104000000000000000013 decoded={'action': 'START', 'mode': 4, 'command_id': 19}
+host recv seq=19 data_len=48 payload_hex=01010102000000000000001300000000494e5354000000000000000a0000000000000000000000000000000000000000 decoded={'result': 'ACCEPTED', 'action': 'START', 'state': 'STARTING', 'command_id': 19, 'run': 10, 'obs': (0, 0)}
+host send seq=20 data_len=12 payload_hex=010204000000000000000014 decoded={'action': 'QUERY', 'mode': 4, 'command_id': 20}
+host recv seq=20 data_len=48 payload_hex=01000201000000000000001400000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 20, 'run': 0, 'obs': (0, 0)}
+host blocked seq=21 data_len=12 payload_hex=010100000000000000000015 decoded={'action': 'START', 'mode': 0, 'command_id': 21}
+host send seq=22 data_len=12 payload_hex=010200000000000000000016 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 22}
+host recv seq=22 data_len=48 payload_hex=01000203000000000000001600000000494e5354000000000000000a000000000000000a00000000000003e900000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 22, 'run': 10, 'obs': (10, 1001)}
+host send seq=23 data_len=12 payload_hex=010300000000000000000017 decoded={'action': 'STOP', 'mode': 0, 'command_id': 23}
+host recv seq=23 data_len=48 payload_hex=01000301000000000000001700000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'STOP', 'state': 'IDLE', 'command_id': 23, 'run': 0, 'obs': (0, 0)}
+host send seq=24 data_len=12 payload_hex=010200000000000000000018 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 24}
+host recv seq=24 data_len=48 payload_hex=01000201000000000000001800000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 24, 'run': 0, 'obs': (0, 0)}
+host send seq=25 data_len=12 payload_hex=010103000000000000000019 decoded={'action': 'START', 'mode': 3, 'command_id': 25}
+host send seq=26 data_len=12 payload_hex=01020000000000000000001a decoded={'action': 'QUERY', 'mode': 0, 'command_id': 26}
+host recv seq=26 data_len=48 payload_hex=01000203000000000000001a00000000494e535400000000000000090000000000000009000000000000038500000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 26, 'run': 9, 'obs': (9, 901)}
+host send seq=27 data_len=12 payload_hex=01030000000000000000001b decoded={'action': 'STOP', 'mode': 0, 'command_id': 27}
+host recv seq=27 data_len=48 payload_hex=01000301000000000000001b00000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'STOP', 'state': 'IDLE', 'command_id': 27, 'run': 0, 'obs': (0, 0)}
+host send seq=28 data_len=12 payload_hex=01020000000000000000001c decoded={'action': 'QUERY', 'mode': 0, 'command_id': 28}
+host recv seq=28 data_len=48 payload_hex=01000201000000000000001c00000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 28, 'run': 0, 'obs': (0, 0)}
+card recv seq=0 data_len=12 payload_hex=010200000000000000000000 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 0}
+card reply seq=0 data_len=48 payload_hex=01000201000000000000000000000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 0, 'run': 0, 'obs': (0, 0)}
+card recv seq=1 data_len=12 payload_hex=010100000000000000000001 decoded={'action': 'START', 'mode': 0, 'command_id': 1}
+card reply seq=1 data_len=48 payload_hex=01000103000000000000000100000000494e535400000000000000010000000000000001000000000000006500000000 decoded={'result': 'OK', 'action': 'START', 'state': 'RUNNING', 'command_id': 1, 'run': 1, 'obs': (1, 101)}
+card recv seq=2 data_len=12 payload_hex=010200000000000000000002 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 2}
+card reply seq=2 data_len=48 payload_hex=01000203000000000000000200000000494e535400000000000000010000000000000001000000000000006600000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 2, 'run': 1, 'obs': (1, 102)}
+card recv seq=3 data_len=12 payload_hex=010300000000000000000003 decoded={'action': 'STOP', 'mode': 0, 'command_id': 3}
+card reply seq=3 data_len=48 payload_hex=01000301000000000000000300000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'STOP', 'state': 'IDLE', 'command_id': 3, 'run': 0, 'obs': (0, 0)}
+card recv seq=4 data_len=12 payload_hex=010200000000000000000004 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 4}
+card reply seq=4 data_len=48 payload_hex=01000201000000000000000400000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 4, 'run': 0, 'obs': (0, 0)}
+card recv seq=5 data_len=12 payload_hex=010101000000000000000005 decoded={'action': 'START', 'mode': 1, 'command_id': 5}
+card reply seq=5 data_len=48 payload_hex=01010102000000000000000500000000494e535400000000000000070000000000000000000000000000000000000000 decoded={'result': 'ACCEPTED', 'action': 'START', 'state': 'STARTING', 'command_id': 5, 'run': 7, 'obs': (0, 0)}
+card recv seq=7 data_len=12 payload_hex=010201000000000000000007 decoded={'action': 'QUERY', 'mode': 1, 'command_id': 7}
+card reply seq=7 data_len=48 payload_hex=01000203000000000000000700000000494e53540000000000000007000000000000000700000000000002bd00000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 7, 'run': 7, 'obs': (7, 701)}
+card recv seq=8 data_len=12 payload_hex=010200000000000000000008 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 8}
+card reply seq=8 data_len=48 payload_hex=01000203000000000000000800000000494e53540000000000000007000000000000000700000000000002be00000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 8, 'run': 7, 'obs': (7, 702)}
+card recv seq=9 data_len=12 payload_hex=010301000000000000000009 decoded={'action': 'STOP', 'mode': 1, 'command_id': 9}
+card reply seq=9 data_len=48 payload_hex=01010304000000000000000900000000494e535400000000000000070000000000000000000000000000000000000000 decoded={'result': 'ACCEPTED', 'action': 'STOP', 'state': 'STOPPING', 'command_id': 9, 'run': 7, 'obs': (0, 0)}
+card recv seq=11 data_len=12 payload_hex=01020200000000000000000b decoded={'action': 'QUERY', 'mode': 2, 'command_id': 11}
+card reply seq=11 data_len=48 payload_hex=01000204000000000000000b00000000494e53540000000000000007000000000000000700000000000002bf00000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'STOPPING', 'command_id': 11, 'run': 7, 'obs': (7, 703)}
+card recv seq=12 data_len=12 payload_hex=01020300000000000000000c decoded={'action': 'QUERY', 'mode': 3, 'command_id': 12}
+card reply seq=12 data_len=48 payload_hex=01000201000000000000000c00000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 12, 'run': 0, 'obs': (0, 0)}
+card recv seq=13 data_len=12 payload_hex=01010000000000000000000d decoded={'action': 'START', 'mode': 0, 'command_id': 13}
+card reply seq=13 data_len=48 payload_hex=01000103000000000000000d00000000494e535400000000000000080000000000000008000000000000032100000000 decoded={'result': 'OK', 'action': 'START', 'state': 'RUNNING', 'command_id': 13, 'run': 8, 'obs': (8, 801)}
+card recv seq=14 data_len=12 payload_hex=01020500000000000000000e decoded={'action': 'QUERY', 'mode': 5, 'command_id': 14}
+card reply seq=14 data_len=48 payload_hex=01000203000000000000000e00000000494e53540000000000000008000000000000000700000000000002c000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 14, 'run': 8, 'obs': (7, 704)}
+card recv seq=15 data_len=12 payload_hex=01030000000000000000000f decoded={'action': 'STOP', 'mode': 0, 'command_id': 15}
+card reply seq=15 data_len=48 payload_hex=01000301000000000000000f00000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'STOP', 'state': 'IDLE', 'command_id': 15, 'run': 0, 'obs': (0, 0)}
+card recv seq=16 data_len=12 payload_hex=010200000000000000000010 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 16}
+card reply seq=16 data_len=48 payload_hex=01000201000000000000001000000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 16, 'run': 0, 'obs': (0, 0)}
+card recv seq=17 data_len=12 payload_hex=010102000000000000000011 decoded={'action': 'START', 'mode': 2, 'command_id': 17}
+card reply seq=17 data_len=48 payload_hex=01020101000000000000001100000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'REJECTED', 'action': 'START', 'state': 'IDLE', 'command_id': 17, 'run': 0, 'obs': (0, 0)}
+card recv seq=18 data_len=12 payload_hex=010200000000000000000012 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 18}
+card reply seq=18 data_len=48 payload_hex=01000201000000000000001200000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 18, 'run': 0, 'obs': (0, 0)}
+card recv seq=19 data_len=12 payload_hex=010104000000000000000013 decoded={'action': 'START', 'mode': 4, 'command_id': 19}
+card reply seq=19 data_len=48 payload_hex=01010102000000000000001300000000494e5354000000000000000a0000000000000000000000000000000000000000 decoded={'result': 'ACCEPTED', 'action': 'START', 'state': 'STARTING', 'command_id': 19, 'run': 10, 'obs': (0, 0)}
+card recv seq=20 data_len=12 payload_hex=010204000000000000000014 decoded={'action': 'QUERY', 'mode': 4, 'command_id': 20}
+card reply seq=20 data_len=48 payload_hex=01000201000000000000001400000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 20, 'run': 0, 'obs': (0, 0)}
+card recv seq=22 data_len=12 payload_hex=010200000000000000000016 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 22}
+card reply seq=22 data_len=48 payload_hex=01000203000000000000001600000000494e5354000000000000000a000000000000000a00000000000003e900000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 22, 'run': 10, 'obs': (10, 1001)}
+card recv seq=23 data_len=12 payload_hex=010300000000000000000017 decoded={'action': 'STOP', 'mode': 0, 'command_id': 23}
+card reply seq=23 data_len=48 payload_hex=01000301000000000000001700000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'STOP', 'state': 'IDLE', 'command_id': 23, 'run': 0, 'obs': (0, 0)}
+card recv seq=24 data_len=12 payload_hex=010200000000000000000018 decoded={'action': 'QUERY', 'mode': 0, 'command_id': 24}
+card reply seq=24 data_len=48 payload_hex=01000201000000000000001800000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 24, 'run': 0, 'obs': (0, 0)}
+card recv seq=25 data_len=12 payload_hex=010103000000000000000019 decoded={'action': 'START', 'mode': 3, 'command_id': 25}
+card reply seq=25 data_len=48 payload_hex=01000103000000000000001900000000494e535400000000000000090000000000000009000000000000038400000000 decoded={'result': 'OK', 'action': 'START', 'state': 'RUNNING', 'command_id': 25, 'run': 9, 'obs': (9, 900)}
+card recv seq=26 data_len=12 payload_hex=01020000000000000000001a decoded={'action': 'QUERY', 'mode': 0, 'command_id': 26}
+card reply seq=26 data_len=48 payload_hex=01000203000000000000001a00000000494e535400000000000000090000000000000009000000000000038500000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'RUNNING', 'command_id': 26, 'run': 9, 'obs': (9, 901)}
+card recv seq=27 data_len=12 payload_hex=01030000000000000000001b decoded={'action': 'STOP', 'mode': 0, 'command_id': 27}
+card reply seq=27 data_len=48 payload_hex=01000301000000000000001b00000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'STOP', 'state': 'IDLE', 'command_id': 27, 'run': 0, 'obs': (0, 0)}
+card recv seq=28 data_len=12 payload_hex=01020000000000000000001c decoded={'action': 'QUERY', 'mode': 0, 'command_id': 28}
+card reply seq=28 data_len=48 payload_hex=01000201000000000000001c00000000494e535400000000000000000000000000000000000000000000000000000000 decoded={'result': 'OK', 'action': 'QUERY', 'state': 'IDLE', 'command_id': 28, 'run': 0, 'obs': (0, 0)}

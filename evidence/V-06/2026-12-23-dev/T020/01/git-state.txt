@@ -1,0 +1,117 @@
+task: T020 启停、查询和未决操作
+timestamp_utc: 2026-12-23T14:09:08Z
+command: git -c core.autocrlf=true rev-parse HEAD
+b03a40632d6d04c04240afd6ae39329e78f1abc0
+command: git -c core.autocrlf=true rev-parse --abbrev-ref HEAD
+main
+command: git -c core.autocrlf=true status --short --untracked-files=all
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+ M tests/scenarios/card.cpp
+ M tests/scenarios/host.cpp
+ M tests/support/delay_peer.cpp
+ M tests/support/delay_peer.hpp
+ M tests/support/run_pair.py
+?? evidence/V-06/2026-12-23-dev/T020/01/environment.txt
+?? evidence/V-06/2026-12-23-dev/T020/01/git-state.txt
+?? evidence/V-06/2026-12-23-dev/T020/01/green.log
+?? evidence/V-06/2026-12-23-dev/T020/01/inspect.log
+?? evidence/V-06/2026-12-23-dev/T020/01/red.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/card.stderr.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/card.stdout.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/host.stderr.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/host.stdout.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/pair.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/payloads.txt
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.card.events
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.card.ready
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.gate.timeout
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.host.events
+?? evidence/V-06/2026-12-23-dev/T020/01/s03/timeline.txt
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/card.stderr.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/card.stdout.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/host.stderr.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/host.stdout.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/pair.log
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/payloads.txt
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.card.events
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.card.ready
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.host.events
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.host.done
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.phase1.released
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.s06.phase2.reply_done
+?? evidence/V-06/2026-12-23-dev/T020/01/s06/timeline.txt
+?? evidence/V-06/2026-12-23-dev/T020/01/self-test.log
+?? evidence/V-06/2026-12-23-dev/T020/01/summary.md
+?? evidence/V-06/2026-12-23-dev/T020/01/verify.log
+?? evidence/V-09/2026-12-23-dev/T020/01/summary.md
+?? evidence/V-20/2026-12-23-dev/T020/01/summary.md
+?? tests/scenarios/control.cpp
+?? tests/scenarios/control.hpp
+command: git -c core.autocrlf=true diff --stat HEAD
+warning: LF will be replaced by CRLF in AGENTS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/build.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/testing.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/scenarios/card.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/scenarios/host.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/delay_peer.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/delay_peer.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/run_pair.py.
+The file will have its original line endings in your working directory
+ AGENTS.md                           |    4 +-
+ CMakeLists.txt                      |   22 +-
+ docs/build.md                       |   15 +-
+ docs/superpowers/handoffs/STATUS.md |    9 +-
+ docs/testing.md                     |   11 +-
+ tests/scenarios/card.cpp            |   21 +-
+ tests/scenarios/host.cpp            |   21 +-
+ tests/support/delay_peer.cpp        |  137 +-
+ tests/support/delay_peer.hpp        |   41 +
+ tests/support/run_pair.py           | 2779 +++++++++++++++++++++++++++++++++--
+ 10 files changed, 2923 insertions(+), 137 deletions(-)
+command: git -c core.autocrlf=true diff --exit-code HEAD -- include src cmake docs/requirements docs/superpowers/specs docs/superpowers/plans scripts
+protected_diff_exit=0
+command: git -c core.autocrlf=true diff --name-only HEAD
+warning: LF will be replaced by CRLF in AGENTS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/build.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/superpowers/handoffs/STATUS.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in docs/testing.md.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/scenarios/card.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/scenarios/host.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/delay_peer.cpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/delay_peer.hpp.
+The file will have its original line endings in your working directory
+warning: LF will be replaced by CRLF in tests/support/run_pair.py.
+The file will have its original line endings in your working directory
+AGENTS.md
+CMakeLists.txt
+docs/build.md
+docs/superpowers/handoffs/STATUS.md
+docs/testing.md
+tests/scenarios/card.cpp
+tests/scenarios/host.cpp
+tests/support/delay_peer.cpp
+tests/support/delay_peer.hpp
+tests/support/run_pair.py
+note: working tree uncommitted; base commit b03a40632d6d04c04240afd6ae39329e78f1abc0; public headers, product C++ sources, version script, cmake package config, requirements, specs, plans and verification scripts unchanged

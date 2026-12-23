@@ -1,0 +1,11 @@
+CASE T020.Ports: ctrl=tcp://127.0.0.1:40457 job=tcp://127.0.0.1:48213 result=tcp://127.0.0.1:54137 attempts=1
+CASE T020.Processes: case=S06 card_pid=306594 card_exit=0 host_pid=306597 host_exit=0 ready_before_host=true
+CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=1 conflict_seq=2
+CASE T020.S06.LateRequest: buffered_A<request_B<reply_B<request_A<execute_A<reply_A reply_B_idle=true host_reply_B_own=true executions_A=1 rebuilt_connection=2 a_pending_after_idle=true conflicting_starts=0
+CASE T020.S06.LateReply: request_A<execute_A<old_closed<reply_A<await_receive<request_B<reply_B host_reply_B_own=true executions_A=1 old_reply_into_B=0 submitted_A_timeout=-3
+CASE T020.S06.Pending: accepted=1 running_after_idle=0 pending_a=true auto_retries=0
+CASE T020.S06.Fixture: fault_experiment_only=true direct_evidence=false
+CASE T020.S06.Running: run=8 decision_reason=9 state=RUNNING
+CASE T020.S06.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.card.events
+CASE T020.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06
+PASS: T020 case=S06 pair completed and verified

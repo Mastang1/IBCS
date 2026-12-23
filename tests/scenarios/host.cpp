@@ -11,6 +11,8 @@
  * Author:      IBCS Team
  * Description: Host-side scenario executable for WSL and board runs.
  * History:     2026-12-23  T018  initial loop scenario and CLI.
+ *              2026-12-23  T019  S01 single localization host fixture.
+ *              2026-12-23  T020  S03/S06 control host fixture.
  **********************************************************************/
 /*
  * Usage: ibcs_scenario_host CASE CTRL JOB RESULT PROFILE
@@ -22,6 +24,7 @@
 #include <iostream>
 #include <string>
 
+#include "control.hpp"
 #include "ibcs.h"
 #include "locate.hpp"
 #include "wire.hpp"
@@ -45,7 +48,7 @@ constexpr int IBCS_HOST_ARG_COUNT = 5;
 void printUsage()
 {
     std::cerr << "usage: ibcs_scenario_host CASE CTRL JOB RESULT PROFILE\n";
-    std::cerr << "  CASE: loop or S01\n";
+    std::cerr << "  CASE: loop, S01, S03 or S06\n";
 }
 
 /*
@@ -203,8 +206,10 @@ int main(int argc, char **argv)
     const std::string jobEndpoint = argv[3];
     const std::string resultEndpoint = argv[4];
     const std::string profilePath = argv[5];
-    if (((caseName != "loop") && (caseName != "S01")) || ctrlEndpoint.empty() ||
-        jobEndpoint.empty() || resultEndpoint.empty() || profilePath.empty())
+    if (((caseName != "loop") && (caseName != "S01") && (caseName != "S03") &&
+         (caseName != "S06")) ||
+        ctrlEndpoint.empty() || jobEndpoint.empty() || resultEndpoint.empty() ||
+        profilePath.empty())
     {
         printUsage();
         return IBCS_HOST_EXIT_USAGE;
@@ -232,6 +237,16 @@ int main(int argc, char **argv)
         }
         return ibcstest::runLocateHost(caseName, jobEndpoint, profilePath,
                                        profile);
+    }
+    if ((caseName == "S03") || (caseName == "S06"))
+    {
+        if (!ibcstest::validateControlProfile(profile, error))
+        {
+            std::cerr << "[scenario_host] " << error << "\n";
+            return IBCS_HOST_EXIT_FAIL;
+        }
+        return ibcstest::runControlHost(caseName, jobEndpoint, resultEndpoint,
+                                        profilePath, profile);
     }
     if (!ibcstest::validateLoopProfile(profile, error))
     {

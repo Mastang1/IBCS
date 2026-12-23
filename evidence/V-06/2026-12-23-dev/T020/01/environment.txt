@@ -1,0 +1,185 @@
+task: T020 启停、查询和未决操作
+timestamp_utc: 2026-12-23T14:09:07Z
+repo: /mnt/c/tangyapeng/wsl_workspace/ibcs
+git_head: b03a40632d6d04c04240afd6ae39329e78f1abc0
+git_head_subject: T019 单次定位及取帧反例
+branch: main
+working_tree: uncommitted T020 changes on top of base commit b03a406
+os: Ubuntu 22.04.5 LTS
+kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+--- toolchain ---
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+1.10.1
+Python 3.10.12
+git version 2.34.1
+clang-format version 14.0.6 (https://github.com/ssciwr/clang-format-wheel e79d44a98fc6eeb3e9751220e441da03812564c1)
+--- host deps prefix ---
+HOST_DEPS=/home/tangyp/ibcs-deps/host
+fixed versions: libzmq 4.3.5 (622fc6dde99ee172ebaa9c8628d85a7a1995a21d), cppzmq 4.10.0 (c94c20743ed7d4aa37835a5c46567ab0790d4acc), GTest 1.14.0 (f8d7d77c06936315286eb55f8de22cd23c188571)
+2b5829849037a3eed32decc072999f1701946d67941bd593b3c9f246ed236957  /home/tangyp/ibcs-deps/host/lib/libzmq.so.5.2.5
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  /home/tangyp/ibcs-deps/host/include/zmq.hpp
+f41bca5cfbe009a3416573570ea2e3f4a5294e9334de2a2d76638eec2211f3db  /home/tangyp/ibcs-deps/host/lib/libgtest.a
+--- changed/new source files sha256 ---
+637bed5b94e94155b48fd4d53b2844755c57c1f28ee456c2b583b16cd8dc2f73  CMakeLists.txt
+ffba89510638d271467f56934f5ec0d82ebf268fde335ddae36510b62b608740  AGENTS.md
+ae148e83aa13673d340db8bd904768d72d09696f158aaf4d5ff26ac5ef09d0ae  docs/build.md
+13e8e9908e67de7c1875796ab2ee555d7148540a148b2a60eeeb1f3aa19cd61f  docs/testing.md
+807b364408352dc2deccfd5c1fdb6d4160d6e2f42643ed215c8d5c28d84b2c69  docs/superpowers/handoffs/STATUS.md
+be8d971b981ce738a0d8a5447663c2841766cc5e581b7c2d249b31d5865eea5f  tests/scenarios/control.hpp
+33501161f2cff42789583a2007f8072736d73f01cd4ed5a0ca803c51e4ffee42  tests/scenarios/control.cpp
+77a9d63cd3f25fb42fecb71f7371cfb74fab8d3a5c3a18b07edc4d588f703bcd  tests/scenarios/host.cpp
+d50aaf1891ee32327222539348a4d5b1e54e71e001e1f35b48a509066c76bf2a  tests/scenarios/card.cpp
+d38239faab84b53e197858cad91a6c4f26893bec5f6399c25919a6e7d1f85507  tests/support/delay_peer.hpp
+d256da89893f226a07de7d43b6009e5188aee9fa7b7d22e14db6040c98d55dc4  tests/support/delay_peer.cpp
+73c36681fe2ce43765ee12d35545edb334e26ee65b2f2879b367b3e71fcc507a  tests/support/run_pair.py
+--- unchanged public/product files sha256 ---
+56139648937b458489ebfea97f531b90644c7d67f6a643ff63e2a16cb6fe2e1d  include/ibcs.h
+b0b97d4eac574ef3a4da50e3c1d4e04803fa064a06efbb5b6d19ac5c7ff70564  include/ibcs_config.h
+fc4b32bca49cfbee0048f867e9f26ccbd3d4f1011ab8481663cc222eff1fdfb8  src/api.cpp
+e1647c300a77822d84b468ee5919d8ed68f7d1706af1ce5a9c268977f971fef7  src/channel.cpp
+110bc66900ab1e4b501f04effcc9deeac9fdbbe55aae76d97e4ece885bc1c96e  src/channel.hpp
+49c3fdf2785fcf2197162a1e5717029fd096bce9de2b078c493c92ee943f96c0  src/config.hpp
+600441bb0cca91bdefed150b17a01e0511bc30b7208a32302d81216616547c1a  src/context.cpp
+d5928c8277a526325255bf8ee4988c6ba7cab09d1d0e3967903e6a4710da5085  src/context.hpp
+48b5ad878f1eab22d4fcd64da38d7ae1bc2840bd0f8090223a6e952d2f795fd7  src/deadline.cpp
+11a5162c1d1c4ccf87e99fee74ac4c19101b271ccfac8193a79f71995febab39  src/deadline.hpp
+150394e0974dcfb553d5cf0d61df4246ae268d6c75b5052f9dc4176fab7e1596  src/endpoint.cpp
+4d6e5c07d33f84a06501fb1f278510f7a8b9295c1e321171f6adf32cc912d11e  src/endpoint.hpp
+b7e2a9fd43bbbfb404c2167b6deebcc88fe4a5938bc002836707b36647e315e2  src/ibcs.map
+a1fc7e0fa182f0358962b065ad3798c6a75832c39259cc1ae4d589890f7fe927  src/transport.cpp
+cbd3c05c4ccf89894d622f6dd5a1efeda46ce3bee16075d95d7e1cdf7eb901f1  src/transport.hpp
+98caee0c6f4a8078a5935bda1f06654fc04cf99e3dc99f872e354941694432c5  cmake/IBCSConfig.cmake.in
+55f6dd507b92586131ec397f81257cb020b80ed4cd73a1830e08f6f4f1d2b538  scripts/verify.sh
+c1b5f28d24c4c2ced61d2bdc18b1c119a0e971bebd0ded4204f742e7ee6a1734  docs/requirements/03-verification.md
+--- built artifacts sha256 ---
+cdbb1ae6171b7c6eddb1cd9141b5a65f9529b58984ae3137a8e405563860963f  build/host/libibcs.so
+4a7f83271d9a1f0e63f4a2dd2ab9fb3d1148f03caf2f656e8ff97716597b667d  build/host/ibcs_scenario_host
+0f9496463b4e31dc3bc9a4a349fe5c02d731bfb972cbe42e02ef3cc0766e9e9a  build/host/ibcs_scenario_card
+50853c1f7b63c26663e5be9e9fb8fa5a702bb54e022f93b31a66cf9d7464a6a4  build/m38/libibcs.so
+--- libibcs exports ---
+00000000000024d9 T ibcsOpenChannel
+0000000000002529 T ibcsCloseChannel
+0000000000002569 T ibcsCallChannel
+000000000000263b T ibcsSendMessage
+00000000000026c5 T ibcsRecvMessage
+--- scenario host NEEDED/ldd ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+	linux-vdso.so.1 (0x0000707016918000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x00007070168bf000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000707016600000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000707016885000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000707016200000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x0000707016518000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x0000707016431000)
+	/lib64/ld-linux-x86-64.so.2 (0x000070701691a000)
+--- scenario card NEEDED/ldd ---
+ 0x0000000000000001 (NEEDED)             Shared library: [libibcs.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host]
+	linux-vdso.so.1 (0x0000797033eee000)
+	libibcs.so => /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/libibcs.so (0x0000797033e95000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000797033c00000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000797033e5b000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000797033800000)
+	libzmq.so.5 => /home/tangyp/ibcs-deps/host/lib/libzmq.so.5 (0x0000797033b18000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x0000797033a31000)
+	/lib64/ld-linux-x86-64.so.2 (0x0000797033ef0000)
+--- scenario GTest NEEDED grep count ---
+host_gtest_needed=0
+card_gtest_needed=0
+--- scenario source includes ---
+tests/scenarios/host.cpp:23:#include <cstdint>
+tests/scenarios/host.cpp:24:#include <iostream>
+tests/scenarios/host.cpp:25:#include <string>
+tests/scenarios/host.cpp:27:#include "control.hpp"
+tests/scenarios/host.cpp:28:#include "ibcs.h"
+tests/scenarios/host.cpp:29:#include "locate.hpp"
+tests/scenarios/host.cpp:30:#include "wire.hpp"
+tests/scenarios/card.cpp:23:#include <cstdint>
+tests/scenarios/card.cpp:24:#include <fstream>
+tests/scenarios/card.cpp:25:#include <iostream>
+tests/scenarios/card.cpp:26:#include <string>
+tests/scenarios/card.cpp:28:#include "control.hpp"
+tests/scenarios/card.cpp:29:#include "ibcs.h"
+tests/scenarios/card.cpp:30:#include "locate.hpp"
+tests/scenarios/card.cpp:31:#include "wire.hpp"
+tests/scenarios/control.hpp:18:#include <cstdint>
+tests/scenarios/control.hpp:19:#include <string>
+tests/scenarios/control.hpp:20:#include <vector>
+tests/scenarios/control.hpp:22:#include "wire.hpp"
+tests/scenarios/control.cpp:20:#include "control.hpp"
+tests/scenarios/control.cpp:22:#include <chrono>
+tests/scenarios/control.cpp:23:#include <cstddef>
+tests/scenarios/control.cpp:24:#include <cstdint>
+tests/scenarios/control.cpp:25:#include <fstream>
+tests/scenarios/control.cpp:26:#include <iostream>
+tests/scenarios/control.cpp:27:#include <mutex>
+tests/scenarios/control.cpp:28:#include <string>
+tests/scenarios/control.cpp:29:#include <thread>
+tests/scenarios/control.cpp:30:#include <utility>
+tests/scenarios/control.cpp:31:#include <vector>
+tests/scenarios/control.cpp:33:#include "ibcs.h"
+tests/scenarios/control.cpp:34:#include "support/delay_peer.hpp"
+tests/scenarios/locate.hpp:18:#include <cstdint>
+tests/scenarios/locate.hpp:19:#include <string>
+tests/scenarios/locate.hpp:20:#include <vector>
+tests/scenarios/locate.hpp:22:#include "wire.hpp"
+tests/scenarios/locate.cpp:20:#include "locate.hpp"
+tests/scenarios/locate.cpp:22:#include <cstddef>
+tests/scenarios/locate.cpp:23:#include <cstdint>
+tests/scenarios/locate.cpp:24:#include <fstream>
+tests/scenarios/locate.cpp:25:#include <iostream>
+tests/scenarios/locate.cpp:26:#include <string>
+tests/scenarios/locate.cpp:27:#include <utility>
+tests/scenarios/locate.cpp:28:#include <vector>
+tests/scenarios/locate.cpp:30:#include "ibcs.h"
+tests/scenarios/wire.hpp:18:#include <cstdint>
+tests/scenarios/wire.hpp:19:#include <fstream>
+tests/scenarios/wire.hpp:20:#include <string>
+tests/scenarios/wire.hpp:21:#include <vector>
+tests/scenarios/wire.hpp:23:#include "ibcs_config.h"
+tests/scenarios/wire.cpp:15:#include "wire.hpp"
+tests/scenarios/wire.cpp:17:#include <unistd.h>
+tests/scenarios/wire.cpp:19:#include <chrono>
+tests/scenarios/wire.cpp:20:#include <cstddef>
+tests/scenarios/wire.cpp:21:#include <cstdint>
+tests/scenarios/wire.cpp:22:#include <fstream>
+tests/scenarios/wire.cpp:23:#include <limits>
+tests/scenarios/wire.cpp:24:#include <string>
+tests/scenarios/wire.cpp:25:#include <utility>
+tests/support/delay_peer.hpp:19:#include <cstdint>
+tests/support/delay_peer.hpp:20:#include <memory>
+tests/support/delay_peer.hpp:21:#include <string>
+tests/support/delay_peer.hpp:22:#include <vector>
+tests/support/delay_peer.cpp:16:#include "delay_peer.hpp"
+tests/support/delay_peer.cpp:18:#include <arpa/inet.h>
+tests/support/delay_peer.cpp:19:#include <fcntl.h>
+tests/support/delay_peer.cpp:20:#include <netinet/in.h>
+tests/support/delay_peer.cpp:21:#include <poll.h>
+tests/support/delay_peer.cpp:22:#include <sys/socket.h>
+tests/support/delay_peer.cpp:23:#include <unistd.h>
+tests/support/delay_peer.cpp:25:#include <array>
+tests/support/delay_peer.cpp:26:#include <atomic>
+tests/support/delay_peer.cpp:27:#include <cerrno>
+tests/support/delay_peer.cpp:28:#include <chrono>
+tests/support/delay_peer.cpp:29:#include <condition_variable>
+tests/support/delay_peer.cpp:30:#include <cstddef>
+tests/support/delay_peer.cpp:31:#include <cstdint>
+tests/support/delay_peer.cpp:32:#include <cstring>
+tests/support/delay_peer.cpp:33:#include <exception>
+tests/support/delay_peer.cpp:34:#include <mutex>
+tests/support/delay_peer.cpp:35:#include <new>
+tests/support/delay_peer.cpp:36:#include <string>
+tests/support/delay_peer.cpp:37:#include <thread>
+tests/support/delay_peer.cpp:38:#include <utility>
+tests/support/delay_peer.cpp:39:#include <vector>
+--- scenario forbidden include grep count ---
+0

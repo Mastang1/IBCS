@@ -1,0 +1,2 @@
+[scenario_card] ready case=S06 job=tcp://127.0.0.1:48213 result=tcp://127.0.0.1:54137
+[scenario_card] S06 ok requests=9

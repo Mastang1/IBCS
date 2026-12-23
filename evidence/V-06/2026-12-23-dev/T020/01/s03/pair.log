@@ -1,0 +1,11 @@
+CASE T020.Ports: ctrl=tcp://127.0.0.1:32933 job=tcp://127.0.0.1:52597 result=tcp://127.0.0.1:36989 attempts=1
+CASE T020.Processes: case=S03 card_pid=306586 card_exit=0 host_pid=306589 host_exit=0 ready_before_host=true
+CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=20 conflict_seq=21
+CASE T020.S03.Immediate: start_run=1 query_run=1 stop_idle=true adopted=1/101
+CASE T020.S03.Async: accepted=1 running_after_accept=0 resolved_run=7 pending_a=false
+CASE T020.S03.Reject: call_status=0 result=2 running=0 adopted_run=8 start_failure=true
+CASE T020.S03.Stopping: stop_result=1 query_state=STOPPING old_obs=7/703 old_rejected=true adopted=8/801
+CASE T020.S03.Timeout: call_status=-3 result_unknown=true start_failure=false card_run=9 query_run=9 resolved=true
+CASE T020.S03.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.card.events
+CASE T020.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03
+PASS: T020 case=S03 pair completed and verified

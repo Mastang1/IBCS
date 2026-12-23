@@ -1,0 +1,264 @@
+# command: cmake --build build/host --target ibcs_scenario_host ibcs_scenario_card
+ninja: no work to do.
+_build_pair_exit=0
+# command: check_case T020 (build, ctest -N -R '^T020$', ctest -V -R '^T020$' --output-on-failure)
+_check_build_exit=0
+ninja: no work to do.
+Total Tests: 1
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 19
+    Start 19: T020
+
+19: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/support/run_pair.py" "--bin-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host" "--case" "S03" "--case" "S06"
+19: Test timeout computed to be: 120
+19: CASE T020.Ports: ctrl=tcp://127.0.0.1:41531 job=tcp://127.0.0.1:35851 result=tcp://127.0.0.1:42435 attempts=1
+19: CASE T020.Processes: case=S03 card_pid=306491 card_exit=0 host_pid=306494 host_exit=0 ready_before_host=true
+19: CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=20 conflict_seq=21
+19: CASE T020.S03.Immediate: start_run=1 query_run=1 stop_idle=true adopted=1/101
+19: CASE T020.S03.Async: accepted=1 running_after_accept=0 resolved_run=7 pending_a=false
+19: CASE T020.S03.Reject: call_status=0 result=2 running=0 adopted_run=8 start_failure=true
+19: CASE T020.S03.Stopping: stop_result=1 query_state=STOPPING old_obs=7/703 old_rejected=true adopted=8/801
+19: CASE T020.S03.Timeout: call_status=-3 result_unknown=true start_failure=false card_run=9 query_run=9 resolved=true
+19: CASE T020.S03.Events: host=/tmp/ibcs-pair-S03-S06-qd6skfs7/S03/profile.txt.host.events card=/tmp/ibcs-pair-S03-S06-qd6skfs7/S03/profile.txt.card.events
+19: PASS: T020 case=S03 pair completed and verified
+19: CASE T020.Ports: ctrl=tcp://127.0.0.1:40373 job=tcp://127.0.0.1:49595 result=tcp://127.0.0.1:33643 attempts=1
+19: CASE T020.Processes: case=S06 card_pid=306497 card_exit=0 host_pid=306500 host_exit=0 ready_before_host=true
+19: CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=1 conflict_seq=2
+19: CASE T020.S06.LateRequest: buffered_A<request_B<reply_B<request_A<execute_A<reply_A reply_B_idle=true host_reply_B_own=true executions_A=1 rebuilt_connection=2 a_pending_after_idle=true conflicting_starts=0
+19: CASE T020.S06.LateReply: request_A<execute_A<old_closed<reply_A<await_receive<request_B<reply_B host_reply_B_own=true executions_A=1 old_reply_into_B=0 submitted_A_timeout=-3
+19: CASE T020.S06.Pending: accepted=1 running_after_idle=0 pending_a=true auto_retries=0
+19: CASE T020.S06.Fixture: fault_experiment_only=true direct_evidence=false
+19: CASE T020.S06.Running: run=8 decision_reason=9 state=RUNNING
+19: CASE T020.S06.Events: host=/tmp/ibcs-pair-S03-S06-qd6skfs7/S06/profile.txt.host.events card=/tmp/ibcs-pair-S03-S06-qd6skfs7/S06/profile.txt.card.events
+19: PASS: T020 case=S06 pair completed and verified
+1/1 Test #19: T020 .............................   Passed    1.73 sec
+
+The following tests passed:
+	T020
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   1.76 sec
+_check_case_T020_exit=0
+# command: python3 tests/support/run_pair.py --bin-dir build/host --case S03
+CASE T020.Ports: ctrl=tcp://127.0.0.1:36379 job=tcp://127.0.0.1:58415 result=tcp://127.0.0.1:45061 attempts=1
+CASE T020.Processes: case=S03 card_pid=306508 card_exit=0 host_pid=306511 host_exit=0 ready_before_host=true
+CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=20 conflict_seq=21
+CASE T020.S03.Immediate: start_run=1 query_run=1 stop_idle=true adopted=1/101
+CASE T020.S03.Async: accepted=1 running_after_accept=0 resolved_run=7 pending_a=false
+CASE T020.S03.Reject: call_status=0 result=2 running=0 adopted_run=8 start_failure=true
+CASE T020.S03.Stopping: stop_result=1 query_state=STOPPING old_obs=7/703 old_rejected=true adopted=8/801
+CASE T020.S03.Timeout: call_status=-3 result_unknown=true start_failure=false card_run=9 query_run=9 resolved=true
+CASE T020.S03.Events: host=/tmp/ibcs-pair-S03-y5iyngm1/profile.txt.host.events card=/tmp/ibcs-pair-S03-y5iyngm1/profile.txt.card.events
+PASS: T020 case=S03 pair completed and verified
+_pair_S03_exit=0
+# command: python3 tests/support/run_pair.py --bin-dir build/host --case S06
+CASE T020.Ports: ctrl=tcp://127.0.0.1:50213 job=tcp://127.0.0.1:56535 result=tcp://127.0.0.1:47857 attempts=1
+CASE T020.Processes: case=S06 card_pid=306515 card_exit=0 host_pid=306518 host_exit=0 ready_before_host=true
+CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=1 conflict_seq=2
+CASE T020.S06.LateRequest: buffered_A<request_B<reply_B<request_A<execute_A<reply_A reply_B_idle=true host_reply_B_own=true executions_A=1 rebuilt_connection=2 a_pending_after_idle=true conflicting_starts=0
+CASE T020.S06.LateReply: request_A<execute_A<old_closed<reply_A<await_receive<request_B<reply_B host_reply_B_own=true executions_A=1 old_reply_into_B=0 submitted_A_timeout=-3
+CASE T020.S06.Pending: accepted=1 running_after_idle=0 pending_a=true auto_retries=0
+CASE T020.S06.Fixture: fault_experiment_only=true direct_evidence=false
+CASE T020.S06.Running: run=8 decision_reason=9 state=RUNNING
+CASE T020.S06.Events: host=/tmp/ibcs-pair-S06-vcd7ldse/profile.txt.host.events card=/tmp/ibcs-pair-S06-vcd7ldse/profile.txt.card.events
+PASS: T020 case=S06 pair completed and verified
+_pair_S06_exit=0
+# stability run 1: pair S03 / pair S06
+_stability_S03_1_exit=0
+PASS: T020 case=S03 pair completed and verified
+_stability_S06_1_exit=0
+PASS: T020 case=S06 pair completed and verified
+# stability run 2: pair S03 / pair S06
+_stability_S03_2_exit=0
+PASS: T020 case=S03 pair completed and verified
+_stability_S06_2_exit=0
+PASS: T020 case=S06 pair completed and verified
+# stability run 3: pair S03 / pair S06
+_stability_S03_3_exit=0
+PASS: T020 case=S03 pair completed and verified
+_stability_S06_3_exit=0
+PASS: T020 case=S06 pair completed and verified
+# command: python3 tests/support/run_pair.py --bin-dir build/host --case S03 --artifacts-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03
+_pair_S03_artifacts_exit=0
+CASE T020.Ports: ctrl=tcp://127.0.0.1:32933 job=tcp://127.0.0.1:52597 result=tcp://127.0.0.1:36989 attempts=1
+CASE T020.Processes: case=S03 card_pid=306586 card_exit=0 host_pid=306589 host_exit=0 ready_before_host=true
+CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=20 conflict_seq=21
+CASE T020.S03.Immediate: start_run=1 query_run=1 stop_idle=true adopted=1/101
+CASE T020.S03.Async: accepted=1 running_after_accept=0 resolved_run=7 pending_a=false
+CASE T020.S03.Reject: call_status=0 result=2 running=0 adopted_run=8 start_failure=true
+CASE T020.S03.Stopping: stop_result=1 query_state=STOPPING old_obs=7/703 old_rejected=true adopted=8/801
+CASE T020.S03.Timeout: call_status=-3 result_unknown=true start_failure=false card_run=9 query_run=9 resolved=true
+CASE T020.S03.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03/profile.txt.card.events
+CASE T020.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s03
+PASS: T020 case=S03 pair completed and verified
+# command: python3 tests/support/run_pair.py --bin-dir build/host --case S06 --artifacts-dir /mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06
+_pair_S06_artifacts_exit=0
+CASE T020.Ports: ctrl=tcp://127.0.0.1:40457 job=tcp://127.0.0.1:48213 result=tcp://127.0.0.1:54137 attempts=1
+CASE T020.Processes: case=S06 card_pid=306594 card_exit=0 host_pid=306597 host_exit=0 ready_before_host=true
+CASE T020.Control.Pending: accepted=1 running=0 pending_a=true conflicting_starts=0 idle_query_seq=1 conflict_seq=2
+CASE T020.S06.LateRequest: buffered_A<request_B<reply_B<request_A<execute_A<reply_A reply_B_idle=true host_reply_B_own=true executions_A=1 rebuilt_connection=2 a_pending_after_idle=true conflicting_starts=0
+CASE T020.S06.LateReply: request_A<execute_A<old_closed<reply_A<await_receive<request_B<reply_B host_reply_B_own=true executions_A=1 old_reply_into_B=0 submitted_A_timeout=-3
+CASE T020.S06.Pending: accepted=1 running_after_idle=0 pending_a=true auto_retries=0
+CASE T020.S06.Fixture: fault_experiment_only=true direct_evidence=false
+CASE T020.S06.Running: run=8 decision_reason=9 state=RUNNING
+CASE T020.S06.Events: host=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.host.events card=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06/profile.txt.card.events
+CASE T020.Artifacts: dir=/mnt/c/tangyapeng/wsl_workspace/ibcs/evidence/V-06/2026-12-23-dev/T020/01/s06
+PASS: T020 case=S06 pair completed and verified
+_timeline_S03_exit=0
+_timeline_S06_exit=0
+# command: ctest -R '^T020$' --repeat until-fail:5
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+    Start 19: T020
+    Test #19: T020 .............................   Passed    1.77 sec
+    Start 19: T020
+    Test #19: T020 .............................   Passed    1.71 sec
+    Start 19: T020
+    Test #19: T020 .............................   Passed    1.74 sec
+    Start 19: T020
+    Test #19: T020 .............................   Passed    1.79 sec
+    Start 19: T020
+1/1 Test #19: T020 .............................   Passed    1.72 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   8.80 sec
+_repeat_T020_exit=0
+# command: regress_host (cmake --build build/host; ctest -N; ctest --output-on-failure)
+_regress_build_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+  Test  #1: T001
+  Test  #2: T002
+  Test  #3: T003
+  Test  #4: T004
+  Test  #5: T005
+  Test  #6: T006
+  Test  #7: T007
+  Test  #8: T008
+  Test  #9: T009
+  Test #10: T010
+  Test #11: T011
+  Test #12: T012
+  Test #13: T014
+  Test #14: T015
+  Test #15: T016
+  Test #16: T017
+  Test #17: T018
+  Test #18: T019
+  Test #19: T020
+  Test #20: T013
+
+Total Tests: 20
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+      Start  1: T001
+ 1/20 Test  #1: T001 .............................   Passed    4.68 sec
+      Start  2: T002
+ 2/20 Test  #2: T002 .............................   Passed   15.70 sec
+      Start  3: T003
+ 3/20 Test  #3: T003 .............................   Passed    0.02 sec
+      Start  4: T004
+ 4/20 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/20 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/20 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/20 Test  #7: T007 .............................   Passed    0.02 sec
+      Start  8: T008
+ 8/20 Test  #8: T008 .............................   Passed    0.05 sec
+      Start  9: T009
+ 9/20 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/20 Test #10: T010 .............................   Passed    0.14 sec
+      Start 11: T011
+11/20 Test #11: T011 .............................   Passed   15.49 sec
+      Start 12: T012
+12/20 Test #12: T012 .............................   Passed    0.49 sec
+      Start 13: T014
+13/20 Test #13: T014 .............................   Passed    0.24 sec
+      Start 14: T015
+14/20 Test #14: T015 .............................   Passed    1.14 sec
+      Start 15: T016
+15/20 Test #15: T016 .............................   Passed    1.99 sec
+      Start 16: T017
+16/20 Test #16: T017 .............................   Passed    0.07 sec
+      Start 17: T018
+17/20 Test #17: T018 .............................   Passed    0.20 sec
+      Start 18: T019
+18/20 Test #18: T019 .............................   Passed    0.15 sec
+      Start 19: T020
+19/20 Test #19: T020 .............................   Passed    1.78 sec
+      Start 20: T013
+20/20 Test #20: T013 .............................   Passed    3.38 sec
+
+100% tests passed, 0 tests failed out of 20
+
+Total Test time (real) =  46.03 sec
+_regress_host_exit=0
+# command: configure/build/run build/m38 (only T013)
+_m38_configure_exit=0
+_m38_build_exit=0
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+  Test #1: T013
+
+Total Tests: 1
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: T013
+
+1: Test command: /home/tangyp/bin/python "/mnt/c/tangyapeng/wsl_workspace/ibcs/tests/contract/small_limit.py" "--build-dir" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38" "--binary" "/mnt/c/tangyapeng/wsl_workspace/ibcs/build/m38/ibcs_integration_tests"
+1: Test timeout computed to be: 180
+1: CASE T013.BuildLimit: IBCS_MAX_MESSAGE_BYTES=38 已作用于产品、Frame 测试与独立 peer 边界
+1: CASE T013.TestNames: 7 个 Frame 用例名与数量匹配（最小限额树）
+1: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+1: Note: Google Test filter = Frame.*
+1: [==========] Running 7 tests from 1 test suite.
+1: [----------] Global test environment set-up.
+1: [----------] 7 tests from Frame
+1: [ RUN      ] Frame.MoreFirst
+1: [       OK ] Frame.MoreFirst (403 ms)
+1: [ RUN      ] Frame.PartialFirstWait
+1: [       OK ] Frame.PartialFirstWait (311 ms)
+1: [ RUN      ] Frame.StreamSizes
+1: [       OK ] Frame.StreamSizes (685 ms)
+1: [ RUN      ] Frame.RpcClientSizes
+1: [       OK ] Frame.RpcClientSizes (635 ms)
+1: [ RUN      ] Frame.RpcServerSizes
+1: [       OK ] Frame.RpcServerSizes (524 ms)
+1: [ RUN      ] Frame.TooSmallConsumes
+1: [       OK ] Frame.TooSmallConsumes (359 ms)
+1: [ RUN      ] Frame.MinimumHandshake
+1: [       OK ] Frame.MinimumHandshake (408 ms)
+1: [----------] 7 tests from Frame (3328 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 7 tests from 1 test suite ran. (3328 ms total)
+1: [  PASSED  ] 7 tests.
+1: 
+1: CASE T013.Execution: exit=0，执行 7 个、通过 7 个、失败 0 个、跳过 0 个、禁用 0 个
+1/1 Test #1: T013 .............................   Passed    3.45 sec
+
+The following tests passed:
+	T013
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.48 sec
+_m38_T013_exit=0
+_m38_scenario_target_refs=0
