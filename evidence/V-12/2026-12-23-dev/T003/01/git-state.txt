@@ -1,0 +1,24 @@
+task: T003 端点解析与复制
+timestamp_utc: 2026-12-23T07:18:29Z
+command: git rev-parse HEAD
+9f0beb8c6de9c2409dc7451c1392c79cea8abe8c
+command: git status --short
+ M AGENTS.md
+ M CMakeLists.txt
+ M docs/build.md
+ M docs/superpowers/handoffs/STATUS.md
+ M docs/testing.md
+?? evidence/V-02/
+?? evidence/V-12/2026-12-23-dev/T003/
+?? evidence/V-18/2026-12-23-dev/T003/
+?? src/endpoint.cpp
+?? src/endpoint.hpp
+?? tests/unit/endpoint.cpp
+command: git diff --stat
+ AGENTS.md                           |  4 ++--
+ CMakeLists.txt                      | 26 ++++++++++++++++++++++++++
+ docs/build.md                       |  9 +++++----
+ docs/superpowers/handoffs/STATUS.md | 21 +++++++++++++++------
+ docs/testing.md                     | 11 ++++++-----
+ 5 files changed, 54 insertions(+), 17 deletions(-)
+note: working tree uncommitted; base commit 9f0beb8c6de9c2409dc7451c1392c79cea8abe8c

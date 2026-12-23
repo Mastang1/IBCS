@@ -1,0 +1,56 @@
+task: T003 端点解析与复制
+timestamp_utc: 2026-12-23T07:18:01Z
+command: ./scripts/verify.sh --self-test
+PASS: 基线仓库通过
+PASS: 未知参数返回 1
+PASS: 缺少必需文档
+PASS: 必需文档为空
+PASS: AGENTS.md 100 行通过
+PASS: AGENTS.md 101 行失败
+PASS: CLAUDE.md 多一行失败
+PASS: CLAUDE.md 引用错误失败
+PASS: Cursor 规则缺少 alwaysApply 失败
+PASS: Cursor 规则引用错误失败
+PASS: 计划 + 仅草稿规格失败
+PASS: 计划 + 批准规格通过
+PASS: 正文示例 status: approved 不计
+PASS: 计划 + superseded 规格失败
+PASS: 计划 + 重复 status 字段失败
+PASS: 计划 + 两份规格其一批准通过
+PASS: 无计划时草稿规格通过
+PASS: 设计文档缺少 date 元数据失败
+PASS: 设计文档缺少 status 元数据失败
+PASS: 设计文档 status 非法值失败
+PASS: 设计文档重复 status 失败
+PASS: 设计文档含下一步章节失败
+PASS: 设计文档含任务清单失败
+PASS: 设计文档含评审要点章节失败
+PASS: 设计文档普通后续用语通过
+PASS: 设计文档代码块内示例不误报
+PASS: 自写 C++ 源码洁净通过
+PASS: 自写 C++ 源码格式合规通过
+PASS: 编码规范机检通过
+PASS: 自写 C++ 源码格式不合规失败
+PASS: 编码规范行宽超过 80 失败
+PASS: 编码规范禁止直接 printf 失败
+PASS: 编码规范禁止 union 失败
+PASS: 编码规范 C 文件禁止 // 注释失败
+PASS: 设计文档 C++ 代码块格式合规通过
+PASS: 设计文档 C++ 代码块格式不合规失败
+PASS: 缺少 clang-format 返回 2
+PASS: 自写 C++ 源码含 TAB 失败
+PASS: 保留宏名 __ 前缀失败
+PASS: 保留宏名 _ 加大写字母失败
+PASS: 普通宏名 _小写 通过
+PASS: refs/ 目录排除
+PASS: build/ 目录排除
+PASS: third_party/ 目录排除
+PASS: 生成代码文件排除
+PASS: 原文档副本（无产品构建）通过
+PASS: 产品构建缺依赖返回 2
+PASS: 产品构建未注册测试失败
+PASS: 产品构建跳过用例失败
+PASS: 产品构建测试全部通过
+自测结果: 50 / 50 通过
+SELF-TEST PASS: 验证脚本结构与行为符合预期
+self_test_exit=0

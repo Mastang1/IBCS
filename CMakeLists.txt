@@ -164,12 +164,32 @@ function(ibcs_enable_project_warnings target)
   endif()
 endfunction()
 
+# M2-M6 内部实现静态库：PIC、默认隐藏符号，仅由测试与共享库私有链接。
+add_library(ibcs_core STATIC src/endpoint.cpp)
+set_target_properties(ibcs_core PROPERTIES
+                      POSITION_INDEPENDENT_CODE ON
+                      CXX_VISIBILITY_PRESET hidden
+                      VISIBILITY_INLINES_HIDDEN ON)
+target_include_directories(ibcs_core PRIVATE
+                           ${CMAKE_CURRENT_SOURCE_DIR}/src
+                           ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_definitions(ibcs_core PRIVATE ${IBCS_CONFIG_DEFINITIONS})
+ibcs_enable_project_warnings(ibcs_core)
+
 if(IBCS_BUILD_TESTS)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
   add_executable(ibcs_peer tests/tools/deps.cpp)
   target_link_libraries(ibcs_peer PRIVATE cppzmq)
   ibcs_enable_project_warnings(ibcs_peer)
+
+  add_executable(ibcs_unit_tests tests/unit/endpoint.cpp)
+  target_include_directories(ibcs_unit_tests PRIVATE
+                             ${CMAKE_CURRENT_SOURCE_DIR}/src
+                             ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_link_libraries(ibcs_unit_tests PRIVATE ibcs_core GTest::gtest_main)
+  target_compile_definitions(ibcs_unit_tests PRIVATE ${IBCS_CONFIG_DEFINITIONS})
+  ibcs_enable_project_warnings(ibcs_unit_tests)
 
   enable_testing()
   add_test(
@@ -201,4 +221,10 @@ if(IBCS_BUILD_TESTS)
             --cc "${CMAKE_C_COMPILER}"
             --cxx "${CMAKE_CXX_COMPILER}")
   set_tests_properties(T002 PROPERTIES TIMEOUT 300)
+
+  add_test(
+    NAME T003
+    COMMAND $<TARGET_FILE:ibcs_unit_tests>
+            --gtest_filter=IBCS_ENDPOINT_T.*)
+  set_tests_properties(T003 PROPERTIES TIMEOUT 120)
 endif()

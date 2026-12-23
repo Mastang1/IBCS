@@ -1,0 +1,29 @@
+task: T003 端点解析与复制
+timestamp_utc: 2026-12-23T07:16:05Z
+## ibcs_core compile command (default host build)
+/usr/bin/c++  -I/mnt/c/tangyapeng/wsl_workspace/ibcs/src -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -g -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o -MF CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o.d -o CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/src/endpoint.cpp
+: && /usr/bin/cmake -E rm -f libibcs_core.a && /usr/bin/ar qc libibcs_core.a  CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o && /usr/bin/ranlib libibcs_core.a && :
+## ibcs_unit_tests compile and link commands (default host build)
+/usr/bin/c++  -I/mnt/c/tangyapeng/wsl_workspace/ibcs/src -I/mnt/c/tangyapeng/wsl_workspace/ibcs/include -isystem /home/tangyp/ibcs-deps/host/include -g -Wall -Wextra -Wpedantic -Werror -std=c++17 -MD -MT CMakeFiles/ibcs_unit_tests.dir/tests/unit/endpoint.cpp.o -MF CMakeFiles/ibcs_unit_tests.dir/tests/unit/endpoint.cpp.o.d -o CMakeFiles/ibcs_unit_tests.dir/tests/unit/endpoint.cpp.o -c /mnt/c/tangyapeng/wsl_workspace/ibcs/tests/unit/endpoint.cpp
+: && /usr/bin/c++ -g  CMakeFiles/ibcs_unit_tests.dir/tests/unit/endpoint.cpp.o -o ibcs_unit_tests  libibcs_core.a  /home/tangyp/ibcs-deps/host/lib/libgtest_main.a  /home/tangyp/ibcs-deps/host/lib/libgtest.a && :
+## archive members
+endpoint.cpp.o
+## object symbol visibility
+    14: 0000000000000000    39 FUNC    LOCAL  DEFAULT    1 _ZN12_GLOBAL__N_112isAsciiDigitEc
+    15: 0000000000000027   472 FUNC    LOCAL  DEFAULT    1 _ZN12_GLOBAL__N_112parseSegmentEPKcjRjS2_
+    16: 00000000000001ff   338 FUNC    LOCAL  DEFAULT    1 _ZN12_GLOBAL__N_19parsePortEPKcjRj
+    22: 0000000000000351   565 FUNC    GLOBAL HIDDEN     1 _ZN4ibcs8internal13parseEndpointEPKcRNS0_15IBCS_ENDPOINT_TE
+## override build config propagation
+ibcs_core compile definitions:
+-DIBCS_DEFAULT_TIMEOUT_MS=0
+-DIBCS_MAX_MESSAGE_BYTES=38
+-DIBCS_RCVHWM=2
+-DIBCS_RESULT_PREFER_LATEST=0
+-DIBCS_SNDHWM=1
+ibcs_unit_tests compile definitions:
+-DIBCS_DEFAULT_TIMEOUT_MS=0
+-DIBCS_MAX_MESSAGE_BYTES=38
+-DIBCS_RCVHWM=2
+-DIBCS_RESULT_PREFER_LATEST=0
+-DIBCS_SNDHWM=1
+core_inspect_exit=0
