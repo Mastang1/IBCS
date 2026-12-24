@@ -18,7 +18,8 @@ OUTPUT = {
 
 
 def check_layout(root, source):
-    copies = {"CMakeLists.txt", "docs/api-reference.md", "docs/quick-start.md"}
+    copies = {"CMakeLists.txt", "docs/api-reference.md", "docs/quick-start.md",
+              "docs/integration-manual.md"}
     copies.update("examples/" + name + ".c" for name in OUTPUT)
     files = set(relative_files(root))
     package = "lib/cmake/IBCS/"
@@ -34,7 +35,7 @@ def check_layout(root, source):
         base = source if name in headers else source / "sdk"
         if (root / name).read_bytes() != (base / name).read_bytes():
             raise RuntimeError(f"incorrect copy: {name}")
-    print("PASS: 13 SDK files, public headers, examples and manuals match")
+    print(f"PASS: {len(files)} SDK files, public headers, examples and manuals match")
 
 
 def run_pair(binary, first, second, env):

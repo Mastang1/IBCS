@@ -1,6 +1,6 @@
 # IBCS V3 接口与错误处理
 
-从[快速接入](quick-start.md)运行示例。编译请使用同一套 `ibcs.h`、`ibcs_config.h` 和 `libibcs_v3.so`。SDK 根目录的 `include` 由安装生成。在源码仓库中，两个头文件位于仓库根目录的 `include`。
+从[快速接入](quick-start.md)运行示例。跨板架构、线程归属及各模式的执行序列见[集成技术手册](integration-manual.md)。编译请使用同一套 `ibcs.h`、`ibcs_config.h` 和 `libibcs_v3.so`。SDK 根目录的 `include` 由安装生成。在源码仓库中，两个头文件位于仓库根目录的 `include`。
 
 ## 选择角色与调用顺序
 

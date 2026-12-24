@@ -242,6 +242,7 @@ install(FILES sdk/examples/rpc_client.c sdk/examples/rpc_server.c
               sdk/examples/stream_tx.c sdk/examples/stream_rx.c
         DESTINATION examples COMPONENT SDK EXCLUDE_FROM_ALL)
 install(FILES sdk/docs/quick-start.md sdk/docs/api-reference.md
+              sdk/docs/integration-manual.md
         DESTINATION docs COMPONENT SDK EXCLUDE_FROM_ALL)
 
 if(IBCS_BUILD_TESTS)

@@ -4,7 +4,7 @@
 
 ## 生成 Linux 主机 SDK
 
-[快速接入](../sdk/docs/quick-start.md)和[接口手册](../sdk/docs/api-reference.md)随完整包一起交付。按下文准备主机依赖后，在仓库根目录构建默认宏的 Release 库。需要 Python 3、CMake、Ninja 以及主机依赖前缀。
+[快速接入](../sdk/docs/quick-start.md)、[接口手册](../sdk/docs/api-reference.md)和[集成技术手册](../sdk/docs/integration-manual.md)随完整包一起交付。按下文准备主机依赖后，在仓库根目录构建默认宏的 Release 库。需要 Python 3、CMake、Ninja 以及主机依赖前缀。
 
 ~~~sh
 cmake -S . -B build/sdk-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -13,7 +13,7 @@ cmake --build build/sdk-release
 python3 scripts/package_sdk.py build/sdk-release build/ibcs-sdk.tar.gz
 ~~~
 
-脚本先在空前缀执行默认安装，再以同一前缀安装 `--component SDK` 补充文件。单独指定组件只安装补充文件。完整包根目录为 `ibcs-sdk/`，内含默认安装的两个头、动态库和 CMake 包，以及四个 C 示例、两份手册和独立的 CMake 工程。默认 `cmake --install` 的精简布局不变。组件不捆绑 libzmq、工具链或第三方源代码。归档由本次构建决定架构，不得将 x86_64 主机库装上 A53。
+脚本先在空前缀执行默认安装，再以同一前缀安装 `--component SDK` 补充文件。单独指定组件只安装补充文件。完整包根目录为 `ibcs-sdk/`，内含默认安装的两个头、动态库和 CMake 包，以及四个 C 示例、三份手册和独立的 CMake 工程。默认 `cmake --install` 的精简布局不变。组件不捆绑 libzmq、工具链或第三方源代码。归档由本次构建决定架构，不得将 x86_64 主机库装上 A53。
 
 需要保留通过集成验证的包时，可将最后一条命令替换为以下命令。它使用同一打包脚本，并在检查通过后保存实际测试的归档。
 
