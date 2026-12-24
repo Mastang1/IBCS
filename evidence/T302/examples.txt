@@ -1,0 +1,24 @@
+rpc_client: echo verified (41 00 FF 42)
+rpc_server: echo submitted
+stream_rx: 3 frames verified (0, 1, 2)
+stream_tx: 3 frames submitted
+invalid URI rejected
+12 repeated RPC and stream pairs passed on localhost.
+First regression: T021 S05 failed once (control=0 receive=1). No source change.
+Internal ctest changing into directory: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+    Start 22: T021
+    Test #22: T021 .............................   Passed    0.67 sec
+    Start 22: T021
+    Test #22: T021 .............................   Passed    0.68 sec
+    Start 22: T021
+    Test #22: T021 .............................   Passed    0.69 sec
+    Start 22: T021
+    Test #22: T021 .............................   Passed    0.69 sec
+    Start 22: T021
+1/1 Test #22: T021 .............................   Passed    0.66 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.44 sec
+Subsequent full regression: see verify.txt. Cause unconfirmed.
