@@ -26,8 +26,8 @@
 ## 当前应用
 
 - B05 需求基线见[需求基线入口](requirements/README.md)，由 `check.py` 校验追溯一致性。
-- 六份设计文档（01–06）位于 `docs/superpowers/specs/`，顶部元数据为 `status: approved`（用户 2026-12-23 批准，批准日期与范围见 [STATUS.md](superpowers/handoffs/STATUS.md)）。用户已选择[方案 A](adr/0004-channel-contract-and-boundaries.md)，第二轮决定见 [ADR-0005](adr/0005-observation-and-recovery.md)。设计已可进入实施计划编写。
-- [IBCS 实施计划 v1.0](superpowers/plans/2026-12-23-ibcs-implementation.md) 已按获批设计编写，经 P2 复核后由用户 2026-12-23 批准（范围 T001–T036）。审批范围以 [STATUS.md](superpowers/handoffs/STATUS.md) 为准。
+- 六份设计文档（01–06）位于 `docs/superpowers/specs/`，顶部元数据为 `status: approved`（用户 2026-12-23 批准；2026-12-24 按用户 B07 指示并入 Stream 队列策略，批准日期与范围见 [STATUS.md](superpowers/handoffs/STATUS.md)）。用户已选择[方案 A](adr/0004-channel-contract-and-boundaries.md)，第二轮决定见 [ADR-0005](adr/0005-observation-and-recovery.md)，B07 Stream 队列选择见 [ADR-0006](adr/0006-stream-queue-policy.md)。
+- [IBCS Stream 队列增强实施计划 v1.0](superpowers/plans/2026-12-24-ibcs-stream-queue.md) 经用户 2026-12-24 直接指示执行（范围 T101–T108）；旧 T001–T036 计划已按用户指示删除，历史见 [STATUS.md](superpowers/handoffs/STATUS.md)。
 
 ## 校验边界
 

@@ -25,7 +25,20 @@ def ids(field):
 
 def rows(doc, prefix, size, header):
     data = {}
+    fence = None
     for n, line in enumerate(doc.splitlines(), 1):
+        stripped = line.lstrip()
+        if fence is None:
+            if stripped.startswith("~~~"):
+                fence = "~~~"
+                continue
+            if stripped.startswith("```"):
+                fence = "```"
+                continue
+        else:
+            if stripped.startswith(fence):
+                fence = None
+            continue
         if not line.startswith("|"):
             continue
         fields = [x.strip() for x in line.strip("|").split("|")]

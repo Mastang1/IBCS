@@ -4,17 +4,18 @@
 断言：
 - 向全新前缀安装后，前缀只含公开头 ibcs.h、ibcs_config.h、共享库 libibcs.so
   与 IBCS CMake 包配置；不得含内部头、ibcs_core、shim 或 GTest。
-- nm -D --defined-only 的导出集合恰为五个公开符号：ibcsOpenChannel、
-  ibcsCloseChannel、ibcsCallChannel、ibcsSendMessage、ibcsRecvMessage；
+- nm -D --defined-only 的导出集合恰为六个公开符号：ibcsOpenChannel、
+  ibcsOpenChannelWithConfig、ibcsCloseChannel、ibcsCallChannel、
+  ibcsSendMessage、ibcsRecvMessage；
   readelf 检查 GLOBAL DEFAULT FUNC、NEEDED libzmq.so.5、无源码/构建树 RPATH、
   内部 C++ 符号为 LOCAL 且实际文件摘要与构建产物一致。
 - 调用方移除源码树与开发依赖搜索路径后，经 IBCS::ibcs 构建 C11 与 C++17
-  独立消费方；编译与链接命令仅引用安装前缀；运行核对五函数精确类型绑定、
-  角色与状态码。
+  独立消费方；编译与链接命令仅引用安装前缀；运行核对六函数精确类型绑定、
+  角色、策略与状态码。
 - 显式覆盖构建验证 core PRIVATE、ibcs PUBLIC 定义传播到导出包与消费方，
   并验证直接链接调用方显式传入匹配宏后运行通过。
 - T025 模式（--t025）在默认与覆盖干净安装树构建 C11/C++17 消费方，核对
-  引用五个公开函数、头来源、库加载与运行时宏值，并经 run_pair.py 驱动
+  引用六个公开函数、头来源、库加载与运行时宏值，并经 run_pair.py 驱动
   同一卡端走通 S01–S04 与本地配对发送，收集 paths_c/paths_cpp 并断言
   paths_c == paths_cpp == {"S01","S02","S03","S04"} 且 failed == skipped == 0。
 
@@ -41,6 +42,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 EXPECTED_EXPORTS = {
     "ibcsOpenChannel",
+    "ibcsOpenChannelWithConfig",
     "ibcsCloseChannel",
     "ibcsCallChannel",
     "ibcsSendMessage",
@@ -71,6 +73,7 @@ PRODUCT_SOURCES = (
     "/src/endpoint.cpp",
     "/src/deadline.cpp",
     "/src/context.cpp",
+    "/src/stream_queue.cpp",
     "/src/transport.cpp",
     "/src/channel.cpp",
     "/src/api.cpp",
@@ -309,16 +312,12 @@ def check_library(label, stage, project_build_dir, deps_prefixes, source):
         print("FAIL: {} nm 检查失败: {}".format(label, nm.stdout[-1500:]))
         return None
     exported = parse_nm_defined(nm.stdout)
-    try:
-        assert exported == {
-            "ibcsOpenChannel",
-            "ibcsCloseChannel",
-            "ibcsCallChannel",
-            "ibcsSendMessage",
-            "ibcsRecvMessage",
-        }, "unexpected dynamic exports: {}".format(sorted(exported))
-    except AssertionError as exc:
-        print("FAIL: {} 动态导出集合与五函数白名单不符: {}".format(label, exc))
+    if exported != EXPECTED_EXPORTS:
+        print(
+            "FAIL: {} 动态导出集合与六函数白名单不符: 实际 {} 期望 {}".format(
+                label, sorted(exported), sorted(EXPECTED_EXPORTS)
+            )
+        )
         return None
     case_name = (
         "Install.Exports"
@@ -326,7 +325,7 @@ def check_library(label, stage, project_build_dir, deps_prefixes, source):
         else "Install.Exports({})".format(label)
     )
     print(
-        "CASE {}: 导出恰好五个公开符号（nm -D --defined-only count={}）".format(
+        "CASE {}: 导出恰好六个公开符号（nm -D --defined-only count={}）".format(
             case_name, len(exported)
         )
     )
@@ -410,7 +409,7 @@ def check_library(label, stage, project_build_dir, deps_prefixes, source):
     digest = sha256_file(lib_path)
     built_digest = sha256_file(built_lib)
     print(
-        "CASE Install.Library({}): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，"
+        "CASE Install.Library({}): 六个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，"
         "NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256={} "
         "build_sha256={}".format(label, digest, built_digest)
     )
@@ -691,7 +690,7 @@ def check_consumer_cmake(
             return False
     print(
         "CASE Install.Consumer({}): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接"
-        "并运行通过（五函数精确类型绑定、角色与状态码一致、宏定义 {}）".format(
+        "并运行通过（六函数精确类型绑定、角色、策略与状态码一致、宏定义 {}）".format(
             label, "匹配" if expected_defines else "为默认值"
         )
     )
@@ -846,7 +845,7 @@ def check_override_build(
             return False
     print(
         "CASE Install.OverrideBuild: core PRIVATE 与 ibcs PUBLIC 五个宏定义传播到"
-        "六个产品编译单元（{}）".format(
+        "七个产品编译单元（{}）".format(
             ", ".join("{}={}".format(name, value) for name, value in OVERRIDE_DEFINES.items())
         )
     )
@@ -923,7 +922,7 @@ def parse_kv_fields(text):
 
 
 def check_consumer_symbols(label, language, binary):
-    """Verify one consumer executable references all five public entries."""
+    """Verify one consumer executable references all six public entries."""
     result = run_command(
         ["nm", "-D", "--undefined-only", str(binary)], timeout=30, env=clean_env()
     )
@@ -948,7 +947,7 @@ def check_consumer_symbols(label, language, binary):
         )
         return False
     print(
-        "CASE T025.ConsumerLinks({},{}): 消费方引用恰五个公开函数 "
+        "CASE T025.ConsumerLinks({},{}): 消费方引用恰六个公开函数 "
         "（nm -D --undefined-only）".format(label, language)
     )
     return True

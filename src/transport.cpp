@@ -12,6 +12,7 @@
  * Description: M3 cppzmq socket creation, options, transfer and close.
  * History:     2026-12-23  T006  initial socket open and close.
  *              2026-12-23  T008  single-frame send and receive with budget.
+ *              2026-12-24  B07   queued stream open and delegation.
  **********************************************************************/
 #include "transport.hpp"
 
@@ -28,11 +29,10 @@
 
 #include "config.hpp"
 #include "context.hpp"
+#include "stream_queue.hpp"
 
 namespace
 {
-/* Normal close LINGER budget in milliseconds (design 06 section 8.3). */
-constexpr std::int32_t IBCS_CLOSE_LINGER_MS = 1000;
 /* Zero LINGER used before bind/connect and for failure or rollback close. */
 constexpr std::int32_t IBCS_SOCKET_ZERO_LINGER_MS = 0;
 
@@ -258,6 +258,78 @@ IBCS_STATUS_E IBCS_SOCKET_T::open(IBCS_ROLE_E role,
 }
 
 /*
+ * Function Name:    openQueued
+ * Input:            role - IBCS_STREAM_TX or IBCS_STREAM_RX;
+ *                   endpoint - validated fixed-buffer endpoint;
+ *                   depth - runtime queue depth N.
+ * Output:           out - receives the socket owner only on success.
+ * Returns:          IBCS_OK, or IBCS_INVALID/IO/NOMEM with out empty.
+ * Description:      Reuse the default socket role mapping, option order
+ *                   and bind/connect direction, then transfer the
+ *                   configured socket to M8 together with N ring slots
+ *                   and one worker thread. Any failure releases the
+ *                   temporary socket before returning.
+ */
+IBCS_STATUS_E IBCS_SOCKET_T::openQueued(
+    IBCS_ROLE_E role, const IBCS_ENDPOINT_T &endpoint, std::uint32_t depth,
+    std::unique_ptr<IBCS_SOCKET_T> &out) noexcept
+{
+    try
+    {
+        if ((IBCS_STREAM_TX != role) && (IBCS_STREAM_RX != role))
+        {
+            return IBCS_INVALID;
+        }
+        IBCS_TRANSPORT_ROLE_T roleSpec = {};
+        if (!resolveRole(role, roleSpec))
+        {
+            return IBCS_INVALID;
+        }
+
+        /* Build socket and queue before exposing the channel owner. */
+        std::unique_ptr<IBCS_SOCKET_T> pOwner(new IBCS_SOCKET_T());
+        std::unique_ptr<zmq::socket_t> pRawSocket =
+            std::make_unique<zmq::socket_t>(getContext(), roleSpec.socketType);
+        configureSocket(*pRawSocket, roleSpec.needsImmediate);
+        if (roleSpec.bindsEndpoint)
+        {
+            pRawSocket->bind(endpoint.sText);
+        }
+        else
+        {
+            pRawSocket->connect(endpoint.sText);
+        }
+
+        std::unique_ptr<IBCS_STREAM_QUEUE_T> pStreamQueue;
+        const IBCS_STATUS_E status = IBCS_STREAM_QUEUE_T::open(
+            role, depth, std::move(pRawSocket), pStreamQueue);
+        if (IBCS_OK != status)
+        {
+            return status;
+        }
+        pOwner->pQueue = std::move(pStreamQueue);
+        out = std::move(pOwner);
+        return IBCS_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const zmq::error_t &error)
+    {
+        return mapZmqError(error.num());
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
+}
+
+/*
  * Function Name:    closeNormal
  * Input:            none
  * Output:           none
@@ -268,6 +340,12 @@ IBCS_STATUS_E IBCS_SOCKET_T::open(IBCS_ROLE_E role,
  */
 IBCS_STATUS_E IBCS_SOCKET_T::closeNormal() noexcept
 {
+    if (pQueue)
+    {
+        const IBCS_STATUS_E status = pQueue->closeNormal();
+        pQueue.reset();
+        return status;
+    }
     if (!pSocket)
     {
         return IBCS_OK;
@@ -302,12 +380,16 @@ IBCS_STATUS_E IBCS_SOCKET_T::closeNormal() noexcept
  */
 void IBCS_SOCKET_T::closeFailure() noexcept
 {
-    if (!pSocket)
+    if (pQueue)
     {
-        return;
+        pQueue->closeFailure();
+        pQueue.reset();
     }
-    pSocket->close();
-    pSocket.reset();
+    if (pSocket)
+    {
+        pSocket->close();
+        pSocket.reset();
+    }
 }
 
 /*
@@ -337,6 +419,10 @@ IBCS_SOCKET_T::~IBCS_SOCKET_T() noexcept
 IBCS_STATUS_E IBCS_SOCKET_T::send(const void *data, std::uint32_t len,
                                   const IBCS_DEADLINE_T &deadline) noexcept
 {
+    if (pQueue)
+    {
+        return pQueue->send(data, len, deadline);
+    }
     if (!pSocket)
     {
         return IBCS_IO;
@@ -420,6 +506,10 @@ IBCS_STATUS_E IBCS_SOCKET_T::recv(void *buffer, std::uint32_t cap,
                                   std::uint32_t &actualLen,
                                   const IBCS_DEADLINE_T &deadline) noexcept
 {
+    if (pQueue)
+    {
+        return pQueue->recv(buffer, cap, actualLen, deadline);
+    }
     if (!pSocket)
     {
         return IBCS_IO;
@@ -511,7 +601,7 @@ IBCS_STATUS_E IBCS_SOCKET_T::recv(void *buffer, std::uint32_t cap,
  * Returns:          none
  * Description:      Construct an empty owner before a socket is assigned.
  */
-IBCS_SOCKET_T::IBCS_SOCKET_T() noexcept : pSocket()
+IBCS_SOCKET_T::IBCS_SOCKET_T() noexcept : pSocket(), pQueue()
 {}
 
 }  // namespace ibcs::internal

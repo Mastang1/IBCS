@@ -1,6 +1,6 @@
 # IBCS · Superpowers 工作区
 
-**D01 · 2026-12-23 · 设计已获用户批准（`status: approved`）。** 当前基线 B05 已确认技术路线与四场景强制测试门禁，B01 已完成审核，勘误见[审核单](../requirements/audit-B01.md)。六份设计文档（01–06）均标“已评审”并经用户 2026-12-23 批准为可开发基线；D01 以 B05 为准。独立评审问题见[评审问题单](reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11 已于 2026-12-22 关闭）。[06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) 按推荐基线给出工具链、依赖组织、单元设计、函数签名、资源生命周期、配置与测试工程框架。
+**D01 · 2026-12-23 · 设计已获用户批准（`status: approved`）。** 当前基线 B05 已确认技术路线与四场景强制测试门禁，B01 已完成审核，勘误见[审核单](../requirements/audit-B01.md)。六份设计文档（01–06）均标“已评审”并经用户 2026-12-23 批准为可开发基线；2026-12-24 按用户 B07 指示并入 Stream 固定深度丢旧入新队列策略（R-31 至 R-33、S09、ADR-0006），相关设计保持 `status: approved`。D01 以 B05 为准。独立评审问题见[评审问题单](reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11 已于 2026-12-22 关闭）。[06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) 按推荐基线给出工具链、依赖组织、单元设计、函数签名、资源生命周期、配置与测试工程框架。
 
 ## 阅读顺序
 
@@ -8,9 +8,9 @@
 |---|---|---|
 | [01 需求说明](specs/2026-12-22-ibcs-01-requirements-design.md) | 四条业务路径能否覆盖首版，哪些行为仍需确定 | 产品、算法与联调 |
 | [02 架构设计](specs/2026-12-22-ibcs-02-architecture-design.md) | 进程、线程、通道与业务协议的职责，固定通信栈与可调整的部署选择 | 架构、平台与开发 |
-| [03 接口设计](specs/2026-12-22-ibcs-03-interface-design.md) | 角色、参数、所有权、长度、期限及失败后仍可进行的操作 | 库开发与应用接入 |
-| [04 关键场景详细设计](specs/2026-12-22-ibcs-04-scenarios-design.md) | 八条时序中的正常路径、错误处理和可观察结果 | 开发、测试与板端联调 |
-| [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) | 五函数导出、错误及资源边界、配置、WSL 模拟与双板证据、[§12 代码分层与设计模式](specs/2026-12-22-ibcs-06-detailed-design.md#code-guide)。§5.9 日志边界已随设计获批采用最小方案 | 开发、构建与测试 |
+| [03 接口设计](specs/2026-12-22-ibcs-03-interface-design.md) | 角色、参数、所有权、长度、期限、失败后仍可进行的操作及 §8 Stream 队列策略 | 库开发与应用接入 |
+| [04 关键场景详细设计](specs/2026-12-22-ibcs-04-scenarios-design.md) | S01 至 S09 的正常路径、错误处理和可观察结果（S09 为 Stream 丢旧入新队列） | 开发、测试与板端联调 |
+| [06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) | 公开接口与六导出符号（五通信函数 + 配置打开入口）、错误及资源边界、配置、Stream 队列 M8 设计、WSL 模拟与双板证据、[§12 代码分层与设计模式](specs/2026-12-22-ibcs-06-detailed-design.md#code-guide)。§5.10 日志边界已随设计获批采用最小方案 | 开发、构建与测试 |
 
 初读先看[需求基线](../requirements/README.md)、[用户输入](../requirements/01-input.md)与[协作指南](../../AGENTS.md)。正式决策见 [ADR-0001](../adr/0001-communication-boundary.md)、[ADR-0002](../adr/0002-point-to-point-channels.md)、[ADR-0003](../adr/0003-ibcs-api-and-tcp-stack.md)。U07 已确认五个公开通信函数和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。U09 已确认[方案 A](../adr/0004-channel-contract-and-boundaries.md) 的 C ABI、角色、模式和线程约束。架构 §3.1 记录七项裁剪。六份设计文档均已获用户批准（`status: approved`，2026-12-23）。
 
@@ -39,6 +39,7 @@
 | R-28 | 架构 §3.3、接口 §6、S07 | V-10、V-13、V-21 |
 | R-29 | 架构 §3.3、接口 §7、S04 | V-22 |
 | R-30 | S01 采集边界候选 | V-23 待评审 |
+| R-31、R-32、R-33 | 接口 §8、架构 §3、场景 S09、详细设计 M8 | V-24、V-25、V-26（主机预验证；真实双板未执行） |
 | R-26、R-27 | 接口 §1、架构 §3 与 §3.1、场景 §1 | V-12、V-17、V-20 |
 | R-25 | 需求 §3、S01 至 S04 | V-04 至 V-07 全部通过，V-19 汇总，当前未执行 |
 | R-23、R-24 | 需求 §2.1、架构 §1、接口 §1、S01～S08 | V-17、V-18，待实现后验证 |
@@ -61,5 +62,5 @@ U11 已选择 DQ-1、DQ-2、DQ-3 的处理边界。见 [ADR-0005](../adr/0005-ob
 - `specs/` 存放按日期命名的设计。保留原始输入和稳定编号。新产品决策先记录依据，同步规格、相关场景与验证清单。设计文档遵循 Superpowers 约束与职责边界（不含后续计划、任务清单、进度/交接或实施计划），生成或修改后运行 `./scripts/verify.sh`；规则见 [conventions](../conventions.md) “编写或修改设计文档（Superpowers 规范）”。
 - `reviews/` 存放按日期命名的设计评审问题单，编号 `DR-xx` 稳定；处理沿用审核单记录方式并保留原意见，不改变确认等级。
 - `refs/` 存放固定版本外部参考源码（来源清单见 [refs/README.md](../../refs/README.md)，源码目录由 `.gitignore` 排除），仅供查阅，不进入提交、构建与测试。
-- [计划目录](plans/README.md) 收录 [IBCS 实施计划 v1.0](plans/2026-12-23-ibcs-implementation.md)，已按 [NEXT.md](handoffs/NEXT.md#step) 完成 P2 复核，并经用户 2026-12-23 批准（范围 T001–T036）。按计划从 T001 逐项执行。
+- [计划目录](plans/README.md) 收录 [IBCS Stream 队列增强实施计划 v1.0](plans/2026-12-24-ibcs-stream-queue.md)，经用户 2026-12-24 直接指示执行（范围 T101–T108）。原 T001–T036 计划按用户指示删除，T001–T025 主机实现历史保留在 [STATUS.md](handoffs/STATUS.md)。
 - 在项目根运行 `./scripts/verify.sh` 检查 Harness 与基线（内部调用 `check.py`）；追溯矩阵维护见[需求基线入口](../requirements/README.md)。故障注入、代码及双板验证单独记录。

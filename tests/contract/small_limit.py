@@ -34,6 +34,7 @@ MINIMUM_TESTS = (
     "Frame.MinimumHandshake",
 )
 REQUIRED_OBJECT_SUFFIXES = (
+    "/src/stream_queue.cpp.o",
     "/src/transport.cpp.o",
     "/src/channel.cpp.o",
     "/src/api.cpp.o",

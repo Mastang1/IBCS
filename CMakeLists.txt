@@ -179,8 +179,8 @@ endfunction()
 
 # M2-M6 内部实现静态库：PIC、默认隐藏符号，仅由测试与共享库私有链接。
 add_library(ibcs_core STATIC src/endpoint.cpp src/deadline.cpp
-                             src/context.cpp src/transport.cpp
-                             src/channel.cpp)
+                             src/context.cpp src/stream_queue.cpp
+                             src/transport.cpp src/channel.cpp)
 set_target_properties(ibcs_core PROPERTIES
                       POSITION_INDEPENDENT_CODE ON
                       CXX_VISIBILITY_PRESET hidden
@@ -268,6 +268,7 @@ if(IBCS_BUILD_TESTS)
                                    tests/unit/context.cpp
                                    tests/support/ports.cpp
                                    tests/unit/socket_open.cpp
+                                   tests/unit/stream_queue.cpp
                                    tests/unit/wire.cpp
                                    tests/scenarios/wire.cpp)
     target_include_directories(ibcs_unit_tests PRIVATE
@@ -283,6 +284,7 @@ if(IBCS_BUILD_TESTS)
     # 不向消费方暴露 src/ 或 ibcs_core。
     add_executable(ibcs_contract_tests tests/contract/lifetime.cpp
                                           tests/contract/stream.cpp
+                                          tests/contract/stream_queue.cpp
                                           tests/contract/rpc.cpp
                                           tests/contract/arguments.cpp)
     target_link_libraries(ibcs_contract_tests PRIVATE ibcs GTest::gtest_main)
@@ -303,6 +305,7 @@ if(IBCS_BUILD_TESTS)
                                               tests/integration/budget.cpp
                                               tests/integration/rebuild.cpp
                                               tests/integration/concurrency.cpp
+                                              tests/integration/stream_queue.cpp
                                               tests/support/ports.cpp
                                               tests/support/peer_process.cpp
                                               tests/support/delay_peer.cpp)
@@ -387,6 +390,20 @@ if(IBCS_BUILD_TESTS)
       COMMAND $<TARGET_FILE:ibcs_contract_tests>
               --gtest_filter=Arguments.*)
     set_tests_properties(T010 PROPERTIES TIMEOUT 120)
+
+    # T103：M8 固定槽位消息环单元测试（O(1) 覆盖、FIFO、移动语义）。
+    add_test(
+      NAME T103
+      COMMAND $<TARGET_FILE:ibcs_unit_tests>
+              --gtest_filter=StreamQueueRing.*)
+    set_tests_properties(T103 PROPERTIES TIMEOUT 120)
+
+    # T105：B07 Stream 队列公开契约（配置校验、默认兼容、TX/RX 丢旧入新）。
+    add_test(
+      NAME T105
+      COMMAND $<TARGET_FILE:ibcs_contract_tests>
+              --gtest_filter=StreamQueue.*)
+    set_tests_properties(T105 PROPERTIES TIMEOUT 120)
 
     add_test(
       NAME T011
@@ -520,6 +537,24 @@ if(IBCS_BUILD_TESTS)
               --cxx "${CMAKE_CXX_COMPILER}"
               --t025)
     set_tests_properties(T025 PROPERTIES TIMEOUT 300)
+
+    # T106：Stream 丢旧入新真实 TCP 集成与生命周期（含多帧工作线程错误）。
+    add_test(
+      NAME T106
+      COMMAND $<TARGET_FILE:ibcs_integration_tests>
+              --gtest_filter=StreamQueueIo.*)
+    set_tests_properties(T106 PROPERTIES TIMEOUT 120
+                         FAIL_REGULAR_EXPRESSION
+                         "Running 0 tests|SKIPPED|DISABLED")
+
+    # T107：丢旧入新 TX 入队对照应用层 std::deque 拷贝再 send 的性能基准。
+    add_test(
+      NAME T107
+      COMMAND $<TARGET_FILE:ibcs_integration_tests>
+              --gtest_filter=StreamQueuePerf.*)
+    set_tests_properties(T107 PROPERTIES TIMEOUT 180
+                         FAIL_REGULAR_EXPRESSION
+                         "Running 0 tests|SKIPPED|DISABLED")
   endif()
 
   # T023：双配置慢消费与背压（S07）；默认树与 ordered 树分别配置并显式构建

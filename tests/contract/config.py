@@ -597,6 +597,7 @@ def check_timeout_zero_cmake(args, workdir):
         "src/api.cpp",
         "src/channel.cpp",
         "src/transport.cpp",
+        "src/stream_queue.cpp",
         "src/context.cpp",
         "src/endpoint.cpp",
         "src/deadline.cpp",
@@ -648,7 +649,7 @@ def check_timeout_zero_cmake(args, workdir):
         return False
     print(
         "CASE Config.TimeoutZero: 仅显式 IBCS_DEFAULT_TIMEOUT_MS=0 保留并传播到"
-        " 6 个产品编译单元，策略仍为默认值"
+        " 7 个产品编译单元，策略仍为默认值"
     )
     return True
 

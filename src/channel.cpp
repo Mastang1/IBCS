@@ -13,6 +13,7 @@
  * History:     2026-12-23  T007  handle open and close implementation.
  *              2026-12-23  T008  stream send and receive transitions.
  *              2026-12-23  T009  RPC call flow and server reply phases.
+ *              2026-12-24  B07   stream queue configuration and open.
  **********************************************************************/
 #include "channel.hpp"
 
@@ -118,16 +119,20 @@ namespace ibcs::internal
 /*
  * Function Name:    openChannel
  * Input:            role - channel role to open;
- *                   endpoint - NUL-terminated tcp://<IPv4>:<port> text.
+ *                   endpoint - NUL-terminated tcp://<IPv4>:<port> text;
+ *                   config - optional queue configuration; NULL uses
+ *                            the default policy.
  * Output:           out - receives the new handle only on success.
  * Returns:          IBCS_OK on success; IBCS_INVALID, IBCS_IO or
  *                   IBCS_NOMEM on failure with out unchanged.
- * Description:      Validate role and endpoint and create a channel
- *                   handle with one owned socket. The local handle keeps
- *                   ownership until the socket is ready and only then is
- *                   it transferred to the caller slot.
+ * Description:      Validate role, endpoint and configuration and
+ *                   create a channel handle with one owned socket. The
+ *                   local handle keeps ownership until the socket (or
+ *                   queued stream worker) is ready and only then is it
+ *                   transferred to the caller slot.
  */
 IBCS_STATUS_E openChannel(IBCS_ROLE_E role, const char *endpoint,
+                          const IBCS_CHANNEL_CONFIG_T *config,
                           IBCS_CHANNEL_T **out) noexcept
 {
     try
@@ -149,13 +154,46 @@ IBCS_STATUS_E openChannel(IBCS_ROLE_E role, const char *endpoint,
             return IBCS_INVALID;
         }
 
+        /* Validate optional queue policy before allocating any resource. */
+        bool queued = false;
+        std::uint32_t depth = 0U;
+        if (nullptr != config)
+        {
+            if (IBCS_QUEUE_POLICY_DEFAULT == config->queuePolicy)
+            {
+                /* The depth field is ignored for the default policy. */
+            }
+            else if (IBCS_QUEUE_POLICY_DROP_OLDEST == config->queuePolicy)
+            {
+                const bool streamRole =
+                    (IBCS_STREAM_TX == role) || (IBCS_STREAM_RX == role);
+                const bool validDepth =
+                    (0U < config->queueDepth) &&
+                    (config->queueDepth <=
+                     static_cast<std::uint32_t>(
+                         IBCS_CONFIG_STREAM_QUEUE_MAX_DEPTH));
+                if ((!streamRole) || (!validDepth))
+                {
+                    return IBCS_INVALID;
+                }
+                queued = true;
+                depth = config->queueDepth;
+            }
+            else
+            {
+                return IBCS_INVALID;
+            }
+        }
+
         /* The local handle owns the socket until the slot is updated. */
         std::unique_ptr<IBCS_CHANNEL_T> pHandle(new IBCS_CHANNEL_T());
         pHandle->endpoint = endpointCopy;
         pHandle->role = role;
         pHandle->phase = phase;
         const IBCS_STATUS_E status =
-            IBCS_SOCKET_T::open(role, endpointCopy, pHandle->pSocket);
+            queued ? IBCS_SOCKET_T::openQueued(role, endpointCopy, depth,
+                                               pHandle->pSocket)
+                   : IBCS_SOCKET_T::open(role, endpointCopy, pHandle->pSocket);
         if (IBCS_OK != status)
         {
             return status;

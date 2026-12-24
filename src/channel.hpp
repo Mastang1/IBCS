@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Internal M2 channel handle definition and interface.
  * History:     2026-12-23  T007  initial channel open and close interface.
+ *              2026-12-24  B07   add optional stream queue configuration.
  **********************************************************************/
 #ifndef IBCS_SRC_CHANNEL_HPP
 #define IBCS_SRC_CHANNEL_HPP
@@ -55,15 +56,21 @@ namespace ibcs::internal
 /*
  * Function Name:    openChannel
  * Input:            role - channel role to open;
- *                   endpoint - NUL-terminated tcp://<IPv4>:<port> text.
+ *                   endpoint - NUL-terminated tcp://<IPv4>:<port> text;
+ *                   config - optional queue configuration; NULL uses
+ *                            the default policy.
  * Output:           out - receives the new handle only on success.
  * Returns:          IBCS_OK on success; IBCS_INVALID, IBCS_IO or
  *                   IBCS_NOMEM on failure with out unchanged.
- * Description:      Validate role and endpoint and create a channel
- *                   handle with one owned socket. The caller passes an
+ * Description:      Validate role, endpoint and configuration and
+ *                   create a channel handle with one owned socket. A
+ *                   null config or DEFAULT policy keeps the existing
+ *                   path; DROP_OLDEST is accepted only for STREAM roles
+ *                   with 1 <= queueDepth <= 1024. The caller passes an
  *                   empty slot.
  */
 IBCS_STATUS_E openChannel(IBCS_ROLE_E role, const char *endpoint,
+                          const IBCS_CHANNEL_CONFIG_T *config,
                           IBCS_CHANNEL_T **out) noexcept;
 
 /*

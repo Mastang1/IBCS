@@ -1,11 +1,12 @@
 /*
  * ELF export control for libibcs.so.
- * Only the five public C ABI functions stay global; every other symbol is
- * local. Definitions hidden at compile time cannot be promoted here.
+ * Only the six public C ABI functions stay global; every other symbol
+ * is local. Definitions hidden at compile time cannot be promoted here.
  */
 {
     global:
         ibcsOpenChannel;
+        ibcsOpenChannelWithConfig;
         ibcsCloseChannel;
         ibcsCallChannel;
         ibcsSendMessage;

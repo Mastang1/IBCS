@@ -1,0 +1,151 @@
+Linux DESKTOP-6Q9NPHI 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+cmake version 3.22.1
+be3f6715593df7965bc1aa82d405c532c49cde4d
+ M CMakeLists.txt
+ M GLOSSARY.md
+ M docs/adr/0001-communication-boundary.md
+ M docs/adr/0002-point-to-point-channels.md
+ M docs/adr/0003-ibcs-api-and-tcp-stack.md
+ M docs/adr/0004-channel-contract-and-boundaries.md
+ M docs/adr/0005-observation-and-recovery.md
+ M docs/architecture.md
+ M docs/build.md
+ M docs/conventions.md
+ M docs/requirements/01-input.md
+ M docs/requirements/02-spec.md
+ M docs/requirements/03-verification.md
+ M docs/requirements/04-trace.md
+ M docs/requirements/README.md
+ M docs/requirements/check.py
+ M docs/requirements/references-B05.md
+ M docs/requirements/review-B02.md
+ M docs/requirements/review-B03.md
+ M docs/requirements/review-B04.md
+--- exports
+00000000000027e3 T ibcsCallChannel
+00000000000027a3 T ibcsCloseChannel
+00000000000026f9 T ibcsOpenChannel
+000000000000274e T ibcsOpenChannelWithConfig
+000000000000293f T ibcsRecvMessage
+00000000000028b5 T ibcsSendMessage
+--- tests
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 11
+    Start 11: T103
+
+11: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_unit_tests "--gtest_filter=StreamQueueRing.*"
+11: Test timeout computed to be: 120
+11: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+11: Note: Google Test filter = StreamQueueRing.*
+11: [==========] Running 6 tests from 1 test suite.
+11: [----------] Global test environment set-up.
+11: [----------] 6 tests from StreamQueueRing
+11: [ RUN      ] StreamQueueRing.CapacityAndOrder
+11: [       OK ] StreamQueueRing.CapacityAndOrder (0 ms)
+11: [ RUN      ] StreamQueueRing.DropOldest
+11: [       OK ] StreamQueueRing.DropOldest (0 ms)
+11: [ RUN      ] StreamQueueRing.SingleSlotLatest
+11: [       OK ] StreamQueueRing.SingleSlotLatest (0 ms)
+11: [ RUN      ] StreamQueueRing.PayloadBytesAndZero
+11: [       OK ] StreamQueueRing.PayloadBytesAndZero (0 ms)
+11: [ RUN      ] StreamQueueRing.HeadPopConsumesSlot
+11: [       OK ] StreamQueueRing.HeadPopConsumesSlot (0 ms)
+11: [ RUN      ] StreamQueueRing.WrapAround
+11: [       OK ] StreamQueueRing.WrapAround (0 ms)
+11: [----------] 6 tests from StreamQueueRing (0 ms total)
+11: 
+11: [----------] Global test environment tear-down
+11: [==========] 6 tests from 1 test suite ran. (0 ms total)
+11: [  PASSED  ] 6 tests.
+1/4 Test #11: T103 .............................   Passed    0.02 sec
+test 12
+    Start 12: T105
+
+12: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_contract_tests "--gtest_filter=StreamQueue.*"
+12: Test timeout computed to be: 120
+12: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+12: Note: Google Test filter = StreamQueue.*
+12: [==========] Running 6 tests from 1 test suite.
+12: [----------] Global test environment set-up.
+12: [----------] 6 tests from StreamQueue
+12: [ RUN      ] StreamQueue.ConfigValidation
+12: [       OK ] StreamQueue.ConfigValidation (1 ms)
+12: [ RUN      ] StreamQueue.DefaultBehaviorUnchanged
+12: [       OK ] StreamQueue.DefaultBehaviorUnchanged (0 ms)
+12: [ RUN      ] StreamQueue.TxDropOldest
+12: [       OK ] StreamQueue.TxDropOldest (1 ms)
+12: [ RUN      ] StreamQueue.RxDropOldestWhilePaused
+12: [       OK ] StreamQueue.RxDropOldestWhilePaused (461 ms)
+12: [ RUN      ] StreamQueue.ZeroAndEmbeddedZeroPayloads
+12: [       OK ] StreamQueue.ZeroAndEmbeddedZeroPayloads (2 ms)
+12: [ RUN      ] StreamQueue.DirectionLimitsAndTooSmall
+12: [       OK ] StreamQueue.DirectionLimitsAndTooSmall (8 ms)
+12: [----------] 6 tests from StreamQueue (477 ms total)
+12: 
+12: [----------] Global test environment tear-down
+12: [==========] 6 tests from 1 test suite ran. (477 ms total)
+12: [  PASSED  ] 6 tests.
+2/4 Test #12: T105 .............................   Passed    0.50 sec
+test 26
+    Start 26: T106
+
+26: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests "--gtest_filter=StreamQueueIo.*"
+26: Test timeout computed to be: 120
+26: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+26: Note: Google Test filter = StreamQueueIo.*
+26: [==========] Running 4 tests from 1 test suite.
+26: [----------] Global test environment set-up.
+26: [----------] 4 tests from StreamQueueIo
+26: [ RUN      ] StreamQueueIo.BidirectionalPayloads
+26: [       OK ] StreamQueueIo.BidirectionalPayloads (8 ms)
+26: [ RUN      ] StreamQueueIo.PausedRxLatest
+26: [       OK ] StreamQueueIo.PausedRxLatest (220 ms)
+26: [ RUN      ] StreamQueueIo.CloseBounded
+26: [       OK ] StreamQueueIo.CloseBounded (0 ms)
+26: [ RUN      ] StreamQueueIo.WorkerProtocolError
+26: [       OK ] StreamQueueIo.WorkerProtocolError (138 ms)
+26: [----------] 4 tests from StreamQueueIo (368 ms total)
+26: 
+26: [----------] Global test environment tear-down
+26: [==========] 4 tests from 1 test suite ran. (368 ms total)
+26: [  PASSED  ] 4 tests.
+3/4 Test #26: T106 .............................   Passed    0.39 sec
+test 27
+    Start 27: T107
+
+27: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/host/ibcs_integration_tests "--gtest_filter=StreamQueuePerf.*"
+27: Test timeout computed to be: 180
+27: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+27: Note: Google Test filter = StreamQueuePerf.*
+27: [==========] Running 1 test from 1 test suite.
+27: [----------] Global test environment set-up.
+27: [----------] 1 test from StreamQueuePerf
+27: [ RUN      ] StreamQueuePerf.CompareNaive
+27: STREAM_QUEUE_PERF label=small bytes=32 iterations=120000 queue_ns=25119820 naive_ns=51883810 ratio=0.484155
+27: STREAM_QUEUE_PERF label=medium bytes=4096 iterations=30000 queue_ns=9346920 naive_ns=21448680 ratio=0.435781
+27: [       OK ] StreamQueuePerf.CompareNaive (113 ms)
+27: [----------] 1 test from StreamQueuePerf (113 ms total)
+27: 
+27: [----------] Global test environment tear-down
+27: [==========] 1 test from 1 test suite ran. (113 ms total)
+27: [  PASSED  ] 1 test.
+4/4 Test #27: T107 .............................   Passed    0.13 sec
+
+The following tests passed:
+	T103
+	T105
+	T106
+	T107
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   1.09 sec

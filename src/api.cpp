@@ -13,6 +13,7 @@
  * History:     2026-12-23  T007  ABI guard for open and close entries.
  *              2026-12-23  T008  ABI guard for stream send and recv entries.
  *              2026-12-23  T009  ABI guard for the RPC call entry.
+ *              2026-12-24  B07   ABI guard for the configured open entry.
  **********************************************************************/
 #include <exception>
 #include <new>
@@ -34,7 +35,38 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpenChannel(
         {
             return IBCS_INVALID;
         }
-        return ibcs::internal::openChannel(role, endpoint, channelOut);
+        return ibcs::internal::openChannel(role, endpoint, nullptr, channelOut);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
+}
+
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E
+ibcsOpenChannelWithConfig(IBCS_CHANNEL_T **channelOut, IBCS_ROLE_E role,
+                          const char *endpoint,
+                          const IBCS_CHANNEL_CONFIG_T *config)
+{
+    try
+    {
+        if (nullptr == channelOut)
+        {
+            return IBCS_INVALID;
+        }
+        if (nullptr != *channelOut)
+        {
+            return IBCS_INVALID;
+        }
+        return ibcs::internal::openChannel(role, endpoint, config, channelOut);
     }
     catch (const std::bad_alloc &)
     {

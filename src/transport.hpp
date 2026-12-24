@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Internal M3 cppzmq socket adapter interface.
  * History:     2026-12-23  T006  initial socket open and close interface.
+ *              2026-12-24  B07   add queued stream open delegation.
  **********************************************************************/
 #ifndef IBCS_SRC_TRANSPORT_HPP
 #define IBCS_SRC_TRANSPORT_HPP
@@ -29,6 +30,8 @@ class socket_t;
 
 namespace ibcs::internal
 {
+class IBCS_STREAM_QUEUE_T;
+
 /*
  * Exclusive cppzmq socket adapter used by M2.
  */
@@ -48,6 +51,22 @@ public:
      */
     static IBCS_STATUS_E open(IBCS_ROLE_E role, const IBCS_ENDPOINT_T &endpoint,
                               std::unique_ptr<IBCS_SOCKET_T> &out) noexcept;
+
+    /*
+     * Function Name:    openQueued
+     * Input:            role - IBCS_STREAM_TX or IBCS_STREAM_RX;
+     *                   endpoint - validated fixed-buffer endpoint;
+     *                   depth - runtime queue depth N, 1..1024.
+     * Output:           out - receives the socket owner only on success.
+     * Returns:          IBCS_OK, or IBCS_INVALID/IO/NOMEM with empty out.
+     * Description:      Create and configure one STREAM socket with the
+     *                   same options and bind/connect direction as open,
+     *                   then hand it to M8 with an N-slot queue and
+     *                   worker thread.
+     */
+    static IBCS_STATUS_E openQueued(
+        IBCS_ROLE_E role, const IBCS_ENDPOINT_T &endpoint, std::uint32_t depth,
+        std::unique_ptr<IBCS_SOCKET_T> &out) noexcept;
 
     /*
      * Function Name:    send
@@ -120,7 +139,8 @@ private:
      */
     IBCS_SOCKET_T() noexcept;
 
-    std::unique_ptr<zmq::socket_t> pSocket; /* Owned ZeroMQ socket. */
+    std::unique_ptr<zmq::socket_t> pSocket; /* Owned default-mode socket. */
+    std::unique_ptr<IBCS_STREAM_QUEUE_T> pQueue; /* Owned queued stream. */
 };
 
 }  // namespace ibcs::internal

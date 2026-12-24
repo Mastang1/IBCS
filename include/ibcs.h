@@ -12,6 +12,7 @@
  * Description: Public C ABI for IBCS cross-board communication.
  * History:     2026-12-23  T002  initial public interface.
  *              2026-12-23  V0.3  align names, types and style.
+ *              2026-12-24  B07   add stream queue policy configuration.
  **********************************************************************/
 #ifndef IBCS_H
 #define IBCS_H
@@ -50,6 +51,20 @@ typedef enum
     IBCS_NOMEM = -8
 } IBCS_STATUS_E;
 
+/* Stream queue policies selected when opening a channel. */
+typedef enum
+{
+    IBCS_QUEUE_POLICY_DEFAULT = 0,    /* Wait with timeout; no dropping. */
+    IBCS_QUEUE_POLICY_DROP_OLDEST = 1 /* Fixed depth; drop oldest on full. */
+} IBCS_QUEUE_POLICY_E;
+
+/* Channel configuration supplied to ibcsOpenChannelWithConfig. */
+typedef struct
+{
+    IBCS_QUEUE_POLICY_E queuePolicy; /* Default wait or drop-oldest policy. */
+    uint32_t queueDepth;             /* Drop-oldest depth N, range 1..1024. */
+} IBCS_CHANNEL_CONFIG_T;
+
 /*
  * Function:  ibcsOpenChannel
  * Input:     role - channel role; endpoint - tcp://<IPv4>:<port>.
@@ -59,6 +74,18 @@ typedef enum
  */
 IBCS_STATUS_E ibcsOpenChannel(IBCS_CHANNEL_T **channelOut, IBCS_ROLE_E role,
                               const char *endpoint);
+
+/*
+ * Function:  ibcsOpenChannelWithConfig
+ * Input:     role - channel role; endpoint - tcp://<IPv4>:<port>;
+ *            config - optional channel configuration, NULL for default.
+ * Output:    channelOut - receives the new channel handle.
+ * Returns:   IBCS_STATUS_E status code.
+ * Purpose:   Open one IBCS channel with an explicit stream queue policy.
+ */
+IBCS_STATUS_E ibcsOpenChannelWithConfig(IBCS_CHANNEL_T **channelOut,
+                                        IBCS_ROLE_E role, const char *endpoint,
+                                        const IBCS_CHANNEL_CONFIG_T *config);
 
 /*
  * Function:  ibcsCloseChannel

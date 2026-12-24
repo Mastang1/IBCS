@@ -1,12 +1,13 @@
 ---
 date: 2026-12-22
 status: approved
-approved: 2026-12-23
+approved: 2026-12-24
 review: 已评审
+revision: 2026-12-24 B07 Stream 队列策略
 ---
 # IBCS · 关键场景功能详细设计
 
-D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　依据 [B05 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
+D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23；2026-12-24 按用户 B07 指示并入 Stream 队列策略）　·　依据 [B05 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
 
 [设计入口](../README.md)　/　[需求](2026-12-22-ibcs-01-requirements-design.md)　/　[架构](2026-12-22-ibcs-02-architecture-design.md)　/　[接口](2026-12-22-ibcs-03-interface-design.md)　/　**场景**
 
@@ -14,7 +15,7 @@ D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　�
 
 用同一台机械臂串起四条主路径。主控请求停稳定位，随后启动跟踪，接收连续结果，停止跟踪，再向另一算法发送二进制输入。文中的 CTRL、JOB、RESULT 是[通道部署建议](2026-12-22-ibcs-02-architecture-design.md)。call、recv、send 均按[接口稿](2026-12-22-ibcs-03-interface-design.md)的返回值和后置条件处理。
 
-**所有场景的硬性约束**　R-23、R-24 要求统一使用五个公开通信函数和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。每条通道使用 `ibcsOpenChannel()` 与 `ibcsCloseChannel()` 管理生命周期。S01、S03、S04 由主控 `ibcsCallChannel()`，卡端 `ibcsRecvMessage()` 后 `ibcsSendMessage()`。S02 由卡端 `ibcsSendMessage()`，主控 `ibcsRecvMessage()`。S05～S08 复用这些入口。文中简写均指上述函数，验收见 V-17、V-18。
+**所有场景的硬性约束**　R-23、R-24 要求统一使用五个公开通信函数及配置入口和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。每条通道使用 `ibcsOpenChannel()`（或需要选择 Stream 队列策略时使用 `ibcsOpenChannelWithConfig()`，R-33）与 `ibcsCloseChannel()` 管理生命周期。S01、S03、S04 由主控 `ibcsCallChannel()`，卡端 `ibcsRecvMessage()` 后 `ibcsSendMessage()`。S02 由卡端 `ibcsSendMessage()`，主控 `ibcsRecvMessage()`。S05～S09 复用这些入口。文中简写均指上述函数，验收见 V-17、V-18。
 
 以下字段用于说明两端应用如何配合，可由现有算法协议等价提供。IBCS 只传字节，既不解析字段，也不把这些例子固化为通用消息头。
 
@@ -190,7 +191,7 @@ sequenceDiagram
 | 默认 1，择新 | 对可替代观测可覆盖应用尚未提交的旧值；已交给传输层的数据无法假定可撤回 | 有限地清理积压，核对批次与序号，选择可用的较新结果 | 记录缺口、帧龄和峰值内存，旧结果不回写当前状态 |
 | 配置 0，顺序处理 | 暂停上游或在接受任务前明确拒绝。已承诺处理的任务保留归属 | 逐条核对编号与状态，缺口上报待核验 | 已接收的任务无静默消失。若需要断线补交，当前传输设计不足，需重新评审 |
 
-IBCS_RESULT_PREFER_LATEST 只作用于应用消费可替代的流。默认模式限定每轮处理的消息数或时间，检查可见观测的实例、批次、来源、序号和时效，优先使用较新且有效的一条。顺序模式不主动跳过，过载须处理超时并背压或明确拒绝。两者均不承诺断线补发。不能仅靠队列深度 1 保证拿到新鲜观测。跨板帧龄需可比较的采集与消费时间或可验证的时延上界。未建立时间基准时只报告本地等待、序号与到达间隔。控制请求并行运行，记录回复延迟和进程内存，不虚构达标值。
+IBCS_RESULT_PREFER_LATEST 只作用于应用消费可替代的流。默认模式限定每轮处理的消息数或时间，检查可见观测的实例、批次、来源、序号和时效，优先使用较新且有效的一条。顺序模式不主动跳过，过载须处理超时并背压或明确拒绝。两者均不承诺断线补发。R-31 的库内固定深度丢旧入新队列是打开通道时可选的本地方案（S09），与本节应用消费策略区分；不能仅靠队列深度 1 保证拿到新鲜观测。跨板帧龄需可比较的采集与消费时间或可验证的时延上界。未建立时间基准时只报告本地等待、序号与到达间隔。控制请求并行运行，记录回复延迟和进程内存，不虚构达标值。
 
 ## S08　卡端重启与恢复
 
@@ -199,6 +200,36 @@ IBCS_RESULT_PREFER_LATEST 只作用于应用消费可替代的流。默认模式
 故意复用新旧批次号并注入 X 的旧观测。即使 X/7 与 Y/7 序号相同，也只能接纳经确认的 Y/7。若无跨重启记录，Y 的当前状态无法证明 X 对旧命令的最终执行结果。保留“旧操作结果未知”，不得以重连成功替代执行证据。
 
 **DQ-2 已选 A，隔离起点。** 以主控首次得到明确故障迹象或观测失效为隔离点。测试在没有控制调用时重启卡端，记录实际重启、主控发现与首次恢复采信三个事件的先后。发现前的旧数据可能仍在队列中，不能宣称从实际重启瞬间就已全部排除。发现后旧批次一律不得采信。若要求更严格的起点，需要额外的故障指示或具有可验证上界的有效条件，再评估适用性。
+
+## S09　Stream 固定深度丢旧入新队列
+
+**关联**　R-14、R-16、R-17、R-18、R-31、R-32、R-33 · V-24、V-25、V-26。按 [ADR-0006](../../adr/0006-stream-queue-policy.md) 采用本地方案 B：发送端与接收端各自维护固定深度 N 的队列，丢弃与覆盖只发生在本地 IBCS 队列；已进入 libzmq 传输队列或 TCP 在途的数据不承诺撤回。
+
+```mermaid
+sequenceDiagram
+    participant TApp as 卡端应用
+    participant TXQ as IBCS TX 队列 N
+    participant NET as libzmq 传输队列 / TCP
+    participant RXQ as IBCS RX 队列 N
+    participant RApp as 主控应用
+    TApp->>TXQ: send 1..10（不等待）
+    Note over TXQ: 满则覆盖最旧，保留最近 N 条
+    TXQ->>NET: 工作线程提交队头
+    NET->>RXQ: 工作线程持续接收
+    Note over RXQ: 应用暂停消费时仍覆盖，保留最近 N 条
+    RApp->>RXQ: recv（单一预算）
+    RXQ-->>RApp: 按 FIFO 交付保留的最近 N 条
+```
+
+| 步骤 | N=1 | N=3 |
+|---|---|---|
+| 发送端无对端/传输层暂不可写时连续发送 1 至 10 | TX 队列保留 `[10]` | TX 队列保留 `[8] [9] [10]` |
+| 接收端到达 1 至 10 且应用暂停消费 | RX 队列保留 `[10]` | RX 队列保留 `[8] [9] [10]` |
+| 应用恢复接收 | 依次得到 `10` | 依次得到 `8`、`9`、`10` |
+
+- **默认与 RPC 隔离**　`ibcsOpenChannel()`、空配置或 `IBCS_QUEUE_POLICY_DEFAULT` 保持既有行为：满队列等待/超时、不丢消息、无内部工作线程。`RPC_CLIENT`/`RPC_SERVER` 选择丢旧入新返回 `IBCS_INVALID`，不创建通道。
+- **配置**　`ibcsOpenChannelWithConfig()` 使用 `IBCS_CHANNEL_CONFIG_T` 指定 `queuePolicy` 与运行时 `queueDepth`；丢旧入新仅允许 Stream 角色且 N 为 1 至实现上限（1024），非法值返回 `IBCS_INVALID` 且输出槽不变。
+- **校验**　N=1 与 N>1 分别核对丢最旧与入最新、FIFO 顺序、队列不阻塞且不丢新、零长和内嵌零载荷保持原义、`LIMIT`/`TOO_SMALL` 语义不变；发送端仅在入队时复制一次，接收端交付时复制一次，满队列覆盖 O(1)；对照应用层 `std::deque` 拷贝再发送的朴素实现记录性能测量值。默认模式与既有全部场景回归保持通过。
 
 ## 评审材料
 

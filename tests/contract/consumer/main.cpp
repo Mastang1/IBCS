@@ -32,9 +32,12 @@
 
 #include "ibcs.h"
 
-/* Exact function pointer types bound to the five public entries. */
+/* Exact function pointer types bound to the six public entries. */
 typedef IBCS_STATUS_E (*IBCS_CONSUMER_OPEN_FN_T)(IBCS_CHANNEL_T **, IBCS_ROLE_E,
                                                  const char *);
+typedef IBCS_STATUS_E (*IBCS_CONSUMER_OPEN_CONFIG_FN_T)(
+    IBCS_CHANNEL_T **, IBCS_ROLE_E, const char *,
+    const IBCS_CHANNEL_CONFIG_T *);
 typedef IBCS_STATUS_E (*IBCS_CONSUMER_CLOSE_FN_T)(IBCS_CHANNEL_T **);
 typedef IBCS_STATUS_E (*IBCS_CONSUMER_CALL_FN_T)(IBCS_CHANNEL_T *, const void *,
                                                  uint32_t, void *, uint32_t,
@@ -49,6 +52,9 @@ typedef IBCS_STATUS_E (*IBCS_CONSUMER_RECV_FN_T)(IBCS_CHANNEL_T *, void *,
 static_assert(
     std::is_same<decltype(&ibcsOpenChannel), IBCS_CONSUMER_OPEN_FN_T>::value,
     "ibcsOpenChannel signature mismatch");
+static_assert(std::is_same<decltype(&ibcsOpenChannelWithConfig),
+                           IBCS_CONSUMER_OPEN_CONFIG_FN_T>::value,
+              "ibcsOpenChannelWithConfig signature mismatch");
 static_assert(
     std::is_same<decltype(&ibcsCloseChannel), IBCS_CONSUMER_CLOSE_FN_T>::value,
     "ibcsCloseChannel signature mismatch");
@@ -67,6 +73,8 @@ static_assert(IBCS_RPC_CLIENT == 1, "IBCS_RPC_CLIENT value");
 static_assert(IBCS_RPC_SERVER == 2, "IBCS_RPC_SERVER value");
 static_assert(IBCS_STREAM_TX == 3, "IBCS_STREAM_TX value");
 static_assert(IBCS_STREAM_RX == 4, "IBCS_STREAM_RX value");
+static_assert(IBCS_QUEUE_POLICY_DEFAULT == 0, "default queue policy value");
+static_assert(IBCS_QUEUE_POLICY_DROP_OLDEST == 1, "drop-oldest value");
 static_assert(IBCS_OK == 0, "IBCS_OK value");
 static_assert(IBCS_INVALID == -1, "IBCS_INVALID value");
 static_assert(IBCS_STATE == -2, "IBCS_STATE value");
@@ -1920,8 +1928,9 @@ int consumerRunScenarioMode(int argc, char **argv)
  * Input:            argc - argument count; argv - argument vector.
  * Output:           report lines or diagnostic text.
  * Returns:          0 on success; a distinct nonzero code otherwise.
- * Description:      With no arguments bind the five public functions and
- *                   check roles, statuses and deterministic call results;
+ * Description:      With no arguments bind the six public functions and
+ *                   check roles, policies, statuses and deterministic
+ *                   call results;
  *                   with arguments run one scenario consumer mode.
  */
 int main(int argc, char **argv)
@@ -1931,6 +1940,8 @@ int main(int argc, char **argv)
         return consumerRunScenarioMode(argc, argv);
     }
     IBCS_CONSUMER_OPEN_FN_T const openFn = &ibcsOpenChannel;
+    IBCS_CONSUMER_OPEN_CONFIG_FN_T const openConfigFn =
+        &ibcsOpenChannelWithConfig;
     IBCS_CONSUMER_CLOSE_FN_T const closeFn = &ibcsCloseChannel;
     IBCS_CONSUMER_CALL_FN_T const callFn = &ibcsCallChannel;
     IBCS_CONSUMER_SEND_FN_T const sendFn = &ibcsSendMessage;
@@ -1958,7 +1969,8 @@ int main(int argc, char **argv)
     }
 
     /* A connect role opens without a peer and rejects send and recv. */
-    status = openFn(&channel, IBCS_RPC_CLIENT, IBCS_CONSUMER_ENDPOINT);
+    status = openConfigFn(&channel, IBCS_RPC_CLIENT, IBCS_CONSUMER_ENDPOINT,
+                          nullptr);
     if ((IBCS_OK != status) || (nullptr == channel))
     {
         return 4;
