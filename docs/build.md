@@ -2,6 +2,26 @@
 
 2026-12-24 · B08 按 [API V2 方案](adr/0007-api-v2.md) 迁移。使用新版 `ibcs.h` 和 `libibcs_v2.so`。CMake 目标仍为 `IBCS::ibcs`，手工链接用 `-libcs_v2`。请使用干净前缀重新安装、重新编译调用方。默认树包含 T010 描述符契约、T011 安装与五符号检查、T025 安装后四场景及原 B07 队列回归。双板门禁另行验证。
 
+## 生成 Linux 主机 SDK
+
+[快速接入](../sdk/docs/quick-start.md)和[接口手册](../sdk/docs/api-reference.md)随完整包一起交付。按下文准备主机依赖后，在仓库根目录构建默认宏的 Release 库。需要 Python 3、CMake、Ninja 以及主机依赖前缀。
+
+~~~sh
+cmake -S . -B build/sdk-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DIBCS_BUILD_TESTS=OFF -DCMAKE_PREFIX_PATH="$HOME/ibcs-deps/host"
+cmake --build build/sdk-release
+python3 scripts/package_sdk.py build/sdk-release build/ibcs-sdk.tar.gz
+~~~
+
+脚本先在空前缀执行默认安装，再以同一前缀安装 `--component SDK` 补充文件。单独指定组件只安装补充文件。完整包根目录为 `ibcs-sdk/`，内含默认安装的两个头、动态库和 CMake 包，以及四个 C 示例、两份手册和独立的 CMake 工程。默认 `cmake --install` 的精简布局不变。组件不捆绑 libzmq、工具链或第三方源代码。归档由本次构建决定架构，不得将 x86_64 主机库装上 A53。
+
+需要保留通过集成验证的包时，可将最后一条命令替换为以下命令。它使用同一打包脚本，并在检查通过后保存实际测试的归档。
+
+~~~sh
+python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
+  --deps-prefix "$HOME/ibcs-deps/host" --save build/ibcs-sdk-linux-x86_64.tar.gz
+~~~
+
 ## 验证入口
 
 唯一验证入口为仓库根目录下的 Bash 脚本：

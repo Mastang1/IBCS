@@ -31,7 +31,7 @@ IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
                        uint32_t timeoutMs);
 ~~~
 
-**打开。** 先令 `IBCS_CHANNEL_T *channel = NULL;`、`IBCS_CONFIG_T config = {0};`，填写 `config.role`、`config.endpoint` 后调用 `ibcsOpen(&channel, &config)`。两个指针都必填。占用中的槽不会被覆盖，创建失败时空槽仍为空。库复制端点，连接异步建立，打开成功只代表本地准备完成。
+**打开。** 先令 `IBCS_CHANNEL_T *channel = NULL;`。C11 用 `IBCS_CONFIG_T config = {0};`，C++17 用 `IBCS_CONFIG_T config{};`。填写 `config.role`、`config.endpoint` 后调用 `ibcsOpen(&channel, &config)`。两个指针都必填。占用中的槽不会被覆盖，创建失败时空槽仍为空。库复制端点，连接异步建立，打开成功只代表本地准备完成。
 
 端点须为以零结尾的 `tcp://<IPv4>:<port>`，例如 `tcp://192.168.1.2:5501`，正文最多 27 字符。IPv4 四段为十进制，首段 1～223，其余 0～255，端口 1～65535。除单个 0 外不允许前导零，不支持主机名、IPv6 或通配符。按网卡掩码排除定向广播地址。
 
@@ -68,7 +68,7 @@ IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
 
 从打开到关闭由同一个应用线程独占句柄，禁止跨线程共享和并发关闭。控制、任务、结果分别开通道。若需多个观察者，由接收线程在应用层分发独立副本。重开前停止接纳旧批次结果，按业务来源、批次和序号过滤迟到的数据。
 
-`IBCS_QUEUE_POLICY_DEFAULT` (0) 忽略 `queueDepth`，不主动丢弃消息。只有允许替换的 Stream 观测可以选择 `IBCS_QUEUE_POLICY_DROP_OLDEST` (1)，两端独立配置，`queueDepth` 必须在 1～1024 内。RPC 使用默认策略。以下写法在打开前启用接收端队列。
+`IBCS_QUEUE_POLICY_DEFAULT` (0) 忽略 `queueDepth`，不主动丢弃消息。只有允许替换的 Stream 观测可以选择 `IBCS_QUEUE_POLICY_DROP_OLDEST` (1)，两端独立配置，`queueDepth` 必须在 1～1024 内。RPC 使用默认策略。以下 C11 写法在打开前启用接收端队列。
 
 ~~~c
 IBCS_CONFIG_T config = {0};

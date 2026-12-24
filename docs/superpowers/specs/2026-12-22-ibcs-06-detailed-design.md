@@ -219,13 +219,16 @@ flowchart TB
 
 安装布局：`<prefix>/include/ibcs.h`、`<prefix>/include/ibcs_config.h` 平铺安装，`ibcs.h` 通过引号包含同目录的 `ibcs_config.h`；`<prefix>/lib/libibcs_v2.so`；`<prefix>/lib/cmake/IBCS/IBCSConfig.cmake` 导出目标 `IBCS::ibcs`。公开头只有这两个，不安装任何内部 C++ 头。
 
+可选 SDK 组件在上述默认安装前缀中补充顶层 CMakeLists.txt、examples/ 下四个独立 C11 程序及 docs/ 下快速接入与接口手册。完整 SDK 的示例仅通过安装的 IBCS::ibcs 构建。运行需要同架构的 libzmq.so.5，默认安装内容与共享库导出集合不变。
+
 ### 3.3　构建目标与编译选项
 
 | 目标 | 类型 | 内容 | 依赖与可见性 | 交付 |
 |---|---|---|---|---|
 | `ibcs_core` | STATIC（PIC、默认隐藏） | M2–M6、M8 及 M7 内部头 | PRIVATE include 本树 `src/`、`include/`，PRIVATE 链接 `cppzmq`（传递链接 `libzmq`） | 不安装 |
-| `ibcs` | SHARED | `src/api.cpp` | PRIVATE include `src/` 并链接 `ibcs_core`，PUBLIC include 使用 `$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>` 和 `$<INSTALL_INTERFACE:include>`，链接 `-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map` | 安装库、两个头、CMake 配置 |
-| `ibcs_unit_tests` / `ibcs_contract_tests` / `ibcs_integration_tests` | 可执行文件（测试） | GTest 测试；按需链接 `ibcs_core`（仅单元/内部测试）或 `ibcs`（公开消费路径） | 测试专用；主机运行 | 不安装 |
+| `ibcs_api` | OBJECT（PIC） | M1 `src/api.cpp` | PRIVATE include `src/`、`include/`，使用与库一致的配置宏 | 不安装 |
+| `ibcs` | SHARED | 复用 `ibcs_api` 对象 | PRIVATE 链接 `ibcs_core`，PUBLIC include 使用 `$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>` 和 `$<INSTALL_INTERFACE:include>`，链接 `-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map` | 安装库、两个头、CMake 配置 |
+| `ibcs_unit_tests` / `ibcs_contract_tests` / `ibcs_integration_tests` | 可执行文件（测试） | GTest 测试。单元测试复用 `ibcs_api` 对象进行分配失败注入。按需链接 `ibcs_core`（仅单元/内部测试）或 `ibcs`（公开消费路径） | 测试专用；主机运行 | 不安装 |
 | `ibcs_peer` | 可执行文件（测试工具） | 独立 cppzmq 对端 | 仅测试构建；直接使用 cppzmq | 不安装 |
 | `ibcs_fault_shim` | SHARED（测试专用） | LD_PRELOAD 故障注入 shim | 仅主机测试；不链接进产品 | 不安装 |
 | `ibcs_scenario_host` / `ibcs_scenario_card` | 场景可执行文件 | 只用公开头并链接 `ibcs`，不依赖 GTest | WSL 原生模拟和交叉构建共用源码，两个构建树均声明 | 单独部署，不随库安装 |

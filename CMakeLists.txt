@@ -236,6 +236,14 @@ configure_package_config_file(
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/IBCSConfig.cmake"
         DESTINATION "${IBCS_INSTALL_CMAKEDIR}")
 
+# Keep the default installation minimal. Add these files only on request.
+install(FILES sdk/CMakeLists.txt DESTINATION . COMPONENT SDK EXCLUDE_FROM_ALL)
+install(FILES sdk/examples/rpc_client.c sdk/examples/rpc_server.c
+              sdk/examples/stream_tx.c sdk/examples/stream_rx.c
+        DESTINATION examples COMPONENT SDK EXCLUDE_FROM_ALL)
+install(FILES sdk/docs/quick-start.md sdk/docs/api-reference.md
+        DESTINATION docs COMPONENT SDK EXCLUDE_FROM_ALL)
+
 if(IBCS_BUILD_TESTS)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
@@ -426,6 +434,13 @@ if(IBCS_BUILD_TESTS)
               --cc "${CMAKE_C_COMPILER}"
               --cxx "${CMAKE_CXX_COMPILER}")
     set_tests_properties(T011 PROPERTIES TIMEOUT 300)
+
+    add_test(
+      NAME T304
+      COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/contract/sdk.py
+              --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
+              --deps-prefix "${CMAKE_PREFIX_PATH}")
+    set_tests_properties(T304 PROPERTIES TIMEOUT 120)
 
     add_test(
       NAME T012

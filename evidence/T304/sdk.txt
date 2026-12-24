@@ -1,0 +1,32 @@
+T304 / WSL Ubuntu 22.04 x86_64 / 2026-12-24
+Source: 9273cb0ae99a9aa9d2cab642233938b1226cba25 + T304 working changes
+Expected: minimal default installation, relocatable SDK with four examples,
+binary RPC echo and three ordered Stream frames. No board acceptance.
+Before adding SDK component: package_sdk.py: error: SDK component missing
+Release / IBCS_BUILD_TESTS=OFF / default macros / external libzmq 4.3.5
+python3 -B tests/contract/sdk.py --build-dir build/t304-release --save build/ibcs-sdk-linux-x86_64.tar.gz
+Archive length: 31842 bytes
+PASS: 13 SDK files, public headers, examples and manuals match
+PASS: all four programs load the relocated library and reject invalid URIs
+rpc_server: echo submitted
+rpc_client: echo verified (41 00 FF 42)
+stream_tx: 3 frames submitted
+stream_rx: 3 frames verified (0, 1, 2)
+SHA256: 4cd12af09b725f46dfcd140acfc3ef6426c2c0b41e8f50318b0707de19f6e199
+
+Quick-start shell blocks, direct C link, C++17 and client timeout:
+lib/libibcs_v2.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=3cf29640369269f595ee146d525cc2ff9d8850c1, not stripped
+rpc_client: echo verified (41 00 FF 42)
+rpc_server: echo submitted
+stream_rx: 3 frames verified (0, 1, 2)
+stream_tx: 3 frames submitted
+rpc_client: echo verified (41 00 FF 42)
+rpc_server: echo submitted
+rpc_client: echo verified (41 00 FF 42)
+rpc_server: echo submitted
+PASS: C++17 zero initialization and V2 open/close
+PASS: client without server returned 3 (IBCS_TIMEOUT)
+
+T021 (S02/S05) follow-up after the single failure recorded in T302:
+ctest --test-dir build/verify -R ^T021$ --repeat until-fail:20
+20/20 passed without changes to the scenario. Root cause not established.

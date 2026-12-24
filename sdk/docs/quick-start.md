@@ -6,10 +6,10 @@
 
 本次交付为 **Linux x86_64 主机版**，构建环境为 Ubuntu 22.04。需要 CMake 3.16 或以上、C11 编译器和构建工具。运行需要与 SDK 架构匹配的 libzmq.so.5（本项目验证版本 4.3.5）、libstdc++ 等系统依赖。包内不附带第三方运行库。目标为 A53 时，须另行生成目标架构的库。
 
-从解压后的 `ibcs-sdk` 根目录执行。若 ZeroMQ 已装在系统搜索路径，可以跳过第一行。使用自定义安装路径时，按实际位置修改。
+从解压后的 `ibcs-sdk` 根目录执行。以下命令让当前 SDK 的库优先于同名旧库。按实际位置修改 ZeroMQ 的安装路径，若系统已提供 ZeroMQ，可删去 `:$HOME/ibcs-deps/host/lib`。
 
 ~~~sh
-export LD_LIBRARY_PATH="$HOME/ibcs-deps/host/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$PWD/lib:$HOME/ibcs-deps/host/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 file lib/libibcs_v2.so
 ldd lib/libibcs_v2.so
 cmake -S . -B build
@@ -70,10 +70,10 @@ target_link_libraries(my_app PRIVATE IBCS::ibcs)
 
 ~~~sh
 cc -std=c11 -Iinclude examples/rpc_client.c -Llib -libcs_v2 -o build/direct_client
-LD_LIBRARY_PATH="$PWD/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd build/direct_client
+ldd build/direct_client
 ~~~
 
-直接运行 `direct_client` 前同样要设置 SDK 的运行库路径，并重新启动服务端。自定义宏版本须同步所有编译定义，优先使用 CMake 目标。
+直接运行 `direct_client` 前保留第 1 步的环境变量，并重新启动服务端。自定义宏版本须同步所有编译定义，优先使用 CMake 目标。
 
 ## 5　定位失败
 

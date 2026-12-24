@@ -6,6 +6,8 @@
 
 **当前为 B08 API V2（U14 方案 B）。** [ADR-0007](docs/adr/0007-api-v2.md) 和[接口设计](docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md) 固定 `ibcsOpen`、`ibcsClose`、`ibcsCall`、`ibcsSend`、`ibcsRecv`。仅这五个名称按 U14 使用短动词。配置与输入输出描述符必填。库文件 `libibcs_v2.so`，旧调用方须迁移重编。B07 队列、四角色与 S01 至 S09 通信语义不变。见[实施计划](docs/superpowers/plans/2026-12-24-ibcs-api-v2.md)与[验证状态](docs/superpowers/handoffs/STATUS.md)。主机结果不替代双板门禁。
 
+**工程交付**　[T301 至 T304](docs/superpowers/plans/2026-12-24-ibcs-sdk.md) 覆盖 [API 复核](docs/superpowers/reviews/2026-12-24-t301-api-v2.md)、[主机 SDK 构建](docs/build.md)、[四个示例](sdk/examples)、[快速接入](sdk/docs/quick-start.md)和[接口手册](sdk/docs/api-reference.md)。
+
 **P0（R-01 至 R-03）** 先满足功能，杜绝过度设计，公开 API 尽量精简。增加接口、线程或配置前，先说明删掉它会导致哪项已确认业务无法完成，或哪个具体错误无法避免。
 
 - **已确认**　主控与 TPU 卡均为 A53 + Linux，通过 PCIe 虚拟网卡点对点通信。传感器和视觉推理在卡端。IBCS 封装 ZeroMQ，算法含义由上层定义。每端一个应用进程，多个业务线程按需开关跨板通道，应用自行分发结果。
