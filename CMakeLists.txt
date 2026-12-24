@@ -180,7 +180,7 @@ endfunction()
 # M2-M6 内部实现静态库：PIC、默认隐藏符号，仅由测试与共享库私有链接。
 add_library(ibcs_core STATIC src/endpoint.cpp src/deadline.cpp
                              src/context.cpp src/stream_queue.cpp
-                             src/transport.cpp src/channel.cpp)
+                             src/transport.cpp src/channel.cpp src/server.cpp)
 set_target_properties(ibcs_core PROPERTIES
                       POSITION_INDEPENDENT_CODE ON
                       CXX_VISIBILITY_PRESET hidden
@@ -204,7 +204,7 @@ ibcs_enable_project_warnings(ibcs_api)
 
 add_library(ibcs SHARED $<TARGET_OBJECTS:ibcs_api>)
 set_target_properties(ibcs PROPERTIES
-                      OUTPUT_NAME ibcs_v2
+                      OUTPUT_NAME ibcs_v3
                       LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map"
                       CXX_VISIBILITY_PRESET hidden
                       VISIBILITY_INLINES_HIDDEN ON)
@@ -300,13 +300,24 @@ if(IBCS_BUILD_TESTS)
     target_link_options(ibcs_unit_tests PRIVATE "LINKER:--wrap=_Znwm")
     ibcs_enable_project_warnings(ibcs_unit_tests)
 
+    # Isolate wakeup injection from all other tests and the installed library.
+    add_executable(ibcs_stop_test tests/unit/server_stop.cpp $<TARGET_OBJECTS:ibcs_api>)
+    target_include_directories(ibcs_stop_test PRIVATE src include)
+    target_compile_definitions(ibcs_stop_test PRIVATE ${IBCS_CONFIG_DEFINITIONS})
+    target_link_libraries(ibcs_stop_test PRIVATE ibcs_core GTest::gtest_main)
+    target_link_options(ibcs_stop_test PRIVATE "LINKER:--wrap=write")
+    ibcs_enable_project_warnings(ibcs_stop_test)
+
     # 契约测试只经 ibcs 的 PUBLIC include 获得公开头并链接共享库；
     # 不向消费方暴露 src/ 或 ibcs_core。
     add_executable(ibcs_contract_tests tests/contract/lifetime.cpp
                                           tests/contract/stream.cpp
                                           tests/contract/stream_queue.cpp
                                           tests/contract/rpc.cpp
+                                          tests/contract/server.cpp
                                           tests/contract/arguments.cpp)
+    target_sources(ibcs_contract_tests PRIVATE tests/support/rpc_test.cpp)
+    target_include_directories(ibcs_contract_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(ibcs_contract_tests PRIVATE ibcs GTest::gtest_main)
     ibcs_enable_project_warnings(ibcs_contract_tests)
   endif()
@@ -330,6 +341,7 @@ if(IBCS_BUILD_TESTS)
                                               tests/support/peer_process.cpp
                                               tests/support/delay_peer.cpp)
     endif()
+    target_sources(ibcs_integration_tests PRIVATE tests/support/rpc_test.cpp)
     target_include_directories(ibcs_integration_tests PRIVATE
                                ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(ibcs_integration_tests PRIVATE ibcs GTest::gtest_main)
@@ -404,6 +416,11 @@ if(IBCS_BUILD_TESTS)
       COMMAND $<TARGET_FILE:ibcs_contract_tests>
               --gtest_filter=Rpc.*)
     set_tests_properties(T009 PROPERTIES TIMEOUT 120)
+    add_test(NAME T401 COMMAND $<TARGET_FILE:ibcs_contract_tests>
+             --gtest_filter=Server.*)
+    set_tests_properties(T401 PROPERTIES TIMEOUT 30)
+    add_test(NAME T401Stop COMMAND $<TARGET_FILE:ibcs_stop_test>)
+    set_tests_properties(T401Stop PROPERTIES TIMEOUT 10)
 
     add_test(
       NAME T010
@@ -611,6 +628,7 @@ endif()
 if(NOT IBCS_SMALL_LIMIT_TREE)
   add_executable(ibcs_scenario_host EXCLUDE_FROM_ALL
                  tests/scenarios/host.cpp
+                 tests/scenarios/server.cpp
                  tests/scenarios/locate.cpp
                  tests/scenarios/control.cpp
                  tests/scenarios/result.cpp
@@ -624,6 +642,7 @@ if(NOT IBCS_SMALL_LIMIT_TREE)
 
   add_executable(ibcs_scenario_card EXCLUDE_FROM_ALL
                  tests/scenarios/card.cpp
+                 tests/scenarios/server.cpp
                  tests/scenarios/locate.cpp
                  tests/scenarios/control.cpp
                  tests/scenarios/result.cpp

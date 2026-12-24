@@ -12,6 +12,7 @@
  * Description: Test-only S03/S06 control fixtures and S08 control helpers.
  * History:     2026-12-23  T020  initial control fixture.
  *              2026-12-23  T024  add S08 restart control helpers.
+ *              2026-12-24  T401  use callback-based card service.
  **********************************************************************/
 /*
  * Business messages, observations, pending operations and timing gates are
@@ -32,6 +33,7 @@
 #include <vector>
 
 #include "ibcs.h"
+#include "server.hpp"
 #include "support/delay_peer.hpp"
 
 namespace ibcstest
@@ -1002,22 +1004,21 @@ void processGenericRequest(const Event &requestEvent,
 }
 
 /*
- * Function Name:    sendControlReply
- * Input:            channel - card RPC server channel;
+ * Function Name:    prepareControlReply
+ * Input:            server - scripted RPC callback;
  *                   requestEvent - received request event;
  *                   reply - reply business fields;
  *                   source - observation source identifier;
  *                   log - card endpoint event recorder.
  * Output:           log - reply record appended.
- * Returns:          IBCS send status.
- * Description:      Encode one control reply event and send it on the
- *                   card RPC server channel, recording the attempt.
+ * Returns:          Reply preparation status.
+ * Description:      Encode and record one reply for the callback.
  */
-IBCS_STATUS_E sendControlReply(IBCS_CHANNEL_T *channel,
-                               const Event &requestEvent,
-                               const IBCS_CONTROL_REPLY_T &reply,
-                               std::uint64_t source,
-                               IBCS_SCENARIO_EVENT_LOG_T &log)
+IBCS_STATUS_E prepareControlReply(IBCS_SCENARIO_SERVER_T &server,
+                                  const Event &requestEvent,
+                                  const IBCS_CONTROL_REPLY_T &reply,
+                                  std::uint64_t source,
+                                  IBCS_SCENARIO_EVENT_LOG_T &log)
 {
     const Bytes payload = encodeReplyPayload(reply);
     Event replyEvent = makeControlEvent(IBCS_SCENARIO_KIND_REPLY, reply.result,
@@ -1025,13 +1026,10 @@ IBCS_STATUS_E sendControlReply(IBCS_CHANNEL_T *channel,
                                         reply.run, source, payload);
     replyEvent.instance = IBCS_CONTROL_INSTANCE;
     const Bytes frame = encode(replyEvent);
-    const IBCS_INPUT_T inputView = {frame.data(),
-                                    static_cast<std::uint32_t>(frame.size())};
-    const IBCS_STATUS_E sendStatus =
-        ibcsSend(channel, &inputView, IBCS_CONTROL_IO_TIMEOUT_MS);
+    const IBCS_STATUS_E prepareStatus = server.prepareReply(frame);
     log.write("reply", requestEvent.seq, replyEvent, frame.size(),
-              static_cast<std::int64_t>(sendStatus), frame, payload);
-    return sendStatus;
+              static_cast<std::int64_t>(prepareStatus), frame, payload);
+    return prepareStatus;
 }
 }  // namespace
 
@@ -2004,13 +2002,11 @@ int runControlS03Card(const std::string &profilePath,
     logDecodeVectors(log, profile);
     Event contextEvent =
         makeControlEvent(0U, 0U, 0U, 0U, 0U, profile.source, Bytes());
-    IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, jobEndpoint.c_str(),
-                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
-    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
+    IBCS_SCENARIO_SERVER_T server;
+    const IBCS_STATUS_E openStatus = server.start(jobEndpoint);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
-    if ((IBCS_OK != openStatus) || (nullptr == channel))
+    if (IBCS_OK != openStatus)
     {
         std::cerr << "[scenario_card] open failed status=" << openStatus
                   << "\n";
@@ -2022,7 +2018,7 @@ int runControlS03Card(const std::string &profilePath,
               Bytes());
     if (!readyWritten)
     {
-        const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+        const IBCS_STATUS_E closeStatus = server.close();
         log.write("close", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
         std::cerr << "[scenario_card] cannot write ready marker\n";
@@ -2047,18 +2043,16 @@ int runControlS03Card(const std::string &profilePath,
     {
         Bytes recvBuffer(
             static_cast<std::size_t>(IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES), 0U);
-        IBCS_OUTPUT_T outputView = {recvBuffer.data(),
-                                    IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES, 0U};
-        const IBCS_STATUS_E recvStatus =
-            ibcsRecv(channel, &outputView, IBCS_CONTROL_IO_TIMEOUT_MS);
+        std::uint32_t requestLength = 0U;
+        const IBCS_STATUS_E recvStatus = server.waitRequest(
+            recvBuffer, requestLength, IBCS_CONTROL_IO_TIMEOUT_MS);
         Bytes requestFrame;
         Event requestEvent{};
         bool requestDecoded = false;
         if ((IBCS_OK == recvStatus) &&
-            (outputView.len <= IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES))
+            (requestLength <= IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES))
         {
-            requestFrame.assign(recvBuffer.begin(),
-                                recvBuffer.begin() + outputView.len);
+            requestFrame.swap(recvBuffer);
             requestDecoded = decode(requestFrame, requestEvent);
         }
         if (requestDecoded)
@@ -2113,9 +2107,9 @@ int runControlS03Card(const std::string &profilePath,
                 ok = false;
             }
             nextExpected = nextWireSeq(step->seq + 1U);
-            const IBCS_STATUS_E sendStatus = sendControlReply(
-                channel, requestEvent, reply, profile.source, log);
-            if (IBCS_OK != sendStatus)
+            const IBCS_STATUS_E prepareStatus = prepareControlReply(
+                server, requestEvent, reply, profile.source, log);
+            if (IBCS_OK != prepareStatus)
             {
                 ok = false;
                 break;
@@ -2142,16 +2136,16 @@ int runControlS03Card(const std::string &profilePath,
                       requestFrame.size(), 0, requestFrame, requestEvent.data);
             processGenericRequest(requestEvent, request, state, profile.source,
                                   log, reply);
-            const IBCS_STATUS_E sendStatus = sendControlReply(
-                channel, requestEvent, reply, profile.source, log);
-            if (IBCS_OK != sendStatus)
+            const IBCS_STATUS_E prepareStatus = prepareControlReply(
+                server, requestEvent, reply, profile.source, log);
+            if (IBCS_OK != prepareStatus)
             {
                 ok = false;
                 break;
             }
         }
     }
-    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+    const IBCS_STATUS_E closeStatus = server.close();
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (IBCS_OK != closeStatus)

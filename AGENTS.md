@@ -4,7 +4,7 @@
 
 ## 当前阶段 · 实现与验证（2026-12-24）
 
-**当前为 B08 API V2（U14 方案 B）。** [ADR-0007](docs/adr/0007-api-v2.md) 和[接口设计](docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md) 固定 `ibcsOpen`、`ibcsClose`、`ibcsCall`、`ibcsSend`、`ibcsRecv`。仅这五个名称按 U14 使用短动词。配置与输入输出描述符必填。库文件 `libibcs_v2.so`，旧调用方须迁移重编。B07 队列、四角色与 S01 至 S09 通信语义不变。见[实施计划](docs/superpowers/plans/2026-12-24-ibcs-api-v2.md)与[验证状态](docs/superpowers/handoffs/STATUS.md)。主机结果不替代双板门禁。
+**当前为 B09 API V3（U15 方案二）。** [ADR-0008](docs/adr/0008-rpc-server.md) 与[接口设计](docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md) 确定七个 C 符号。卡端用 ibcsSetRequestHandler 注册后 ibcsStartServer 异步启动，ibcsClose 等待回收。ibcsSend 和 ibcsRecv 仅供 Stream。客户端继续使用 ibcsCall。统一 ibcsOpen，库名 libibcs_v3.so。见[迁移计划](docs/superpowers/plans/2026-12-24-ibcs-rpc-server.md)。主机结果不替代双板门禁。
 
 **工程交付**　[T301 至 T304](docs/superpowers/plans/2026-12-24-ibcs-sdk.md) 覆盖 [API 复核](docs/superpowers/reviews/2026-12-24-t301-api-v2.md)、[主机 SDK 构建](docs/build.md)、[四个示例](sdk/examples)、[快速接入](sdk/docs/quick-start.md)和[接口手册](sdk/docs/api-reference.md)。
 
@@ -26,7 +26,7 @@
 ## 需求交接
 
 - 需求基线入口：[docs/requirements/README.md](docs/requirements/README.md)。原话只追加，编号稳定；变更沿 U ↔ IN ↔ R ↔ V 核对影响后按流程重建矩阵。
-- 六份设计文档已获用户批准（`status: approved`，2026-12-23；2026-12-24 并入 B07、B08）；[IBCS Stream 队列增强实施计划 v1.0](docs/superpowers/plans/2026-12-24-ibcs-stream-queue.md)（T101–T108）已执行完毕，旧计划已删除；每项只做获批任务范围，真实双板验证待后续计划。
+- 六份设计文档已获用户批准（`status: approved`，2026-12-23；2026-12-24 并入 B07、B08、B09）；[IBCS Stream 队列增强实施计划 v1.0](docs/superpowers/plans/2026-12-24-ibcs-stream-queue.md)（T101–T108）已执行完毕，旧计划已删除；每项只做获批任务范围，真实双板验证待后续计划。
 - R-30 为定位取帧建议。不得把示例宏值和产品预算混同。
 
 ## 需求参考必读

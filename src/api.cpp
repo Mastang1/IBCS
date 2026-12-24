@@ -62,9 +62,10 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpen(
 /*
  * Function Name:    ibcsClose
  * Input:            channel - address of the owner slot.
- * Output:           channel - cleared even on a cleanup error.
- * Returns:          OK for an empty slot, INVALID for NULL, IO on failure.
- * Description:      Release local resources without peer confirmation.
+ * Output:           channel - cleared after worker join and cleanup.
+ * Returns:          OK, INVALID, IO or the first server error.
+ * Description:      Wait for callbacks. Self-close returns STATE without
+ * release.
  */
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsClose(
     IBCS_CHANNEL_T **channel)
@@ -140,10 +141,10 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsCall(
 
 /*
  * Function Name:    ibcsSend
- * Input:            channel - server or TX; message - bytes; timeoutMs.
+ * Input:            channel - Stream TX; message - bytes; timeoutMs.
  * Output:           None. The input is reusable upon return.
  * Returns:          OK indicates local acceptance, not delivery.
- * Description:      Send one reply or observation. DROP_OLDEST never waits.
+ * Description:      Send a Stream observation. DROP_OLDEST never waits.
  */
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsSend(
     IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *message, uint32_t timeoutMs)
@@ -175,10 +176,10 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsSend(
 
 /*
  * Function Name:    ibcsRecv
- * Input:            channel - server or RX; timeoutMs - wait budget.
+ * Input:            channel - Stream RX; timeoutMs - wait budget.
  * Output:           message - caller storage and actual or required length.
  * Returns:          OK or TOO_SMALL consumes a frame. TIMEOUT consumes none.
- * Description:      Receive a request or observation. Reply to each request.
+ * Description:      Receive a Stream observation.
  */
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsRecv(
     IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message, uint32_t timeoutMs)
@@ -211,4 +212,34 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsRecv(
     {
         return IBCS_IO;
     }
+}
+
+/*
+ * Function Name:    ibcsSetRequestHandler
+ * Input:            channel - idle RPC server; handler - required callback;
+ *                   userData - optional context kept alive through close.
+ * Output:           Stored registration, replaceable before start.
+ * Returns:          OK, INVALID, STATE or NOMEM.
+ * Description:      Set the handler without starting a worker.
+ */
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E
+ibcsSetRequestHandler(IBCS_CHANNEL_T *channel, IBCS_REQUEST_HANDLER_T handler,
+                      void *userData)
+{
+    return ibcs::internal::setRequestHandler(channel, handler, userData);
+}
+
+/*
+ * Function Name:    ibcsStartServer
+ * Input:            channel - registered RPC server.
+ * Output:           One asynchronous worker on success.
+ * Returns:          OK, INVALID, STATE, IO or NOMEM.
+ * Description:      Dispatch serially. Fill only reply bytes and len,
+ *                   return OK to send. Do not call back into this channel.
+ *                   Failure stops dispatch and is reported at close.
+ */
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsStartServer(
+    IBCS_CHANNEL_T *channel)
+{
+    return ibcs::internal::startServer(channel);
 }

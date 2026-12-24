@@ -3,17 +3,19 @@ date: 2026-12-22
 status: approved
 approved: 2026-12-24
 review: 已评审
-revision: 2026-12-24 B08 API V2（U14 方案 B）
+revision: 2026-12-24 B09 API V3（U15 方案二）
 ---
 # IBCS · 统一通信接口设计
 
-D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23；2026-12-24 并入 B07 队列策略及 B08 API V2）　·　依据 [B08 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
+D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23；2026-12-24 并入 B07 队列策略及 B09 API V3）　·　依据 [B09 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
 
 [设计入口](../README.md)　/　[需求](2026-12-22-ibcs-01-requirements-design.md)　/　[架构](2026-12-22-ibcs-02-architecture-design.md)　/　**接口**　/　[场景](2026-12-22-ibcs-04-scenarios-design.md)
 
-## 1　B08 公开接口（API V2）
+**B09**　[ADR-0008](../../adr/0008-rpc-server.md) 规定卡端 RPC 回调、自动应答与关闭同步，取代旧的服务端手动收发；客户端与 Stream 线协议不变。
 
-U14 采用方案 B，详见 [ADR-0007](../../adr/0007-api-v2.md)。R-23、R-26、R-33 至 R-36 规定 V2 仅导出下列五个函数，保留原角色、状态码、显式超时和队列语义。交付 `ibcs.h`、`ibcs_config.h` 和 `libibcs_v2.so`。旧程序必须按新签名重新编译。
+## 1　B09 公开接口（API V3）
+
+U15 选择方案二。R-23、R-26、R-33 至 R-38 规定七个符号。使用 ibcs.h、ibcs_config.h 与 libibcs_v3.so，旧程序迁移重编。
 
 ```c
 /**********************************************************************
@@ -32,6 +34,7 @@ U14 采用方案 B，详见 [ADR-0007](../../adr/0007-api-v2.md)。R-23、R-26�
  *              2026-12-23  V0.3  align names, types and style.
  *              2026-12-24  B07   add stream queue policy configuration.
  *              2026-12-24  B08   unify open and borrow data descriptors.
+ *              2026-12-24  B09   add asynchronous RPC request handlers.
  **********************************************************************/
 #ifndef IBCS_H
 #define IBCS_H
@@ -93,13 +96,41 @@ typedef struct
     uint32_t len;     /* Number of bytes to send. */
 } IBCS_INPUT_T;
 
-/* Caller-owned output. Only len changes in the descriptor. */
+/* Caller-owned output, or library-owned reply in a server callback. */
 typedef struct
 {
     void *data;        /* May be NULL only when capacity is zero. */
     uint32_t capacity; /* Available bytes, unchanged across calls. */
-    uint32_t len;      /* Received, required on TOO_SMALL, else zero. */
+    uint32_t len; /* Actual or required length; set by handler for replies. */
 } IBCS_OUTPUT_T;
+
+/* Borrow one complete frame and a writable reply until return. */
+typedef IBCS_STATUS_E (*IBCS_REQUEST_HANDLER_T)(const IBCS_INPUT_T *request,
+                                                IBCS_OUTPUT_T *reply,
+                                                void *userData);
+
+/*
+ * Function Name:    ibcsSetRequestHandler
+ * Input:            channel - idle RPC server; handler - required callback;
+ *                   userData - optional context kept alive through close.
+ * Output:           Stored registration, replaceable before start.
+ * Returns:          OK, INVALID, STATE or NOMEM.
+ * Description:      Set the handler without starting a worker.
+ */
+IBCS_STATUS_E ibcsSetRequestHandler(IBCS_CHANNEL_T *channel,
+                                    IBCS_REQUEST_HANDLER_T handler,
+                                    void *userData);
+
+/*
+ * Function Name:    ibcsStartServer
+ * Input:            channel - registered RPC server.
+ * Output:           One asynchronous worker on success.
+ * Returns:          OK, INVALID, STATE, IO or NOMEM.
+ * Description:      Dispatch serially. Fill only reply bytes and len,
+ *                   return OK to send. Do not call back into this channel.
+ *                   Failure stops dispatch and is reported at close.
+ */
+IBCS_STATUS_E ibcsStartServer(IBCS_CHANNEL_T *channel);
 
 /*
  * Function Name:    ibcsOpen
@@ -114,9 +145,10 @@ IBCS_STATUS_E ibcsOpen(IBCS_CHANNEL_T **channelOut,
 /*
  * Function Name:    ibcsClose
  * Input:            channel - address of the owner slot.
- * Output:           channel - cleared even on a cleanup error.
- * Returns:          OK for an empty slot, INVALID for NULL, IO on failure.
- * Description:      Release local resources without peer confirmation.
+ * Output:           channel - cleared after worker join and cleanup.
+ * Returns:          OK, INVALID, IO or the first server error.
+ * Description:      Wait for callbacks. Self-close returns STATE without
+ * release.
  */
 IBCS_STATUS_E ibcsClose(IBCS_CHANNEL_T **channel);
 
@@ -139,20 +171,20 @@ IBCS_STATUS_E ibcsCall(IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *request,
 
 /*
  * Function Name:    ibcsSend
- * Input:            channel - server or TX; message - bytes; timeoutMs.
+ * Input:            channel - Stream TX; message - bytes; timeoutMs.
  * Output:           None. The input is reusable upon return.
  * Returns:          OK indicates local acceptance, not delivery.
- * Description:      Send one reply or observation. DROP_OLDEST never waits.
+ * Description:      Send a Stream observation. DROP_OLDEST never waits.
  */
 IBCS_STATUS_E ibcsSend(IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *message,
                        uint32_t timeoutMs);
 
 /*
  * Function Name:    ibcsRecv
- * Input:            channel - server or RX; timeoutMs - wait budget.
+ * Input:            channel - Stream RX; timeoutMs - wait budget.
  * Output:           message - caller storage and actual or required length.
  * Returns:          OK or TOO_SMALL consumes a frame. TIMEOUT consumes none.
- * Description:      Receive a request or observation. Reply to each request.
+ * Description:      Receive a Stream observation.
  */
 IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
                        uint32_t timeoutMs);
@@ -164,22 +196,22 @@ IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
 ```
 ### 为什么保留 call
 
-请求端若只提供分开的 send 和 recv，每个业务模块都要正确处理发送后超时、旧应答以及总等待预算。call 统一处理这段逻辑。服务端在收、发之间需要运行自己的算法，继续复用 recv 和 send。无需为启动、停止、查询或每个模型再增加库函数。
+请求端若只提供分开的 send 和 recv，每个业务模块都要正确处理发送后超时、旧应答以及总等待预算。call 统一处理这段逻辑。卡端收到请求后由独占工作线程调用业务处理函数。无需为启动、停止、查询或每个模型再增加库函数。
 
-### 如何迁移到 V2
+### 如何迁移到 V3
 
-初始化 `IBCS_CONFIG_T` 时先清零，再填写角色和端点。使用丢旧入新模式时另外指定策略与深度。只有这两个队列字段可省略。所有操作均借用描述符，库不会持有这些地址。将请求与发送数据封装成 `IBCS_INPUT_T`，应答与接收区封装成 `IBCS_OUTPUT_T`。调用后读取 `len`，下次复用时不必重置 `capacity`。CMake 继续链接 `IBCS::ibcs`，直接链接用 `-libcs_v2`。
+初始化 `IBCS_CONFIG_T` 时先清零，再填写角色和端点。使用丢旧入新模式时另外指定策略与深度。只有这两个队列字段可省略。删除服务端手动收发循环，改为先注册再启动。主动操作借用应用数据，回调借用库数据。将请求与发送数据封装成 `IBCS_INPUT_T`，应答与接收区封装成 `IBCS_OUTPUT_T`。调用后读取 `len`，下次复用时不必重置 `capacity`。CMake 继续链接 `IBCS::ibcs`，直接链接用 `-libcs_v3`。
 
 ## 2　角色、阶段与合法操作
 
 | 角色 | 端点动作 | open 成功后 | 正常使用方式 | 错误恢复 |
 |---|---|---|---|---|
 | RPC_CLIENT | 主控 connect | 就绪 | call → 就绪 | 已提交后超时则销毁旧 REQ socket（零等待 LINGER，丢弃本地未发队列），下次 `call` 前用同一端点与相同选项新建。无法重建则仅可 close |
-| RPC_SERVER | 卡端 bind | 待收 | recv 成功 → 待答，send 成功 → 待收 | 待收超时仍待收。回复发送超时进入失效态，关闭后重开 |
+| RPC_SERVER | 卡端 bind | 未注册 | SetRequestHandler 可替换，StartServer 后库线程串行收答 | 空闲阻塞至请求或关闭，致命错误由 Close 返回 |
 | STREAM_TX | 卡端 bind | 可发 | 默认模式可反复 send；丢旧入新模式入队固定深度队列，满时丢最旧入最新 | 默认模式未入队超时仍可发；丢旧入新模式入队成功即返回 OK，旧消息可能被覆盖，工作线程致命错误在下一次操作返回 |
 | STREAM_RX | 主控 connect | 可收 | 默认模式直接 recv；丢旧入新模式从本地固定深度队列按 FIFO 交付保留的最近 N 条 | 超时或已消费的过大观测不锁住后续接收；丢旧入新模式工作线程致命错误在下一次操作返回并使句柄仅可关闭 |
 
-四类均可在本线程操作返回后 close。角色错误、重复接收未答请求或未收先答返回 STATE，不执行网络操作。调用者不得跨线程共享、并发关闭、对已释放的别名再次调用或复制句柄对象。线程约束由调用方遵守，首版不承诺检测所有误用。丢旧入新 Stream 通道由库内工作线程独占 socket，应用线程仍按上述独占规则调用公开函数；内部线程不接收应用回调。
+四类均可在本线程操作返回后 close。角色错误、未注册启动或启动后更改处理函数返回 STATE，不执行网络操作。调用者不得跨线程共享、并发关闭、对已释放的别名再次调用或复制句柄对象。线程约束由调用方遵守，首版不承诺检测所有误用。丢旧入新 Stream 通道由库内工作线程独占 socket，应用线程仍按上述独占规则调用公开函数；内部线程不接收应用回调。
 
 | 打开配置 | 角色 | 行为 |
 |---|---|---|
@@ -194,8 +226,8 @@ IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
 | open | config 和 out 非空且 *out 初值为空。endpoint 为带终止符的字符串，仅接受 `tcp://<IPv4>:<port>`：IPv4 为四段 ASCII 十进制单播地址，每段 1–3 位且为 0–255，首段限 1–223。端口为 1–5 位十进制数字且为 1–65535。各段除单个 0 外禁止前导零，端口也禁止前导零。拒绝通配、主机名及 IPv6，应用按网卡前缀排除定向广播；拒绝其他 scheme、`source_endpoint` 扩展、多余字符及超过 27 字符的长串。打开时校验 `queuePolicy` 与 `queueDepth`（见 §8） | 复制端点，分配独立通道。请求端在 connect 前设置 `ZMQ_IMMEDIATE=1`，异步建立连接。丢旧入新 Stream 通道初始化 N 槽位队列并启动内部工作线程 | 端点格式（含超长）、角色无效、配置非法返回 INVALID。已占用输出槽原值不变；合法空槽在创建失败后保持空（含分配或线程创建失败），回滚部分资源 |
 | close | 传句柄地址，当前没有进行中的操作 | 释放本地句柄并将 *channel 置空，不等待对端确认。健康关闭前设置有限 LINGER，后台异步回收。空槽重复关闭返回 OK | 外层指针为空返回 INVALID。可观察的清理失败（如设置正常 LINGER 失败）返回 IO，仍关闭置空。cppzmq 的 void close 无法报告后台回收结果。无立即重绑或末条送达保证，不等价于远端 STOP |
 | call | 请求端独占句柄、输入和接收区，request 和 reply 描述符必填 | 取得整条回复，写入准确长度。业务状态由调用方解码 | 预算包括建立可用连接的等待（未连接时不排队）、发送与接收。超时不自动重试。收到完整但放不下的答复也已结束本次调用 |
-| send | 发送端或待答的应答端，输入长度在上限内 | 默认模式 PUSH 成功表示本地入队；REP 成功表示本地回复操作完成并回到待收，回程消失时可能已丢弃。丢旧入新模式 Stream 发送端成功表示消息已进入本地固定队列，满时最旧消息被丢弃，不保证写入 libzmq 或送达。返回后输入均可立即复用 | 超限或参数不合法不提交，应答端仍待答，可换合法回复。待答时底层发送超时按第 2 节处理。丢旧入新模式入队不等待，`timeoutMs` 被忽略；异步工作线程致命错误在下一次操作返回 |
-| recv | 接收端或待收的应答端，输出描述符必填 | 默认模式消费传输层下一条完整消息；丢旧入新模式从本地固定队列按 FIFO 交付保留的最近 N 条之一并返回长度 | 不提供窥视或重复提取。容量不足的消息已消耗，详见第 4 节。丢旧入新模式队列为空时按 `timeoutMs` 等待，`timeoutMs=0` 立即尝试 |
+| send | 仅 Stream TX，输入长度在上限内 | 默认 PUSH 本地提交，丢旧入新模式本地入队 | 默认超时可重试，丢旧入新忽略预算，均不保证送达 |
+| recv | 仅 Stream RX，输出必填 | 默认消费完整帧，丢旧入新按 FIFO 取保留数据 | 容量不足仍消费，超时未消费 |
 
 **缓冲区。** 应用分配并释放输入和输出。操作期间保持其有效，输入、输出和描述符的存储区互不重叠。描述符本身不能为空。长度大于零时对应指针必须非空。长度为零的输入允许空指针，形成合法的零字节消息。零容量接收允许空指针，仍然消费消息。空消息仅有传输含义，不能替代上层定义的“无目标”。
 
@@ -210,7 +242,7 @@ IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
 | OK | 默认模式表示该操作的通信步骤成功；丢旧入新 Stream 发送表示已进入本地固定队列（旧消息可能被覆盖），接收表示交付一条保留消息 | 收到业务回复后继续解析业务成功、空结果、忙碌或失败；丢旧入新模式不将本地入队当作远端送达 |
 | INVALID / STATE | 参数或当前角色、阶段不合法 | 修正调用。无效操作保持阶段，已失效的句柄只能关闭 |
 | TIMEOUT | 等待期限内未完成 | call 不推断执行结论。默认 STREAM_TX 本次未成功入队。丢旧入新 Stream 发送不返回 TIMEOUT（入队不等待）；丢旧入新 Stream 接收表示队列在预算内为空。接收方不制造空结果 |
-| TOO_SMALL | 已消费的整帧在 M 内，但超过调用方容量，原输出区不改写 | 客户端不能据此自动重发；流接收端记一次缺口。服务端已进入待答阶段，须返回约定的通用业务拒绝，或关闭重开 |
+| TOO_SMALL | 已消费的整帧在 M 内，但超过调用方容量，原输出区不改写 | 客户端不能据此自动重发；流接收端记一次缺口。回调借用完整请求，不走外部 recv 容量分支 |
 | LIMIT | 提交的输入超过本地上限 | 未提交，减小输入或回送合法业务拒绝 |
 | PROTOCOL | 收到完整可读的多帧等不符合单帧约定的消息，未完成的分段可能先超时 | 不向上层交付首段，使该通道失效并关闭重开 |
 | IO / NOMEM | 底层异常、重建失败或资源不足 | 保守地将已打开的出错句柄置为仅可关闭。若请求可能送达，先查实际状态。丢旧入新 Stream 工作线程的致命错误在下次操作返回，队列中未交付消息丢弃 |
@@ -236,23 +268,15 @@ used ← output.len
 记录 ibcsClose(&ch) 返回值
 ```
 
-**卡端请求循环。** 任何已消费请求最终必须回到待收或退出通道。
+### RPC Server 回调契约
 
-```text
-当运行标志有效
-    inputBuffer ← {buf, cap, 0}
-    rc ← ibcsRecv(server, &inputBuffer, tick_ms)
-    n ← inputBuffer.len
-    若 rc == IBCS_TIMEOUT，检查退出标志并继续
-    若 rc == IBCS_TOO_SMALL，构造固定的超长请求拒绝消息
-    否则若 rc == IBCS_OK，校验并处理请求，业务失败也构造答复
-    否则退出循环并报告错误
-    response ← {reply, size}
-    若 ibcsSend(server, &response, budget_ms) != IBCS_OK，退出循环并报告错误
-结束循环后由本线程关闭句柄
-```
+1. `ibcsOpen` 在所属线程绑定 REP。调用 `ibcsSetRequestHandler(server, handler, userData)` 保存一个非空函数，允许启动前替换，userData 可空。空句柄或空函数返回 INVALID，错误角色返回 STATE。首次注册分配失败返回 NOMEM。
+2. `ibcsStartServer(server)` 要求已注册，只能启动一次。启动成功不等首个请求。资源创建失败返回 IO 或 NOMEM，保留注册可重试。运行后重新注册或启动返回 STATE。Server 主动 send/recv 一律拒绝，基础参数错误先判 INVALID。
+3. 库线程依次调用 handler(request, reply, userData)。请求只读，回复初始容量 M、长度 0。仅填写回复字节和 len，返回 OK 触发自动答复，零长度合法。回调结束后两个描述符和数据地址均失效。正常业务错误编码在应答中。
+4. 返回非 OK 时停止并保留状态。抛出异常映射 IO，替换地址或容量为 INVALID，超容量为 LIMIT。应答发送独用 IBCS_DEFAULT_TIMEOUT_MS，失败停止。库不伪造应答，客户端可超时。回调不得重入本通道。
+5. 上下文保持有效至 Close 返回。自关闭返回 STATE 且不释放。所属线程关闭时唤醒空闲线程，已开始的回调和应答处理完成后才回收，首个后台错误在 Close 返回并仍置空。业务回调须可终止，客户端超时不能取消回调。
 
-**接口验收。** V-17 与 V-26 核对五个通信函数的 C ABI、参数、角色值、策略值、错误码及可链接性。V-18 核对实际技术链。 V-03 检查业务层无需直接操作 ZeroMQ；V-04、V-06、V-07 检查请求和输出；V-05 检查持续结果，V-08 检查开关隔离。四场景门禁见 V-19。执行 V-09、V-10 时覆盖容量相等、差 1 字节、零长、超时后下一次请求、非法顺序及关闭空槽。底层 [zmq_recv 的截断规则](https://libzmq.readthedocs.io/en/latest/zmq_recv.html) 要求保护调用方输出区，候选实现应先接入库内消息对象再校验和复制。
+**接口验收。** V-28 校验回调注册、运行和关闭，V-17 与 V-26 核对七个通信函数的 C ABI、参数、角色值、策略值、错误码及可链接性。V-18 核对实际技术链。 V-03 检查业务层无需直接操作 ZeroMQ；V-04、V-06、V-07 检查请求和输出；V-05 检查持续结果，V-08 检查开关隔离。四场景门禁见 V-19。执行 V-09、V-10 时覆盖容量相等、差 1 字节、零长、超时后下一次请求、非法顺序及关闭空槽。底层 [zmq_recv 的截断规则](https://libzmq.readthedocs.io/en/latest/zmq_recv.html) 要求保护调用方输出区，候选实现应先接入库内消息对象再校验和复制。
 
 ## 6　全局配置头 ibcs_config.h 评审样稿
 
@@ -344,7 +368,7 @@ _Static_assert((IBCS_RESULT_PREFER_LATEST) == 0 ||
 |---|---|
 | IBCS_MAX_MESSAGE_BYTES | 单条应用载荷总字节数 M，含业务自定义字段。超限本地拒绝，范围 38–2147483647，最小值由当前四角色共用的握手解码上限推导，零字节应用消息仍合法 |
 | IBCS_SNDHWM / IBCS_RCVHWM | 各方向每个对端队列的消息数高水位。限 1–2147483646，排除无限值 0 和低水位公式加一溢出的 INT_MAX。水位无法代表整个进程内存上限 |
-| IBCS_DEFAULT_TIMEOUT_MS | 由应用作为显式 timeoutMs 实参传入。传 0 仍立即尝试，库不把 0 替换为默认值 |
+| IBCS_DEFAULT_TIMEOUT_MS | Server 自动应答的发送预算，从回调返回后起算。call、send、recv 仍按显式参数等待，0 立即尝试 |
 | IBCS_RESULT_PREFER_LATEST | 应用对可替代 RESULT 的消费策略，1 择新，0 顺序。对 RPC 和底层 recv 的单消息契约无影响 |
 
 宏使用无溢出的整数常量表达式，所有比较都包住完整展开值，语言级断言同时检查只供应用使用的两个宏。当前下限与水位公式的固定版本推导见 [05 §3.2 与 §6](2026-12-22-ibcs-05-zmq-framing-protocol-reference.md)。这些边界与初值均属实现草案。
@@ -353,7 +377,7 @@ _Static_assert((IBCS_RESULT_PREFER_LATEST) == 0 ||
 
 ## 7　消息头与容量错误
 
-R-14、R-29、V-10、V-22。输入为一条应用消息，接收端得到同样的长度和字节。协议端点与算法元数据由应用约定，IBCS 不插入私有头、不把空消息解释成无目标。合法的 1024 字节消息遇 512 字节输出区时，recv 或 call 返回 IBCS_TOO_SMALL，长度为 1024，输出区原样保留。消息已消费。RPC 客户端本次调用结束，不能为取回消息自动重发。服务端仍处于待答阶段，须发约定的通用拒绝或关闭重开。
+R-14、R-29、V-10、V-22。输入为一条应用消息，接收端得到同样的长度和字节。协议端点与算法元数据由应用约定，IBCS 不插入私有头、不把空消息解释成无目标。合法的 1024 字节消息遇 512 字节输出区时，recv 或 call 返回 IBCS_TOO_SMALL，长度为 1024，输出区原样保留。消息已消费。RPC 客户端本次调用结束，不能为取回消息自动重发。服务端业务容量不足时在回调中填写约定的拒绝应答。
 
 
 ## 8　Stream 队列策略（B07）

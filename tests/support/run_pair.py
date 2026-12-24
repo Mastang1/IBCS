@@ -383,6 +383,7 @@ S08_REUSED_SEQ = 7
 S08_COMMAND_ID = 70
 S08_OWNER = 70
 S08_FIRST_QUERY_ID = 71
+S08_CLOSE_PROTOCOL = -7  # Executed START with no callback reply.
 S08_MODE_EXEC_EXIT = 10
 S08_MODE_SILENT = 11
 S08_STATE_UNKNOWN = 0
@@ -8442,6 +8443,8 @@ def verify_s04_events(
         frame = request_frames[step["seq"]]
         payload = s04_request_payload(step)
         label = "card step {}".format(step["seq"])
+        # The callback received a full frame. This limit belongs to the
+        # card's scripted business buffer, not the server transport.
         if step["recv_short"]:
             commit_s04_check(
                 recv["status"] == -4
@@ -8705,7 +8708,7 @@ def verify_s04_events(
         and recv_short_records[0]["len"] == 50
         and recv_short_records[1]["event_status"]
         == BINARY_REJECT_RECV_TOO_SMALL,
-        "card receive capacity one less mismatch",
+        "card business buffer one byte short mismatch",
         failures,
     )
     cyclic_expand = host_step_records[12]
@@ -8769,7 +8772,8 @@ def verify_s04_events(
     )
     print(
         "CASE T022.Capacity: reply_cap_equal={} reply_cap_one_less={} "
-        "reply_cap_extra={} recv_cap_one_less={} local_m_plus_1={} "
+        "reply_cap_extra={} recv_cap_one_less={} recv_buffer=business "
+        "local_m_plus_1={} "
         "sentinels_unchanged=true".format(
             s04_reply_cap(steps[0]) == s04_needed_reply(steps[0]),
             s04_reply_cap(steps[2]) + 1 == s04_needed_reply(steps[2]),
@@ -10105,7 +10109,17 @@ def verify_s08_events(
         items = records_of(card_x_events, operation)
         check(len(items) == 1, "card_x {} count {} != 1".format(operation, len(items)))
         if items:
-            check(items[0]["status"] == 0, "card_x {} status".format(operation))
+            expected_status = (
+                S08_CLOSE_PROTOCOL
+                if phase == "execute" and operation == "close_ctrl"
+                else 0
+            )
+            check(
+                items[0]["status"] == expected_status,
+                "card_x {} status {} != {}".format(
+                    operation, items[0]["status"], expected_status
+                ),
+            )
     card_x_recvs = records_of(card_x_events, "recv")
     check(
         len(card_x_recvs) == 1,
@@ -11145,7 +11159,7 @@ def check_consumer_ops(lang, case_name, fields, failures):
 
 
 def verify_consumer_card_events(case_name, records, failures):
-    """Verify card-side legal open/recv/send/close operation counts."""
+    """Verify callback, stream, startup and close event counts."""
     if records is None:
         failures.append("{} card event log missing or invalid".format(case_name))
         return

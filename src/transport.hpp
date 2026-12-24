@@ -31,6 +31,7 @@ class socket_t;
 namespace ibcs::internal
 {
 class IBCS_STREAM_QUEUE_T;
+struct IBCS_SERVER_T;
 
 /*
  * Exclusive cppzmq socket adapter used by M2.
@@ -124,6 +125,9 @@ public:
      * Description:      Clean up a still-held socket on destruction.
      */
     ~IBCS_SOCKET_T() noexcept;
+
+    /* Dispatch single-frame RPCs until this server is stopped. */
+    IBCS_STATUS_E runServer(IBCS_SERVER_T &server) noexcept;
 
     IBCS_SOCKET_T(const IBCS_SOCKET_T &) = delete;
     IBCS_SOCKET_T &operator=(const IBCS_SOCKET_T &) = delete;

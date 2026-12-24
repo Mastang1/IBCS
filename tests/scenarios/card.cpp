@@ -17,6 +17,7 @@
  *              2026-12-23  T022  S04 binary input card fixture.
  *              2026-12-23  T023  S07 slow-consumer card fixture.
  *              2026-12-23  T024  S08 restart isolation card fixture.
+ *              2026-12-24  T401  use callback-based card service.
  **********************************************************************/
 /*
  * Usage: ibcs_scenario_card CASE CTRL JOB RESULT PROFILE
@@ -34,6 +35,7 @@
 #include "ibcs.h"
 #include "locate.hpp"
 #include "result.hpp"
+#include "server.hpp"
 #include "wire.hpp"
 
 namespace
@@ -108,13 +110,11 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
 
     Event contextEvent = makeScenarioEvent(profile, 0U, 0U);
     contextEvent.data.clear();
-    IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, jobEndpoint.c_str(),
-                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
-    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
+    IBCS_SCENARIO_SERVER_T server;
+    const IBCS_STATUS_E openStatus = server.start(jobEndpoint);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
-    if ((openStatus != IBCS_OK) || (channel == nullptr))
+    if (IBCS_OK != openStatus)
     {
         std::cerr << "[scenario_card] open failed status=" << openStatus
                   << "\n";
@@ -127,7 +127,7 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
               Bytes());
     if (!readyWritten)
     {
-        const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+        const IBCS_STATUS_E closeStatus = server.close();
         log.write("close", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
         std::cerr << "[scenario_card] cannot write ready marker\n";
@@ -146,16 +146,15 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
     const std::uint32_t recvCap =
         static_cast<std::uint32_t>(expectedRequestLen);
     Bytes recvBuffer(recvCap, 0U);
-    IBCS_OUTPUT_T outputView = {recvBuffer.data(), recvCap, 0U};
-    const IBCS_STATUS_E recvStatus =
-        ibcsRecv(channel, &outputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
+    std::uint32_t requestLength = 0U;
+    const IBCS_STATUS_E recvStatus = server.waitRequest(
+        recvBuffer, requestLength, IBCS_SCENARIO_IO_TIMEOUT_MS);
     Bytes requestFrame;
     Event requestEvent{};
     bool requestDecoded = false;
-    if ((recvStatus == IBCS_OK) && (outputView.len <= recvCap))
+    if ((recvStatus == IBCS_OK) && (requestLength <= recvCap))
     {
-        requestFrame.assign(recvBuffer.begin(),
-                            recvBuffer.begin() + outputView.len);
+        requestFrame.swap(recvBuffer);
         requestDecoded = decode(requestFrame, requestEvent);
     }
     if (requestDecoded)
@@ -178,11 +177,11 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
         std::cerr << "[scenario_card] recv failed status=" << recvStatus
                   << "\n";
     }
-    if (outputView.len != expectedRequestLen)
+    if (requestLength != expectedRequestLen)
     {
         ok = false;
         std::cerr << "[scenario_card] request length mismatch got="
-                  << outputView.len << " expected=" << expectedRequestLen
+                  << requestLength << " expected=" << expectedRequestLen
                   << "\n";
     }
     if (!requestDecoded)
@@ -216,10 +215,7 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
     IBCS_STATUS_E replyStatus = IBCS_INVALID;
     if (recvStatus == IBCS_OK)
     {
-        const IBCS_INPUT_T inputView = {
-            replyFrame.data(), static_cast<std::uint32_t>(replyFrame.size())};
-        replyStatus =
-            ibcsSend(channel, &inputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
+        replyStatus = server.prepareReply(replyFrame);
     }
     log.write("reply", replyEvent.seq, replyEvent, replyFrame.size(),
               static_cast<std::int64_t>(replyStatus), replyFrame,
@@ -236,7 +232,7 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
         std::cerr << "[scenario_card] reply length mismatch\n";
     }
 
-    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+    const IBCS_STATUS_E closeStatus = server.close();
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (closeStatus != IBCS_OK)

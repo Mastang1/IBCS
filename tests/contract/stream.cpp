@@ -684,7 +684,7 @@ TEST(Stream, DirectionAndLimits)
     EXPECT_TRUE(
         std::equal(std::begin(payload), std::end(payload), std::begin(buffer)));
 
-    /* RPC client and unanswered server reject stream operations. */
+    /* RPC client and callback server reject stream operations. */
     IBCS_CHANNEL_T *client = nullptr;
     std::string clientUri;
     ASSERT_EQ(openFresh(IBCS_RPC_CLIENT, client, clientUri), IBCS_OK);
@@ -699,7 +699,7 @@ TEST(Stream, DirectionAndLimits)
     IBCS_CHANNEL_T *server = nullptr;
     std::string serverUri;
     ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server, serverUri), IBCS_OK);
-    /* Sending before receiving a request is an illegal server order. */
+    /* Only the callback may supply the server reply. */
     const IBCS_INPUT_T inputView8 = {payload, payloadSize};
     EXPECT_EQ(ibcsSend(server, &inputView8, IBCS_TEST_TIMEOUT_MS), IBCS_STATE);
     EXPECT_EQ(ibcsClose(&server), IBCS_OK);

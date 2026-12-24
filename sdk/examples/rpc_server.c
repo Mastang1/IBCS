@@ -11,24 +11,61 @@
  * Author:      IBCS Team
  * Description: Echo one complete binary request.
  * History:     2026-12-24  T302  initial standalone C11 example.
+ *              2026-12-24  T401  callback and bounded completion wait.
  **********************************************************************/
 #include <poll.h>
 #include <stdint.h>
+#include <string.h>
+#include <sys/eventfd.h>
 #include <unistd.h>
 
 #include "ibcs.h"
 
-/* Maximum wait per operation in milliseconds, including peer startup. */
+/* Only the demo waits for a single request. The library serves a loop. */
 #define IBCS_DEMO_WAIT_MS (5000U)
-/* Only for these short-lived producers, not a delivery guarantee. */
-#define IBCS_DEMO_DRAIN_MS (200)
+
+/* Give the short-lived producer time to flush its asynchronous I/O. */
+#define IBCS_DEMO_DRAIN_MS (200U)
+
+/*
+ * Function Name:    demoEchoRequest
+ * Input:            request - borrowed bytes, userData - notification fd.
+ * Output:           reply - bytes and actual length for automatic send.
+ * Returns:          OK to submit a reply, otherwise stop this server.
+ * Description:      Copy only the payload. Neither view outlives this call.
+ */
+static IBCS_STATUS_E demoEchoRequest(const IBCS_INPUT_T *request,
+                                     IBCS_OUTPUT_T *reply, void *userData)
+{
+    const int32_t *ready = userData;
+    if ((NULL == request) || (NULL == reply) || (NULL == ready))
+    {
+        return IBCS_INVALID;
+    }
+    if (request->len > reply->capacity)
+    {
+        return IBCS_LIMIT;
+    }
+    if (0U != request->len)
+    {
+        if ((NULL == request->data) || (NULL == reply->data))
+        {
+            return IBCS_INVALID;
+        }
+        (void)memcpy(reply->data, request->data, request->len);
+    }
+    reply->len = request->len;
+
+    /* This signal means prepared. The worker sends only after return. */
+    return (0 == eventfd_write(*ready, 1U)) ? IBCS_OK : IBCS_IO;
+}
 
 /*
  * Function Name:    main
  * Input:            Optional TCP endpoint as the only argument.
  * Output:           One result line on success.
- * Returns:          Zero on success, 1..8 for IBCS failures, 9..12 locally.
- * Description:      Echo one complete binary request.
+ * Returns:          Zero on success, 1..8 for IBCS failures, 10..12 locally.
+ * Description:      Start a server and wait for a binary echo or timeout.
  */
 int main(int argc, char *argv[])
 {
@@ -37,45 +74,64 @@ int main(int argc, char *argv[])
         return 10;
     }
 
-    /* Zero initialization selects the default queue and no worker. */
+    /* The owner keeps this descriptor valid until the worker has joined. */
+    int32_t ready = eventfd(0U, EFD_NONBLOCK);
+    if (0 > ready)
+    {
+        return 12;
+    }
+
     IBCS_CONFIG_T config = {0};
     config.role = IBCS_RPC_SERVER;
     config.endpoint = (2 == argc) ? argv[1] : "tcp://127.0.0.1:5501";
     IBCS_CHANNEL_T *channel = NULL;
     IBCS_STATUS_E status = ibcsOpen(&channel, &config);
-    if (IBCS_OK != status)
-    {
-        return -status;
-    }
-
-    /* Use the received length, never the capacity, for the reply. */
-    uint8_t bytes[32] = {0U};
-    IBCS_OUTPUT_T request = {bytes, sizeof(bytes), 0U};
-    status = ibcsRecv(channel, &request, IBCS_DEMO_WAIT_MS);
     if (IBCS_OK == status)
     {
-        const IBCS_INPUT_T reply = {bytes, request.len};
-        status = ibcsSend(channel, &reply, IBCS_DEMO_WAIT_MS);
+        status = ibcsSetRequestHandler(channel, &demoEchoRequest, &ready);
     }
-    /* TOO_SMALL also consumes a request. Here we close without retry. */
-
-    /*
-     * A one-shot process can exit before the asynchronous I/O thread runs.
-     * Allow a brief drain interval. Only the receiver can confirm delivery.
-     */
-    const int32_t drainStatus =
-        (IBCS_OK == status) ? poll(NULL, 0U, IBCS_DEMO_DRAIN_MS) : 0;
-    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
-    if (IBCS_OK != status)
+    if (IBCS_OK == status)
     {
-        return -status;
+        status = ibcsStartServer(channel);
     }
+
+    /* A real service can continue other work until shutdown is requested. */
+    int32_t waitStatus = 0;
+    if (IBCS_OK == status)
+    {
+        struct pollfd signalFd = {ready, POLLIN, 0};
+        const int32_t count = poll(&signalFd, 1U, IBCS_DEMO_WAIT_MS);
+        if (0 == count)
+        {
+            status = IBCS_TIMEOUT;
+        }
+        else if ((1 != count) || (POLLIN != signalFd.revents))
+        {
+            waitStatus = 12;
+        }
+        else
+        {
+            /* Best effort only. The client must verify actual delivery. */
+            if (0 != poll(NULL, 0U, IBCS_DEMO_DRAIN_MS))
+            {
+                waitStatus = 12;
+            }
+        }
+    }
+
+    /* Close waits for any in-flight callback and reply. Check its status
+     * first, since an early worker failure can also leave the wait idle. */
+    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+    const int32_t fdStatus = close(ready);
     if (IBCS_OK != closeStatus)
     {
         return -closeStatus;
     }
-
-    if (0 != drainStatus)
+    if (IBCS_OK != status)
+    {
+        return -status;
+    }
+    if ((0 != waitStatus) || (0 != fdStatus))
     {
         return 12;
     }

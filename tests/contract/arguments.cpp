@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Contract tests for public argument and postcondition matrix.
  * History:     2026-12-23  T010  initial argument and postcondition matrix.
+ *              2026-12-24  T401  callback-driven RPC servers.
  **********************************************************************/
 /*
  * Tests consume only the public C header and shared library to validate
@@ -27,14 +28,13 @@
 
 #include <algorithm>
 #include <array>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
+#include <future>
 #include <string>
-#include <thread>
 #include <vector>
 
+#include "../support/rpc_test.hpp"
 #include "ibcs.h"
 
 namespace
@@ -186,138 +186,33 @@ bool isAllSentinel(const std::array<std::uint8_t, N> &buffer)
 }
 
 /*
- * Shared readiness and release state between one peer thread and the
- * caller thread. No fixed sleep orders their operations.
+ * Probe both sides of startup and the interval between two requests.
+ * A rejected call clears the output length without writing any bytes.
  */
-struct IBCS_ARG_SYNC_T
+void expectManualRejection(IBCS_CHANNEL_T *server)
 {
-    std::mutex mutex;                   /* Guards the fields below. */
-    std::condition_variable cond;       /* Wakes the peer thread. */
-    bool openDone = false;              /* True after peer open result. */
-    IBCS_STATUS_E openStatus = IBCS_IO; /* Peer channel open result. */
-    std::string uri;                    /* Endpoint bound by the peer. */
-    bool releaseLateReply = false;      /* Releases a held late reply. */
-    bool clientDone = false;            /* Releases peer close. */
+    std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> buffer{};
+    buffer.fill(IBCS_ARG_SENTINEL);
+    IBCS_OUTPUT_T out = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                         IBCS_ARG_PRESET_LEN};
+    const IBCS_INPUT_T in = {IBCS_ARG_REQUEST_PATTERN, IBCS_ARG_PAYLOAD_BYTES};
+    EXPECT_EQ(ibcsCall(server, &in, &out, 0U), IBCS_STATE);
+    EXPECT_EQ(out.len, 0U);
+    EXPECT_EQ(ibcsSend(server, &in, 0U), IBCS_STATE);
+    out.len = IBCS_ARG_PRESET_LEN;
+    EXPECT_EQ(ibcsRecv(server, &out, 0U), IBCS_STATE);
+    EXPECT_EQ(out.len, 0U);
+    EXPECT_TRUE(isAllSentinel(buffer));
 
-    /*
-     * Function Name:    reportOpen
-     * Input:            status - peer channel open result;
-     *                   endpoint - endpoint bound by the peer.
-     * Output:           openStatus, uri and openDone updated.
-     * Returns:          none
-     * Description:      Publish the peer open result and wake waiters.
-     */
-    void reportOpen(IBCS_STATUS_E status, const std::string &endpoint)
-    {
-        {
-            std::lock_guard<std::mutex> guard(mutex);
-            openStatus = status;
-            uri = endpoint;
-            openDone = true;
-        }
-        cond.notify_all();
-    }
-
-    /*
-     * Function Name:    waitOpen
-     * Input:            none
-     * Output:           endpoint - endpoint text bound by the peer.
-     * Returns:          The peer channel open result.
-     * Description:      Wait until the peer thread reported its open
-     *                   result and copy the bound endpoint.
-     */
-    IBCS_STATUS_E waitOpen(std::string &endpoint)
-    {
-        std::unique_lock<std::mutex> lock(mutex);
-        cond.wait(lock, [this]() { return openDone; });
-        endpoint = uri;
-        return openStatus;
-    }
-
-    /*
-     * Function Name:    signalLateReply
-     * Input:            none
-     * Output:           releaseLateReply set to true.
-     * Returns:          none
-     * Description:      Allow the peer to send a late reply after the
-     *                   client already timed out on its request.
-     */
-    void signalLateReply()
-    {
-        {
-            std::lock_guard<std::mutex> guard(mutex);
-            releaseLateReply = true;
-        }
-        cond.notify_all();
-    }
-
-    /*
-     * Function Name:    waitLateReply
-     * Input:            none
-     * Output:           none
-     * Returns:          none
-     * Description:      Block until the client signals that the late reply
-     *                   may be sent.
-     */
-    void waitLateReply()
-    {
-        std::unique_lock<std::mutex> lock(mutex);
-        cond.wait(lock, [this]() { return releaseLateReply; });
-    }
-
-    /*
-     * Function Name:    signalClientDone
-     * Input:            none
-     * Output:           clientDone set to true.
-     * Returns:          none
-     * Description:      Tell the peer that the client finished its last
-     *                   call and the peer may close its handle.
-     */
-    void signalClientDone()
-    {
-        {
-            std::lock_guard<std::mutex> guard(mutex);
-            clientDone = true;
-        }
-        cond.notify_all();
-    }
-
-    /*
-     * Function Name:    waitClientDone
-     * Input:            none
-     * Output:           none
-     * Returns:          none
-     * Description:      Block until the client finished its calls so the
-     *                   final reply is not racing with peer close.
-     */
-    void waitClientDone()
-    {
-        std::unique_lock<std::mutex> lock(mutex);
-        cond.wait(lock, [this]() { return clientDone; });
-    }
-};
-
-/*
- * Function Name:    openClientAfterPeer
- * Input:            sync - open synchronizer of the running peer thread.
- * Output:           client - opened RPC_CLIENT handle on success.
- * Returns:          Peer open status, or the client open status when the
- *                   peer opened successfully.
- * Description:      Wait for the peer open result, then open a client
- *                   handle on the endpoint bound by the peer.
- */
-IBCS_STATUS_E openClientAfterPeer(IBCS_ARG_SYNC_T &sync,
-                                  IBCS_CHANNEL_T *&client)
-{
-    std::string uri;
-    const IBCS_STATUS_E peerOpen = sync.waitOpen(uri);
-    if (IBCS_OK != peerOpen)
-    {
-        return peerOpen;
-    }
-    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
-                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
-    return ibcsOpen(&client, &options);
+    /* Descriptor validation still precedes role validation. */
+    const IBCS_INPUT_T bad = {nullptr, 1U};
+    EXPECT_EQ(ibcsSend(server, &bad, 0U), IBCS_INVALID);
+    IBCS_OUTPUT_T badOut = {nullptr, 1U, IBCS_ARG_PRESET_LEN};
+    EXPECT_EQ(ibcsRecv(server, &badOut, 0U), IBCS_INVALID);
+    EXPECT_EQ(badOut.len, 0U);
+    IBCS_OUTPUT_T empty = {nullptr, 0U, IBCS_ARG_PRESET_LEN};
+    EXPECT_EQ(ibcsRecv(server, &empty, 0U), IBCS_STATE);
+    EXPECT_EQ(empty.len, 0U);
 }
 
 /* One role row of the illegal-operation guard matrix. */
@@ -329,204 +224,10 @@ struct IBCS_ARG_ROLE_CASE_T
     bool recvAllowed; /* True when recv is legal in the initial phase. */
 };
 
-/* Recorded status, length slot and buffer of one matrix operation. */
-struct IBCS_ARG_PROBE_RESULT_T
-{
-    IBCS_STATUS_E status = IBCS_IO; /* Returned status code. */
-    std::uint32_t length = 0U;      /* Length slot after the operation. */
-    std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> bytes = {}; /* Buffer. */
-};
-
-/* Recorded outcomes of the RPC server sequence thread. */
-struct IBCS_ARG_SEQUENCE_RESULT_T
-{
-    IBCS_STATUS_E openStatus = IBCS_IO;        /* Server open result. */
-    IBCS_ARG_PROBE_RESULT_T awaitCall = {};    /* Call before recv. */
-    IBCS_STATUS_E awaitSend = IBCS_IO;         /* Send before recv. */
-    IBCS_ARG_PROBE_RESULT_T awaitBadRecv = {}; /* Null data recv. */
-    IBCS_ARG_PROBE_RESULT_T firstRecv = {};    /* First request recv. */
-    IBCS_ARG_PROBE_RESULT_T replyCall = {};    /* Call awaiting reply. */
-    IBCS_ARG_PROBE_RESULT_T repeatRecv = {};   /* Repeat recv awaiting. */
-    IBCS_ARG_PROBE_RESULT_T zeroRecv = {};     /* Zero-cap repeat recv. */
-    IBCS_STATUS_E badSend = IBCS_IO;           /* Null data reply send. */
-    IBCS_STATUS_E overSend = IBCS_IO;          /* M+1 reply send. */
-    IBCS_STATUS_E firstReply = IBCS_IO;        /* Legal reply send. */
-    IBCS_STATUS_E afterReplySend = IBCS_IO;    /* Send after reply. */
-    IBCS_ARG_PROBE_RESULT_T secondRecv = {};   /* Second request recv. */
-    IBCS_STATUS_E secondReply = IBCS_IO;       /* Second reply send. */
-    IBCS_STATUS_E closeStatus = IBCS_IO;       /* Server close result. */
-};
-
-/*
- * Function Name:    sequenceServer
- * Input:            sync - open and release synchronizer with the client.
- * Output:           result - recorded server outcomes.
- * Returns:          none
- * Description:      Open an RPC_SERVER handle and exercise illegal
- *                   operations before receive, while awaiting a reply and
- *                   after a reply, then serve two legal requests.
- */
-void sequenceServer(IBCS_ARG_SYNC_T &sync, IBCS_ARG_SEQUENCE_RESULT_T &result)
-{
-    IBCS_CHANNEL_T *server = nullptr;
-    std::string uri;
-    result.openStatus = openFresh(IBCS_RPC_SERVER, server, uri);
-    sync.reportOpen(result.openStatus, uri);
-    if (IBCS_OK != result.openStatus)
-    {
-        return;
-    }
-
-    const std::uint32_t ms = IBCS_ARG_TIMEOUT_MS;
-    const std::uint8_t requestBytes[] = {0x01U, 0x00U, 0x02U};
-    const std::uint8_t payload[] = {0x41U, 0x00U, 0xFFU, 0x42U};
-
-    /* Awaiting receive: call and send are illegal, bad recv stays local. */
-    result.awaitCall.bytes.fill(IBCS_ARG_SENTINEL);
-    result.awaitCall.length = IBCS_ARG_PRESET_LEN;
-    const IBCS_INPUT_T requestView = {requestBytes, 3U};
-    IBCS_OUTPUT_T replyView = {result.awaitCall.bytes.data(),
-                               IBCS_ARG_BUFFER_BYTES, result.awaitCall.length};
-    result.awaitCall.status = ibcsCall(server, &requestView, &replyView, 0U);
-    result.awaitCall.length = replyView.len;
-    const IBCS_INPUT_T inputView = {payload, 4U};
-    result.awaitSend = ibcsSend(server, &inputView, 0U);
-    result.awaitBadRecv.bytes.fill(IBCS_ARG_SENTINEL);
-    result.awaitBadRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView = {nullptr, 1U, result.awaitBadRecv.length};
-    result.awaitBadRecv.status = ibcsRecv(server, &outputView, 0U);
-    result.awaitBadRecv.length = outputView.len;
-
-    result.firstRecv.bytes.fill(IBCS_ARG_SENTINEL);
-    result.firstRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView2 = {result.firstRecv.bytes.data(),
-                                 IBCS_ARG_BUFFER_BYTES,
-                                 result.firstRecv.length};
-    result.firstRecv.status = ibcsRecv(server, &outputView2, ms);
-    result.firstRecv.length = outputView2.len;
-
-    /* Awaiting reply: call, repeat recv and zero-cap recv are illegal. */
-    result.replyCall.bytes.fill(IBCS_ARG_SENTINEL);
-    result.replyCall.length = IBCS_ARG_PRESET_LEN;
-    const IBCS_INPUT_T requestView2 = {requestBytes, 3U};
-    IBCS_OUTPUT_T replyView2 = {result.replyCall.bytes.data(),
-                                IBCS_ARG_BUFFER_BYTES, result.replyCall.length};
-    result.replyCall.status = ibcsCall(server, &requestView2, &replyView2, 0U);
-    result.replyCall.length = replyView2.len;
-    result.repeatRecv.bytes.fill(IBCS_ARG_SENTINEL);
-    result.repeatRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView3 = {result.repeatRecv.bytes.data(),
-                                 IBCS_ARG_BUFFER_BYTES,
-                                 result.repeatRecv.length};
-    result.repeatRecv.status = ibcsRecv(server, &outputView3, 0U);
-    result.repeatRecv.length = outputView3.len;
-    result.zeroRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView4 = {nullptr, 0U, result.zeroRecv.length};
-    result.zeroRecv.status = ibcsRecv(server, &outputView4, 0U);
-    result.zeroRecv.length = outputView4.len;
-
-    /* Invalid and oversized replies keep awaiting a reply. */
-    const IBCS_INPUT_T inputView2 = {nullptr, 1U};
-    result.badSend = ibcsSend(server, &inputView2, 0U);
-    const std::uint32_t overLimit =
-        static_cast<std::uint32_t>(IBCS_MAX_MESSAGE_BYTES) + 1U;
-    std::vector<std::uint8_t> overLimitBuffer(overLimit, IBCS_ARG_SENTINEL);
-    const IBCS_INPUT_T inputView3 = {overLimitBuffer.data(), overLimit};
-    result.overSend = ibcsSend(server, &inputView3, 0U);
-
-    const std::uint8_t firstReplyBytes[] = {0x52U, 0x00U, 0x51U, 0x53U};
-    const IBCS_INPUT_T inputView4 = {firstReplyBytes, 4U};
-    result.firstReply = ibcsSend(server, &inputView4, ms);
-    const IBCS_INPUT_T inputView5 = {firstReplyBytes, 4U};
-    result.afterReplySend = ibcsSend(server, &inputView5, 0U);
-
-    result.secondRecv.bytes.fill(IBCS_ARG_SENTINEL);
-    result.secondRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView5 = {result.secondRecv.bytes.data(),
-                                 IBCS_ARG_BUFFER_BYTES,
-                                 result.secondRecv.length};
-    result.secondRecv.status = ibcsRecv(server, &outputView5, ms);
-    result.secondRecv.length = outputView5.len;
-    const std::uint8_t secondReplyBytes[] = {0x41U};
-    const IBCS_INPUT_T inputView6 = {secondReplyBytes, 1U};
-    result.secondReply = ibcsSend(server, &inputView6, ms);
-
-    sync.waitClientDone();
-    result.closeStatus = ibcsClose(&server);
-}
-
-/* Recorded outcomes of the limit server thread. */
-struct IBCS_ARG_LIMIT_RESULT_T
-{
-    IBCS_STATUS_E openStatus = IBCS_IO;     /* Server open result. */
-    IBCS_ARG_PROBE_RESULT_T earlyCall = {}; /* Call before recv. */
-    IBCS_STATUS_E earlySend = IBCS_IO;      /* Send before recv. */
-    IBCS_ARG_PROBE_RESULT_T firstRecv = {}; /* Legal request recv. */
-    IBCS_STATUS_E overReply = IBCS_IO;      /* M+1 reply awaiting. */
-    IBCS_STATUS_E replyStatus = IBCS_IO;    /* Legal reply send. */
-    IBCS_STATUS_E closeStatus = IBCS_IO;    /* Server close result. */
-};
-
-/*
- * Function Name:    limitServer
- * Input:            overLimitBuffer - valid M+1 byte request buffer;
- *                   overLimit - byte length equal to M+1;
- *                   sync - open and release synchronizer with the client.
- * Output:           result - recorded server outcomes.
- * Returns:          none
- * Description:      Open an RPC_SERVER handle, reject illegal and
- *                   oversized operations locally, then receive the client
- *                   legal request and send an oversized and a legal reply.
- */
-void limitServer(const std::vector<std::uint8_t> &overLimitBuffer,
-                 std::uint32_t overLimit, IBCS_ARG_SYNC_T &sync,
-                 IBCS_ARG_LIMIT_RESULT_T &result)
-{
-    IBCS_CHANNEL_T *server = nullptr;
-    std::string uri;
-    result.openStatus = openFresh(IBCS_RPC_SERVER, server, uri);
-    sync.reportOpen(result.openStatus, uri);
-    if (IBCS_OK != result.openStatus)
-    {
-        return;
-    }
-
-    const std::uint32_t ms = IBCS_ARG_TIMEOUT_MS;
-
-    /* Wrong role or phase errors precede the local length limit. */
-    result.earlyCall.bytes.fill(IBCS_ARG_SENTINEL);
-    result.earlyCall.length = IBCS_ARG_PRESET_LEN;
-    const IBCS_INPUT_T requestView = {overLimitBuffer.data(), overLimit};
-    IBCS_OUTPUT_T replyView = {result.earlyCall.bytes.data(),
-                               IBCS_ARG_BUFFER_BYTES, result.earlyCall.length};
-    result.earlyCall.status = ibcsCall(server, &requestView, &replyView, 0U);
-    result.earlyCall.length = replyView.len;
-    const IBCS_INPUT_T inputView = {overLimitBuffer.data(), overLimit};
-    result.earlySend = ibcsSend(server, &inputView, 0U);
-
-    result.firstRecv.bytes.fill(IBCS_ARG_SENTINEL);
-    result.firstRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView = {result.firstRecv.bytes.data(),
-                                IBCS_ARG_BUFFER_BYTES, result.firstRecv.length};
-    result.firstRecv.status = ibcsRecv(server, &outputView, ms);
-    result.firstRecv.length = outputView.len;
-
-    /* A legal reply phase rejects M+1 locally without changing phase. */
-    const IBCS_INPUT_T inputView2 = {overLimitBuffer.data(), overLimit};
-    result.overReply = ibcsSend(server, &inputView2, 0U);
-    const std::uint8_t replyBytes[] = {0x61U, 0x00U, 0x62U, 0x63U};
-    const IBCS_INPUT_T inputView3 = {replyBytes, 4U};
-    result.replyStatus = ibcsSend(server, &inputView3, ms);
-
-    sync.waitClientDone();
-    result.closeStatus = ibcsClose(&server);
-}
-
 /* One row of the request and reply capacity matrix. */
 struct IBCS_ARG_CAPACITY_CASE_T
 {
     std::uint32_t requestLen; /* Request payload length in bytes. */
-    std::uint32_t serverCap;  /* Server receive capacity in bytes. */
     std::uint32_t replyLen;   /* Reply payload length in bytes. */
     std::uint32_t clientCap;  /* Client reply capacity in bytes. */
 };
@@ -538,148 +239,6 @@ struct IBCS_ARG_STREAM_CAP_T
     std::uint32_t cap;        /* Receiver capacity in bytes. */
 };
 
-/* Recorded outcomes of one RPC capacity case. */
-struct IBCS_ARG_CAPACITY_SLOT_T
-{
-    IBCS_STATUS_E recvStatus = IBCS_IO; /* Server recv status. */
-    std::uint32_t recvLen = 0U;         /* Length after recv. */
-    std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> recvBytes = {}; /* Data. */
-    IBCS_STATUS_E sendStatus = IBCS_IO; /* Server reply send status. */
-};
-
-/* Recorded outcomes of the RPC capacity server thread. */
-struct IBCS_ARG_CAPACITY_RESULT_T
-{
-    IBCS_STATUS_E openStatus = IBCS_IO;          /* Server open result. */
-    std::vector<IBCS_ARG_CAPACITY_SLOT_T> slots; /* Per-case outcomes. */
-    IBCS_STATUS_E closeStatus = IBCS_IO;         /* Server close result. */
-};
-
-/*
- * Function Name:    capacityServer
- * Input:            cases - request and reply capacity matrix rows;
- *                   sync - open and release synchronizer with the client.
- * Output:           result - recorded per-case server outcomes.
- * Returns:          none
- * Description:      Open an RPC_SERVER handle and serve each matrix case
- *                   by receiving one request with the row capacity and
- *                   sending the row reply payload.
- */
-void capacityServer(const std::vector<IBCS_ARG_CAPACITY_CASE_T> &cases,
-                    IBCS_ARG_SYNC_T &sync, IBCS_ARG_CAPACITY_RESULT_T &result)
-{
-    IBCS_CHANNEL_T *server = nullptr;
-    std::string uri;
-    result.openStatus = openFresh(IBCS_RPC_SERVER, server, uri);
-    sync.reportOpen(result.openStatus, uri);
-    if (IBCS_OK != result.openStatus)
-    {
-        return;
-    }
-
-    const std::uint32_t ms = IBCS_ARG_TIMEOUT_MS;
-    result.slots.reserve(cases.size());
-    for (const IBCS_ARG_CAPACITY_CASE_T &entry : cases)
-    {
-        IBCS_ARG_CAPACITY_SLOT_T slot{};
-        slot.recvBytes.fill(IBCS_ARG_SENTINEL);
-        std::uint32_t actualLen = IBCS_ARG_PRESET_LEN;
-        void *receiveData = nullptr;
-        if (0U < entry.serverCap)
-        {
-            receiveData = slot.recvBytes.data();
-        }
-        IBCS_OUTPUT_T outputView = {receiveData, entry.serverCap, actualLen};
-        slot.recvStatus = ibcsRecv(server, &outputView, ms);
-        actualLen = outputView.len;
-        slot.recvLen = actualLen;
-
-        const void *replyData = nullptr;
-        if (0U < entry.replyLen)
-        {
-            replyData = IBCS_ARG_REPLY_PATTERN;
-        }
-        const IBCS_INPUT_T inputView = {replyData, entry.replyLen};
-        slot.sendStatus = ibcsSend(server, &inputView, ms);
-        result.slots.push_back(slot);
-    }
-
-    sync.waitClientDone();
-    result.closeStatus = ibcsClose(&server);
-}
-
-/* Recorded outcomes of the rebuild server thread. */
-struct IBCS_ARG_REBUILD_RESULT_T
-{
-    IBCS_STATUS_E openStatus = IBCS_IO;      /* Server open result. */
-    IBCS_ARG_PROBE_RESULT_T warmupRecv = {}; /* Warmup request recv. */
-    IBCS_STATUS_E warmupReply = IBCS_IO;     /* Warmup reply send. */
-    IBCS_ARG_PROBE_RESULT_T firstRecv = {};  /* Timed-out request recv. */
-    IBCS_STATUS_E lateReply = IBCS_IO;       /* Late reply send. */
-    IBCS_ARG_PROBE_RESULT_T secondRecv = {}; /* Rebuilt request recv. */
-    IBCS_STATUS_E secondReply = IBCS_IO;     /* Rebuilt reply send. */
-    IBCS_STATUS_E closeStatus = IBCS_IO;     /* Server close result. */
-};
-
-/*
- * Function Name:    rebuildServer
- * Input:            sync - open, late-reply and release synchronizer.
- * Output:           result - recorded server outcomes.
- * Returns:          none
- * Description:      Open an RPC_SERVER handle, answer one warmup call,
- *                   receive the call whose reply is withheld until the
- *                   client reports errors, send the late reply, then
- *                   answer the rebuilt client next request.
- */
-void rebuildServer(IBCS_ARG_SYNC_T &sync, IBCS_ARG_REBUILD_RESULT_T &result)
-{
-    IBCS_CHANNEL_T *server = nullptr;
-    std::string uri;
-    result.openStatus = openFresh(IBCS_RPC_SERVER, server, uri);
-    sync.reportOpen(result.openStatus, uri);
-    if (IBCS_OK != result.openStatus)
-    {
-        return;
-    }
-
-    const std::uint32_t ms = IBCS_ARG_TIMEOUT_MS;
-    result.warmupRecv.bytes.fill(IBCS_ARG_SENTINEL);
-    result.warmupRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView = {result.warmupRecv.bytes.data(),
-                                IBCS_ARG_BUFFER_BYTES,
-                                result.warmupRecv.length};
-    result.warmupRecv.status = ibcsRecv(server, &outputView, ms);
-    result.warmupRecv.length = outputView.len;
-    const std::uint8_t pong[] = {0x50U, 0x4FU, 0x4EU, 0x47U};
-    const IBCS_INPUT_T inputView = {pong, 4U};
-    result.warmupReply = ibcsSend(server, &inputView, ms);
-
-    result.firstRecv.bytes.fill(IBCS_ARG_SENTINEL);
-    result.firstRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView2 = {result.firstRecv.bytes.data(),
-                                 IBCS_ARG_BUFFER_BYTES,
-                                 result.firstRecv.length};
-    result.firstRecv.status = ibcsRecv(server, &outputView2, ms);
-    result.firstRecv.length = outputView2.len;
-    sync.waitLateReply();
-    const std::uint8_t lateReply[] = {0x4CU, 0x41U, 0x54U, 0x45U};
-    const IBCS_INPUT_T inputView2 = {lateReply, 4U};
-    result.lateReply = ibcsSend(server, &inputView2, ms);
-
-    result.secondRecv.bytes.fill(IBCS_ARG_SENTINEL);
-    result.secondRecv.length = IBCS_ARG_PRESET_LEN;
-    IBCS_OUTPUT_T outputView3 = {result.secondRecv.bytes.data(),
-                                 IBCS_ARG_BUFFER_BYTES,
-                                 result.secondRecv.length};
-    result.secondRecv.status = ibcsRecv(server, &outputView3, ms);
-    result.secondRecv.length = outputView3.len;
-    const std::uint8_t replyB[] = {0x42U, 0x00U, 0x4FU, 0x4BU};
-    const IBCS_INPUT_T inputView3 = {replyB, 4U};
-    result.secondReply = ibcsSend(server, &inputView3, ms);
-
-    sync.waitClientDone();
-    result.closeStatus = ibcsClose(&server);
-}
 }  // namespace
 
 /* Illegal operations leave length slots zero and buffers untouched. */
@@ -707,10 +266,11 @@ TEST(Arguments, Guard)
     EXPECT_EQ(tx, nullptr);
 
     /* Four-role matrix of illegal operations and legal follow-up. */
-    const IBCS_ARG_ROLE_CASE_T cases[] = {{IBCS_RPC_CLIENT, true, false, false},
-                                          {IBCS_RPC_SERVER, false, false, true},
-                                          {IBCS_STREAM_TX, false, true, false},
-                                          {IBCS_STREAM_RX, false, false, true}};
+    const IBCS_ARG_ROLE_CASE_T cases[] = {
+        {IBCS_RPC_CLIENT, true, false, false},
+        {IBCS_RPC_SERVER, false, false, false},
+        {IBCS_STREAM_TX, false, true, false},
+        {IBCS_STREAM_RX, false, false, true}};
     const std::uint8_t payload[] = {0x41U, 0x00U, 0xFFU, 0x42U};
     const std::uint32_t payloadSize =
         static_cast<std::uint32_t>(sizeof(payload));
@@ -797,6 +357,10 @@ TEST(Arguments, Guard)
             received = outputView3.len;
             EXPECT_EQ(received, 0U);
             EXPECT_TRUE(isAllSentinel(receive));
+        }
+        if (IBCS_RPC_SERVER == entry.role)
+        {
+            EXPECT_EQ(ibcsStartServer(channel), IBCS_STATE);
         }
         EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
@@ -901,8 +465,8 @@ TEST(Arguments, ParameterGuards)
 
     /*
      * Zero length and zero capacity allow null pointers and reach M2:
-     * the unconnected or idle channel then reports TIMEOUT with a zero
-     * length slot, rather than INVALID from the M1 guards.
+     * idle stream and client operations time out. Manual server receive
+     * fails its role check. All three leave the length slot clear.
      */
     replyLen = IBCS_ARG_PRESET_LEN;
     const IBCS_INPUT_T requestView7 = {nullptr, 0U};
@@ -925,7 +489,7 @@ TEST(Arguments, ParameterGuards)
     EXPECT_EQ(actualLen, 0U);
     actualLen = IBCS_ARG_PRESET_LEN;
     IBCS_OUTPUT_T outputView6 = {nullptr, 0U, actualLen};
-    EXPECT_EQ(ibcsRecv(server, &outputView6, 0U), IBCS_TIMEOUT);
+    EXPECT_EQ(ibcsRecv(server, &outputView6, 0U), IBCS_STATE);
     actualLen = outputView6.len;
     EXPECT_EQ(actualLen, 0U);
 
@@ -943,23 +507,16 @@ TEST(Arguments, ParameterGuards)
 /* Illegal sequences keep phases and legal operations still work. */
 TEST(Arguments, RoleSequences)
 {
-    IBCS_ARG_SYNC_T sync{};
-    IBCS_ARG_SEQUENCE_RESULT_T result{};
-    std::thread server([&sync, &result]() { sequenceServer(sync, result); });
+    ibcstest::IBCS_TEST_SERVER_T server{};
+    std::string rpcUri;
+    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server.channel, rpcUri), IBCS_OK);
+    server.exchanges = {{{0x01U, 0x00U, 0x02U}, {0x52U, 0x00U, 0x51U, 0x53U}},
+                        {{0x03U, 0x04U}, {0x41U}}};
+    expectManualRejection(server.channel);
     IBCS_CHANNEL_T *client = nullptr;
-    const IBCS_STATUS_E openStatus = openClientAfterPeer(sync, client);
-    if (IBCS_OK != openStatus)
-    {
-        if (nullptr != client)
-        {
-            static_cast<void>(ibcsClose(&client));
-        }
-        sync.signalClientDone();
-        server.join();
-        ASSERT_EQ(openStatus, IBCS_OK);
-        return;
-    }
+    ASSERT_EQ(server.startPair(rpcUri, client), IBCS_OK);
 
+    expectManualRejection(server.channel);
     const std::uint32_t ms = IBCS_ARG_TIMEOUT_MS;
     const std::uint8_t payload[] = {0x41U, 0x00U, 0xFFU, 0x42U};
     std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> buffer;
@@ -992,6 +549,8 @@ TEST(Arguments, RoleSequences)
     EXPECT_EQ(reply[3], 0x53U);
     EXPECT_EQ(reply[4], IBCS_ARG_SENTINEL);
 
+    expectManualRejection(server.channel);
+
     /* The client is ready again; rejected operations stay local. */
     const IBCS_INPUT_T inputView2 = {payload, 4U};
     EXPECT_EQ(ibcsSend(client, &inputView2, 0U), IBCS_STATE);
@@ -1016,45 +575,9 @@ TEST(Arguments, RoleSequences)
     EXPECT_EQ(reply[0], 0x41U);
     EXPECT_EQ(reply[1], IBCS_ARG_SENTINEL);
 
-    sync.signalClientDone();
     EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
-    server.join();
-
-    /* Server probes failed locally and both legal exchanges completed. */
-    EXPECT_EQ(result.openStatus, IBCS_OK);
-    EXPECT_EQ(result.awaitCall.status, IBCS_STATE);
-    EXPECT_EQ(result.awaitCall.length, 0U);
-    EXPECT_TRUE(isAllSentinel(result.awaitCall.bytes));
-    EXPECT_EQ(result.awaitSend, IBCS_STATE);
-    EXPECT_EQ(result.awaitBadRecv.status, IBCS_INVALID);
-    EXPECT_EQ(result.awaitBadRecv.length, 0U);
-    EXPECT_TRUE(isAllSentinel(result.awaitBadRecv.bytes));
-    EXPECT_EQ(result.firstRecv.status, IBCS_OK);
-    EXPECT_EQ(result.firstRecv.length, 3U);
-    EXPECT_EQ(result.firstRecv.bytes[0], 0x01U);
-    EXPECT_EQ(result.firstRecv.bytes[1], 0x00U);
-    EXPECT_EQ(result.firstRecv.bytes[2], 0x02U);
-    EXPECT_EQ(result.firstRecv.bytes[3], IBCS_ARG_SENTINEL);
-    EXPECT_EQ(result.replyCall.status, IBCS_STATE);
-    EXPECT_EQ(result.replyCall.length, 0U);
-    EXPECT_TRUE(isAllSentinel(result.replyCall.bytes));
-    EXPECT_EQ(result.repeatRecv.status, IBCS_STATE);
-    EXPECT_EQ(result.repeatRecv.length, 0U);
-    EXPECT_TRUE(isAllSentinel(result.repeatRecv.bytes));
-    EXPECT_EQ(result.zeroRecv.status, IBCS_STATE);
-    EXPECT_EQ(result.zeroRecv.length, 0U);
-    EXPECT_EQ(result.badSend, IBCS_INVALID);
-    EXPECT_EQ(result.overSend, IBCS_LIMIT);
-    EXPECT_EQ(result.firstReply, IBCS_OK);
-    EXPECT_EQ(result.afterReplySend, IBCS_STATE);
-    EXPECT_EQ(result.secondRecv.status, IBCS_OK);
-    EXPECT_EQ(result.secondRecv.length, 2U);
-    EXPECT_EQ(result.secondRecv.bytes[0], 0x03U);
-    EXPECT_EQ(result.secondRecv.bytes[1], 0x04U);
-    EXPECT_EQ(result.secondRecv.bytes[2], IBCS_ARG_SENTINEL);
-    EXPECT_EQ(result.secondReply, IBCS_OK);
-    EXPECT_EQ(result.closeStatus, IBCS_OK);
+    server.expectClose();
 
     /*
      * Stream roles reject wrong operations locally and still transfer the
@@ -1214,29 +737,13 @@ TEST(Arguments, Limit)
     EXPECT_EQ(ibcsClose(&tx), IBCS_OK);
     EXPECT_EQ(tx, nullptr);
 
-    /*
-     * RPC pair: a client M+1 call is local with zero budget, and the
-     * server rejects an M+1 reply while awaiting a reply but still sends
-     * its legal reply. The server receives only the legal client request.
-     */
-    IBCS_ARG_SYNC_T sync{};
-    IBCS_ARG_LIMIT_RESULT_T result{};
-    std::thread server([&overLimitBuffer, overLimit, &sync, &result]() {
-        limitServer(overLimitBuffer, overLimit, sync, result);
-    });
+    /* Only the legal request may reach the callback. */
+    ibcstest::IBCS_TEST_SERVER_T server{};
+    std::string rpcUri;
+    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server.channel, rpcUri), IBCS_OK);
+    server.exchanges = {{{0x05U, 0x00U, 0x06U}, {0x61U, 0x00U, 0x62U, 0x63U}}};
     IBCS_CHANNEL_T *client = nullptr;
-    const IBCS_STATUS_E openStatus = openClientAfterPeer(sync, client);
-    if (IBCS_OK != openStatus)
-    {
-        if (nullptr != client)
-        {
-            static_cast<void>(ibcsClose(&client));
-        }
-        sync.signalClientDone();
-        server.join();
-        ASSERT_EQ(openStatus, IBCS_OK);
-        return;
-    }
+    ASSERT_EQ(server.startPair(rpcUri, client), IBCS_OK);
 
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
@@ -1248,6 +755,12 @@ TEST(Arguments, Limit)
     EXPECT_TRUE(isAllSentinel(reply));
     const IBCS_INPUT_T inputView4 = {overLimitBuffer.data(), overLimit};
     EXPECT_EQ(ibcsSend(client, &inputView4, 0U), IBCS_STATE);
+    EXPECT_EQ(ibcsSend(server.channel, &inputView4, 0U), IBCS_STATE);
+    replyView3.len = IBCS_ARG_PRESET_LEN;
+    EXPECT_EQ(ibcsCall(server.channel, &requestView3, &replyView3, 0U),
+              IBCS_STATE);
+    EXPECT_EQ(replyView3.len, 0U);
+    EXPECT_TRUE(isAllSentinel(reply));
 
     const std::uint8_t request[] = {0x05U, 0x00U, 0x06U};
     reply.fill(IBCS_ARG_SENTINEL);
@@ -1263,26 +776,9 @@ TEST(Arguments, Limit)
     EXPECT_EQ(reply[3], 0x63U);
     EXPECT_EQ(reply[4], IBCS_ARG_SENTINEL);
 
-    sync.signalClientDone();
     EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
-    server.join();
-
-    /* The server saw only the legal request and sent its legal reply. */
-    EXPECT_EQ(result.openStatus, IBCS_OK);
-    EXPECT_EQ(result.earlyCall.status, IBCS_STATE);
-    EXPECT_EQ(result.earlyCall.length, 0U);
-    EXPECT_TRUE(isAllSentinel(result.earlyCall.bytes));
-    EXPECT_EQ(result.earlySend, IBCS_STATE);
-    EXPECT_EQ(result.firstRecv.status, IBCS_OK);
-    EXPECT_EQ(result.firstRecv.length, 3U);
-    EXPECT_EQ(result.firstRecv.bytes[0], 0x05U);
-    EXPECT_EQ(result.firstRecv.bytes[1], 0x00U);
-    EXPECT_EQ(result.firstRecv.bytes[2], 0x06U);
-    EXPECT_EQ(result.firstRecv.bytes[3], IBCS_ARG_SENTINEL);
-    EXPECT_EQ(result.overReply, IBCS_LIMIT);
-    EXPECT_EQ(result.replyStatus, IBCS_OK);
-    EXPECT_EQ(result.closeStatus, IBCS_OK);
+    server.expectClose();
 }
 
 /* Zero, equal, one-short and larger capacities consume whole frames. */
@@ -1358,30 +854,25 @@ TEST(Arguments, Capacity)
     EXPECT_EQ(tx, nullptr);
 
     /*
-     * RPC request and reply capacity matrix in one paired exchange: each
-     * row varies both receive capacities and expects OK when the payload
-     * fits, otherwise TOO_SMALL with the whole frame consumed.
+     * Every request reaches the handler in full. Only the client selects
+     * its own receive capacity, including zero for an empty response.
      */
-    const std::vector<IBCS_ARG_CAPACITY_CASE_T> cases = {
-        {5U, 0U, 5U, 0U}, {5U, 4U, 5U, 4U}, {5U, 5U, 5U, 5U},
-        {5U, 8U, 5U, 8U}, {0U, 0U, 0U, 0U}, {0U, 4U, 0U, 4U}};
-    IBCS_ARG_SYNC_T sync{};
-    IBCS_ARG_CAPACITY_RESULT_T result{};
-    std::thread server(
-        [&cases, &sync, &result]() { capacityServer(cases, sync, result); });
-    IBCS_CHANNEL_T *client = nullptr;
-    const IBCS_STATUS_E openStatus = openClientAfterPeer(sync, client);
-    if (IBCS_OK != openStatus)
+    const IBCS_ARG_CAPACITY_CASE_T cases[] = {{5U, 5U, 0U}, {5U, 5U, 4U},
+                                              {5U, 5U, 5U}, {5U, 5U, 8U},
+                                              {0U, 0U, 0U}, {0U, 0U, 4U}};
+    ibcstest::IBCS_TEST_SERVER_T server{};
+    std::string rpcUri;
+    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server.channel, rpcUri), IBCS_OK);
+    for (const auto &entry : cases)
     {
-        if (nullptr != client)
-        {
-            static_cast<void>(ibcsClose(&client));
-        }
-        sync.signalClientDone();
-        server.join();
-        ASSERT_EQ(openStatus, IBCS_OK);
-        return;
+        server.exchanges.push_back(
+            {{IBCS_ARG_REQUEST_PATTERN,
+              IBCS_ARG_REQUEST_PATTERN + entry.requestLen},
+             {IBCS_ARG_REPLY_PATTERN,
+              IBCS_ARG_REPLY_PATTERN + entry.replyLen}});
     }
+    IBCS_CHANNEL_T *client = nullptr;
+    ASSERT_EQ(server.startPair(rpcUri, client), IBCS_OK);
 
     /* Reuse one descriptor across both successful and short replies. */
     IBCS_OUTPUT_T replyView = {nullptr, 0U, IBCS_ARG_PRESET_LEN};
@@ -1423,62 +914,25 @@ TEST(Arguments, Capacity)
             EXPECT_TRUE(isAllSentinel(buffer));
         }
     }
-    sync.signalClientDone();
     EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
-    server.join();
-
-    /* Server side observed the same request lengths and buffer rules. */
-    EXPECT_EQ(result.openStatus, IBCS_OK);
-    ASSERT_EQ(result.slots.size(), cases.size());
-    for (std::size_t i = 0U; i < cases.size(); ++i)
-    {
-        const IBCS_ARG_CAPACITY_CASE_T &entry = cases[i];
-        const IBCS_ARG_CAPACITY_SLOT_T &slot = result.slots[i];
-        const bool requestFits = (entry.requestLen <= entry.serverCap);
-        EXPECT_EQ(slot.recvStatus, requestFits ? IBCS_OK : IBCS_TOO_SMALL);
-        EXPECT_EQ(slot.recvLen, entry.requestLen);
-        if (requestFits)
-        {
-            for (std::uint32_t j = 0U; j < entry.requestLen; ++j)
-            {
-                EXPECT_EQ(slot.recvBytes[j], IBCS_ARG_REQUEST_PATTERN[j]);
-            }
-            for (std::size_t j = entry.requestLen; j < slot.recvBytes.size();
-                 ++j)
-            {
-                EXPECT_EQ(slot.recvBytes[j], IBCS_ARG_SENTINEL);
-            }
-        }
-        else
-        {
-            EXPECT_TRUE(isAllSentinel(slot.recvBytes));
-        }
-        EXPECT_EQ(slot.sendStatus, IBCS_OK);
-    }
-    EXPECT_EQ(result.closeStatus, IBCS_OK);
+    server.expectClose();
 }
 
 /* Errors on a needs-rebuild client keep phase and later call rebuilds. */
 TEST(Arguments, RebuildPhase)
 {
-    IBCS_ARG_SYNC_T sync{};
-    IBCS_ARG_REBUILD_RESULT_T result{};
-    std::thread server([&sync, &result]() { rebuildServer(sync, result); });
+    std::promise<void> release;
+    auto gate = release.get_future();
+    ibcstest::IBCS_TEST_SERVER_T server{};
+    std::string rpcUri;
+    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server.channel, rpcUri), IBCS_OK);
+    server.exchanges = {
+        {{0x50U, 0x49U, 0x4EU, 0x47U}, {0x50U, 0x4FU, 0x4EU, 0x47U}},
+        {{0x0AU, 0x00U, 0x0BU}, {0x4CU, 0x41U, 0x54U, 0x45U}, &gate},
+        {{0x0BU, 0x00U, 0x0CU, 0x0DU}, {0x42U, 0x00U, 0x4FU, 0x4BU}}};
     IBCS_CHANNEL_T *client = nullptr;
-    const IBCS_STATUS_E openStatus = openClientAfterPeer(sync, client);
-    if (IBCS_OK != openStatus)
-    {
-        sync.signalLateReply();
-        sync.signalClientDone();
-        if (nullptr != client)
-        {
-            static_cast<void>(ibcsClose(&client));
-        }
-        server.join();
-        ASSERT_EQ(openStatus, IBCS_OK);
-        return;
-    }
+    ASSERT_EQ(server.startPair(rpcUri, client), IBCS_OK);
 
     /* Warmup proves the paired channel is connected before the timeout. */
     const std::uint32_t ms = IBCS_ARG_TIMEOUT_MS;
@@ -1546,7 +1000,7 @@ TEST(Arguments, RebuildPhase)
     EXPECT_TRUE(isAllSentinel(reply));
 
     /* Release the late reply before the next call rebuilds the REQ socket. */
-    sync.signalLateReply();
+    release.set_value();
     const std::uint8_t requestB[] = {0x0BU, 0x00U, 0x0CU, 0x0DU};
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
@@ -1561,37 +1015,9 @@ TEST(Arguments, RebuildPhase)
     EXPECT_EQ(reply[3], 0x4BU);
     EXPECT_EQ(reply[4], IBCS_ARG_SENTINEL);
 
-    sync.signalClientDone();
     EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
-    server.join();
-
-    /* Server saw only A, its late reply and the rebuilt client request B. */
-    EXPECT_EQ(result.openStatus, IBCS_OK);
-    EXPECT_EQ(result.warmupRecv.status, IBCS_OK);
-    EXPECT_EQ(result.warmupRecv.length, 4U);
-    EXPECT_EQ(result.warmupRecv.bytes[0], 0x50U);
-    EXPECT_EQ(result.warmupRecv.bytes[1], 0x49U);
-    EXPECT_EQ(result.warmupRecv.bytes[2], 0x4EU);
-    EXPECT_EQ(result.warmupRecv.bytes[3], 0x47U);
-    EXPECT_EQ(result.warmupRecv.bytes[4], IBCS_ARG_SENTINEL);
-    EXPECT_EQ(result.warmupReply, IBCS_OK);
-    EXPECT_EQ(result.firstRecv.status, IBCS_OK);
-    EXPECT_EQ(result.firstRecv.length, 3U);
-    EXPECT_EQ(result.firstRecv.bytes[0], 0x0AU);
-    EXPECT_EQ(result.firstRecv.bytes[1], 0x00U);
-    EXPECT_EQ(result.firstRecv.bytes[2], 0x0BU);
-    EXPECT_EQ(result.firstRecv.bytes[3], IBCS_ARG_SENTINEL);
-    EXPECT_EQ(result.lateReply, IBCS_OK);
-    EXPECT_EQ(result.secondRecv.status, IBCS_OK);
-    EXPECT_EQ(result.secondRecv.length, 4U);
-    EXPECT_EQ(result.secondRecv.bytes[0], 0x0BU);
-    EXPECT_EQ(result.secondRecv.bytes[1], 0x00U);
-    EXPECT_EQ(result.secondRecv.bytes[2], 0x0CU);
-    EXPECT_EQ(result.secondRecv.bytes[3], 0x0DU);
-    EXPECT_EQ(result.secondRecv.bytes[4], IBCS_ARG_SENTINEL);
-    EXPECT_EQ(result.secondReply, IBCS_OK);
-    EXPECT_EQ(result.closeStatus, IBCS_OK);
+    server.expectClose();
 }
 
 /* Check descriptor guards before any I/O, including length reset. */

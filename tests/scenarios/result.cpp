@@ -13,6 +13,7 @@
  * History:     2026-12-23  T021  initial result fixture.
  *              2026-12-23  T023  add S07 slow-consumer and backpressure.
  *              2026-12-23  T024  add S08 restart isolation fixture.
+ *              2026-12-24  T401  use callback-based card service.
  **********************************************************************/
 /*
  * Business observations, control payloads, observers and markers are
@@ -36,6 +37,7 @@
 
 #include "control.hpp"
 #include "ibcs.h"
+#include "server.hpp"
 
 namespace ibcstest
 {
@@ -996,59 +998,59 @@ IBCS_STATUS_E sendObservation(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
 }
 
 /*
- * Function Name:    sendControlReply
- * Input:            channel - card CTRL server channel;
+ * Function Name:    prepareControlReply
+ * Input:            server - scripted CTRL callback;
  *                   log - event recorder; requestEvent - request event;
  *                   reply - reply business fields.
  * Output:           log - reply record appended.
- * Returns:          Send status code.
- * Description:      Build, encode, send and record one control reply.
+ * Returns:          Reply preparation status.
+ * Description:      Prepare and record one control reply.
  */
-IBCS_STATUS_E sendControlReply(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
-                               const Event &requestEvent,
-                               const IBCS_RESULT_CONTROL_REPLY_T &reply)
+IBCS_STATUS_E prepareControlReply(IBCS_SCENARIO_SERVER_T &server,
+                                  IBCS_RESULT_LOG_T &log,
+                                  const Event &requestEvent,
+                                  const IBCS_RESULT_CONTROL_REPLY_T &reply)
 {
     const Bytes payload = encodeControlReply(reply);
     const Event replyEvent = makeResultEvent(
         IBCS_SCENARIO_KIND_REPLY, reply.result, requestEvent.op, reply.instance,
         reply.run, requestEvent.source, requestEvent.seq, payload);
     const Bytes frame = encode(replyEvent);
-    const IBCS_INPUT_T inputView = {frame.data(),
-                                    static_cast<std::uint32_t>(frame.size())};
-    const IBCS_STATUS_E sendStatus =
-        ibcsSend(channel, &inputView, IBCS_RESULT_IO_TIMEOUT_MS);
+    const IBCS_STATUS_E prepareStatus = server.prepareReply(frame);
     log.write("reply", replyEvent.seq, replyEvent, frame.size(),
-              static_cast<std::int64_t>(sendStatus), frame, payload);
-    return sendStatus;
+              static_cast<std::int64_t>(prepareStatus), frame, payload);
+    return prepareStatus;
 }
 
 /*
  * Function Name:    receiveControlRequest
- * Input:            channel - card CTRL server channel;
+ * Input:            server - scripted CTRL callback;
  *                   log - event recorder;
  *                   timeoutMs - receive wait budget in milliseconds.
  * Output:           requestEvent - decoded request event;
  *                   action - decoded action byte; commandId - command id.
- * Returns:          True when a valid control request was received.
+ * Returns:          OK, the wait status or a protocol error.
  * Description:      Receive, decode, validate and record one control
  *                   request from the host fixture.
  */
-bool receiveControlRequest(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
-                           std::uint32_t timeoutMs, Event &requestEvent,
-                           std::uint8_t &action, std::uint64_t &commandId)
+IBCS_STATUS_E receiveControlRequest(IBCS_SCENARIO_SERVER_T &server,
+                                    IBCS_RESULT_LOG_T &log,
+                                    std::uint32_t timeoutMs,
+                                    Event &requestEvent, std::uint8_t &action,
+                                    std::uint64_t &commandId)
 {
     Bytes buffer(static_cast<std::size_t>(IBCS_RESULT_MAX_REQUEST_FRAME_BYTES),
                  0U);
-    IBCS_OUTPUT_T outputView = {buffer.data(),
-                                IBCS_RESULT_MAX_REQUEST_FRAME_BYTES, 0U};
-    const IBCS_STATUS_E recvStatus = ibcsRecv(channel, &outputView, timeoutMs);
+    std::uint32_t requestLength = 0U;
+    const IBCS_STATUS_E recvStatus =
+        server.waitRequest(buffer, requestLength, timeoutMs);
     Bytes frame;
     Event decoded{};
     bool eventDecoded = false;
     if ((IBCS_OK == recvStatus) &&
-        (outputView.len <= IBCS_RESULT_MAX_REQUEST_FRAME_BYTES))
+        (requestLength <= IBCS_RESULT_MAX_REQUEST_FRAME_BYTES))
     {
-        frame.assign(buffer.begin(), buffer.begin() + outputView.len);
+        frame.swap(buffer);
         eventDecoded = decode(frame, decoded);
     }
     if (eventDecoded)
@@ -1061,15 +1063,19 @@ bool receiveControlRequest(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
         log.write("recv", 0U, Event{}, frame.size(),
                   static_cast<std::int64_t>(recvStatus), frame, Bytes());
     }
-    if ((IBCS_OK != recvStatus) || !eventDecoded)
+    if (IBCS_OK != recvStatus)
     {
-        return false;
+        return recvStatus;
+    }
+    if (!eventDecoded)
+    {
+        return IBCS_PROTOCOL;
     }
     std::uint8_t decodedAction = 0U;
     std::uint64_t decodedCommand = 0U;
     if (!decodeControlRequest(decoded.data, decodedAction, decodedCommand))
     {
-        return false;
+        return IBCS_PROTOCOL;
     }
     const bool valid = (decoded.kind == IBCS_SCENARIO_KIND_REQUEST) &&
                        (decoded.op == opForAction(decodedAction)) &&
@@ -1077,12 +1083,12 @@ bool receiveControlRequest(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
                        (decodedCommand == decoded.seq);
     if (!valid)
     {
-        return false;
+        return IBCS_PROTOCOL;
     }
     requestEvent = decoded;
     action = decodedAction;
     commandId = decodedCommand;
-    return true;
+    return IBCS_OK;
 }
 
 /*
@@ -1298,13 +1304,11 @@ int runResultS02Card(const std::string &profilePath,
     const Event contextEvent =
         makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
                         0U, profile.source, 0U, ownerBytes);
-    IBCS_CHANNEL_T *ctrlChannel = nullptr;
-    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, ctrlEndpoint.c_str(),
-                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
-    IBCS_STATUS_E openStatus = ibcsOpen(&ctrlChannel, &options);
+    IBCS_SCENARIO_SERVER_T server;
+    IBCS_STATUS_E openStatus = server.start(ctrlEndpoint);
     log.write("open_ctrl", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
-    if ((IBCS_OK != openStatus) || (nullptr == ctrlChannel))
+    if (IBCS_OK != openStatus)
     {
         std::cerr << "[scenario_card] open CTRL failed status=" << openStatus
                   << "\n";
@@ -1321,7 +1325,7 @@ int runResultS02Card(const std::string &profilePath,
     {
         std::cerr << "[scenario_card] open RESULT failed status=" << openStatus
                   << "\n";
-        const IBCS_STATUS_E closeStatus = ibcsClose(&ctrlChannel);
+        const IBCS_STATUS_E closeStatus = server.close();
         log.write("close_ctrl", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
         log.close();
@@ -1337,7 +1341,7 @@ int runResultS02Card(const std::string &profilePath,
         const IBCS_STATUS_E closeResult = ibcsClose(&resultChannel);
         log.write("close_result", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeResult), Bytes(), ownerBytes);
-        const IBCS_STATUS_E closeCtrl = ibcsClose(&ctrlChannel);
+        const IBCS_STATUS_E closeCtrl = server.close();
         log.write("close_ctrl", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeCtrl), Bytes(), ownerBytes);
         log.close();
@@ -1365,8 +1369,9 @@ int runResultS02Card(const std::string &profilePath,
         Event requestEvent{};
         std::uint8_t action = 0U;
         std::uint64_t commandId = 0U;
-        if (!receiveControlRequest(ctrlChannel, log, IBCS_RESULT_IO_TIMEOUT_MS,
-                                   requestEvent, action, commandId) ||
+        if ((IBCS_OK !=
+             receiveControlRequest(server, log, IBCS_RESULT_IO_TIMEOUT_MS,
+                                   requestEvent, action, commandId)) ||
             (commandId != static_cast<std::uint64_t>(requestIndex)))
         {
             ok = false;
@@ -1396,7 +1401,7 @@ int runResultS02Card(const std::string &profilePath,
             ok = false;
             break;
         }
-        if (IBCS_OK != sendControlReply(ctrlChannel, log, requestEvent, reply))
+        if (IBCS_OK != prepareControlReply(server, log, requestEvent, reply))
         {
             ok = false;
             break;
@@ -1506,7 +1511,7 @@ int runResultS02Card(const std::string &profilePath,
     const IBCS_STATUS_E closeResult = ibcsClose(&resultChannel);
     log.write("close_result", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeResult), Bytes(), ownerBytes);
-    const IBCS_STATUS_E closeCtrl = ibcsClose(&ctrlChannel);
+    const IBCS_STATUS_E closeCtrl = server.close();
     log.write("close_ctrl", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeCtrl), Bytes(), ownerBytes);
     if ((IBCS_OK != closeResult) || (IBCS_OK != closeCtrl))
@@ -1880,19 +1885,17 @@ bool s05CardControl(IBCS_RESULT_S05_CARD_T &shared, IBCS_RESULT_LOG_T &log,
     const Event contextEvent =
         makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
                         0U, profile.source, 0U, ownerBytes);
-    IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, ctrlEndpoint.c_str(),
-                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
-    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
+    IBCS_SCENARIO_SERVER_T server;
+    const IBCS_STATUS_E openStatus = server.start(ctrlEndpoint);
     log.write("open_ctrl", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
     {
         std::lock_guard<std::mutex> lock(shared.mutex);
         shared.ctrlReady = true;
-        shared.ctrlOk = (IBCS_OK == openStatus) && (nullptr != channel);
+        shared.ctrlOk = (IBCS_OK == openStatus);
         shared.cond.notify_all();
     }
-    if ((IBCS_OK != openStatus) || (nullptr == channel))
+    if (IBCS_OK != openStatus)
     {
         return false;
     }
@@ -1902,8 +1905,9 @@ bool s05CardControl(IBCS_RESULT_S05_CARD_T &shared, IBCS_RESULT_LOG_T &log,
         Event requestEvent{};
         std::uint8_t action = 0U;
         std::uint64_t commandId = 0U;
-        if (!receiveControlRequest(channel, log, IBCS_RESULT_IO_TIMEOUT_MS,
-                                   requestEvent, action, commandId))
+        if (IBCS_OK != receiveControlRequest(server, log,
+                                             IBCS_RESULT_IO_TIMEOUT_MS,
+                                             requestEvent, action, commandId))
         {
             ok = false;
             break;
@@ -1962,7 +1966,7 @@ bool s05CardControl(IBCS_RESULT_S05_CARD_T &shared, IBCS_RESULT_LOG_T &log,
                 reply.run = shared.activeRun;
             }
         }
-        if (IBCS_OK != sendControlReply(channel, log, requestEvent, reply))
+        if (IBCS_OK != prepareControlReply(server, log, requestEvent, reply))
         {
             ok = false;
             break;
@@ -1972,7 +1976,7 @@ bool s05CardControl(IBCS_RESULT_S05_CARD_T &shared, IBCS_RESULT_LOG_T &log,
             break;
         }
     }
-    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+    const IBCS_STATUS_E closeStatus = server.close();
     log.write("close_ctrl", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
     if (IBCS_OK != closeStatus)
@@ -2234,9 +2238,13 @@ int runResultS05Card(const std::string &profilePath,
     if (!readyWritten)
     {
         std::cerr << "[scenario_card] cannot write ready marker\n";
-        std::lock_guard<std::mutex> lock(shared.mutex);
-        shared.shutdown = true;
-        shared.cond.notify_all();
+
+        /* Let the owner acquire the shared lock during shutdown. */
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            shared.shutdown = true;
+            shared.cond.notify_all();
+        }
         controlThread.join();
         producerThread.join();
         log.close();
@@ -3385,31 +3393,28 @@ void fillS07ReplyCounters(const IBCS_RESULT_S07_CARD_T &shared,
 }
 
 /*
- * Function Name:    sendS07ControlReply
- * Input:            channel - card CTRL server channel;
+ * Function Name:    prepareS07ControlReply
+ * Input:            server - scripted CTRL callback;
  *                   log - event recorder; requestEvent - request event;
  *                   reply - reply business fields.
  * Output:           log - reply record appended.
- * Returns:          Send status code.
- * Description:      Build, encode, send and record one S07 reply.
+ * Returns:          Reply preparation status.
+ * Description:      Prepare and record one S07 reply.
  */
-IBCS_STATUS_E sendS07ControlReply(IBCS_CHANNEL_T *channel,
-                                  IBCS_RESULT_LOG_T &log,
-                                  const Event &requestEvent,
-                                  const IBCS_RESULT_S07_REPLY_T &reply)
+IBCS_STATUS_E prepareS07ControlReply(IBCS_SCENARIO_SERVER_T &server,
+                                     IBCS_RESULT_LOG_T &log,
+                                     const Event &requestEvent,
+                                     const IBCS_RESULT_S07_REPLY_T &reply)
 {
     const Bytes payload = encodeS07ControlReply(reply);
     const Event replyEvent = makeResultEvent(
         IBCS_SCENARIO_KIND_REPLY, reply.result, requestEvent.op, reply.instance,
         reply.run, requestEvent.source, requestEvent.seq, payload);
     const Bytes frame = encode(replyEvent);
-    const IBCS_INPUT_T inputView = {frame.data(),
-                                    static_cast<std::uint32_t>(frame.size())};
-    const IBCS_STATUS_E sendStatus =
-        ibcsSend(channel, &inputView, IBCS_RESULT_IO_TIMEOUT_MS);
+    const IBCS_STATUS_E prepareStatus = server.prepareReply(frame);
     log.write("reply", replyEvent.seq, replyEvent, frame.size(),
-              static_cast<std::int64_t>(sendStatus), frame, payload);
-    return sendStatus;
+              static_cast<std::int64_t>(prepareStatus), frame, payload);
+    return prepareStatus;
 }
 
 /*
@@ -3559,19 +3564,17 @@ bool s07CardControl(IBCS_RESULT_S07_CARD_T &shared, IBCS_RESULT_LOG_T &log,
     const Event contextEvent =
         makeResultEvent(IBCS_RESULT_KIND_DECISION, 0U, 0U, IBCS_RESULT_INSTANCE,
                         IBCS_RESULT_S07_RUN, profile.source, 0U, Bytes());
-    IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, ctrlEndpoint.c_str(),
-                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
-    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
+    IBCS_SCENARIO_SERVER_T server;
+    const IBCS_STATUS_E openStatus = server.start(ctrlEndpoint);
     log.write("open_ctrl", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
     {
         std::lock_guard<std::mutex> lock(shared.mutex);
         shared.ctrlReady = true;
-        shared.ctrlOk = (IBCS_OK == openStatus) && (nullptr != channel);
+        shared.ctrlOk = (IBCS_OK == openStatus);
         shared.cond.notify_all();
     }
-    if ((IBCS_OK != openStatus) || (nullptr == channel))
+    if (IBCS_OK != openStatus)
     {
         return false;
     }
@@ -3585,8 +3588,14 @@ bool s07CardControl(IBCS_RESULT_S07_CARD_T &shared, IBCS_RESULT_LOG_T &log,
         Event requestEvent{};
         std::uint8_t action = 0U;
         std::uint64_t commandId = 0U;
-        if (!receiveControlRequest(channel, log, 200U, requestEvent, action,
-                                   commandId))
+        const IBCS_STATUS_E requestStatus = receiveControlRequest(
+            server, log, 200U, requestEvent, action, commandId);
+        if ((IBCS_OK != requestStatus) && (IBCS_TIMEOUT != requestStatus))
+        {
+            ok = false;
+            break;
+        }
+        if (IBCS_TIMEOUT == requestStatus)
         {
             bool shutdown = false;
             {
@@ -3659,7 +3668,7 @@ bool s07CardControl(IBCS_RESULT_S07_CARD_T &shared, IBCS_RESULT_LOG_T &log,
             }
             fillS07ReplyCounters(shared, reply);
         }
-        if (IBCS_OK != sendS07ControlReply(channel, log, requestEvent, reply))
+        if (IBCS_OK != prepareS07ControlReply(server, log, requestEvent, reply))
         {
             ok = false;
             break;
@@ -3679,7 +3688,7 @@ bool s07CardControl(IBCS_RESULT_S07_CARD_T &shared, IBCS_RESULT_LOG_T &log,
         static_cast<void>(waitMarkerFile(profilePath + ".s07.control_done",
                                          IBCS_RESULT_S07_CONTROL_DONE_WAIT_MS));
     }
-    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+    const IBCS_STATUS_E closeStatus = server.close();
     log.write("close_ctrl", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
     if (IBCS_OK != closeStatus)
@@ -4112,9 +4121,13 @@ int runResultS07Card(const std::string &profilePath,
     if (!readyWritten)
     {
         std::cerr << "[scenario_card] cannot write ready marker\n";
-        std::lock_guard<std::mutex> lock(shared.mutex);
-        shared.shutdown = true;
-        shared.cond.notify_all();
+
+        /* Let the owner acquire the shared lock during shutdown. */
+        {
+            std::lock_guard<std::mutex> lock(shared.mutex);
+            shared.shutdown = true;
+            shared.cond.notify_all();
+        }
         controlThread.join();
         producerThread.join();
         log.close();
@@ -5616,37 +5629,35 @@ IBCS_STATUS_E sendS08Observation(IBCS_CHANNEL_T *channel,
 }
 
 /*
- * Function Name:    sendS08CardReply
- * Input:            channel - card CTRL server channel;
+ * Function Name:    prepareS08CardReply
+ * Input:            server - scripted CTRL callback;
  *                   log - event recorder; profile - shared profile;
  *                   requestEvent - received request event;
  *                   reply - S08 control reply fields.
  * Output:           log - reply record appended.
- * Returns:          Send status code.
- * Description:      Encode and send one S08 control reply frame.
+ * Returns:          Reply preparation status.
+ * Description:      Prepare an S08 reply for the callback.
  */
-IBCS_STATUS_E sendS08CardReply(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
-                               const IBCS_SCENARIO_PROFILE_T &profile,
-                               const Event &requestEvent,
-                               const IBCS_CONTROL_S08_REPLY_T &reply)
+IBCS_STATUS_E prepareS08CardReply(IBCS_SCENARIO_SERVER_T &server,
+                                  IBCS_RESULT_LOG_T &log,
+                                  const IBCS_SCENARIO_PROFILE_T &profile,
+                                  const Event &requestEvent,
+                                  const IBCS_CONTROL_S08_REPLY_T &reply)
 {
     const Bytes payload = encodeS08Reply(reply);
     const Event replyEvent = makeResultEvent(
         IBCS_SCENARIO_KIND_REPLY, reply.result, requestEvent.op, reply.instance,
         reply.run, profile.source, reply.commandId, payload);
     const Bytes frame = encode(replyEvent);
-    const IBCS_INPUT_T inputView = {frame.data(),
-                                    static_cast<std::uint32_t>(frame.size())};
-    const IBCS_STATUS_E sendStatus =
-        ibcsSend(channel, &inputView, IBCS_CONTROL_S08_RECV_TIMEOUT_MS);
+    const IBCS_STATUS_E prepareStatus = server.prepareReply(frame);
     log.write("reply", requestEvent.seq, replyEvent, frame.size(),
-              static_cast<std::int64_t>(sendStatus), frame, payload);
-    return sendStatus;
+              static_cast<std::int64_t>(prepareStatus), frame, payload);
+    return prepareStatus;
 }
 
 /*
  * Function Name:    receiveS08ControlRequest
- * Input:            channel - card CTRL server channel;
+ * Input:            server - scripted CTRL callback;
  *                   log - event recorder; profile - shared profile;
  *                   timeoutMs - receive wait budget in milliseconds;
  *                   out - received request fields.
@@ -5656,7 +5667,8 @@ IBCS_STATUS_E sendS08CardReply(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
  * Description:      Receive, decode, validate and log one S08 control
  *                   request from the host fixture.
  */
-bool receiveS08ControlRequest(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
+bool receiveS08ControlRequest(IBCS_SCENARIO_SERVER_T &server,
+                              IBCS_RESULT_LOG_T &log,
                               const IBCS_SCENARIO_PROFILE_T &profile,
                               std::uint32_t timeoutMs,
                               IBCS_RESULT_S08_REQUEST_T &out)
@@ -5664,16 +5676,15 @@ bool receiveS08ControlRequest(IBCS_CHANNEL_T *channel, IBCS_RESULT_LOG_T &log,
     out = {};
     Bytes buffer(static_cast<std::size_t>(IBCS_CONTROL_S08_MAX_FRAME_BYTES),
                  0U);
-    IBCS_OUTPUT_T outputView = {buffer.data(), IBCS_CONTROL_S08_MAX_FRAME_BYTES,
-                                0U};
-    out.status = ibcsRecv(channel, &outputView, timeoutMs);
+    std::uint32_t requestLength = 0U;
+    out.status = server.waitRequest(buffer, requestLength, timeoutMs);
     Bytes frame;
     Event decoded{};
     bool eventDecoded = false;
     if ((IBCS_OK == out.status) &&
-        (outputView.len <= IBCS_CONTROL_S08_MAX_FRAME_BYTES))
+        (requestLength <= IBCS_CONTROL_S08_MAX_FRAME_BYTES))
     {
-        frame.assign(buffer.begin(), buffer.begin() + outputView.len);
+        frame.swap(buffer);
         eventDecoded = decode(frame, decoded);
     }
     if (eventDecoded)
@@ -6815,7 +6826,7 @@ void logS08CardUnexpected(IBCS_RESULT_LOG_T &log,
  *                   profile - validated S08 profile;
  *                   mode - decoded S08 script mode;
  *                   resultChannel - card RESULT stream channel;
- *                   ctrlChannel - card CTRL server channel;
+ *                   server - scripted CTRL callback;
  *                   log - event recorder.
  * Output:           log - state, send, wait and exit records appended.
  * Returns:          True when the old instance behavior completed.
@@ -6825,11 +6836,11 @@ void logS08CardUnexpected(IBCS_RESULT_LOG_T &log,
  */
 bool runS08CardX(const std::string &profilePath,
                  const IBCS_SCENARIO_PROFILE_T &profile, std::uint8_t mode,
-                 IBCS_CHANNEL_T *resultChannel, IBCS_CHANNEL_T *ctrlChannel,
+                 IBCS_CHANNEL_T *resultChannel, IBCS_SCENARIO_SERVER_T &server,
                  IBCS_RESULT_LOG_T &log)
 {
     IBCS_RESULT_S08_REQUEST_T request;
-    if (!receiveS08ControlRequest(ctrlChannel, log, profile,
+    if (!receiveS08ControlRequest(server, log, profile,
                                   IBCS_CONTROL_S08_MARKER_WAIT_MS, request) ||
         !request.decoded || (request.action != IBCS_CONTROL_ACTION_START) ||
         (request.mode != mode) ||
@@ -6878,7 +6889,7 @@ bool runS08CardX(const std::string &profilePath,
     reply.run = IBCS_CONTROL_S08_RUN;
     reply.owner = IBCS_CONTROL_S08_OWNER;
     if (IBCS_OK !=
-        sendS08CardReply(ctrlChannel, log, profile, request.event, reply))
+        prepareS08CardReply(server, log, profile, request.event, reply))
     {
         return false;
     }
@@ -6929,7 +6940,7 @@ bool runS08CardX(const std::string &profilePath,
  *                   profile - validated S08 profile;
  *                   mode - decoded S08 script mode;
  *                   resultChannel - card RESULT stream channel;
- *                   ctrlChannel - card CTRL server channel;
+ *                   server - scripted CTRL callback;
  *                   log - event recorder.
  * Output:           log - state, reply, send, inject and wait records.
  * Returns:          True when the new instance script completed.
@@ -6939,7 +6950,7 @@ bool runS08CardX(const std::string &profilePath,
  */
 bool runS08CardY(const std::string &profilePath,
                  const IBCS_SCENARIO_PROFILE_T &profile, std::uint8_t mode,
-                 IBCS_CHANNEL_T *resultChannel, IBCS_CHANNEL_T *ctrlChannel,
+                 IBCS_CHANNEL_T *resultChannel, IBCS_SCENARIO_SERVER_T &server,
                  IBCS_RESULT_LOG_T &log)
 {
     bool ok = true;
@@ -6967,7 +6978,7 @@ bool runS08CardY(const std::string &profilePath,
     while (ok && (queryIndex < expectedQueries))
     {
         IBCS_RESULT_S08_REQUEST_T request;
-        if (!receiveS08ControlRequest(ctrlChannel, log, profile,
+        if (!receiveS08ControlRequest(server, log, profile,
                                       IBCS_CONTROL_S08_MARKER_WAIT_MS,
                                       request) ||
             !request.decoded)
@@ -6985,8 +6996,8 @@ bool runS08CardY(const std::string &profilePath,
                 s08CardQueryReply(mode, queryIndex, request.commandId);
             logS08CardState(log, profile, IBCS_CONTROL_S08_INSTANCE_Y,
                             request.commandId, reply, queryIndex);
-            if (IBCS_OK != sendS08CardReply(ctrlChannel, log, profile,
-                                            request.event, reply))
+            if (IBCS_OK !=
+                prepareS08CardReply(server, log, profile, request.event, reply))
             {
                 ok = false;
                 break;
@@ -7010,8 +7021,8 @@ bool runS08CardY(const std::string &profilePath,
             rejected.instance = IBCS_CONTROL_S08_INSTANCE_Y;
             rejected.run = 0U;
             rejected.owner = 0U;
-            if (IBCS_OK != sendS08CardReply(ctrlChannel, log, profile,
-                                            request.event, rejected))
+            if (IBCS_OK != prepareS08CardReply(server, log, profile,
+                                               request.event, rejected))
             {
                 ok = false;
                 break;
@@ -7233,15 +7244,13 @@ int runResultS08Card(const std::string &profilePath,
     log.write("open_result", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
     bool ok = (IBCS_OK == openStatus) && (nullptr != resultChannel);
-    IBCS_CHANNEL_T *ctrlChannel = nullptr;
+    IBCS_SCENARIO_SERVER_T server;
     if (ok)
     {
-        const IBCS_CONFIG_T options2 = {IBCS_RPC_SERVER, ctrlEndpoint.c_str(),
-                                        IBCS_QUEUE_POLICY_DEFAULT, 0U};
-        openStatus = ibcsOpen(&ctrlChannel, &options2);
+        openStatus = server.start(ctrlEndpoint);
         log.write("open_ctrl", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(openStatus), Bytes(), ownerBytes);
-        ok = (IBCS_OK == openStatus) && (nullptr != ctrlChannel);
+        ok = (IBCS_OK == openStatus);
     }
     const std::string readyPath = profilePath + ".card.ready";
     const bool readyWritten = ok && writeMarkerFile(readyPath);
@@ -7250,9 +7259,9 @@ int runResultS08Card(const std::string &profilePath,
     if (!ok || !readyWritten)
     {
         std::cerr << "[scenario_card] S08 open or ready failed\n";
-        if (nullptr != ctrlChannel)
+        if (ok)
         {
-            const IBCS_STATUS_E closeStatus = ibcsClose(&ctrlChannel);
+            const IBCS_STATUS_E closeStatus = server.close();
             log.write("close_ctrl", 0U, contextEvent, 0U,
                       static_cast<std::int64_t>(closeStatus), Bytes(),
                       ownerBytes);
@@ -7273,22 +7282,29 @@ int runResultS08Card(const std::string &profilePath,
     bool scriptOk = false;
     if (isX)
     {
-        scriptOk = runS08CardX(profilePath, profile, mode, resultChannel,
-                               ctrlChannel, log);
+        scriptOk =
+            runS08CardX(profilePath, profile, mode, resultChannel, server, log);
     }
     else
     {
-        scriptOk = runS08CardY(profilePath, profile, mode, resultChannel,
-                               ctrlChannel, log);
+        scriptOk =
+            runS08CardY(profilePath, profile, mode, resultChannel, server, log);
     }
     IBCS_STATUS_E closeStatus = ibcsClose(&resultChannel);
     log.write("close_result", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
     bool closesOk = (IBCS_OK == closeStatus);
-    closeStatus = ibcsClose(&ctrlChannel);
+    closeStatus = server.close();
     log.write("close_ctrl", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), ownerBytes);
-    if (IBCS_OK != closeStatus)
+
+    /* X intentionally leaves a START unanswered after execution.
+     * The worker must report the failure without sending an empty reply.
+     */
+    const IBCS_STATUS_E expectedClose =
+        (isX && (IBCS_CONTROL_S08_MODE_EXEC_EXIT == mode)) ? IBCS_PROTOCOL
+                                                           : IBCS_OK;
+    if (expectedClose != closeStatus)
     {
         closesOk = false;
     }

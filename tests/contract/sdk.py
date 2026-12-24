@@ -2,12 +2,11 @@
 """T304: install, relocate and run the standalone C examples on Linux."""
 import argparse
 from pathlib import Path
-import socket
 import subprocess
 import sys
 import tempfile
 
-from install import clean_env, relative_files, resolve_prefixes, sha256_file
+from install import clean_env, local_endpoint, relative_files, resolve_prefixes, sha256_file
 
 
 OUTPUT = {
@@ -27,7 +26,7 @@ def check_layout(root, source):
                and p.endswith(".cmake")}
     headers = {"include/ibcs.h", "include/ibcs_config.h"}
     expected = copies | configs | headers | {
-        "lib/libibcs_v2.so", package + "IBCSConfig.cmake", package + "IBCSTargets.cmake"
+        "lib/libibcs_v3.so", package + "IBCSConfig.cmake", package + "IBCSTargets.cmake"
     }
     if len(configs) != 1 or expected != files:
         raise RuntimeError(f"invalid SDK manifest: {sorted(files)}")
@@ -39,9 +38,7 @@ def check_layout(root, source):
 
 
 def run_pair(binary, first, second, env):
-    with socket.socket() as port:
-        port.bind(("127.0.0.1", 0))
-        endpoint = f"tcp://127.0.0.1:{port.getsockname()[1]}"
+    endpoint = local_endpoint()
     options = dict(env=env, cwd=binary, text=True, stdout=subprocess.PIPE,
                    stderr=subprocess.STDOUT)
     with subprocess.Popen([binary / first, endpoint], **options) as peer:
@@ -85,11 +82,24 @@ def main():
         for name in OUTPUT:
             program = binary / name
             paths = subprocess.check_output(["ldd", program], env=env, text=True)
-            if "not found" in paths or f"libibcs_v2.so => {root}/lib/libibcs_v2.so " not in paths:
+            if "not found" in paths or f"libibcs_v3.so => {root}/lib/libibcs_v3.so " not in paths:
                 raise RuntimeError(paths)
             if subprocess.run([program, "bad-uri"], cwd=work, env=env, timeout=10).returncode != 1:
                 raise RuntimeError(f"{name} accepted invalid URI or returned the wrong exit code")
         print("PASS: all four programs load the relocated library and reject invalid URIs")
+        server = binary / "rpc_server"
+        symbols = subprocess.check_output(
+            ["nm", "-D", "--undefined-only", server], text=True, env=env
+        )
+        names = (line.split()[-1] for line in symbols.splitlines() if line.strip())
+        used = {name for name in names if name.startswith("ibcs")}
+        if used != {"ibcsOpen", "ibcsSetRequestHandler", "ibcsStartServer", "ibcsClose"}:
+            raise RuntimeError(f"unexpected RPC server calls: {sorted(used)}")
+        idle = subprocess.run([server, local_endpoint()], cwd=work, env=env,
+                              timeout=10, capture_output=True)
+        if idle.returncode != 3 or idle.stdout:
+            raise RuntimeError(f"expected idle server timeout, got {idle!r}")
+        print("PASS: callback-only RPC server exits after a bounded idle wait")
         run_pair(binary, "rpc_server", "rpc_client", env)
         run_pair(binary, "stream_tx", "stream_rx", env)
         print("SHA256:", sha256_file(archive))

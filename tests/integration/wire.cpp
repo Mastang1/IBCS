@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Integration tests for transparent single-frame transfer.
  * History:     2026-12-23  T012  initial independent peer wire tests.
+ *              2026-12-24  T401  callback-driven RPC servers.
  **********************************************************************/
 /*
  * Tests pair each IBCS role with the independent cppzmq peer executable
@@ -33,6 +34,7 @@
 
 #include "ibcs.h"
 #include "support/peer_process.hpp"
+#include "support/rpc_test.hpp"
 
 #ifndef IBCS_PEER_PATH
 #error "IBCS_PEER_PATH must point to the ibcs_peer executable"
@@ -381,40 +383,26 @@ TEST(Wire, RpcServerWithPeerClient)
 {
     const std::vector<IBCS_TEST_BYTES_T> requests = makeVectors();
     const std::vector<IBCS_TEST_BYTES_T> replies = makeReplies(requests);
-    IBCS_CHANNEL_T *server = nullptr;
+    ibcstest::IBCS_TEST_SERVER_T server{};
     std::string uri;
-    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server, uri), IBCS_OK);
-    ASSERT_NE(server, nullptr);
+    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server.channel, uri), IBCS_OK);
+    ASSERT_EQ(requests.size(), replies.size());
+    for (std::size_t index = 0U; index < requests.size(); ++index)
+    {
+        server.exchanges.push_back({requests[index], replies[index]});
+    }
+    ASSERT_EQ(server.start(), IBCS_OK);
 
     ibcstest::IBCS_PEER_PROCESS_T peer{};
     ASSERT_TRUE(peer.start(IBCS_TEST_PEER_PATH, "req", uri, "inject"));
     sendPeerVectors(peer, requests);
     peer.closeInput();
 
-    for (std::size_t index = 0U; index < requests.size(); ++index)
-    {
-        std::array<std::uint8_t, IBCS_WIRE_MAX_VECTOR> requestBuffer{};
-        requestBuffer.fill(IBCS_WIRE_SENTINEL);
-        std::uint32_t actualLen = 999U;
-        IBCS_OUTPUT_T outputView = {requestBuffer.data(), IBCS_WIRE_MAX_VECTOR,
-                                    actualLen};
-        ASSERT_EQ(ibcsRecv(server, &outputView, IBCS_WIRE_TIMEOUT_MS), IBCS_OK);
-        actualLen = outputView.len;
-        expectPayload(requestBuffer, actualLen, requests[index]);
-
-        const IBCS_TEST_BYTES_T &reply = replies[index];
-        const void *replyData = reply.empty() ? nullptr : reply.data();
-        const IBCS_INPUT_T inputView = {
-            replyData, static_cast<std::uint32_t>(reply.size())};
-        ASSERT_EQ(ibcsSend(server, &inputView, IBCS_WIRE_TIMEOUT_MS), IBCS_OK);
-    }
-    EXPECT_EQ(ibcsClose(&server), IBCS_OK);
-    EXPECT_EQ(server, nullptr);
-
     for (const IBCS_TEST_BYTES_T &reply : replies)
     {
         expectObservation(peer, reply);
     }
+    server.expectClose();
     expectPeerExit(peer);
 }
 

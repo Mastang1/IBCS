@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Test-only S01 single localization host and card fixture.
  * History:     2026-12-23  T019  initial S01 fixture.
+ *              2026-12-24  T401  use callback-based card service.
  **********************************************************************/
 /*
  * Business messages and capture evidence are test-fixture constructs only;
@@ -28,6 +29,7 @@
 #include <vector>
 
 #include "ibcs.h"
+#include "server.hpp"
 
 namespace ibcstest
 {
@@ -1022,13 +1024,11 @@ int runLocateCard(const std::string &caseName, const std::string &jobEndpoint,
 
     const Event contextEvent =
         makeLocateEvent(0U, 0U, 0U, 0U, profile.source, Bytes());
-    IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, jobEndpoint.c_str(),
-                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
-    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
+    IBCS_SCENARIO_SERVER_T server;
+    const IBCS_STATUS_E openStatus = server.start(jobEndpoint);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
-    if ((openStatus != IBCS_OK) || (channel == nullptr))
+    if (IBCS_OK != openStatus)
     {
         std::cerr << "[scenario_card] open failed status=" << openStatus
                   << "\n";
@@ -1055,7 +1055,7 @@ int runLocateCard(const std::string &caseName, const std::string &jobEndpoint,
               Bytes());
     if (!readyWritten)
     {
-        const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+        const IBCS_STATUS_E closeStatus = server.close();
         log.write("close", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
         std::cerr << "[scenario_card] cannot write ready marker\n";
@@ -1070,16 +1070,15 @@ int runLocateCard(const std::string &caseName, const std::string &jobEndpoint,
     for (std::uint64_t index = 0U; index < profile.count; ++index)
     {
         Bytes recvBuffer(recvCap, 0U);
-        IBCS_OUTPUT_T outputView = {recvBuffer.data(), recvCap, 0U};
-        const IBCS_STATUS_E recvStatus =
-            ibcsRecv(channel, &outputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
+        std::uint32_t requestLength = 0U;
+        const IBCS_STATUS_E recvStatus = server.waitRequest(
+            recvBuffer, requestLength, IBCS_SCENARIO_IO_TIMEOUT_MS);
         Bytes requestFrame;
         Event requestEvent{};
         bool requestDecoded = false;
-        if ((recvStatus == IBCS_OK) && (outputView.len <= recvCap))
+        if ((recvStatus == IBCS_OK) && (requestLength <= recvCap))
         {
-            requestFrame.assign(recvBuffer.begin(),
-                                recvBuffer.begin() + outputView.len);
+            requestFrame.swap(recvBuffer);
             requestDecoded = decode(requestFrame, requestEvent);
         }
         if (requestDecoded)
@@ -1123,18 +1122,14 @@ int runLocateCard(const std::string &caseName, const std::string &jobEndpoint,
                 requestEvent.op, requestEvent.seq, profile.source,
                 failurePayload);
             const Bytes failureFrame = encode(failureEvent);
-            IBCS_STATUS_E sendStatus = IBCS_INVALID;
+            IBCS_STATUS_E prepareStatus = IBCS_INVALID;
             if (recvStatus == IBCS_OK)
             {
-                const IBCS_INPUT_T inputView = {
-                    failureFrame.data(),
-                    static_cast<std::uint32_t>(failureFrame.size())};
-                sendStatus =
-                    ibcsSend(channel, &inputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
+                prepareStatus = server.prepareReply(failureFrame);
             }
             log.write("reply", requestEvent.seq, failureEvent,
                       failureFrame.size(),
-                      static_cast<std::int64_t>(sendStatus), failureFrame,
+                      static_cast<std::int64_t>(prepareStatus), failureFrame,
                       failurePayload);
             break;
         }
@@ -1244,23 +1239,20 @@ int runLocateCard(const std::string &caseName, const std::string &jobEndpoint,
             IBCS_SCENARIO_KIND_REPLY, businessStatus, requestEvent.op,
             requestEvent.seq, profile.source, replyPayload);
         const Bytes replyFrame = encode(replyEvent);
-        const IBCS_INPUT_T inputView2 = {
-            replyFrame.data(), static_cast<std::uint32_t>(replyFrame.size())};
-        const IBCS_STATUS_E sendStatus =
-            ibcsSend(channel, &inputView2, IBCS_SCENARIO_IO_TIMEOUT_MS);
+        const IBCS_STATUS_E prepareStatus = server.prepareReply(replyFrame);
         log.write("reply", requestEvent.seq, replyEvent, replyFrame.size(),
-                  static_cast<std::int64_t>(sendStatus), replyFrame,
+                  static_cast<std::int64_t>(prepareStatus), replyFrame,
                   replyPayload);
-        if ((sendStatus != IBCS_OK) || replyPayload.empty())
+        if ((IBCS_OK != prepareStatus) || replyPayload.empty())
         {
             ok = false;
-            std::cerr << "[scenario_card] reply failed status=" << sendStatus
+            std::cerr << "[scenario_card] reply failed status=" << prepareStatus
                       << "\n";
             break;
         }
     }
 
-    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+    const IBCS_STATUS_E closeStatus = server.close();
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (closeStatus != IBCS_OK)

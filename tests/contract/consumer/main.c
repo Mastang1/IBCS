@@ -12,13 +12,15 @@
  * Description: Minimal C11 consumer for installed IBCS package checks.
  * History:     2026-12-23  T011  initial typed binding and API checks.
  *              2026-12-24  T025  scenario hosts and local paired send.
+ *              2026-12-24  T401  installed callback server over TCP.
  **********************************************************************/
 /*
  * Consumes only the installed public header and shared library through
- * IBCS::ibcs. Without arguments it binds the five public functions to
+ * IBCS::ibcs. Without arguments it binds the seven public functions to
  * exact typed function pointers, compares role and status values item by
  * item, and checks deterministic entry-level status results through the
- * bound pointers. With CASE CTRL JOB RESULT PROFILE it acts as an
+ * bound pointers. A single endpoint checks the callback path over TCP.
+ * With CASE CTRL JOB RESULT PROFILE it acts as an
  * independent host client for the S01, S02, S03 and S04 scenario fixtures
  * or runs the local paired stream send positive example. It never sends
  * on a host request handle.
@@ -104,7 +106,7 @@
 #define IBCS_CONSUMER_S04_EXPECT_TOO_SMALL (4U)
 #define IBCS_CONSUMER_S04_EXPECT_LIMIT (5U)
 
-/* Exact function pointer types bound to the five public entries. */
+/* Exact function pointer types bound to the seven public entries. */
 typedef IBCS_STATUS_E (*IBCS_CONSUMER_OPEN_FN_T)(IBCS_CHANNEL_T **,
                                                  const IBCS_CONFIG_T *);
 typedef IBCS_STATUS_E (*IBCS_CONSUMER_CLOSE_FN_T)(IBCS_CHANNEL_T **);
@@ -116,6 +118,15 @@ typedef IBCS_STATUS_E (*IBCS_CONSUMER_SEND_FN_T)(IBCS_CHANNEL_T *,
                                                  uint32_t);
 typedef IBCS_STATUS_E (*IBCS_CONSUMER_RECV_FN_T)(IBCS_CHANNEL_T *,
                                                  IBCS_OUTPUT_T *, uint32_t);
+
+/* Specify callback and server entry types independently of the SDK. */
+typedef IBCS_STATUS_E (*IBCS_CONSUMER_HANDLER_T)(const IBCS_INPUT_T *request,
+                                                 IBCS_OUTPUT_T *reply,
+                                                 void *userData);
+typedef IBCS_STATUS_E (*IBCS_CONSUMER_SET_FN_T)(IBCS_CHANNEL_T *channel,
+                                                IBCS_CONSUMER_HANDLER_T handler,
+                                                void *userData);
+typedef IBCS_STATUS_E (*IBCS_CONSUMER_START_FN_T)(IBCS_CHANNEL_T *channel);
 
 /* Exact 03 section 1 function signatures checked in C11. */
 _Static_assert(_Generic(&ibcsOpen, IBCS_CONSUMER_OPEN_FN_T : 1, default : 0) ==
@@ -133,6 +144,16 @@ _Static_assert(_Generic(&ibcsSend, IBCS_CONSUMER_SEND_FN_T : 1, default : 0) ==
 _Static_assert(_Generic(&ibcsRecv, IBCS_CONSUMER_RECV_FN_T : 1, default : 0) ==
                    1,
                "ibcsRecv signature mismatch");
+
+_Static_assert(_Generic((IBCS_REQUEST_HANDLER_T)NULL,
+                        IBCS_CONSUMER_HANDLER_T : 1, default : 0) == 1,
+               "request handler signature mismatch");
+_Static_assert(_Generic(&ibcsSetRequestHandler, IBCS_CONSUMER_SET_FN_T : 1,
+                        default : 0) == 1,
+               "ibcsSetRequestHandler signature mismatch");
+_Static_assert(_Generic(&ibcsStartServer, IBCS_CONSUMER_START_FN_T : 1,
+                        default : 0) == 1,
+               "ibcsStartServer signature mismatch");
 
 /* Role and status values from interface design section 1. */
 _Static_assert(IBCS_RPC_CLIENT == 1, "IBCS_RPC_CLIENT value");
@@ -2009,18 +2030,89 @@ static int consumerRunScenarioMode(int argc, char **argv)
 }
 
 /*
+ * An empty request asks for the byte supplied by the registering owner.
+ * Validate the installed capacity macro before touching borrowed storage.
+ */
+static IBCS_STATUS_E consumerWriteByte(const IBCS_INPUT_T *request,
+                                       IBCS_OUTPUT_T *reply, void *userData)
+{
+    if ((NULL == request) || (NULL == reply) || (NULL == userData) ||
+        (0U != request->len) || (NULL == reply->data) ||
+        (IBCS_MAX_MESSAGE_BYTES != reply->capacity) || (0U != reply->len))
+    {
+        return IBCS_INVALID;
+    }
+    (void)memcpy(reply->data, userData, sizeof(uint8_t));
+    reply->len = sizeof(uint8_t);
+    return IBCS_OK;
+}
+
+/*
+ * Run both endpoints on the calling thread. A synchronous server startup
+ * would block the client here and trip the external process timeout.
+ */
+static int32_t consumerCheckCallback(const char *endpoint)
+{
+    IBCS_CHANNEL_T *server = NULL;
+    IBCS_CHANNEL_T *client = NULL;
+    IBCS_CONFIG_T config = {IBCS_RPC_SERVER, endpoint,
+                            IBCS_QUEUE_POLICY_DEFAULT, 0U};
+
+    /* Keep this registration context alive through server shutdown. */
+    uint8_t expected = 0xA5U;
+    uint8_t received = 0U;
+    const IBCS_INPUT_T request = {NULL, 0U};
+    IBCS_OUTPUT_T reply = {&received, sizeof(received), 0U};
+    IBCS_STATUS_E status = ibcsOpen(&server, &config);
+    if (IBCS_OK == status)
+    {
+        status = ibcsSetRequestHandler(server, &consumerWriteByte, &expected);
+    }
+    if (IBCS_OK == status)
+    {
+        status = ibcsStartServer(server);
+    }
+    if (IBCS_OK == status)
+    {
+        config.role = IBCS_RPC_CLIENT;
+        status = ibcsOpen(&client, &config);
+    }
+    if (IBCS_OK == status)
+    {
+        status =
+            ibcsCall(client, &request, &reply, IBCS_CONSUMER_IO_TIMEOUT_MS);
+    }
+
+    /* Close both slots even if only the server opened successfully. */
+    const IBCS_STATUS_E clientStatus = ibcsClose(&client);
+    const IBCS_STATUS_E serverStatus = ibcsClose(&server);
+    if ((IBCS_OK != status) || (IBCS_OK != clientStatus) ||
+        (IBCS_OK != serverStatus) || (NULL != client) || (NULL != server) ||
+        (sizeof(received) != reply.len) || (expected != received))
+    {
+        return 12;
+    }
+    return 0;
+}
+
+/*
  * Function Name:    main
  * Input:            argc - argument count; argv - argument vector.
  * Output:           report lines or diagnostic text.
  * Returns:          0 on success; a distinct nonzero code on the first
  *                   failed check.
- * Description:      With no arguments bind the five public functions and
+ * Description:      With no arguments bind the seven public functions and
  *                   check roles, policies, statuses and deterministic
  *                   call results;
- *                   with arguments run one scenario consumer mode.
+ *                   with an endpoint run the callback pair, otherwise
+ *                   run one scenario consumer mode.
  */
 int main(int argc, char **argv)
 {
+    if (2 == argc)
+    {
+        return consumerCheckCallback(argv[1]);
+    }
     if (argc != 1)
     {
         return consumerRunScenarioMode(argc, argv);
@@ -2030,6 +2122,8 @@ int main(int argc, char **argv)
     IBCS_CONSUMER_CALL_FN_T const callFn = &ibcsCall;
     IBCS_CONSUMER_SEND_FN_T const sendFn = &ibcsSend;
     IBCS_CONSUMER_RECV_FN_T const recvFn = &ibcsRecv;
+    IBCS_CONSUMER_SET_FN_T const setFn = &ibcsSetRequestHandler;
+    IBCS_CONSUMER_START_FN_T const startFn = &ibcsStartServer;
     IBCS_CHANNEL_T *channel = NULL;
     IBCS_STATUS_E status = IBCS_IO;
 
@@ -2093,7 +2187,15 @@ int main(int argc, char **argv)
     {
         return 7;
     }
+
+    /* Neither callback entry may turn a client into a server. */
+    const IBCS_STATUS_E setStatus = setFn(channel, &consumerWriteByte, NULL);
+    const IBCS_STATUS_E startStatus = startFn(channel);
     status = closeFn(&channel);
+    if ((IBCS_STATE != setStatus) || (IBCS_STATE != startStatus))
+    {
+        return 13;
+    }
     if ((IBCS_OK != status) || (NULL != channel))
     {
         return 8;

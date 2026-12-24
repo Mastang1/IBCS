@@ -14,6 +14,7 @@
  *              2026-12-23  V0.3  align names, types and style.
  *              2026-12-24  B07   add stream queue policy configuration.
  *              2026-12-24  B08   unify open and borrow data descriptors.
+ *              2026-12-24  B09   add asynchronous RPC request handlers.
  **********************************************************************/
 #ifndef IBCS_H
 #define IBCS_H
@@ -75,13 +76,41 @@ typedef struct
     uint32_t len;     /* Number of bytes to send. */
 } IBCS_INPUT_T;
 
-/* Caller-owned output. Only len changes in the descriptor. */
+/* Caller-owned output, or library-owned reply in a server callback. */
 typedef struct
 {
     void *data;        /* May be NULL only when capacity is zero. */
     uint32_t capacity; /* Available bytes, unchanged across calls. */
-    uint32_t len;      /* Received, required on TOO_SMALL, else zero. */
+    uint32_t len; /* Actual or required length; set by handler for replies. */
 } IBCS_OUTPUT_T;
+
+/* Borrow one complete frame and a writable reply until return. */
+typedef IBCS_STATUS_E (*IBCS_REQUEST_HANDLER_T)(const IBCS_INPUT_T *request,
+                                                IBCS_OUTPUT_T *reply,
+                                                void *userData);
+
+/*
+ * Function Name:    ibcsSetRequestHandler
+ * Input:            channel - idle RPC server; handler - required callback;
+ *                   userData - optional context kept alive through close.
+ * Output:           Stored registration, replaceable before start.
+ * Returns:          OK, INVALID, STATE or NOMEM.
+ * Description:      Set the handler without starting a worker.
+ */
+IBCS_STATUS_E ibcsSetRequestHandler(IBCS_CHANNEL_T *channel,
+                                    IBCS_REQUEST_HANDLER_T handler,
+                                    void *userData);
+
+/*
+ * Function Name:    ibcsStartServer
+ * Input:            channel - registered RPC server.
+ * Output:           One asynchronous worker on success.
+ * Returns:          OK, INVALID, STATE, IO or NOMEM.
+ * Description:      Dispatch serially. Fill only reply bytes and len,
+ *                   return OK to send. Do not call back into this channel.
+ *                   Failure stops dispatch and is reported at close.
+ */
+IBCS_STATUS_E ibcsStartServer(IBCS_CHANNEL_T *channel);
 
 /*
  * Function Name:    ibcsOpen
@@ -96,9 +125,10 @@ IBCS_STATUS_E ibcsOpen(IBCS_CHANNEL_T **channelOut,
 /*
  * Function Name:    ibcsClose
  * Input:            channel - address of the owner slot.
- * Output:           channel - cleared even on a cleanup error.
- * Returns:          OK for an empty slot, INVALID for NULL, IO on failure.
- * Description:      Release local resources without peer confirmation.
+ * Output:           channel - cleared after worker join and cleanup.
+ * Returns:          OK, INVALID, IO or the first server error.
+ * Description:      Wait for callbacks. Self-close returns STATE without
+ * release.
  */
 IBCS_STATUS_E ibcsClose(IBCS_CHANNEL_T **channel);
 
@@ -121,20 +151,20 @@ IBCS_STATUS_E ibcsCall(IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *request,
 
 /*
  * Function Name:    ibcsSend
- * Input:            channel - server or TX; message - bytes; timeoutMs.
+ * Input:            channel - Stream TX; message - bytes; timeoutMs.
  * Output:           None. The input is reusable upon return.
  * Returns:          OK indicates local acceptance, not delivery.
- * Description:      Send one reply or observation. DROP_OLDEST never waits.
+ * Description:      Send a Stream observation. DROP_OLDEST never waits.
  */
 IBCS_STATUS_E ibcsSend(IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *message,
                        uint32_t timeoutMs);
 
 /*
  * Function Name:    ibcsRecv
- * Input:            channel - server or RX; timeoutMs - wait budget.
+ * Input:            channel - Stream RX; timeoutMs - wait budget.
  * Output:           message - caller storage and actual or required length.
  * Returns:          OK or TOO_SMALL consumes a frame. TIMEOUT consumes none.
- * Description:      Receive a request or observation. Reply to each request.
+ * Description:      Receive a Stream observation.
  */
 IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
                        uint32_t timeoutMs);

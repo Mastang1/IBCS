@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Test-only S04 binary input host and card fixture.
  * History:     2026-12-23  T022  initial S04 fixture.
+ *              2026-12-24  T401  use callback-based card service.
  **********************************************************************/
 /*
  * Business requests, responses, dimensions and reject records are test
@@ -29,6 +30,7 @@
 #include <vector>
 
 #include "ibcs.h"
+#include "server.hpp"
 
 namespace ibcstest
 {
@@ -758,59 +760,61 @@ void logExecute(IBCS_SCENARIO_EVENT_LOG_T &log, const Event &requestEvent,
 }
 
 /*
- * Function Name:    sendCardReply
- * Input:            channel - card RPC_SERVER channel;
+ * Function Name:    prepareCardReply
+ * Input:            server - scripted RPC callback;
  *                   replyEvent - reply event to send;
  *                   log - event recorder.
  * Output:           log - reply record appended.
- * Returns:          ibcsSend status.
- * Description:      Encode and send one reply frame and record it.
+ * Returns:          Reply preparation status.
+ * Description:      Encode and record a reply for the callback.
  */
-IBCS_STATUS_E sendCardReply(IBCS_CHANNEL_T *channel, const Event &replyEvent,
-                            IBCS_SCENARIO_EVENT_LOG_T &log)
+IBCS_STATUS_E prepareCardReply(IBCS_SCENARIO_SERVER_T &server,
+                               const Event &replyEvent,
+                               IBCS_SCENARIO_EVENT_LOG_T &log)
 {
     const Bytes replyFrame = encode(replyEvent);
-    const IBCS_INPUT_T inputView = {
-        replyFrame.data(), static_cast<std::uint32_t>(replyFrame.size())};
-    const IBCS_STATUS_E sendStatus =
-        ibcsSend(channel, &inputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
+    const IBCS_STATUS_E prepareStatus = server.prepareReply(replyFrame);
     log.write("reply", replyEvent.seq, replyEvent, replyFrame.size(),
-              static_cast<std::int64_t>(sendStatus), replyFrame,
+              static_cast<std::int64_t>(prepareStatus), replyFrame,
               replyEvent.data);
-    return sendStatus;
+    return prepareStatus;
 }
 
 /*
  * Function Name:    processWireStep
- * Input:            channel - card RPC_SERVER channel;
+ * Input:            server - scripted RPC callback;
  *                   step - scripted wire step to process;
  *                   profile - validated S04 profile;
  *                   log - event recorder.
  * Output:           log - recv, reject/execute and reply records appended.
- * Returns:          True when the step completed and reply was sent.
+ * Returns:          True when the callback reply was prepared.
  * Description:      Receive one request, validate header, declared
  *                   length, association metadata and dimensions, then
  *                   reject without computing or execute and reply.
  */
-bool processWireStep(IBCS_CHANNEL_T *channel, const IBCS_BINARY_STEP_T &step,
+bool processWireStep(IBCS_SCENARIO_SERVER_T &server,
+                     const IBCS_BINARY_STEP_T &step,
                      const IBCS_SCENARIO_PROFILE_T &profile,
                      IBCS_SCENARIO_EVENT_LOG_T &log)
 {
     const std::size_t frameSize = expectedRequestFrameSize(step);
     const std::size_t cap = step.recvShort != 0U ? (frameSize - 1U) : frameSize;
     Bytes recvBuffer(cap, IBCS_BINARY_SENTINEL);
-    IBCS_OUTPUT_T outputView = {recvBuffer.data(),
-                                static_cast<std::uint32_t>(cap), 0U};
-    const IBCS_STATUS_E recvStatus =
-        ibcsRecv(channel, &outputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
+    std::uint32_t requestLength = 0U;
+    const IBCS_STATUS_E recvStatus = server.waitRequest(
+        recvBuffer, requestLength, IBCS_SCENARIO_IO_TIMEOUT_MS);
+
+    /* This is the business buffer limit. The RPC callback always
+     * receives the complete message, even when this buffer is short.
+     */
     if (step.recvShort != 0U)
     {
         if (recvStatus == IBCS_TOO_SMALL)
         {
-            log.write("recv", 0U, Event{}, outputView.len,
+            log.write("recv", 0U, Event{}, requestLength,
                       static_cast<std::int64_t>(recvStatus), Bytes(), Bytes());
             const bool intact =
-                sentinelIntact(recvBuffer, 0U) && (outputView.len == frameSize);
+                sentinelIntact(recvBuffer, 0U) && (requestLength == frameSize);
             if (!intact)
             {
                 return false;
@@ -820,27 +824,27 @@ bool processWireStep(IBCS_CHANNEL_T *channel, const IBCS_BINARY_STEP_T &step,
             const Event replyEvent = makeBinaryEvent(
                 IBCS_SCENARIO_KIND_REPLY, IBCS_BINARY_STATUS_GENERIC_REJECT, 0U,
                 IBCS_SCENARIO_INSTANCE, 0U, profile.source, 0U, Bytes());
-            return sendCardReply(channel, replyEvent, log) == IBCS_OK;
+            return prepareCardReply(server, replyEvent, log) == IBCS_OK;
         }
         if (recvStatus != IBCS_OK)
         {
-            log.write("recv", 0U, Event{}, outputView.len,
+            log.write("recv", 0U, Event{}, requestLength,
                       static_cast<std::int64_t>(recvStatus), Bytes(), Bytes());
             return false;
         }
     }
     else if (recvStatus != IBCS_OK)
     {
-        log.write("recv", 0U, Event{}, outputView.len,
+        log.write("recv", 0U, Event{}, requestLength,
                   static_cast<std::int64_t>(recvStatus), Bytes(), Bytes());
         return false;
     }
 
-    if (outputView.len > cap)
+    if (requestLength > cap)
     {
         return false;
     }
-    Bytes frame(recvBuffer.begin(), recvBuffer.begin() + outputView.len);
+    const Bytes &frame = recvBuffer;
     Event decodedEvent{};
     const bool decodedOk = decode(frame, decodedEvent);
     IBCS_SCENARIO_HEADER_T header{};
@@ -870,7 +874,7 @@ bool processWireStep(IBCS_CHANNEL_T *channel, const IBCS_BINARY_STEP_T &step,
         const Event replyEvent = makeBinaryEvent(
             IBCS_SCENARIO_KIND_REPLY, IBCS_BINARY_STATUS_GENERIC_REJECT, 0U,
             IBCS_SCENARIO_INSTANCE, 0U, profile.source, 0U, Bytes());
-        return sendCardReply(channel, replyEvent, log) == IBCS_OK;
+        return prepareCardReply(server, replyEvent, log) == IBCS_OK;
     }
 
     IBCS_SCENARIO_HEADER_T validated{};
@@ -882,7 +886,7 @@ bool processWireStep(IBCS_CHANNEL_T *channel, const IBCS_BINARY_STEP_T &step,
         const Event replyEvent = makeBinaryEvent(
             IBCS_SCENARIO_KIND_REPLY, IBCS_BINARY_STATUS_REJECTED, header.op,
             header.instance, header.run, header.source, header.seq, Bytes());
-        return sendCardReply(channel, replyEvent, log) == IBCS_OK;
+        return prepareCardReply(server, replyEvent, log) == IBCS_OK;
     }
 
     const Bytes payload(frame.begin() + IBCS_SCENARIO_HEADER_BYTES,
@@ -900,7 +904,7 @@ bool processWireStep(IBCS_CHANNEL_T *channel, const IBCS_BINARY_STEP_T &step,
             IBCS_SCENARIO_KIND_REPLY, IBCS_BINARY_STATUS_REJECTED, validated.op,
             validated.instance, validated.run, validated.source, validated.seq,
             Bytes());
-        return sendCardReply(channel, replyEvent, log) == IBCS_OK;
+        return prepareCardReply(server, replyEvent, log) == IBCS_OK;
     }
 
     Bytes output;
@@ -924,14 +928,14 @@ bool processWireStep(IBCS_CHANNEL_T *channel, const IBCS_BINARY_STEP_T &step,
             IBCS_SCENARIO_KIND_REPLY, IBCS_BINARY_STATUS_REJECTED,
             requestEvent.op, requestEvent.instance, requestEvent.run,
             requestEvent.source, requestEvent.seq, Bytes());
-        return sendCardReply(channel, replyEvent, log) == IBCS_OK;
+        return prepareCardReply(server, replyEvent, log) == IBCS_OK;
     }
     logExecute(log, requestEvent, output);
     const Event replyEvent = makeBinaryEvent(
         IBCS_SCENARIO_KIND_REPLY, IBCS_BINARY_STATUS_OK, requestEvent.op,
         requestEvent.instance, requestEvent.run, requestEvent.source,
         requestEvent.seq, output);
-    return sendCardReply(channel, replyEvent, log) == IBCS_OK;
+    return prepareCardReply(server, replyEvent, log) == IBCS_OK;
 }
 
 /*
@@ -1303,13 +1307,11 @@ int runBinaryCard(const std::string &caseName, const std::string &jobEndpoint,
 
     const Event contextEvent =
         makeBinaryEvent(0U, 0U, 0U, 0U, 0U, profile.source, 0U, Bytes());
-    IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, jobEndpoint.c_str(),
-                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
-    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
+    IBCS_SCENARIO_SERVER_T server;
+    const IBCS_STATUS_E openStatus = server.start(jobEndpoint);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
-    if ((openStatus != IBCS_OK) || (channel == nullptr))
+    if (IBCS_OK != openStatus)
     {
         std::cerr << "[scenario_card] open failed status=" << openStatus
                   << "\n";
@@ -1322,7 +1324,7 @@ int runBinaryCard(const std::string &caseName, const std::string &jobEndpoint,
               Bytes());
     if (!readyWritten)
     {
-        const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+        const IBCS_STATUS_E closeStatus = server.close();
         log.write("close", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
         std::cerr << "[scenario_card] cannot write ready marker\n";
@@ -1342,7 +1344,7 @@ int runBinaryCard(const std::string &caseName, const std::string &jobEndpoint,
             continue;
         }
         ++wireCount;
-        if (!processWireStep(channel, step, profile, log))
+        if (!processWireStep(server, step, profile, log))
         {
             ok = false;
         }
@@ -1352,7 +1354,7 @@ int runBinaryCard(const std::string &caseName, const std::string &jobEndpoint,
         ok = false;
     }
 
-    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
+    const IBCS_STATUS_E closeStatus = server.close();
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (closeStatus != IBCS_OK)

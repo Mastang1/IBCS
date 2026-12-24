@@ -11,13 +11,15 @@
  * Author:      IBCS Team
  * Description: Integration tests for concurrent channels and reopen.
  * History:     2026-12-23  T017  CTRL/JOB/RESULT isolation and reopen.
+ *              2026-12-24  T401  concurrent RPC workers.
  **********************************************************************/
 /*
  * Tests run in a WSL process and consume only the public C header, the
  * shared ibcs library and the test-only loopback endpoint helper. Six
  * dedicated threads own one handle each: the control, job and result
  * client/receiver handles on the application side, and the control,
- * job and result sender handles on the simulated algorithm side. Real
+ * job and result sender handles on the simulated algorithm side. The
+ * two RPC callbacks run on separate library workers. Real
  * loopback TCP carries distinct channel markers. The job call is held
  * while the result receiver closes and reopens its own handle and the
  * result sender rebinds its own listening handle with bounded retries;
@@ -57,8 +59,6 @@ constexpr std::uint32_t IBCS_CONCURRENCY_QUERY_TIMEOUT_MS = 2000U;
 constexpr std::uint32_t IBCS_CONCURRENCY_JOB_TIMEOUT_MS = 4000U;
 constexpr std::uint32_t IBCS_CONCURRENCY_SEND_TIMEOUT_MS = 2000U;
 constexpr std::uint32_t IBCS_CONCURRENCY_RECV_TIMEOUT_MS = 2000U;
-/* Receive slice bounding server shutdown latency. */
-constexpr std::uint32_t IBCS_CONCURRENCY_SERVER_SLICE_MS = 50U;
 /* Upper bound for holding the job request before release. */
 constexpr std::uint32_t IBCS_CONCURRENCY_JOB_HOLD_MAX_MS = 10000U;
 /* Upper bound for result finish and final server stop waits. */
@@ -139,8 +139,7 @@ struct IBCS_CONCURRENCY_CTRL_SERVER_RESULT_T
     IBCS_CONCURRENCY_HANDLE_LOG_T handle;
     IBCS_STATUS_E openStatus = IBCS_IO;
     IBCS_STATUS_E closeStatus = IBCS_IO;
-    IBCS_STATUS_E recvStatus = IBCS_OK;
-    IBCS_STATUS_E sendStatus = IBCS_OK;
+    std::thread::id worker{}; /* Library callback thread identity. */
     bool protocolError = false;
     std::uint32_t queriesHandled = 0U;
     std::uint32_t stopsHandled = 0U;
@@ -161,8 +160,7 @@ struct IBCS_CONCURRENCY_JOB_SERVER_RESULT_T
     IBCS_CONCURRENCY_HANDLE_LOG_T handle;
     IBCS_STATUS_E openStatus = IBCS_IO;
     IBCS_STATUS_E closeStatus = IBCS_IO;
-    IBCS_STATUS_E recvStatus = IBCS_OK;
-    IBCS_STATUS_E replyStatus = IBCS_OK;
+    std::thread::id worker{}; /* Library callback thread identity. */
     bool received = false;
     bool protocolError = false;
     std::uint64_t blockUs = 0U;
@@ -1028,23 +1026,121 @@ bool waitMain(IBCS_CONCURRENCY_STATE_T &state, Predicate predicate,
     return predicate() && !state.error && !state.abort;
 }
 
+/* The server owner retains this context through worker join. */
+template <typename Result>
+struct IBCS_CONCURRENCY_SERVICE_T
+{
+    IBCS_CONCURRENCY_STATE_T &state; /* Shared barriers and algorithm. */
+    Result &result;                  /* One writer per callback log. */
+};
+
+/*
+ * Function Name:    answerCtrl
+ * Input:            frame - complete CTRL frame; userData - fixture state.
+ * Output:           output - reply carrying the original request token.
+ * Returns:          OK for a legal exchange or the test protocol error.
+ * Description:      Run the simulated CTRL operation on its library worker.
+ */
+IBCS_STATUS_E answerCtrl(const IBCS_INPUT_T *frame, IBCS_OUTPUT_T *output,
+                         void *userData)
+{
+    if ((nullptr == userData) || (nullptr == frame) ||
+        (nullptr == frame->data) || (nullptr == output) ||
+        (nullptr == output->data) ||
+        (output->capacity < IBCS_CONCURRENCY_REPLY_BYTES))
+    {
+        return IBCS_INVALID;
+    }
+    auto &service = *static_cast<
+        IBCS_CONCURRENCY_SERVICE_T<IBCS_CONCURRENCY_CTRL_SERVER_RESULT_T> *>(
+        userData);
+    auto &state = service.state;
+    auto &result = service.result;
+    const auto *request = static_cast<const std::uint8_t *>(frame->data);
+    const auto requestLen = frame->len;
+    const auto worker = std::this_thread::get_id();
+    if ((std::thread::id{} != result.worker) && (worker != result.worker))
+    {
+        signalFailure(state);
+        return IBCS_STATE;
+    }
+    result.worker = worker;
+    if (requestLen < IBCS_CONCURRENCY_CTRL_REQUEST_BYTES)
+    {
+        result.protocolError = true;
+        signalFailure(state);
+        return IBCS_PROTOCOL;
+    }
+    const std::uint8_t opcode = request[0];
+    IBCS_CONCURRENCY_TOKEN_T token = {};
+    for (std::size_t index = 0U; index < token.size(); ++index)
+    {
+        token[index] = request[1U + index];
+    }
+    bool running = false;
+    std::uint32_t stops = 0U;
+    if (IBCS_CONCURRENCY_OP_QUERY == opcode)
+    {
+        {
+            std::lock_guard<std::mutex> lock(state.mutex);
+            running = state.running;
+            stops = state.stopCount;
+        }
+        ++result.queriesHandled;
+    }
+    else if (IBCS_CONCURRENCY_OP_STOP == opcode)
+    {
+        {
+            std::lock_guard<std::mutex> lock(state.mutex);
+            ++state.stopCount;
+            state.running = false;
+            running = state.running;
+            stops = state.stopCount;
+        }
+        ++result.stopsHandled;
+    }
+    else
+    {
+        result.protocolError = true;
+        signalFailure(state);
+        return IBCS_PROTOCOL;
+    }
+    const std::array<std::uint8_t, IBCS_CONCURRENCY_REPLY_BYTES> reply =
+        makeCtrlReply(opcode, token, running,
+                      static_cast<std::uint16_t>(stops));
+
+    /* The library sends once after this callback returns. */
+    std::memcpy(output->data, reply.data(), reply.size());
+    output->len = static_cast<std::uint32_t>(reply.size());
+    return IBCS_OK;
+}
+
 /*
  * Function Name:    runCtrlServer
- * Input:            state - shared fixture state;
- *                   result - recorded server outcomes.
- * Output:           result - open, query, stop and close records.
+ * Input:            state - shared fixture barriers.
+ * Output:           result - owner and callback records.
  * Returns:          none
- * Description:      Own the simulated algorithm RPC server handle, answer
- *                   control QUERY commands with token and instance data,
- *                   count any STOP command and close on the owning thread.
+ * Description:      Register the handler before publishing readiness.
+ *                   Only this thread uses the server handle.
  */
 void runCtrlServer(IBCS_CONCURRENCY_STATE_T &state,
                    IBCS_CONCURRENCY_CTRL_SERVER_RESULT_T &result)
 {
     IBCS_CHANNEL_T *server = nullptr;
     std::string uri;
+    IBCS_CONCURRENCY_SERVICE_T<IBCS_CONCURRENCY_CTRL_SERVER_RESULT_T> service{
+        state, result};
     result.openStatus =
         openBindFresh(IBCS_RPC_SERVER, uri, server, result.handle);
+    if (IBCS_OK == result.openStatus)
+    {
+        markHandleUse(result.handle);
+        result.openStatus = ibcsSetRequestHandler(server, answerCtrl, &service);
+    }
+    if (IBCS_OK == result.openStatus)
+    {
+        result.openStatus = ibcsStartServer(server);
+    }
     {
         std::lock_guard<std::mutex> lock(state.mutex);
         state.ctrlUri = uri;
@@ -1055,86 +1151,17 @@ void runCtrlServer(IBCS_CONCURRENCY_STATE_T &state,
     if (IBCS_OK != result.openStatus)
     {
         signalFailure(state);
-        return;
     }
-
-    std::array<std::uint8_t, IBCS_CONCURRENCY_BUFFER_BYTES> request = {};
-    while (!stoppingRequested(state))
+    else
     {
-        std::uint32_t requestLen = 0U;
-        markHandleUse(result.handle);
-        IBCS_OUTPUT_T outputView = {request.data(),
-                                    static_cast<std::uint32_t>(request.size()),
-                                    requestLen};
-        const IBCS_STATUS_E recvStatus =
-            ibcsRecv(server, &outputView, IBCS_CONCURRENCY_SERVER_SLICE_MS);
-        requestLen = outputView.len;
-        if (IBCS_TIMEOUT == recvStatus)
-        {
-            continue;
-        }
-        if (IBCS_OK != recvStatus)
-        {
-            result.recvStatus = recvStatus;
-            signalFailure(state);
-            break;
-        }
-        if (requestLen < IBCS_CONCURRENCY_CTRL_REQUEST_BYTES)
-        {
-            result.protocolError = true;
-            signalFailure(state);
-            break;
-        }
-        const std::uint8_t opcode = request[0];
-        IBCS_CONCURRENCY_TOKEN_T token = {};
-        for (std::size_t index = 0U; index < token.size(); ++index)
-        {
-            token[index] = request[1U + index];
-        }
-        bool running = false;
-        std::uint32_t stops = 0U;
-        if (IBCS_CONCURRENCY_OP_QUERY == opcode)
-        {
-            {
-                std::lock_guard<std::mutex> lock(state.mutex);
-                running = state.running;
-                stops = state.stopCount;
-            }
-            ++result.queriesHandled;
-        }
-        else if (IBCS_CONCURRENCY_OP_STOP == opcode)
-        {
-            {
-                std::lock_guard<std::mutex> lock(state.mutex);
-                ++state.stopCount;
-                state.running = false;
-                running = state.running;
-                stops = state.stopCount;
-            }
-            ++result.stopsHandled;
-        }
-        else
-        {
-            result.protocolError = true;
-            signalFailure(state);
-            break;
-        }
-        const std::array<std::uint8_t, IBCS_CONCURRENCY_REPLY_BYTES> reply =
-            makeCtrlReply(opcode, token, running,
-                          static_cast<std::uint16_t>(stops));
-        markHandleUse(result.handle);
-        const IBCS_INPUT_T inputView = {
-            reply.data(), static_cast<std::uint32_t>(reply.size())};
-        const IBCS_STATUS_E sendStatus =
-            ibcsSend(server, &inputView, IBCS_CONCURRENCY_SEND_TIMEOUT_MS);
-        if (IBCS_OK != sendStatus)
-        {
-            result.sendStatus = sendStatus;
-            signalFailure(state);
-            break;
-        }
+        static_cast<void>(waitThread(
+            state, [&state]() { return state.stopServers; },
+            IBCS_CONCURRENCY_FINISH_MAX_MS));
     }
-    result.closeStatus = closeOwned(&server, result.handle);
+    if (nullptr != server)
+    {
+        result.closeStatus = closeOwned(&server, result.handle);
+    }
 }
 
 /*
@@ -1286,22 +1313,123 @@ void runCtrlClient(IBCS_CONCURRENCY_STATE_T &state,
 }
 
 /*
+ * Function Name:    answerJob
+ * Input:            frame - complete JOB frame; userData - fixture state.
+ * Output:           output - reply carrying the original request token.
+ * Returns:          OK for a legal exchange or the test protocol error.
+ * Description:      Run the simulated JOB operation on its library worker.
+ */
+IBCS_STATUS_E answerJob(const IBCS_INPUT_T *frame, IBCS_OUTPUT_T *output,
+                        void *userData)
+{
+    if ((nullptr == userData) || (nullptr == frame) ||
+        (nullptr == frame->data) || (nullptr == output) ||
+        (nullptr == output->data) ||
+        (output->capacity < IBCS_CONCURRENCY_REPLY_BYTES))
+    {
+        return IBCS_INVALID;
+    }
+    auto &service = *static_cast<
+        IBCS_CONCURRENCY_SERVICE_T<IBCS_CONCURRENCY_JOB_SERVER_RESULT_T> *>(
+        userData);
+    auto &state = service.state;
+    auto &result = service.result;
+    const auto *request = static_cast<const std::uint8_t *>(frame->data);
+    const auto requestLen = frame->len;
+    const auto worker = std::this_thread::get_id();
+    if ((std::thread::id{} != result.worker) && (worker != result.worker))
+    {
+        signalFailure(state);
+        return IBCS_STATE;
+    }
+    result.worker = worker;
+    if (requestLen < IBCS_CONCURRENCY_JOB_REQUEST_BYTES)
+    {
+        result.protocolError = true;
+        signalFailure(state);
+        return IBCS_PROTOCOL;
+    }
+    for (std::size_t index = 0U;
+         index < IBCS_CONCURRENCY_JOB_REQUEST_MARKER.size(); ++index)
+    {
+        if (request[index] != IBCS_CONCURRENCY_JOB_REQUEST_MARKER[index])
+        {
+            result.protocolError = true;
+            signalFailure(state);
+            return IBCS_PROTOCOL;
+        }
+    }
+    IBCS_CONCURRENCY_TOKEN_T token = {};
+    for (std::size_t index = 0U; index < token.size(); ++index)
+    {
+        token[index] =
+            request[IBCS_CONCURRENCY_JOB_REQUEST_MARKER.size() + index];
+    }
+    result.received = true;
+    const std::uint64_t blockStartUs = nowUs();
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.jobBlocked = true;
+    }
+    state.changed.notify_all();
+    const bool released = waitThread(
+        state, [&state]() { return state.releaseJob; },
+        IBCS_CONCURRENCY_JOB_HOLD_MAX_MS);
+    result.blockUs = nowUs() - blockStartUs;
+    if (!released)
+    {
+        {
+            std::lock_guard<std::mutex> lock(state.mutex);
+            state.jobBlocked = false;
+        }
+        state.changed.notify_all();
+        return IBCS_TIMEOUT;
+    }
+    bool running = false;
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        running = state.running;
+    }
+    const std::array<std::uint8_t, IBCS_CONCURRENCY_REPLY_BYTES> reply =
+        makeJobReply(token, running);
+
+    /* The library sends once after this callback returns. */
+    std::memcpy(output->data, reply.data(), reply.size());
+    output->len = static_cast<std::uint32_t>(reply.size());
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.jobBlocked = false;
+    }
+    state.changed.notify_all();
+    return IBCS_OK;
+}
+
+/*
  * Function Name:    runJobServer
- * Input:            state - shared fixture state;
- *                   result - recorded job server outcomes.
- * Output:           result - open, hold duration and reply status.
+ * Input:            state - shared fixture barriers.
+ * Output:           result - owner and callback records.
  * Returns:          none
- * Description:      Own the simulated algorithm job server handle, receive
- *                   one JOB request, hold it until the release barrier,
- *                   then reply and close on the owning thread.
+ * Description:      Register the handler before publishing readiness.
+ *                   Only this thread uses the server handle.
  */
 void runJobServer(IBCS_CONCURRENCY_STATE_T &state,
                   IBCS_CONCURRENCY_JOB_SERVER_RESULT_T &result)
 {
     IBCS_CHANNEL_T *server = nullptr;
     std::string uri;
+    IBCS_CONCURRENCY_SERVICE_T<IBCS_CONCURRENCY_JOB_SERVER_RESULT_T> service{
+        state, result};
     result.openStatus =
         openBindFresh(IBCS_RPC_SERVER, uri, server, result.handle);
+    if (IBCS_OK == result.openStatus)
+    {
+        markHandleUse(result.handle);
+        result.openStatus = ibcsSetRequestHandler(server, answerJob, &service);
+    }
+    if (IBCS_OK == result.openStatus)
+    {
+        result.openStatus = ibcsStartServer(server);
+    }
     {
         std::lock_guard<std::mutex> lock(state.mutex);
         state.jobUri = uri;
@@ -1312,109 +1440,17 @@ void runJobServer(IBCS_CONCURRENCY_STATE_T &state,
     if (IBCS_OK != result.openStatus)
     {
         signalFailure(state);
-        return;
     }
-    if (!waitThread(
-            state, [&state]() { return state.jobStart; },
-            IBCS_CONCURRENCY_WAIT_MS))
+    else
     {
-        result.closeStatus = closeOwned(&server, result.handle);
-        return;
-    }
-
-    std::array<std::uint8_t, IBCS_CONCURRENCY_BUFFER_BYTES> request = {};
-    while (!stoppingRequested(state))
-    {
-        std::uint32_t requestLen = 0U;
-        markHandleUse(result.handle);
-        IBCS_OUTPUT_T outputView = {request.data(),
-                                    static_cast<std::uint32_t>(request.size()),
-                                    requestLen};
-        const IBCS_STATUS_E recvStatus =
-            ibcsRecv(server, &outputView, IBCS_CONCURRENCY_SERVER_SLICE_MS);
-        requestLen = outputView.len;
-        if (IBCS_TIMEOUT == recvStatus)
-        {
-            continue;
-        }
-        if (IBCS_OK != recvStatus)
-        {
-            result.recvStatus = recvStatus;
-            signalFailure(state);
-            break;
-        }
-        if (requestLen < IBCS_CONCURRENCY_JOB_REQUEST_BYTES)
-        {
-            result.protocolError = true;
-            signalFailure(state);
-            break;
-        }
-        for (std::size_t index = 0U;
-             index < IBCS_CONCURRENCY_JOB_REQUEST_MARKER.size(); ++index)
-        {
-            if (request[index] != IBCS_CONCURRENCY_JOB_REQUEST_MARKER[index])
-            {
-                result.protocolError = true;
-                signalFailure(state);
-                break;
-            }
-        }
-        if (result.protocolError)
-        {
-            break;
-        }
-        IBCS_CONCURRENCY_TOKEN_T token = {};
-        for (std::size_t index = 0U; index < token.size(); ++index)
-        {
-            token[index] = request[4U + index];
-        }
-        result.received = true;
-        const std::uint64_t blockStartUs = nowUs();
-        {
-            std::lock_guard<std::mutex> lock(state.mutex);
-            state.jobBlocked = true;
-        }
-        state.changed.notify_all();
-        const bool released = waitThread(
-            state, [&state]() { return state.releaseJob; },
-            IBCS_CONCURRENCY_JOB_HOLD_MAX_MS);
-        result.blockUs = nowUs() - blockStartUs;
-        if (!released)
-        {
-            {
-                std::lock_guard<std::mutex> lock(state.mutex);
-                state.jobBlocked = false;
-            }
-            state.changed.notify_all();
-            break;
-        }
-        bool running = false;
-        {
-            std::lock_guard<std::mutex> lock(state.mutex);
-            running = state.running;
-        }
-        const std::array<std::uint8_t, IBCS_CONCURRENCY_REPLY_BYTES> reply =
-            makeJobReply(token, running);
-        markHandleUse(result.handle);
-        const IBCS_INPUT_T inputView = {
-            reply.data(), static_cast<std::uint32_t>(reply.size())};
-        result.replyStatus =
-            ibcsSend(server, &inputView, IBCS_CONCURRENCY_SEND_TIMEOUT_MS);
-        {
-            std::lock_guard<std::mutex> lock(state.mutex);
-            state.jobBlocked = false;
-        }
-        state.changed.notify_all();
-        if (IBCS_OK != result.replyStatus)
-        {
-            signalFailure(state);
-        }
         static_cast<void>(waitThread(
             state, [&state]() { return state.stopServers; },
             IBCS_CONCURRENCY_FINISH_MAX_MS));
-        break;
     }
-    result.closeStatus = closeOwned(&server, result.handle);
+    if (nullptr != server)
+    {
+        result.closeStatus = closeOwned(&server, result.handle);
+    }
 }
 
 /*
@@ -2218,8 +2254,7 @@ TEST(Concurrency, Reopen)
     EXPECT_TRUE(stateRunning);
     EXPECT_EQ(ctrlServerResult.openStatus, IBCS_OK);
     EXPECT_EQ(ctrlServerResult.closeStatus, IBCS_OK);
-    EXPECT_EQ(ctrlServerResult.recvStatus, IBCS_OK);
-    EXPECT_EQ(ctrlServerResult.sendStatus, IBCS_OK);
+    EXPECT_NE(ctrlServerResult.worker, std::thread::id{});
     EXPECT_FALSE(ctrlServerResult.protocolError);
     EXPECT_EQ(ctrlServerResult.stopsHandled, 0U);
     EXPECT_EQ(ctrlServerResult.queriesHandled,
@@ -2231,7 +2266,7 @@ TEST(Concurrency, Reopen)
 
     EXPECT_EQ(jobServerResult.openStatus, IBCS_OK);
     EXPECT_EQ(jobServerResult.closeStatus, IBCS_OK);
-    EXPECT_EQ(jobServerResult.replyStatus, IBCS_OK);
+    EXPECT_NE(jobServerResult.worker, std::thread::id{});
     EXPECT_FALSE(jobServerResult.protocolError);
     EXPECT_TRUE(jobServerResult.received);
     EXPECT_GT(jobServerResult.blockUs, 0U);
@@ -2361,7 +2396,10 @@ TEST(Concurrency, Reopen)
                     "result_sender");
     expectOwnership(resultReceiverResult.handle, IBCS_CONCURRENCY_ROUNDS,
                     "result_receiver");
-    const std::array<std::thread::id, 6U> owners = {
+    /* Six handle owners and two concurrent callbacks are independent. */
+    const std::array<std::thread::id, 8U> owners = {
+        ctrlServerResult.worker,
+        jobServerResult.worker,
         ctrlServerResult.handle.openThread,
         ctrlClientResult.handle.openThread,
         jobServerResult.handle.openThread,

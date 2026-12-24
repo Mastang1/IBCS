@@ -47,7 +47,7 @@ bool resolveRolePhase(std::underlying_type_t<IBCS_ROLE_E> role,
     }
     else if (IBCS_RPC_SERVER == role)
     {
-        phase = ibcs::internal::IBCS_CHANNEL_PHASE_AWAIT_RECV;
+        phase = ibcs::internal::IBCS_CHANNEL_PHASE_SERVER_IDLE;
         return true;
     }
     else if (IBCS_STREAM_TX == role)
@@ -326,7 +326,7 @@ IBCS_STATUS_E callChannel(IBCS_CHANNEL_T *channel, const void *request,
 
 /*
  * Function Name:    sendMessage
- * Input:            channel - open STREAM_TX or RPC_SERVER handle;
+ * Input:            channel - open STREAM_TX handle;
  *                   data - message bytes;
  *                   len - message length in bytes;
  *                   deadline - shared monotonic wait budget.
@@ -335,9 +335,7 @@ IBCS_STATUS_E callChannel(IBCS_CHANNEL_T *channel, const void *request,
  * Description:      Check role, phase and the local length limit, then
  *                   send one single-frame message. Stream sender remains
  *                   sendable after TIMEOUT and invalidates on IO/NOMEM.
- *                   Server reply send returns to awaiting receive after
- *                   OK and invalidates after TIMEOUT, IO or NOMEM; invalid
- *                   argument or limit errors keep awaiting a reply.
+ *                   Only Stream TX may send directly.
  */
 IBCS_STATUS_E sendMessage(IBCS_CHANNEL_T *channel, const void *data,
                           std::uint32_t len,
@@ -349,9 +347,7 @@ IBCS_STATUS_E sendMessage(IBCS_CHANNEL_T *channel, const void *data,
     }
     const bool streamSender = (IBCS_STREAM_TX == channel->role) &&
                               (IBCS_CHANNEL_PHASE_SENDABLE == channel->phase);
-    const bool rpcReplier = (IBCS_RPC_SERVER == channel->role) &&
-                            (IBCS_CHANNEL_PHASE_AWAIT_REPLY == channel->phase);
-    if (!streamSender && !rpcReplier)
+    if (!streamSender)
     {
         return IBCS_STATE;
     }
@@ -366,19 +362,7 @@ IBCS_STATUS_E sendMessage(IBCS_CHANNEL_T *channel, const void *data,
             (nullptr == channel->pSocket)
                 ? IBCS_IO
                 : channel->pSocket->send(data, len, deadline);
-        if (rpcReplier)
-        {
-            if (IBCS_OK == status)
-            {
-                channel->phase = IBCS_CHANNEL_PHASE_AWAIT_RECV;
-            }
-            else
-            {
-                /* Reply timeout or transport failure invalidates server. */
-                invalidateChannel(*channel);
-            }
-        }
-        else if ((IBCS_OK != status) && (IBCS_TIMEOUT != status))
+        if ((IBCS_OK != status) && (IBCS_TIMEOUT != status))
         {
             invalidateChannel(*channel);
         }
@@ -403,7 +387,7 @@ IBCS_STATUS_E sendMessage(IBCS_CHANNEL_T *channel, const void *data,
 
 /*
  * Function Name:    recvMessage
- * Input:            channel - open STREAM_RX or RPC_SERVER handle;
+ * Input:            channel - open STREAM_RX handle;
  *                   data - destination buffer;
  *                   cap - destination capacity in bytes;
  *                   deadline - shared monotonic wait budget.
@@ -413,9 +397,7 @@ IBCS_STATUS_E sendMessage(IBCS_CHANNEL_T *channel, const void *data,
  *                   NOMEM.
  * Description:      Check role and phase, then consume one single frame.
  *                   Stream receiver stays receivable after TIMEOUT and
- *                   consumed frames. Server enters awaiting reply after
- *                   OK or TOO_SMALL, stays awaiting receive after TIMEOUT
- *                   and invalidates after PROTOCOL, IO or NOMEM.
+ *                   consumed frames. Only Stream RX may receive.
  */
 IBCS_STATUS_E recvMessage(IBCS_CHANNEL_T *channel, void *data,
                           std::uint32_t cap, std::uint32_t *actualLen,
@@ -429,9 +411,7 @@ IBCS_STATUS_E recvMessage(IBCS_CHANNEL_T *channel, void *data,
     const bool streamReceiver =
         (IBCS_STREAM_RX == channel->role) &&
         (IBCS_CHANNEL_PHASE_RECEIVABLE == channel->phase);
-    const bool rpcReceiver = (IBCS_RPC_SERVER == channel->role) &&
-                             (IBCS_CHANNEL_PHASE_AWAIT_RECV == channel->phase);
-    if (!streamReceiver && !rpcReceiver)
+    if (!streamReceiver)
     {
         return IBCS_STATE;
     }
@@ -450,10 +430,6 @@ IBCS_STATUS_E recvMessage(IBCS_CHANNEL_T *channel, void *data,
         else if ((IBCS_OK == status) || (IBCS_TOO_SMALL == status))
         {
             *actualLen = receivedLen;
-            if (rpcReceiver)
-            {
-                channel->phase = IBCS_CHANNEL_PHASE_AWAIT_REPLY;
-            }
         }
         else
         {
@@ -482,9 +458,8 @@ IBCS_STATUS_E recvMessage(IBCS_CHANNEL_T *channel, void *data,
  * Function Name:    closeChannel
  * Input:            channel - address of the handle pointer to close.
  * Output:           channel - set to NULL after the handle is released.
- * Returns:          IBCS_OK, or IBCS_IO when a healthy close failed while
- *                   still releasing the handle; IBCS_INVALID for a null
- *                   outer pointer.
+ * Returns:          IBCS_OK, worker or cleanup failure, INVALID for NULL,
+ *                   STATE for an attempted self-close.
  * Description:      Save the normal close status, release the handle and
  *                   clear the slot. An already empty slot returns OK.
  */
@@ -500,6 +475,17 @@ IBCS_STATUS_E closeChannel(IBCS_CHANNEL_T **channel) noexcept
     }
 
     IBCS_CHANNEL_T *const pHandle = *channel;
+    if (inOwnCallback(pHandle))
+    {
+        return IBCS_STATE;
+    }
+    if (IBCS_CHANNEL_PHASE_SERVER_RUNNING == pHandle->phase)
+    {
+        const auto result = stopServer(*pHandle);
+        delete pHandle;
+        *channel = nullptr;
+        return result;
+    }
     IBCS_STATUS_E status = IBCS_OK;
     try
     {

@@ -1,4 +1,4 @@
-# IBCS V2 快速接入
+# IBCS V3 快速接入
 
 这份 SDK 面向 Linux C11 / C++17 应用。先让两个本地进程完成一次二进制回显，再用另一对进程校验三帧有序数据。完整参数和恢复流程见 [API 手册](api-reference.md)。
 
@@ -10,18 +10,18 @@
 
 ~~~sh
 export LD_LIBRARY_PATH="$PWD/lib:$HOME/ibcs-deps/host/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-file lib/libibcs_v2.so
-ldd lib/libibcs_v2.so
+file lib/libibcs_v3.so
+ldd lib/libibcs_v3.so
 cmake -S . -B build
 cmake --build build
 ldd build/rpc_client
 ~~~
 
-确认依赖列表没有 `not found`，并检查客户端加载的 `libibcs_v2.so` 来自当前 SDK 的 `lib/`。移动 SDK 后请用新的构建目录重新配置。
+确认依赖列表没有 `not found`，并检查客户端加载的 `libibcs_v3.so` 来自当前 SDK 的 `lib/`。移动 SDK 后请用新的构建目录重新配置。
 
 ## 2　验证请求应答
 
-在同一个 Bash 终端粘贴整段。后台进程扮演卡端，前台进程扮演主控。默认使用 `tcp://127.0.0.1:5501`，每次通信的等待预算为 5000 ms。
+在同一个 Bash 终端粘贴整段。后台进程扮演卡端，前台进程扮演主控。默认使用 `tcp://127.0.0.1:5501`，客户端调用预算和服务端示例等待首个回调通知的时限均为 5000 ms。
 
 ~~~sh
 ./build/rpc_server & server=$!
@@ -31,7 +31,9 @@ wait "$server"
 
 客户端输出 `rpc_client: echo verified (41 00 FF 42)`，说明四字节数据完整往返，包括中间的零字节。服务端输出 `rpc_server: echo submitted`。两行的出现顺序可能变化。
 
-[客户端](../examples/rpc_client.c)在同一次 `ibcsCall` 中发送并等待应答。[服务端](../examples/rpc_server.c)先接收，再按实际长度回送一次。接入定位、控制或主控供数任务时，替换字节内容和业务处理逻辑，保留调用顺序。通信成功后仍要检查业务结果。
+[客户端](../examples/rpc_client.c)在同一次 `ibcsCall` 中发送并等待应答。[服务端](../examples/rpc_server.c)打开通道后，用 `ibcsSetRequestHandler` 注册 `demoEchoRequest`，再用 `ibcsStartServer` 启动后台收答。回调把请求复制到库提供的应答区、设置 `reply->len` 并返回 `IBCS_OK`，由库自动发回应答。接入定位、控制或主控供数任务时，替换回调内的业务逻辑。通信成功后仍要检查业务结果。
+
+示例主线程用 Linux `eventfd` 等待回调通知。通知只表示应答内容已准备好，提交结果要看 `ibcsClose`，实际送达要看客户端。没有请求时示例在 5 秒后关闭并以 3 退出。常驻服务可在启动后继续其他工作，退出时由所属线程关闭，再释放上下文。参见[回调与关闭约定](api-reference.md#server)。
 
 ## 3　验证持续回传
 
@@ -69,7 +71,7 @@ target_link_libraries(my_app PRIVATE IBCS::ibcs)
 应用只需包含 `"ibcs.h"`。`IBCS::ibcs` 传递头文件目录和库构建时公开的宏。对于采用默认宏的本包，也可以从 SDK 根目录直接编译单个 C 程序。
 
 ~~~sh
-cc -std=c11 -Iinclude examples/rpc_client.c -Llib -libcs_v2 -o build/direct_client
+cc -std=c11 -Iinclude examples/rpc_client.c -Llib -libcs_v3 -o build/direct_client
 ldd build/direct_client
 ~~~
 
@@ -86,8 +88,8 @@ ldd build/direct_client
 | 9 | 收到的内容不符合示例约定 | 确认对端程序和端口、消息顺序 |
 | 10 | 参数数量有误 | 仅传入一个端点，或使用默认端点 |
 | 11 | 成功提示写入失败 | 检查标准输出 |
-| 12 | 退出前等待被打断 | 检查对端是否完成，按应用状态判断 |
+| 12 | 示例通知、等待或清理失败 | 检查对端是否完成，按应用状态判断 |
 
-服务端与发送端是短命令，提交成功后留出 200 ms 让后台 I/O 运行。这个示例等待不能保证交付。业务需要确认时，应设计应用层应答或使用 RPC。
+服务端在收到回调通知后、发送端在提交成功后，各留出 200 ms 让后台 I/O 运行。这个示例等待不能保证交付。业务需要确认时，应设计应用层应答或使用 RPC。
 
 找不到共享库时先运行 `ldd`。等待超时时先检查两端地址、角色、进程启动时间和端口。每个示例完成一次演示便退出，重复操作需重新启动两端。RPC 超时后不要自动重放有副作用的业务命令。

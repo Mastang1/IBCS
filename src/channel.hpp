@@ -16,8 +16,10 @@
 #ifndef IBCS_SRC_CHANNEL_HPP
 #define IBCS_SRC_CHANNEL_HPP
 
+#include <array>
 #include <cstdint>
 #include <memory>
+#include <thread>
 
 #include "deadline.hpp"
 #include "endpoint.hpp"
@@ -26,16 +28,33 @@
 
 namespace ibcs::internal
 {
+/* Registration owned by the application thread until startup. */
+struct IBCS_SERVER_T
+{
+    IBCS_REQUEST_HANDLER_T handler = nullptr;      /* One serial handler. */
+    void *userData = nullptr;                      /* Borrowed until close. */
+    std::array<std::int32_t, 2U> stopPipe{-1, -1}; /* Read, write. */
+    std::thread worker;                            /* Joined before release. */
+    IBCS_STATUS_E result = IBCS_OK;                /* Published by join. */
+};
+
+IBCS_STATUS_E setRequestHandler(IBCS_CHANNEL_T *channel,
+                                IBCS_REQUEST_HANDLER_T handler,
+                                void *userData) noexcept;
+IBCS_STATUS_E startServer(IBCS_CHANNEL_T *channel) noexcept;
+IBCS_STATUS_E stopServer(IBCS_CHANNEL_T &channel) noexcept;
+bool inOwnCallback(const IBCS_CHANNEL_T *channel) noexcept;
+
 /* Channel phase values used by the M2 handle state machine. */
 enum IBCS_CHANNEL_PHASE_E : std::uint32_t
 {
-    IBCS_CHANNEL_PHASE_READY = 1U,         /* RPC client ready. */
-    IBCS_CHANNEL_PHASE_AWAIT_RECV = 2U,    /* RPC server awaits request. */
-    IBCS_CHANNEL_PHASE_AWAIT_REPLY = 3U,   /* RPC server awaits reply. */
-    IBCS_CHANNEL_PHASE_SENDABLE = 4U,      /* Stream sender can send. */
-    IBCS_CHANNEL_PHASE_RECEIVABLE = 5U,    /* Stream receiver can receive. */
-    IBCS_CHANNEL_PHASE_NEEDS_REBUILD = 6U, /* RPC client must rebuild. */
-    IBCS_CHANNEL_PHASE_INVALID = 7U        /* Handle may only be closed. */
+    IBCS_CHANNEL_PHASE_READY = 1U,          /* RPC client ready. */
+    IBCS_CHANNEL_PHASE_SERVER_IDLE = 2U,    /* Before worker start. */
+    IBCS_CHANNEL_PHASE_SERVER_RUNNING = 3U, /* Transferred REP. */
+    IBCS_CHANNEL_PHASE_SENDABLE = 4U,       /* Stream sender can send. */
+    IBCS_CHANNEL_PHASE_RECEIVABLE = 5U,     /* Stream receiver can receive. */
+    IBCS_CHANNEL_PHASE_NEEDS_REBUILD = 6U,  /* RPC client must rebuild. */
+    IBCS_CHANNEL_PHASE_INVALID = 7U         /* Handle may only be closed. */
 };
 }  // namespace ibcs::internal
 
@@ -49,6 +68,7 @@ struct IBCS_CHANNEL_T
     IBCS_ROLE_E role;                           /* Channel role value. */
     ibcs::internal::IBCS_CHANNEL_PHASE_E phase; /* Current channel phase. */
     std::unique_ptr<ibcs::internal::IBCS_SOCKET_T> pSocket; /* Owned socket. */
+    std::unique_ptr<ibcs::internal::IBCS_SERVER_T> pServer; /* RPC only. */
 };
 
 namespace ibcs::internal
@@ -125,9 +145,8 @@ IBCS_STATUS_E recvMessage(IBCS_CHANNEL_T *channel, void *data,
  * Function Name:    closeChannel
  * Input:            channel - address of the handle pointer to close.
  * Output:           channel - set to NULL after the handle is released.
- * Returns:          IBCS_OK, or IBCS_IO when a healthy close failed while
- *                   still releasing the handle; IBCS_INVALID for a null
- *                   outer pointer.
+ * Returns:          IBCS_OK, worker or cleanup failure, INVALID for NULL,
+ *                   STATE for an attempted self-close.
  * Description:      Close the owned socket and release the handle. A
  *                   null slot returns IBCS_OK without side effects.
  */

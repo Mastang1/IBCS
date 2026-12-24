@@ -11,6 +11,7 @@
  * Author:      IBCS Team
  * Description: Integration tests for close and allocation faults.
  * History:     2026-12-23  T014  close, open, selector and REP send faults.
+ *              2026-12-24  T401  callback-driven RPC servers.
  **********************************************************************/
 /*
  * Tests run in a WSL test process launched with LD_PRELOAD of the test-only
@@ -29,6 +30,7 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -39,6 +41,7 @@
 #include "ibcs.h"
 #include "support/fault_shim.hpp"
 #include "support/peer_process.hpp"
+#include "support/rpc_test.hpp"
 
 #ifndef IBCS_PEER_PATH
 #error "IBCS_PEER_PATH must point to the ibcs_peer executable"
@@ -383,73 +386,135 @@ void expectOpenFault(IBCS_FAULT_API_T &api, std::uint64_t threadId,
 }
 
 /*
- * Function Name:    expectRecvFault
- * Input:            api - shim control;
- *                   threadId - current thread identifier;
- *                   errorNumber - errno injected on zmq_msg_recv;
- *                   expectedStatus - expected receive status.
- * Output:           none
- * Returns:          none
- * Description:      Receive with a first zmq_msg_recv fault and verify
- *                   status, cleared length, unchanged buffer, hit record,
- *                   preserved first error and close-only cleanup.
+ * Initialized before start. The worker completes the selector with its
+ * own thread ID. The test reads the result only after close has joined.
  */
-void expectRecvFault(IBCS_FAULT_API_T &api, std::uint64_t threadId,
-                     std::int32_t errorNumber, IBCS_STATUS_E expectedStatus)
+struct IBCS_FAULT_SERVER_T
 {
-    IBCS_CHANNEL_T *server = nullptr;
+    IBCS_FAULT_API_T &api;            /* Preloaded control functions. */
+    ibcstest::IBCS_FAULT_RULE_T rule; /* Worker-local operation selector. */
+    std::uint32_t calls = 0U;         /* Only the warmup may be dispatched. */
+};
+
+/*
+ * Function Name:    armReplyFault
+ * Input:            request - real peer frame; userData - fault scenario.
+ * Output:           reply - actual warmup or targeted response.
+ * Returns:          OK if armed, an error if the fixture did not match.
+ * Description:      Arm the first automatic send or subsequent receive on
+ *                   the library worker, after validating the whole request.
+ */
+IBCS_STATUS_E armReplyFault(const IBCS_INPUT_T *request, IBCS_OUTPUT_T *reply,
+                            void *userData)
+{
+    if ((nullptr == request) || (nullptr == request->data) ||
+        (IBCS_FAULT_REQUEST_BYTES != request->len) ||
+        (0 != std::memcmp(request->data, IBCS_FAULT_REQUEST, request->len)) ||
+        (nullptr == reply) || (nullptr == reply->data) ||
+        (IBCS_FAULT_REPLY_BYTES > reply->capacity) || (nullptr == userData))
+    {
+        return IBCS_INVALID;
+    }
+    auto &context = *static_cast<IBCS_FAULT_SERVER_T *>(userData);
+    ++context.calls;
+    if (1U != context.calls)
+    {
+        return IBCS_PROTOCOL;
+    }
+
+    /* Exclude startup, poll and warmup receive from the fault counters. */
+    context.api.resetOp();
+    context.rule.threadId = context.api.currentThreadOp();
+    context.api.setPhaseOp(context.rule.phase);
+    if (!context.api.armOp(&context.rule))
+    {
+        return IBCS_STATE;
+    }
+    std::memcpy(reply->data, IBCS_FAULT_REPLY, IBCS_FAULT_REPLY_BYTES);
+    reply->len = IBCS_FAULT_REPLY_BYTES;
+    return IBCS_OK;
+}
+
+/*
+ * Function Name:    expectWorkerFault
+ * Input:            api - shim; symbol - receive or send operation;
+ *                   errorNumber - injected errno; expected - close result.
+ * Returns:          none
+ * Description:      Use an independent REQ to trigger a single worker
+ *                   fault. A failed socket must not set LINGER again.
+ */
+void expectWorkerFault(IBCS_FAULT_API_T &api, std::uint32_t symbol,
+                       std::int32_t errorNumber, IBCS_STATUS_E expected)
+{
+    api.resetOp();
+    const bool receive = (ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV == symbol);
+    const auto phase = receive ? ibcstest::IBCS_FAULT_PHASE_RECV
+                               : ibcstest::IBCS_FAULT_PHASE_SEND;
+    IBCS_FAULT_SERVER_T context{
+        api, makeRule(symbol, phase, 0U, 1U, nullptr, errorNumber)};
+    ibcstest::IBCS_TEST_SERVER_T server{};
     std::string uri;
-    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server, uri), IBCS_OK);
-    ASSERT_NE(server, nullptr);
+    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server.channel, uri), IBCS_OK);
     void *const serverSocket = api.lastSocketOp();
     ASSERT_NE(serverSocket, nullptr);
+    context.rule.socket = serverSocket;
 
-    api.resetOp();
-    api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_RECV);
-    const ibcstest::IBCS_FAULT_RULE_T rule =
-        makeRule(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV,
-                 ibcstest::IBCS_FAULT_PHASE_RECV, threadId, 1U, serverSocket,
-                 errorNumber);
-    ASSERT_TRUE(api.armOp(&rule));
-
-    std::array<std::uint8_t, IBCS_FAULT_BUFFER_BYTES> buffer;
-    buffer.fill(IBCS_FAULT_SENTINEL);
-    const std::array<std::uint8_t, IBCS_FAULT_BUFFER_BYTES> before = buffer;
-    std::uint32_t actualLen = IBCS_FAULT_PRESET_LEN;
-    IBCS_OUTPUT_T outputView = {
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
-    const IBCS_STATUS_E recvStatus = ibcsRecv(server, &outputView, 0U);
-    actualLen = outputView.len;
-    const std::uint64_t hits = api.hitCountOp();
-    ibcstest::IBCS_FAULT_HIT_T hit = {};
-    const bool haveHit = api.lastHitOp(&hit);
-
-    EXPECT_EQ(recvStatus, expectedStatus);
-    EXPECT_EQ(actualLen, 0U);
-    EXPECT_EQ(buffer, before);
-    EXPECT_EQ(hits, 1U);
-    EXPECT_TRUE(haveHit);
-    if (haveHit)
+    /* EAGAIN must exhaust the reply budget before a retry is possible. */
+    if (EAGAIN == errorNumber)
     {
-        expectHit(hit, rule, serverSocket, 1U);
+        context.rule.delayMs = IBCS_DEFAULT_TIMEOUT_MS;
     }
-    EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV), 1U);
-    EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT), 0U);
+    ASSERT_EQ(ibcsSetRequestHandler(server.channel, armReplyFault, &context),
+              IBCS_OK);
+    ASSERT_EQ(ibcsStartServer(server.channel), IBCS_OK);
 
-    /* The failed receive invalidates the server: only close remains. */
-    const IBCS_INPUT_T inputView = {IBCS_FAULT_REPLY, IBCS_FAULT_REPLY_BYTES};
-    EXPECT_EQ(ibcsSend(server, &inputView, 0U), IBCS_STATE);
-    IBCS_OUTPUT_T outputView2 = {
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
-    EXPECT_EQ(ibcsRecv(server, &outputView2, 0U), IBCS_STATE);
-    actualLen = outputView2.len;
+    const std::vector<std::uint8_t> request(
+        IBCS_FAULT_REQUEST, IBCS_FAULT_REQUEST + IBCS_FAULT_REQUEST_BYTES);
+    ibcstest::IBCS_PEER_PROCESS_T peer{};
+    ASSERT_TRUE(peer.start(IBCS_FAULT_PEER_PATH, "req", uri, "inject"));
+    ASSERT_TRUE(peer.sendVector(request));
+    if (receive)
+    {
+        /* The worker polls before receive. A second real frame wakes it. */
+        const std::vector<std::uint8_t> reply(
+            IBCS_FAULT_REPLY, IBCS_FAULT_REPLY + IBCS_FAULT_REPLY_BYTES);
+        expectObservation(peer, reply);
+        ASSERT_TRUE(peer.sendVector(request));
+    }
+
+    /* Wait for the targeted operation before closing the worker. */
+    const auto until = std::chrono::steady_clock::now() +
+                       std::chrono::milliseconds(IBCS_FAULT_TIMEOUT_MS);
+    while ((0U == api.hitCountOp()) &&
+           (std::chrono::steady_clock::now() < until))
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1U));
+    }
+
+    /* All manual operations remain rejected and leave output intact. */
+    std::array<std::uint8_t, IBCS_FAULT_BUFFER_BYTES> buffer{};
+    buffer.fill(IBCS_FAULT_SENTINEL);
+    const auto before = buffer;
+    const IBCS_INPUT_T in = {IBCS_FAULT_REPLY, IBCS_FAULT_REPLY_BYTES};
+    IBCS_OUTPUT_T out = {buffer.data(), IBCS_FAULT_BUFFER_BYTES,
+                         IBCS_FAULT_PRESET_LEN};
+    EXPECT_EQ(ibcsSend(server.channel, &in, 0U), IBCS_STATE);
+    EXPECT_EQ(ibcsRecv(server.channel, &out, 0U), IBCS_STATE);
+    EXPECT_EQ(out.len, 0U);
+    EXPECT_EQ(buffer, before);
+
     api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CLOSE);
-    const IBCS_STATUS_E closeStatus = ibcsClose(&server);
-    EXPECT_EQ(closeStatus, IBCS_OK);
-    EXPECT_EQ(server, nullptr);
-    EXPECT_EQ(recvStatus, expectedStatus);
-    EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT), 0U);
+    EXPECT_EQ(ibcsClose(&server.channel), expected);
+    EXPECT_EQ(server.channel, nullptr);
+    EXPECT_EQ(context.calls, 1U);
+    EXPECT_NE(context.rule.threadId, api.currentThreadOp());
     EXPECT_EQ(api.hitCountOp(), 1U);
+    ibcstest::IBCS_FAULT_HIT_T hit{};
+    ASSERT_TRUE(api.lastHitOp(&hit));
+    expectHit(hit, context.rule, serverSocket, 1U);
+    EXPECT_EQ(api.callCountOp(symbol), 1U);
+    EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT), 0U);
+    peer.stop();
 }
 
 }  // namespace
@@ -533,17 +598,17 @@ TEST(Fault, OpenSocket)
     EXPECT_EQ(channel, nullptr);
 }
 
-/* First zmq_msg_recv ENOMEM maps NOMEM and other errors map IO. */
+/* Next zmq_msg_recv ENOMEM maps NOMEM and other errors map IO. */
 TEST(Fault, RecvFault)
 {
     IBCS_FAULT_API_T api = {};
     ASSERT_TRUE(resolveFaultApi(api))
         << "run with LD_PRELOAD of ibcs_fault_shim";
     IBCS_FAULT_SCOPE_T scope(api);
-    const std::uint64_t threadId = api.currentThreadOp();
-
-    expectRecvFault(api, threadId, ENOMEM, IBCS_NOMEM);
-    expectRecvFault(api, threadId, EFAULT, IBCS_IO);
+    expectWorkerFault(api, ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV, ENOMEM,
+                      IBCS_NOMEM);
+    expectWorkerFault(api, ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV, EFAULT,
+                      IBCS_IO);
 }
 
 /* An independent CTRL channel keeps working after another close fails. */
@@ -757,85 +822,15 @@ TEST(Fault, Selectors)
     }
 }
 
-/* Pending REP reply gets one EAGAIN: zero-budget TIMEOUT then only close. */
+/* The first terminal automatic send error survives worker cleanup. */
 TEST(Fault, ReplSend)
 {
     IBCS_FAULT_API_T api = {};
     ASSERT_TRUE(resolveFaultApi(api))
         << "run with LD_PRELOAD of ibcs_fault_shim";
     IBCS_FAULT_SCOPE_T scope(api);
-    const std::uint64_t threadId = api.currentThreadOp();
-    const std::vector<std::uint8_t> request(
-        IBCS_FAULT_REQUEST, IBCS_FAULT_REQUEST + IBCS_FAULT_REQUEST_BYTES);
-    const std::vector<std::uint8_t> reply(
-        IBCS_FAULT_REPLY, IBCS_FAULT_REPLY + IBCS_FAULT_REPLY_BYTES);
-
-    IBCS_CHANNEL_T *server = nullptr;
-    std::string uri;
-    ASSERT_EQ(openFresh(IBCS_RPC_SERVER, server, uri), IBCS_OK);
-    ASSERT_NE(server, nullptr);
-    void *const serverSocket = api.lastSocketOp();
-    ASSERT_NE(serverSocket, nullptr);
-
-    ibcstest::IBCS_PEER_PROCESS_T peer{};
-    ASSERT_TRUE(peer.start(IBCS_FAULT_PEER_PATH, "req", uri, "inject"));
-    ASSERT_TRUE(peer.sendVector(request));
-
-    std::array<std::uint8_t, IBCS_FAULT_BUFFER_BYTES> buffer;
-    buffer.fill(IBCS_FAULT_SENTINEL);
-    std::uint32_t actualLen = IBCS_FAULT_PRESET_LEN;
-    IBCS_OUTPUT_T outputView = {
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
-    ASSERT_EQ(ibcsRecv(server, &outputView, IBCS_FAULT_TIMEOUT_MS), IBCS_OK);
-    actualLen = outputView.len;
-    EXPECT_EQ(actualLen, static_cast<std::uint32_t>(request.size()));
-    EXPECT_TRUE(std::equal(request.begin(), request.end(), buffer.begin()));
-    EXPECT_EQ(buffer[request.size()], IBCS_FAULT_SENTINEL);
-
-    /* Refill the receive storage so the post-failure check is exact. */
-    buffer.fill(IBCS_FAULT_SENTINEL);
-    const std::array<std::uint8_t, IBCS_FAULT_BUFFER_BYTES> before = buffer;
-
-    /* Reset counters, then fail the first pending reply send once. */
-    api.resetOp();
-    api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_SEND);
-    const ibcstest::IBCS_FAULT_RULE_T rule = makeRule(
-        ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND, ibcstest::IBCS_FAULT_PHASE_SEND,
-        threadId, 1U, serverSocket, EAGAIN);
-    ASSERT_TRUE(api.armOp(&rule));
-
-    const IBCS_INPUT_T inputView = {reply.data(),
-                                    static_cast<std::uint32_t>(reply.size())};
-    const IBCS_STATUS_E sendStatus = ibcsSend(server, &inputView, 0U);
-    const std::uint64_t hits = api.hitCountOp();
-    EXPECT_EQ(sendStatus, IBCS_TIMEOUT);
-    EXPECT_EQ(hits, 1U);
-    ibcstest::IBCS_FAULT_HIT_T hit = {};
-    ASSERT_TRUE(api.lastHitOp(&hit));
-    expectHit(hit, rule, serverSocket, 1U);
-    EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND), 1U);
-    EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT), 0U);
-
-    /* A timed-out reply send invalidates the REP: only close remains. */
-    actualLen = IBCS_FAULT_PRESET_LEN;
-    const IBCS_INPUT_T inputView2 = {reply.data(),
-                                     static_cast<std::uint32_t>(reply.size())};
-    EXPECT_EQ(ibcsSend(server, &inputView2, 0U), IBCS_STATE);
-    IBCS_OUTPUT_T outputView2 = {
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
-    EXPECT_EQ(ibcsRecv(server, &outputView2, 0U), IBCS_STATE);
-    actualLen = outputView2.len;
-    EXPECT_EQ(actualLen, 0U);
-    EXPECT_EQ(buffer, before);
-
-    /* Close keeps the earlier TIMEOUT and does not set LINGER again. */
-    api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CLOSE);
-    const IBCS_STATUS_E closeStatus = ibcsClose(&server);
-    EXPECT_EQ(closeStatus, IBCS_OK);
-    EXPECT_EQ(server, nullptr);
-    EXPECT_EQ(sendStatus, IBCS_TIMEOUT);
-    EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT), 0U);
-    EXPECT_EQ(api.hitCountOp(), 1U);
-
-    peer.stop();
+    expectWorkerFault(api, ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND, EAGAIN,
+                      IBCS_TIMEOUT);
+    expectWorkerFault(api, ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND, EFAULT,
+                      IBCS_IO);
 }

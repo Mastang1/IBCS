@@ -1,0 +1,63 @@
+2026-12-24 | B09 U15 V-27 / V-28 | WSL Ubuntu 22.04 x86_64 only
+Base 7949a20b3c05a20079f40e81521cfad877980526 + T401 changes. No A53, board or performance acceptance.
+./scripts/verify.sh exit 0 | ./scripts/verify.sh --self-test exit 0 (57/57)
+Expected: Seven C exports, callback server only, no manual server I/O.
+All S01-S09 host paths retained. CTest default + M=38 + ordered config.
+OK: 必需文档存在且非空 (16 个)
+OK: AGENTS.md 行数 80 <= 100
+OK: CLAUDE.md 只包含一行 @AGENTS.md
+OK: .cursor/rules/project.mdc 设置 alwaysApply: true 且只引用 AGENTS.md
+OK: 存在实现计划，且找到 6 份顶部 status: approved 规格
+OK: 设计文档元数据与职责边界检查通过 (6 个)
+OK: C/C++ 源码基础静态规则通过 (69 个文件)
+OK: C/C++ 源码格式检查通过 (69 个文件)
+OK: 编码规范机检通过 (69 个文件)
+OK: 设计文档 C/C++ 代码块格式通过 (10 个代码块)
+OK: trace structure and matrix only; no product tests run
+OK: 需求追溯检查通过
+OK: 已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+ 1/32 Test  #1: T001 .............................   Passed    5.46 sec
+ 2/32 Test  #2: T002 .............................   Passed   20.61 sec
+ 3/32 Test  #3: T003 .............................   Passed    0.01 sec
+ 4/32 Test  #4: T004 .............................   Passed    0.01 sec
+ 5/32 Test  #5: T005 .............................   Passed    0.01 sec
+ 6/32 Test  #6: T006 .............................   Passed    0.04 sec
+ 7/32 Test  #7: T007 .............................   Passed    0.02 sec
+ 8/32 Test  #8: T008 .............................   Passed    0.04 sec
+ 9/32 Test  #9: T009 .............................   Passed    0.34 sec
+10/32 Test #10: T401 .............................   Passed    1.99 sec
+11/32 Test #11: T401Stop .........................   Passed    0.01 sec
+12/32 Test #12: T010 .............................   Passed    0.18 sec
+13/32 Test #13: T103 .............................   Passed    0.01 sec
+14/32 Test #14: T105 .............................   Passed    0.54 sec
+15/32 Test #15: T011 .............................   Passed   19.55 sec
+16/32 Test #16: T304 .............................   Passed    7.46 sec
+17/32 Test #17: T012 .............................   Passed    0.50 sec
+18/32 Test #18: T014 .............................   Passed    1.30 sec
+19/32 Test #19: T015 .............................   Passed    1.14 sec
+20/32 Test #20: T016 .............................   Passed    1.94 sec
+21/32 Test #21: T017 .............................   Passed    0.03 sec
+22/32 Test #22: T018 .............................   Passed    0.22 sec
+23/32 Test #23: T019 .............................   Passed    0.22 sec
+24/32 Test #24: T020 .............................   Passed    1.84 sec
+25/32 Test #25: T021 .............................   Passed    0.67 sec
+26/32 Test #26: T022 .............................   Passed    0.27 sec
+27/32 Test #27: T024 .............................   Passed    0.99 sec
+28/32 Test #28: T025 .............................   Passed   23.88 sec
+29/32 Test #29: T106 .............................   Passed    0.39 sec
+30/32 Test #30: T107 .............................   Passed    0.13 sec
+31/32 Test #31: T023 .............................   Passed    0.94 sec
+32/32 Test #32: T013 .............................   Passed    5.05 sec
+100% tests passed, 0 tests failed out of 32
+OK: 主机构建与测试通过 (32 个用例全部执行)
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify-m38
+1/1 Test #1: T013 .............................   Passed    5.07 sec
+100% tests passed, 0 tests failed out of 1
+OK: 最小限额树通过 (T013 1 个用例全部执行)
+OK: 顺序策略树已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify-ordered
+1/1 Test #1: T023 .............................   Passed    0.75 sec
+100% tests passed, 0 tests failed out of 1
+OK: 顺序策略树通过 (T023 1 个用例全部执行)
+PASS: Harness 检查与主机产品构建/测试全部通过（主机结果不替代双板 V-19）

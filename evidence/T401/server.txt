@@ -1,0 +1,54 @@
+T401 / 2026-12-24 WSL Ubuntu 22.04 x86_64, baseline 7949a20b3c05a20079f40e81521cfad877980526
+1. Initial negative compile: V2 lacked ibcsSetRequestHandler / ibcsStartServer.
+2. First intermediate build: T014/T017 still used direct server operations and
+   scenario binaries had not been explicitly built. Migrated worker faults,
+   rebuilt both scenario targets. Scenario group 8/8, fault group 4/4.
+3. Injected failed eventfd_write in an isolated target. Prior join hit the
+   external 3s timeout (124). Replaced with a private pipe. T401Stop wraps
+   write and forces EIO. Close returns IO and clears the slot, 50/50 runs.
+4. InFlightClose initially saw client timeout after successful local reply.
+   A test-only zmq_send/zmq_close probe ran with a 450 ms local client budget:
+   no grace 40 accepted / 12 received, delay 10ms 40 accepted / 40 received.
+   A separate single-thread cppzmq probe did not reproduce the race.
+   Applied a bounded grace to normal close only after a recent submission.
+   Server.InFlightClose --gtest_repeat=100 passed 100/100. Not a delivery SLA.
+5. GCC -fsanitize=address,undefined -fno-omit-frame-pointer, ASAN detect_leaks=1.
+   Contract probe against the sanitized library (tests/contract/server.cpp):
+Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+[==========] Running 5 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 5 tests from Server
+[ RUN      ] Server.RejectStreams
+[       OK ] Server.RejectStreams (2 ms)
+[ RUN      ] Server.Lifecycle
+[       OK ] Server.Lifecycle (12 ms)
+[ RUN      ] Server.WorkerFailure
+[       OK ] Server.WorkerFailure (1809 ms)
+[ RUN      ] Server.InFlightClose
+[       OK ] Server.InFlightClose (65 ms)
+[ RUN      ] Server.IdleClose
+[       OK ] Server.IdleClose (9 ms)
+[----------] 5 tests from Server (1905 ms total)
+
+[----------] Global test environment tear-down
+[==========] 5 tests from 1 test suite ran. (1907 ms total)
+[  PASSED  ] 5 tests.
+
+Release / default settings / external libzmq 4.3.5
+python3 -B tests/contract/sdk.py --build-dir build/b09-release --save build/ibcs-sdk-v3-linux-x86_64.tar.gz
+ 0x000000000000000e (SONAME)             Library soname: [libibcs_v3.so]
+00000000000035d0 T ibcsCall
+00000000000035a0 T ibcsClose
+0000000000003570 T ibcsOpen
+0000000000003710 T ibcsRecv
+0000000000003690 T ibcsSend
+00000000000037a0 T ibcsSetRequestHandler
+00000000000037b0 T ibcsStartServer
+PASS: 13 SDK files, public headers, examples and manuals match
+PASS: all four programs load the relocated library and reject invalid URIs
+PASS: callback-only RPC server exits after a bounded idle wait
+rpc_server: echo submitted
+rpc_client: echo verified (41 00 FF 42)
+stream_tx: 3 frames submitted
+stream_rx: 3 frames verified (0, 1, 2)
+SHA256: 196838509bbf848734dc2191c0d52f9176786dd021fd9e56edbe5627457ea96c

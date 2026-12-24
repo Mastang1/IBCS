@@ -1,5 +1,7 @@
 # IBCS · Superpowers 工作区
 
+**B09 当前版本**　[方案二与 V3 迁移](plans/2026-12-24-ibcs-rpc-server.md) · [回调服务设计](../adr/0008-rpc-server.md) · [验证入口](../testing.md)。下文 B08 及更早的计划保留为历史。
+
 **D01 · 2026-12-23 · 设计已获用户批准（`status: approved`）。** 当前基线 B05 已确认技术路线与四场景强制测试门禁，B01 已完成审核，勘误见[审核单](../requirements/audit-B01.md)。六份设计文档（01–06）均标“已评审”并经用户 2026-12-23 批准为可开发基线；2026-12-24 按用户 B07 指示并入 Stream 固定深度丢旧入新队列策略（R-31 至 R-33、S09、ADR-0006），相关设计保持 `status: approved`。B08 按 U14 将打开方式统一为 ibcsOpen，详见 [ADR-0007](../adr/0007-api-v2.md) 与 [迁移计划](plans/2026-12-24-ibcs-api-v2.md)。独立评审问题见[评审问题单](reviews/2026-12-22-d01-design-review.md)（DR-01 至 DR-11 已于 2026-12-22 关闭）。[06 详细设计说明书](specs/2026-12-22-ibcs-06-detailed-design.md) 按推荐基线给出工具链、依赖组织、单元设计、函数签名、资源生命周期、配置与测试工程框架。
 
 **主机 SDK**　[工程交付计划](plans/2026-12-24-ibcs-sdk.md) · [API V2 代码复核](reviews/2026-12-24-t301-api-v2.md) · [打包](../build.md) · [快速接入](../../sdk/docs/quick-start.md) · [接口手册](../../sdk/docs/api-reference.md)
