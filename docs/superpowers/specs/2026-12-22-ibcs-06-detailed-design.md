@@ -503,11 +503,23 @@ typedef struct
     uint32_t len;      /* Received, required on TOO_SMALL, else zero. */
 } IBCS_OUTPUT_T;
 
-/* Open into an empty slot. A NULL config is invalid. */
+/*
+ * Function Name:    ibcsOpen
+ * Input:            config - required role, endpoint and queue options.
+ * Output:           channelOut - empty slot populated only on success.
+ * Returns:          OK, INVALID, IO or NOMEM.
+ * Description:      Copy the endpoint and open a single-owner channel.
+ */
 IBCS_STATUS_E ibcsOpen(IBCS_CHANNEL_T **channelOut,
                        const IBCS_CONFIG_T *config);
 
-/* Release and clear the slot. Closing an empty slot succeeds. */
+/*
+ * Function Name:    ibcsClose
+ * Input:            channel - address of the owner slot.
+ * Output:           channel - cleared even on a cleanup error.
+ * Returns:          OK for an empty slot, INVALID for NULL, IO on failure.
+ * Description:      Release local resources without peer confirmation.
+ */
 IBCS_STATUS_E ibcsClose(IBCS_CHANNEL_T **channel);
 
 /*
@@ -517,15 +529,33 @@ IBCS_STATUS_E ibcsClose(IBCS_CHANNEL_T **channel);
  * the required size. Never retry a command just to retrieve its reply.
  */
 
-/* RPC client: one request/reply within a single timeout budget. */
+/*
+ * Function Name:    ibcsCall
+ * Input:            channel - client; request - bytes; timeoutMs - budget.
+ * Output:           reply - caller storage and received or required length.
+ * Returns:          OK or a communication status. No automatic replay.
+ * Description:      Share one deadline across request and response.
+ */
 IBCS_STATUS_E ibcsCall(IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *request,
                        IBCS_OUTPUT_T *reply, uint32_t timeoutMs);
 
-/* RPC reply or Stream TX. DROP_OLDEST TX enqueues without waiting. */
+/*
+ * Function Name:    ibcsSend
+ * Input:            channel - server or TX; message - bytes; timeoutMs.
+ * Output:           None. The input is reusable upon return.
+ * Returns:          OK indicates local acceptance, not delivery.
+ * Description:      Send one reply or observation. DROP_OLDEST never waits.
+ */
 IBCS_STATUS_E ibcsSend(IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *message,
                        uint32_t timeoutMs);
 
-/* RPC request or Stream RX. A consumed RPC request still needs a reply. */
+/*
+ * Function Name:    ibcsRecv
+ * Input:            channel - server or RX; timeoutMs - wait budget.
+ * Output:           message - caller storage and actual or required length.
+ * Returns:          OK or TOO_SMALL consumes a frame. TIMEOUT consumes none.
+ * Description:      Receive a request or observation. Reply to each request.
+ */
 IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
                        uint32_t timeoutMs);
 

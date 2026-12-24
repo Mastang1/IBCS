@@ -1,0 +1,6 @@
+2026-12-24 WSL Ubuntu-22.04 x86_64 / B08 f4563a0 + C11 probe
+Before:
+/mnt/c/tangyapeng/wsl_workspace/ibcs/src/channel.cpp:142:27: runtime error: load of value 4294967295, which is not a valid value for type 'IBCS_ROLE_E'
+/mnt/c/tangyapeng/wsl_workspace/ibcs/src/channel.cpp:157:53: runtime error: load of value 2, which is not a valid value for type 'IBCS_QUEUE_POLICY_E'
+/mnt/c/tangyapeng/wsl_workspace/ibcs/src/channel.cpp:170:54: runtime error: load of value 2, which is not a valid value for type 'IBCS_QUEUE_POLICY_E'
+After: Release -fsanitize=enum, same C11 probe, exit 0, no diagnostics.

@@ -26,6 +26,8 @@
 #include <vector>
 #include <zmq.hpp>
 
+#include "support/ports.hpp"
+
 namespace
 {
 /* Zero disables the one-shot allocation fault for the current thread. */
@@ -294,4 +296,28 @@ TEST(StreamQueueRing, SwapOwnership)
     zmq::message_t third(4096U);
     EXPECT_FALSE(ring.push(third));
     EXPECT_EQ(third.size(), 0U);
+}
+
+/* Inject a local slot failure through the public entry and retry safely. */
+TEST(StreamQueueRing, OpenRollback)
+{
+    constexpr std::uint32_t depth = 37U;
+    char uri[32] = {};
+    std::uint16_t port = 0U;
+    ASSERT_TRUE(ibcstest::allocateEndpointText(uri, sizeof(uri), port));
+    IBCS_CHANNEL_T *channel = nullptr;
+    const IBCS_CONFIG_T config = {IBCS_STREAM_RX, uri,
+                                  IBCS_QUEUE_POLICY_DROP_OLDEST, depth};
+
+    /* RX connects asynchronously and needs no live peer for this check. */
+    gs_failBytes = sizeof(zmq::message_t) * depth;
+    const auto status = ibcsOpen(&channel, &config);
+    const bool injected = (0U == gs_failBytes);
+    gs_failBytes = 0U;
+    EXPECT_TRUE(injected);
+    EXPECT_EQ(status, IBCS_NOMEM);
+    EXPECT_EQ(channel, nullptr);
+    EXPECT_EQ(ibcsOpen(&channel, &config), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
+    EXPECT_EQ(channel, nullptr);
 }

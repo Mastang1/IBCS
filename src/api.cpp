@@ -23,6 +23,13 @@
 #include "deadline.hpp"
 #include "ibcs.h"
 
+/*
+ * Function Name:    ibcsOpen
+ * Input:            config - required role, endpoint and queue options.
+ * Output:           channelOut - empty slot populated only on success.
+ * Returns:          OK, INVALID, IO or NOMEM.
+ * Description:      Copy the endpoint and open a single-owner channel.
+ */
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpen(
     IBCS_CHANNEL_T **channelOut, const IBCS_CONFIG_T *config)
 {
@@ -52,6 +59,13 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpen(
     }
 }
 
+/*
+ * Function Name:    ibcsClose
+ * Input:            channel - address of the owner slot.
+ * Output:           channel - cleared even on a cleanup error.
+ * Returns:          OK for an empty slot, INVALID for NULL, IO on failure.
+ * Description:      Release local resources without peer confirmation.
+ */
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsClose(
     IBCS_CHANNEL_T **channel)
 {
@@ -81,6 +95,13 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsClose(
     }
 }
 
+/*
+ * Function Name:    ibcsCall
+ * Input:            channel - client; request - bytes; timeoutMs - budget.
+ * Output:           reply - caller storage and received or required length.
+ * Returns:          OK or a communication status. No automatic replay.
+ * Description:      Share one deadline across request and response.
+ */
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsCall(
     IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *request, IBCS_OUTPUT_T *reply,
     uint32_t timeoutMs)
@@ -117,6 +138,13 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsCall(
     }
 }
 
+/*
+ * Function Name:    ibcsSend
+ * Input:            channel - server or TX; message - bytes; timeoutMs.
+ * Output:           None. The input is reusable upon return.
+ * Returns:          OK indicates local acceptance, not delivery.
+ * Description:      Send one reply or observation. DROP_OLDEST never waits.
+ */
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsSend(
     IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *message, uint32_t timeoutMs)
 {
@@ -145,6 +173,13 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsSend(
     }
 }
 
+/*
+ * Function Name:    ibcsRecv
+ * Input:            channel - server or RX; timeoutMs - wait budget.
+ * Output:           message - caller storage and actual or required length.
+ * Returns:          OK or TOO_SMALL consumes a frame. TIMEOUT consumes none.
+ * Description:      Receive a request or observation. Reply to each request.
+ */
 extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsRecv(
     IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message, uint32_t timeoutMs)
 {

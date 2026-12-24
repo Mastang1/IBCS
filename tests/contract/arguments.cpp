@@ -1383,7 +1383,8 @@ TEST(Arguments, Capacity)
         return;
     }
 
-    /* Client side checks reply status, length and output storage. */
+    /* Reuse one descriptor across both successful and short replies. */
+    IBCS_OUTPUT_T replyView = {nullptr, 0U, IBCS_ARG_PRESET_LEN};
     for (const IBCS_ARG_CAPACITY_CASE_T &entry : cases)
     {
         const void *requestData = nullptr;
@@ -1392,7 +1393,6 @@ TEST(Arguments, Capacity)
             requestData = IBCS_ARG_REQUEST_PATTERN;
         }
         buffer.fill(IBCS_ARG_SENTINEL);
-        std::uint32_t replyLen = IBCS_ARG_PRESET_LEN;
         void *replyData = nullptr;
         if (0U < entry.clientCap)
         {
@@ -1400,11 +1400,13 @@ TEST(Arguments, Capacity)
         }
         const bool replyFits = (entry.replyLen <= entry.clientCap);
         const IBCS_INPUT_T requestView = {requestData, entry.requestLen};
-        IBCS_OUTPUT_T replyView = {replyData, entry.clientCap, replyLen};
+        replyView.data = replyData;
+        replyView.capacity = entry.clientCap;
         EXPECT_EQ(ibcsCall(client, &requestView, &replyView, ms),
                   replyFits ? IBCS_OK : IBCS_TOO_SMALL);
-        replyLen = replyView.len;
-        EXPECT_EQ(replyLen, entry.replyLen);
+        EXPECT_EQ(replyView.data, replyData);
+        EXPECT_EQ(replyView.capacity, entry.clientCap);
+        EXPECT_EQ(replyView.len, entry.replyLen);
         if (replyFits)
         {
             for (std::uint32_t i = 0U; i < entry.replyLen; ++i)

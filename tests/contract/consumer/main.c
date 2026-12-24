@@ -2051,6 +2051,21 @@ int main(int argc, char **argv)
         return 3;
     }
 
+    /* C callers can pass values outside the C++ enum value range. */
+    const IBCS_CONFIG_T badRole = {(IBCS_ROLE_E)UINT32_MAX,
+                                   IBCS_CONSUMER_ENDPOINT,
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_CONFIG_T badPolicy = {IBCS_STREAM_RX, IBCS_CONSUMER_ENDPOINT,
+                                     (IBCS_QUEUE_POLICY_E)2U, 1U};
+    if ((IBCS_INVALID != openFn(&channel, &badRole)) || (NULL != channel))
+    {
+        return 10;
+    }
+    if ((IBCS_INVALID != openFn(&channel, &badPolicy)) || (NULL != channel))
+    {
+        return 11;
+    }
+
     /* A connect role opens without a peer and rejects send and recv. */
     const IBCS_CONFIG_T clientOptions = {
         IBCS_RPC_CLIENT, IBCS_CONSUMER_ENDPOINT, IBCS_QUEUE_POLICY_DEFAULT, 0U};

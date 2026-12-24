@@ -194,13 +194,20 @@ ibcs_enable_project_warnings(ibcs_core)
 
 # M1 公开 C ABI 共享库：默认隐藏，api.cpp 已实现定义显式默认可见，
 # 并以版本脚本白名单限制导出；编译期配置定义向消费方公开传播。
-add_library(ibcs SHARED src/api.cpp)
+# Compile the same ABI boundary once for the shared library and fault test.
+add_library(ibcs_api OBJECT src/api.cpp)
+set_target_properties(ibcs_api PROPERTIES POSITION_INDEPENDENT_CODE ON
+                      CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+target_include_directories(ibcs_api PRIVATE src include)
+target_compile_definitions(ibcs_api PRIVATE ${IBCS_CONFIG_DEFINITIONS})
+ibcs_enable_project_warnings(ibcs_api)
+
+add_library(ibcs SHARED $<TARGET_OBJECTS:ibcs_api>)
 set_target_properties(ibcs PROPERTIES
                       OUTPUT_NAME ibcs_v2
                       LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map"
                       CXX_VISIBILITY_PRESET hidden
                       VISIBILITY_INLINES_HIDDEN ON)
-target_include_directories(ibcs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ibcs PUBLIC
                            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
                            $<INSTALL_INTERFACE:include>)
@@ -208,7 +215,6 @@ target_compile_definitions(ibcs PUBLIC ${IBCS_CONFIG_DEFINITIONS})
 target_link_libraries(ibcs PRIVATE ibcs_core)
 target_link_options(ibcs PRIVATE
                     "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map")
-ibcs_enable_project_warnings(ibcs)
 
 # 安装布局（06 §3.2）：公开头平铺到 include/，共享库到 lib/，CMake 包配置
 # 导出 IBCS::ibcs 并随接口传播配置定义；ibcs_core 与测试目标不安装。
@@ -265,7 +271,9 @@ if(IBCS_BUILD_TESTS)
   endif()
 
   if(NOT IBCS_SMALL_LIMIT_TREE AND NOT IBCS_ORDERED_RESULT_TREE)
-    add_executable(ibcs_unit_tests tests/unit/endpoint.cpp
+    # Link M1 directly only here so --wrap can fault M8 through ibcsOpen.
+    add_executable(ibcs_unit_tests $<TARGET_OBJECTS:ibcs_api>
+                                   tests/unit/endpoint.cpp
                                    tests/unit/deadline.cpp
                                    tests/unit/context.cpp
                                    tests/support/ports.cpp

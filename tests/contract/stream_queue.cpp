@@ -26,8 +26,10 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 #include "ibcs.h"
@@ -274,7 +276,6 @@ TEST(StreamQueue, ConfigValidation)
         {IBCS_STREAM_TX, uri.c_str(), IBCS_QUEUE_POLICY_DROP_OLDEST, 0U},
         {IBCS_STREAM_RX, uri.c_str(), IBCS_QUEUE_POLICY_DROP_OLDEST,
          IBCS_TEST_MAX_DEPTH + 1U},
-        {IBCS_STREAM_TX, uri.c_str(), static_cast<IBCS_QUEUE_POLICY_E>(2), 1U},
         {IBCS_RPC_CLIENT, uri.c_str(), IBCS_QUEUE_POLICY_DROP_OLDEST, 1U},
         {IBCS_RPC_SERVER, uri.c_str(), IBCS_QUEUE_POLICY_DROP_OLDEST, 1U},
         {IBCS_STREAM_RX, "bad", IBCS_QUEUE_POLICY_DROP_OLDEST, 1U}};
@@ -283,6 +284,11 @@ TEST(StreamQueue, ConfigValidation)
         EXPECT_EQ(ibcsOpen(&channel, &invalid), IBCS_INVALID);
         EXPECT_EQ(channel, nullptr);
     }
+    IBCS_CONFIG_T badPolicy = options;
+    const std::underlying_type_t<IBCS_QUEUE_POLICY_E> unknown = 2U;
+    std::memcpy(&badPolicy.queuePolicy, &unknown, sizeof(unknown));
+    EXPECT_EQ(ibcsOpen(&channel, &badPolicy), IBCS_INVALID);
+    EXPECT_EQ(channel, nullptr);
     EXPECT_EQ(ibcsOpen(nullptr, &options), IBCS_INVALID);
 
     IBCS_CONFIG_T defaults = defaultPolicy(99U);

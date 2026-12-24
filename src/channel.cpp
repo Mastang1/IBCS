@@ -18,9 +18,11 @@
 #include "channel.hpp"
 
 #include <cstdint>
+#include <cstring>
 #include <exception>
 #include <memory>
 #include <new>
+#include <type_traits>
 #include <utility>
 
 #include "config.hpp"
@@ -35,7 +37,7 @@ namespace
  * Description:      Validate the role value and map it to the initial
  *                   channel phase.
  */
-bool resolveRolePhase(IBCS_ROLE_E role,
+bool resolveRolePhase(std::underlying_type_t<IBCS_ROLE_E> role,
                       ibcs::internal::IBCS_CHANNEL_PHASE_E &phase) noexcept
 {
     if (IBCS_RPC_CLIENT == role)
@@ -139,12 +141,18 @@ IBCS_STATUS_E openChannel(const IBCS_CONFIG_T &config,
         }
 
         IBCS_CHANNEL_PHASE_E phase = IBCS_CHANNEL_PHASE_INVALID;
-        const IBCS_ROLE_E role = config.role;
-        if (!resolveRolePhase(role, phase))
+        /*
+         * C callers can supply values outside the C++ enum range.
+         * Inspect the representation before any enum value is loaded.
+         */
+        std::underlying_type_t<IBCS_ROLE_E> rawRole = 0U;
+        std::memcpy(&rawRole, &config.role, sizeof(rawRole));
+        if (!resolveRolePhase(rawRole, phase))
         {
             return IBCS_INVALID;
         }
 
+        const auto role = static_cast<IBCS_ROLE_E>(rawRole);
         IBCS_ENDPOINT_T endpointCopy = {};
         if (!parseEndpoint(config.endpoint, endpointCopy))
         {
@@ -152,9 +160,11 @@ IBCS_STATUS_E openChannel(const IBCS_CONFIG_T &config,
         }
 
         /* Validate optional queue policy before allocating any resource. */
+        std::underlying_type_t<IBCS_QUEUE_POLICY_E> policy = 0U;
+        std::memcpy(&policy, &config.queuePolicy, sizeof(policy));
         bool queued = false;
         std::uint32_t depth = 0U;
-        if (IBCS_QUEUE_POLICY_DROP_OLDEST == config.queuePolicy)
+        if (IBCS_QUEUE_POLICY_DROP_OLDEST == policy)
         {
             const bool streamRole =
                 (IBCS_STREAM_TX == role) || (IBCS_STREAM_RX == role);
@@ -167,7 +177,7 @@ IBCS_STATUS_E openChannel(const IBCS_CONFIG_T &config,
             }
             queued = true;
         }
-        else if (IBCS_QUEUE_POLICY_DEFAULT != config.queuePolicy)
+        else if (IBCS_QUEUE_POLICY_DEFAULT != policy)
         {
             return IBCS_INVALID;
         }

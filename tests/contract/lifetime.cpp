@@ -25,6 +25,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <thread>
 
@@ -212,7 +213,6 @@ TEST(Lifetime, InvalidArguments)
     IBCS_CHANNEL_T *channel = nullptr;
     const IBCS_ROLE_E invalidZero = static_cast<IBCS_ROLE_E>(0);
     const IBCS_ROLE_E invalidHigh = static_cast<IBCS_ROLE_E>(5);
-    const IBCS_ROLE_E invalidNegative = static_cast<IBCS_ROLE_E>(-1);
 
     const IBCS_CONFIG_T options = {invalidZero, uri.c_str(),
                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
@@ -222,8 +222,10 @@ TEST(Lifetime, InvalidArguments)
                                     IBCS_QUEUE_POLICY_DEFAULT, 0U};
     EXPECT_EQ(ibcsOpen(&channel, &options2), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
-    const IBCS_CONFIG_T options3 = {invalidNegative, uri.c_str(),
-                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    IBCS_CONFIG_T options3 = {IBCS_RPC_CLIENT, uri.c_str(),
+                              IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    /* Simulate invalid C input without a C++ out-of-range enum cast. */
+    std::memset(&options3.role, 0xFF, sizeof(options3.role));
     EXPECT_EQ(ibcsOpen(&channel, &options3), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
 
