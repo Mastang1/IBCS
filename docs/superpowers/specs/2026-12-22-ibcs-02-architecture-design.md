@@ -3,21 +3,21 @@ date: 2026-12-22
 status: approved
 approved: 2026-12-24
 review: 已评审
-revision: 2026-12-24 B07 Stream 队列策略
+revision: 2026-12-24 B08 API V2（U14 方案 B）
 ---
 # IBCS · 架构设计
 
-D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23；2026-12-24 按用户 B07 指示并入 Stream 队列策略）　·　依据 [B05 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
+D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23；2026-12-24 并入 B07 队列策略及 B08 API V2）　·　依据 [B08 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
 
 [设计入口](../README.md)　/　[需求](2026-12-22-ibcs-01-requirements-design.md)　/　**架构**　/　[接口](2026-12-22-ibcs-03-interface-design.md)　/　[场景](2026-12-22-ibcs-04-scenarios-design.md)
 
 ## 1　架构结论与依据
 
-[ADR-0001](../../adr/0001-communication-boundary.md) 确定算法协议由应用管理，[ADR-0002](../../adr/0002-point-to-point-channels.md) 确定每端一个应用进程、多线程使用独立跨板通道。D01 在此基础上提出**固定端点、按需打开、一个通道一个本地 socket**。[ADR-0003](../../adr/0003-ibcs-api-and-tcp-stack.md) 固定首版公开通信函数和实现链。[ADR-0004](../../adr/0004-channel-contract-and-boundaries.md) 确认方案 A 的通信模式、端点方向、句柄独占和 C ABI。[ADR-0006](../../adr/0006-stream-queue-policy.md) 在 B07 增加 Stream 固定深度丢旧入新本地队列与打开时队列策略选择。具体端口、业务线程数及通道数量由应用确定。
+[ADR-0001](../../adr/0001-communication-boundary.md) 确定算法协议由应用管理，[ADR-0002](../../adr/0002-point-to-point-channels.md) 确定每端一个应用进程、多线程使用独立跨板通道。D01 在此基础上提出**固定端点、按需打开、一个通道一个本地 socket**。[ADR-0003](../../adr/0003-ibcs-api-and-tcp-stack.md) 固定首版公开通信操作和实现链。[ADR-0007](../../adr/0007-api-v2.md) 更新 C ABI，合并打开入口。[ADR-0004](../../adr/0004-channel-contract-and-boundaries.md) 确认方案 A 的通信模式、端点方向、句柄独占和 C ABI。[ADR-0006](../../adr/0006-stream-queue-policy.md) 在 B07 增加 Stream 固定深度丢旧入新本地队列与打开时队列策略选择。具体端口、业务线程数及通道数量由应用确定。
 
 ### 已确认的技术栈
 
-应用通过 `ibcsOpenChannel()`、`ibcsCloseChannel()`、`ibcsCallChannel()`、`ibcsSendMessage()`、`ibcsRecvMessage()` 使用 IBCS（R-23）；需要选择 Stream 队列策略时使用打开配置入口 `ibcsOpenChannelWithConfig()`（R-33）。两端统一采用 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`（R-24）。[cppzmq](https://github.com/zeromq/cppzmq) 以头文件方式接入并在实现中管理消息和 socket，链接 [libzmq](https://github.com/zeromq/libzmq) 负责 TCP 通信。构建与运行分别按 V-17、V-18 留证。
+应用通过 `ibcsOpen()`、`ibcsClose()`、`ibcsCall()`、`ibcsSend()`、`ibcsRecv()` 使用 IBCS（R-23）；通过 `ibcsOpen` 的配置字段选择 Stream 队列策略（R-33）。两端统一采用 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`（R-24）。[cppzmq](https://github.com/zeromq/cppzmq) 以头文件方式接入并在实现中管理消息和 socket，链接 [libzmq](https://github.com/zeromq/libzmq) 负责 TCP 通信。构建与运行分别按 V-17、V-18 留证。
 
 曾比较过直接使用 libzmq C API 和裁剪其他高层框架。首版不再将它们作为替代 cppzmq 的实现路线。对外提供 C ABI，内部以 C++ 实现，在边界捕获异常。工具链版本、依赖版本、链接方式及 BSP 兼容性在构建评审中确定。
 
@@ -57,20 +57,29 @@ flowchart LR
 
 ### Stream 固定队列（B07，R-31 至 R-33）
 
-默认模式通道完全沿用上述直连路径。打开 Stream 通道并选择 `IBCS_QUEUE_POLICY_DROP_OLDEST` 时，发送端与接收端各自在本地 IBCS 内维护深度 N 的固定队列：
+默认模式通道完全沿用上述直连路径。两端可独立选择 `IBCS_QUEUE_POLICY_DROP_OLDEST`。下图展示两端都启用时的数据流，任一端使用默认策略时省去该端的环和工作线程。
 
 ```mermaid
 flowchart LR
-    A["卡端应用 send"] --> B["IBCS TX 环 N"]
-    B --> C["libzmq 发送队列 / TCP"]
+    A["卡端应用 send"] --> B["IBCS TX 环 N_tx"]
+    B --> W["TX 工作线程"] --> C["libzmq 发送队列 / TCP"]
     C --> D["libzmq 接收队列"]
-    D --> E["IBCS RX 环 N"]
+    D --> X["RX 工作线程"] --> E["IBCS RX 环 N_rx"]
     E --> F["主控应用 recv"]
 ```
 
 - **本地保证（方案 B）**　TX 环满时丢弃最旧待发消息并写入最新；RX 环满时以最新到达本地接收队列的消息覆盖最旧。接收端只对已进入本地 IBCS 接收队列的消息按 FIFO 交付最近 N 条。已进入 libzmq 传输队列或 TCP 在途的数据不承诺撤回，可能先于新消息到达后再由 RX 环覆盖。
 - **透明与隔离**　仅 `STREAM_TX`/`STREAM_RX` 支持丢旧入新；`RPC_CLIENT`/`RPC_SERVER` 与默认模式行为不变。应用继续只调用既有发送、接收函数，队列与丢弃由 IBCS 内部完成，线协议与单帧透明性不变（R-29）。
 - **覆盖范围**　每通道打开时选择策略与深度，运行中不可切换；深度合法范围 1 至实现上限（当前内部常量 1024）。丢旧入新通道每通道使用一个库内工作线程独占 socket，应用线程仍独占句柄并串行调用公开函数。
+
+### 两端策略组合与交付边界
+
+| TX / RX | 默认 RX | 丢旧入新 RX |
+|---|---|---|
+| 默认 TX | 原有 PUSH/PULL 背压与等待 | TX 保留原超时。RX 后台拉取，覆盖已到达但尚未消费的旧观测 |
+| 丢旧入新 TX | TX 只覆盖尚未成功提交给 libzmq 的队头。默认 RX 仍按传输顺序读取 | TX 和 RX 各自覆盖，深度可以不同。两端都无法删除传输中的旧帧 |
+
+策略及深度由各自的打开调用确定，双方无需同时升级或协商，线上的消息仍是单帧应用字节。HWM 影响传输层何时可写，不能决定应用唤醒时哪几条已到达 RX。`IBCS_RESULT_PREFER_LATEST` 控制应用拿到消息后如何挑选有效观测，不会还原已被覆盖的消息。
 
 ## 3　职责与数据边界
 
@@ -82,7 +91,7 @@ flowchart LR
 | cppzmq 与 libzmq | cppzmq 封装 libzmq，后者管理传输队列、连接及 I/O 线程 | 管理可恢复连接的重连；传输队列位于 IBCS 固定队列之外。重连不保证补交旧任务或恢复算法 |
 | TCP 与 PCIe 虚拟网卡 | TCP 提供连接内有序字节流及传输重传，驱动管理网卡与设备恢复 | TCP 确认无法证明远端应用消费。设备复位后的恢复能力需结合驱动实测 |
 
-**实例隔离。** 进程内共用一个 libzmq context：首次 `ibcsOpenChannel` 时线程安全地惰性创建（如 `std::call_once`），各句柄独立拥有 socket，收发期间不持全局管理锁。`ibcsCloseChannel` 只关闭并销毁本句柄的 socket，任何路径都不调用 `zmq_ctx_term`；context、libzmq I/O 线程和独立 reaper 线程随进程存续，由进程退出回收。context 创建失败按接口 §4 映射为 `NOMEM` 或 `IO`，输出槽保持为空，无部分资源遗留。一个通道关闭或重建不得终止共享 context。禁止业务回调在底层 I/O 线程执行。
+**实例隔离。** 进程内共用一个 libzmq context：首次 `ibcsOpen` 时线程安全地惰性创建（如 `std::call_once`），各句柄独立拥有 socket，收发期间不持全局管理锁。`ibcsClose` 只关闭并销毁本句柄的 socket，任何路径都不调用 `zmq_ctx_term`；context、libzmq I/O 线程和独立 reaper 线程随进程存续，由进程退出回收。context 创建失败按接口 §4 映射为 `NOMEM` 或 `IO`，输出槽保持为空，无部分资源遗留。一个通道关闭或重建不得终止共享 context。禁止业务回调在底层 I/O 线程执行。
 
 **消息边界。** 一次操作提交一条单帧二进制消息。IBCS 不添加算法 ID、工件号或序列化格式。专用端点标识交互类型，共用 JOB 时由应用编码操作类别、模板版本、任务标识与数据。跨板字段不包含本机指针，不依赖 C 结构体填充、枚举宽度或本机字节序。建议业务层采用定宽字段、显式长度与统一字节序。协议版本、字段分配和模型数据格式属于业务的后续工作。
 
@@ -129,6 +138,12 @@ R-29 仅约束应用可见载荷。TCP 字节流的消息分帧和 REQ/REP 信�
 - **缓存边界**采用双端约定的应用最大单帧值 M 和有限收发高水位。所有 socket 在 bind/connect 前设置 `ZMQ_MAXMSGSIZE = M`（固定版本默认握手要求 38 ≤ M ≤ INT32_MAX）。发送前检查长度，超 M 返回 `LIMIT`。入站帧超过 M 时由 libzmq 丢弃并断开连接，不交付调用方，在无后续消息的独立用例中应用观察到 `TIMEOUT` 或 `IO`，不能指望收到业务错误回复。接收完整单帧后再与调用方容量比较，`TOO_SMALL` 仅指整帧 ≤M 但超过调用方容量。高水位在当前实现中取 1 至 INT32_MAX − 1，按完整消息计，不能限制未完成多帧的累计大小。详见接口 §6。实际内存还包含 TCP 缓冲、分配器、在途副本等。实测进程峰值和恢复时间后才能承诺上限。
 - **控制保护**采用独立处理路径，发送不能无限阻塞推理线程。接收停顿后是否替换尚未发送的观测由 R-18 决定。按 §3.1 裁剪库内机制，保留 libzmq 的 I/O 线程。
 - **Stream 固定队列**每通道在打开时按 R-33 校验策略与深度。丢旧入新队列为 N 个 `zmq::message_t` 槽位的循环缓冲，容量上限由实现常量限制（当前 1024 槽位）；满队列覆盖为 O(1) 所有权移动，不复制 payload。工作线程只在该模式创建，独占 socket；应用线程通过互斥/条件变量入队或出队。队列消息内存按实际消息分配，N 条大消息最坏占用接近 N×M 加上传输层队列；关闭时丢弃仍在本地队列中的消息，不保证排空。
+
+### 4.1　所有权移交与资源估算
+
+打开方设置 socket 选项并完成 bind/connect，然后启动工作线程。运行期间只有该线程读写 socket，句柄拥有者通过本端环收发。关闭方先通知停止并等待线程退出，之后才能设置 LINGER 和关闭 socket。开通失败在发布句柄之前回滚。默认通道不经过这次移交。
+
+按每个启用端分别估算。N 个描述符在打开时分配，保留载荷按实际长度计，另计正在构造或交付的消息、线程栈、libzmq 队列与 TCP 缓冲。以开发值 M=4 MiB 为例，N=3 时仅三个满长载荷即可占 12 MiB，N=1024 时可达 4 GiB。1024 只限制槽位个数。实际部署应从可用内存、峰值载荷及同时启用的通道数反推深度。
 
 ## 5　恢复和已知限制
 

@@ -86,8 +86,9 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
     Event contextEvent = makeScenarioEvent(profile, 0U, 0U);
     contextEvent.data.clear();
     IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_STATUS_E openStatus =
-        ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, jobEndpoint.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, jobEndpoint.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
     if ((openStatus != IBCS_OK) || (channel == nullptr))
@@ -109,7 +110,7 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
         profile.outputBytes;
     const std::uint32_t replyCap = static_cast<std::uint32_t>(expectedReplyLen);
     Bytes replyBuffer(replyCap, 0U);
-    std::uint32_t replyLen = 0U;
+    IBCS_OUTPUT_T replyView = {replyBuffer.data(), replyCap, 0U};
     IBCS_STATUS_E callStatus = IBCS_INVALID;
     Bytes replyFrame;
     Event replyEvent{};
@@ -122,14 +123,15 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
     }
     else
     {
-        callStatus = ibcsCallChannel(
-            channel, requestFrame.data(),
-            static_cast<std::uint32_t>(requestFrame.size()), replyBuffer.data(),
-            replyCap, &replyLen, IBCS_SCENARIO_IO_TIMEOUT_MS);
-        if ((callStatus == IBCS_OK) && (replyLen <= replyCap))
+        const IBCS_INPUT_T requestView = {
+            requestFrame.data(),
+            static_cast<std::uint32_t>(requestFrame.size())};
+        callStatus = ibcsCall(channel, &requestView, &replyView,
+                              IBCS_SCENARIO_IO_TIMEOUT_MS);
+        if ((callStatus == IBCS_OK) && (replyView.len <= replyCap))
         {
             replyFrame.assign(replyBuffer.begin(),
-                              replyBuffer.begin() + replyLen);
+                              replyBuffer.begin() + replyView.len);
             replyDecoded = decode(replyFrame, replyEvent);
         }
     }
@@ -156,11 +158,11 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
         std::cerr << "[scenario_host] call failed status=" << callStatus
                   << "\n";
     }
-    if (replyLen != expectedReplyLen)
+    if (replyView.len != expectedReplyLen)
     {
         ok = false;
-        std::cerr << "[scenario_host] reply length mismatch got=" << replyLen
-                  << " expected=" << expectedReplyLen << "\n";
+        std::cerr << "[scenario_host] reply length mismatch got="
+                  << replyView.len << " expected=" << expectedReplyLen << "\n";
     }
     if (!replyDecoded)
     {
@@ -173,7 +175,7 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
         std::cerr << "[scenario_host] reply event fields mismatch\n";
     }
 
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (closeStatus != IBCS_OK)
@@ -185,7 +187,7 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
     if (ok)
     {
         std::cout << "[scenario_host] loop ok request_len="
-                  << requestFrame.size() << " reply_len=" << replyLen
+                  << requestFrame.size() << " reply_len=" << replyView.len
                   << " payload_hex=" << bytesToHex(profile.payload) << "\n";
     }
     log.close();

@@ -1,5 +1,7 @@
 # ADR-0003　固定首版公开通信函数与跨板技术栈
 
+> B08 更新　[ADR-0007](0007-api-v2.md) 已替代下文旧版公开名称、签名和打开入口约定。其余决策保留。
+
 2026-12-22 · 已确认 · [U07，IN-29、IN-30](../requirements/01-input.md) · [R-23、R-24](../requirements/02-spec.md)
 
 应用只通过 `ibcsOpenChannel()`、`ibcsCloseChannel()`、`ibcsCallChannel()`、`ibcsSendMessage()`、`ibcsRecvMessage()` 完成首版通信。两端实现采用 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`，经 PCIe 虚拟网卡点对点互通。所有业务路径遵守同一约束。

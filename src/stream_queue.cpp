@@ -103,7 +103,7 @@ bool IBCS_MESSAGE_RING_T::empty() const noexcept
 /*
  * Function Name:    push
  * Input:            message - message ownership to move into the ring.
- * Output:           message - left empty after a successful move.
+ * Output:           message - receives the evicted slot, else empty.
  * Returns:          True when an oldest message was dropped.
  * Description:      Move the new message into the next tail slot, or
  *                   replace the oldest slot in place when full and
@@ -120,12 +120,12 @@ bool IBCS_MESSAGE_RING_T::push(zmq::message_t &message) noexcept
     if (count == capacityValue)
     {
         /* The oldest slot is reused for the newest message. */
-        slots[headIndex] = std::move(message);
+        slots[headIndex].swap(message);
         headIndex = (headIndex + IBCS_STREAM_SLOT_INDEX_ONE) % capacityValue;
         return true;
     }
     const std::uint32_t tailIndex = (headIndex + count) % capacityValue;
-    slots[tailIndex] = std::move(message);
+    slots[tailIndex].swap(message);
     ++count;
     return false;
 }
@@ -161,6 +161,9 @@ void IBCS_MESSAGE_RING_T::popHead() noexcept
     {
         return;
     }
+    /* A reused pop output may have swapped its old buffer into the slot. */
+    zmq::message_t discarded;
+    slots[headIndex].swap(discarded);
     headIndex = (headIndex + IBCS_STREAM_SLOT_INDEX_ONE) % capacity();
     --count;
 }
@@ -178,7 +181,7 @@ bool IBCS_MESSAGE_RING_T::pop(zmq::message_t &out) noexcept
     {
         return false;
     }
-    out = std::move(slots[headIndex]);
+    out.swap(slots[headIndex]);
     popHead();
     return true;
 }
@@ -191,11 +194,12 @@ bool IBCS_MESSAGE_RING_T::pop(zmq::message_t &out) noexcept
  * Output:           none
  * Returns:          none
  * Description:      Initialize an inactive queue owner before its worker
- *                   thread starts.
+ *                   thread starts. Slot allocation may throw and must
+ *                   reach the exception handler in open().
  */
-IBCS_STREAM_QUEUE_T::IBCS_STREAM_QUEUE_T(
-    IBCS_ROLE_E roleValue, std::uint32_t depth,
-    std::unique_ptr<zmq::socket_t> socket) noexcept
+IBCS_STREAM_QUEUE_T::IBCS_STREAM_QUEUE_T(IBCS_ROLE_E roleValue,
+                                         std::uint32_t depth,
+                                         std::unique_ptr<zmq::socket_t> socket)
     : role(roleValue),
       ring(depth),
       pSocket(std::move(socket)),
@@ -500,7 +504,7 @@ IBCS_STATUS_E IBCS_STREAM_QUEUE_T::pollEvents(std::int16_t events) noexcept
  *                   outside the mutex after EAGAIN. On success libzmq
  *                   has taken the message buffer and reset the slot.
  */
-void IBCS_STREAM_QUEUE_T::workerLoopTx() noexcept
+void IBCS_STREAM_QUEUE_T::workerLoopTx()
 {
     for (;;)
     {
@@ -582,7 +586,7 @@ void IBCS_STREAM_QUEUE_T::workerLoopTx() noexcept
  *                   oldest when full, and wakes application waiters.
  *                   Multipart input records PROTOCOL and ends the worker.
  */
-void IBCS_STREAM_QUEUE_T::workerLoopRx() noexcept
+void IBCS_STREAM_QUEUE_T::workerLoopRx()
 {
     for (;;)
     {

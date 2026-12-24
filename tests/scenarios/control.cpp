@@ -1025,9 +1025,10 @@ IBCS_STATUS_E sendControlReply(IBCS_CHANNEL_T *channel,
                                         reply.run, source, payload);
     replyEvent.instance = IBCS_CONTROL_INSTANCE;
     const Bytes frame = encode(replyEvent);
-    const IBCS_STATUS_E sendStatus = ibcsSendMessage(
-        channel, frame.data(), static_cast<std::uint32_t>(frame.size()),
-        IBCS_CONTROL_IO_TIMEOUT_MS);
+    const IBCS_INPUT_T inputView = {frame.data(),
+                                    static_cast<std::uint32_t>(frame.size())};
+    const IBCS_STATUS_E sendStatus =
+        ibcsSend(channel, &inputView, IBCS_CONTROL_IO_TIMEOUT_MS);
     log.write("reply", requestEvent.seq, replyEvent, frame.size(),
               static_cast<std::int64_t>(sendStatus), frame, payload);
     return sendStatus;
@@ -1662,11 +1663,12 @@ bool runHostStep(IBCS_CHANNEL_T *channel, const IBCS_CONTROL_STEP_T &step,
     }
     Bytes replyBuffer(
         static_cast<std::size_t>(IBCS_CONTROL_MAX_REPLY_FRAME_BYTES), 0U);
-    std::uint32_t replyLen = 0U;
-    const IBCS_STATUS_E callStatus = ibcsCallChannel(
-        channel, requestFrame.data(),
-        static_cast<std::uint32_t>(requestFrame.size()), replyBuffer.data(),
-        IBCS_CONTROL_MAX_REPLY_FRAME_BYTES, &replyLen, step.timeoutMs);
+    IBCS_OUTPUT_T replyView = {replyBuffer.data(),
+                               IBCS_CONTROL_MAX_REPLY_FRAME_BYTES, 0U};
+    const IBCS_INPUT_T requestView = {
+        requestFrame.data(), static_cast<std::uint32_t>(requestFrame.size())};
+    const IBCS_STATUS_E callStatus =
+        ibcsCall(channel, &requestView, &replyView, step.timeoutMs);
     log.write("send", step.seq, requestDecoded, requestFrame.size(),
               static_cast<std::int64_t>(callStatus), requestFrame,
               requestPayload);
@@ -1674,9 +1676,10 @@ bool runHostStep(IBCS_CHANNEL_T *channel, const IBCS_CONTROL_STEP_T &step,
     Event replyEvent{};
     bool replyDecoded = false;
     if ((IBCS_OK == callStatus) &&
-        (replyLen <= IBCS_CONTROL_MAX_REPLY_FRAME_BYTES))
+        (replyView.len <= IBCS_CONTROL_MAX_REPLY_FRAME_BYTES))
     {
-        replyFrame.assign(replyBuffer.begin(), replyBuffer.begin() + replyLen);
+        replyFrame.assign(replyBuffer.begin(),
+                          replyBuffer.begin() + replyView.len);
         replyDecoded = decode(replyFrame, replyEvent);
     }
     if (replyDecoded)
@@ -1857,8 +1860,9 @@ int runControlS03Host(const std::string &profilePath,
     Event contextEvent =
         makeControlEvent(0U, 0U, 0U, 0U, 0U, profile.source, Bytes());
     IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_STATUS_E openStatus =
-        ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, jobEndpoint.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, jobEndpoint.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
     if ((IBCS_OK != openStatus) || (nullptr == channel))
@@ -1871,7 +1875,7 @@ int runControlS03Host(const std::string &profilePath,
     bool ok = true;
     executeHostSteps(channel, controlSteps(), profilePath, profile, log, host,
                      false, ok);
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (IBCS_OK != closeStatus)
@@ -1928,8 +1932,10 @@ int runControlS06Host(const std::string &profilePath,
         Event contextEvent =
             makeControlEvent(0U, 0U, 0U, phase, 0U, profile.source, Bytes());
         IBCS_CHANNEL_T *channel = nullptr;
-        const IBCS_STATUS_E openStatus = ibcsOpenChannel(
-            &channel, IBCS_RPC_CLIENT, endpoints[index].c_str());
+        const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT,
+                                       endpoints[index].c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
         log.write("open", phase, contextEvent, 0U,
                   static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
         if ((IBCS_OK != openStatus) || (nullptr == channel))
@@ -1942,7 +1948,7 @@ int runControlS06Host(const std::string &profilePath,
         IBCS_CONTROL_HOST_STATE_T host = initHostState();
         executeHostSteps(channel, *phases[index], profilePath, profile, log,
                          host, true, ok);
-        const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+        const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
         log.write("close", phase, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
         if (IBCS_OK != closeStatus)
@@ -1999,8 +2005,9 @@ int runControlS03Card(const std::string &profilePath,
     Event contextEvent =
         makeControlEvent(0U, 0U, 0U, 0U, 0U, profile.source, Bytes());
     IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_STATUS_E openStatus =
-        ibcsOpenChannel(&channel, IBCS_RPC_SERVER, jobEndpoint.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, jobEndpoint.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
     if ((IBCS_OK != openStatus) || (nullptr == channel))
@@ -2015,7 +2022,7 @@ int runControlS03Card(const std::string &profilePath,
               Bytes());
     if (!readyWritten)
     {
-        const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+        const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
         log.write("close", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
         std::cerr << "[scenario_card] cannot write ready marker\n";
@@ -2040,18 +2047,18 @@ int runControlS03Card(const std::string &profilePath,
     {
         Bytes recvBuffer(
             static_cast<std::size_t>(IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES), 0U);
-        std::uint32_t actualLen = 0U;
-        const IBCS_STATUS_E recvStatus = ibcsRecvMessage(
-            channel, recvBuffer.data(), IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES,
-            &actualLen, IBCS_CONTROL_IO_TIMEOUT_MS);
+        IBCS_OUTPUT_T outputView = {recvBuffer.data(),
+                                    IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES, 0U};
+        const IBCS_STATUS_E recvStatus =
+            ibcsRecv(channel, &outputView, IBCS_CONTROL_IO_TIMEOUT_MS);
         Bytes requestFrame;
         Event requestEvent{};
         bool requestDecoded = false;
         if ((IBCS_OK == recvStatus) &&
-            (actualLen <= IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES))
+            (outputView.len <= IBCS_CONTROL_MAX_REQUEST_FRAME_BYTES))
         {
             requestFrame.assign(recvBuffer.begin(),
-                                recvBuffer.begin() + actualLen);
+                                recvBuffer.begin() + outputView.len);
             requestDecoded = decode(requestFrame, requestEvent);
         }
         if (requestDecoded)
@@ -2144,7 +2151,7 @@ int runControlS03Card(const std::string &profilePath,
             }
         }
     }
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (IBCS_OK != closeStatus)

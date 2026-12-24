@@ -75,7 +75,7 @@ public:
     /*
      * Function Name:    push
      * Input:            message - message ownership moved into the ring.
-     * Output:           message - left empty after the move.
+     * Output:           message - receives the evicted slot, else empty.
      * Returns:          True when the oldest message was dropped.
      * Description:      Move a message into the newest slot; when full,
      *                   replace the oldest slot and advance the head.
@@ -213,8 +213,7 @@ private:
      * Description:      Build the queue state before the worker starts.
      */
     IBCS_STREAM_QUEUE_T(IBCS_ROLE_E roleValue, std::uint32_t depth,
-                        std::unique_ptr<zmq::socket_t> socket)
-    noexcept;
+                        std::unique_ptr<zmq::socket_t> socket);
 
     /*
      * Function Name:    runWorker
@@ -234,7 +233,7 @@ private:
      * Description:      Drain the ring head to the PUSH socket without
      *                   holding the socket lock across poll waits.
      */
-    void workerLoopTx() noexcept;
+    void workerLoopTx();
 
     /*
      * Function Name:    workerLoopRx
@@ -244,7 +243,7 @@ private:
      * Description:      Continuously pull single frames from the PULL
      *                   socket into the ring, dropping the oldest.
      */
-    void workerLoopRx() noexcept;
+    void workerLoopRx();
 
     /*
      * Function Name:    pollEvents

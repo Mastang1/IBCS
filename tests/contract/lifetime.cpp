@@ -90,7 +90,7 @@ std::string allocateLoopbackEndpoint()
  *                   channel - empty slot receiving the handle on success.
  * Output:           uri - endpoint text selected by the helper;
  *                   channel - new handle only when the open succeeds.
- * Returns:          Result of the last ibcsOpenChannel attempt.
+ * Returns:          Result of the last ibcsOpen attempt.
  * Description:      Allocate fresh loopback ports and retry only on
  *                   IBCS_IO, covering bind races with a bounded count.
  */
@@ -107,7 +107,9 @@ IBCS_STATUS_E openFresh(IBCS_ROLE_E role, IBCS_CHANNEL_T *&channel,
             status = IBCS_IO;
             continue;
         }
-        status = ibcsOpenChannel(&channel, role, uri.c_str());
+        const IBCS_CONFIG_T options = {role, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        status = ibcsOpen(&channel, &options);
         if ((IBCS_OK == status) || (IBCS_IO != status))
         {
             return status;
@@ -121,7 +123,7 @@ IBCS_STATUS_E openFresh(IBCS_ROLE_E role, IBCS_CHANNEL_T *&channel,
  * Input:            uri - endpoint text released by a previous close;
  *                   channel - empty slot receiving the handle on success.
  * Output:           channel - new handle only when the open succeeds.
- * Returns:          Result of the last ibcsOpenChannel attempt.
+ * Returns:          Result of the last ibcsOpen attempt.
  * Description:      Reopen a bind role on a recently closed endpoint with
  *                   a bounded wait for the previous listener release.
  */
@@ -131,7 +133,9 @@ IBCS_STATUS_E openReleasedBind(const std::string &uri, IBCS_CHANNEL_T *&channel)
     for (std::uint32_t attempt = 0U; attempt < IBCS_TEST_RELEASE_ATTEMPTS;
          ++attempt)
     {
-        status = ibcsOpenChannel(&channel, IBCS_RPC_SERVER, uri.c_str());
+        const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        status = ibcsOpen(&channel, &options);
         if (IBCS_IO != status)
         {
             return status;
@@ -155,7 +159,7 @@ TEST(Lifetime, OpenCloseAllRoles)
         ASSERT_EQ(openFresh(role, channel, uri), IBCS_OK);
         ASSERT_NE(channel, nullptr);
 
-        EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
     }
 }
@@ -169,10 +173,11 @@ TEST(Lifetime, Occupied)
     ASSERT_NE(channel, nullptr);
     IBCS_CHANNEL_T *original = channel;
 
-    EXPECT_EQ(ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, uri.c_str()),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options), IBCS_INVALID);
     EXPECT_EQ(channel, original);
-    EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
     EXPECT_EQ(channel, nullptr);
 }
 
@@ -182,9 +187,10 @@ TEST(Lifetime, NullOuter)
     const std::string uri = allocateLoopbackEndpoint();
     ASSERT_FALSE(uri.empty());
 
-    EXPECT_EQ(ibcsOpenChannel(nullptr, IBCS_RPC_CLIENT, uri.c_str()),
-              IBCS_INVALID);
-    EXPECT_EQ(ibcsCloseChannel(nullptr), IBCS_INVALID);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(nullptr, &options), IBCS_INVALID);
+    EXPECT_EQ(ibcsClose(nullptr), IBCS_INVALID);
 }
 
 /* Closing an empty slot returns OK and can be repeated. */
@@ -192,9 +198,9 @@ TEST(Lifetime, EmptySlot)
 {
     IBCS_CHANNEL_T *channel = nullptr;
 
-    EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
     EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
     EXPECT_EQ(channel, nullptr);
 }
 
@@ -208,30 +214,38 @@ TEST(Lifetime, InvalidArguments)
     const IBCS_ROLE_E invalidHigh = static_cast<IBCS_ROLE_E>(5);
     const IBCS_ROLE_E invalidNegative = static_cast<IBCS_ROLE_E>(-1);
 
-    EXPECT_EQ(ibcsOpenChannel(&channel, invalidZero, uri.c_str()),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options = {invalidZero, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannel(&channel, invalidHigh, uri.c_str()),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options2 = {invalidHigh, uri.c_str(),
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options2), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannel(&channel, invalidNegative, uri.c_str()),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options3 = {invalidNegative, uri.c_str(),
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options3), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
 
-    EXPECT_EQ(ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, nullptr),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options4 = {IBCS_RPC_CLIENT, nullptr,
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options4), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, ""), IBCS_INVALID);
+    const IBCS_CONFIG_T options5 = {IBCS_RPC_CLIENT, "",
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options5), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "udp://127.0.0.1:1"),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options6 = {IBCS_RPC_CLIENT, "udp://127.0.0.1:1",
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options6), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "TCP://127.0.0.1:1"),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options7 = {IBCS_RPC_CLIENT, "TCP://127.0.0.1:1",
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options7), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(
-        ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, "tcp://127.0.0.1:1/extra"),
-        IBCS_INVALID);
+    const IBCS_CONFIG_T options8 = {IBCS_RPC_CLIENT, "tcp://127.0.0.1:1/extra",
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&channel, &options8), IBCS_INVALID);
     EXPECT_EQ(channel, nullptr);
 }
 
@@ -244,29 +258,32 @@ TEST(Lifetime, BindConflict)
     ASSERT_NE(server, nullptr);
 
     IBCS_CHANNEL_T *duplicate = nullptr;
-    EXPECT_EQ(ibcsOpenChannel(&duplicate, IBCS_RPC_SERVER, uri.c_str()),
-              IBCS_IO);
+    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&duplicate, &options), IBCS_IO);
     EXPECT_EQ(duplicate, nullptr);
 
     /* A repeated conflict confirms the original socket still holds the port. */
     IBCS_CHANNEL_T *secondDuplicate = nullptr;
-    EXPECT_EQ(ibcsOpenChannel(&secondDuplicate, IBCS_RPC_SERVER, uri.c_str()),
-              IBCS_IO);
+    const IBCS_CONFIG_T options2 = {IBCS_RPC_SERVER, uri.c_str(),
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&secondDuplicate, &options2), IBCS_IO);
     EXPECT_EQ(secondDuplicate, nullptr);
 
     /* The occupied slot check also keeps the original handle unchanged. */
     IBCS_CHANNEL_T *original = server;
-    EXPECT_EQ(ibcsOpenChannel(&server, IBCS_RPC_SERVER, uri.c_str()),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options3 = {IBCS_RPC_SERVER, uri.c_str(),
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    EXPECT_EQ(ibcsOpen(&server, &options3), IBCS_INVALID);
     EXPECT_EQ(server, original);
 
     /* The original channel stayed healthy until it was explicitly closed. */
-    EXPECT_EQ(ibcsCloseChannel(&server), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&server), IBCS_OK);
     EXPECT_EQ(server, nullptr);
 
     /* The failed duplicate left no claim; the endpoint rebinds after close. */
     EXPECT_EQ(openReleasedBind(uri, server), IBCS_OK);
     ASSERT_NE(server, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&server), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&server), IBCS_OK);
     EXPECT_EQ(server, nullptr);
 }

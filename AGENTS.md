@@ -4,13 +4,13 @@
 
 ## 当前阶段 · 实现与验证（2026-12-24）
 
-**方案 A 已确认；六份设计文档（01–06）于 2026-12-23 获批（`status: approved`），2026-12-24 按用户 B07 指示并入 Stream 固定深度丢旧入新队列策略。** 旧 IBCS 实施计划 v1.0 已按用户指示删除，新的 [IBCS Stream 队列增强实施计划 v1.0](docs/superpowers/plans/2026-12-24-ibcs-stream-queue.md)（T101–T108）已执行。B07（U13/IN-48 至 IN-50/R-31 至 R-33/V-24 至 V-26/ADR-0006）已实现：公开配置入口 `ibcsOpenChannelWithConfig` 与 `IBCS_CHANNEL_CONFIG_T`/`IBCS_QUEUE_POLICY_E`（六导出符号）、M8 固定槽位消息环 `src/stream_queue.{hpp,cpp}`、丢旧入新 Stream 每通道工作线程、默认模式/RPC 保持原行为、契约/集成/性能测试。默认树主机测试 29/29 通过（`T103`/`T105`/`T106`/`T107` 新增，特殊树仍仅 `T013`/`T023`），`./scripts/verify.sh` 与 `--self-test` 通过；T001–T025 主机实现与证据历史保留在 [STATUS.md](docs/superpowers/handoffs/STATUS.md)。仅 V-15、V-16 文档核对通过；真实双板、产品场景门禁与 V-24 至 V-26 的双板验证尚未执行，V-24 至 V-26 仅有主机预验证。见 [D01 设计文档地图](docs/superpowers/README.md) 与 [B07 文档核对](docs/requirements/review-B07.md)。
+**当前为 B08 API V2（U14 方案 B）。** [ADR-0007](docs/adr/0007-api-v2.md) 和[接口设计](docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md) 固定 `ibcsOpen`、`ibcsClose`、`ibcsCall`、`ibcsSend`、`ibcsRecv`。仅这五个名称按 U14 使用短动词。配置与输入输出描述符必填。库文件 `libibcs_v2.so`，旧调用方须迁移重编。B07 队列、四角色与 S01 至 S09 通信语义不变。见[实施计划](docs/superpowers/plans/2026-12-24-ibcs-api-v2.md)与[验证状态](docs/superpowers/handoffs/STATUS.md)。主机结果不替代双板门禁。
 
 **P0（R-01 至 R-03）** 先满足功能，杜绝过度设计，公开 API 尽量精简。增加接口、线程或配置前，先说明删掉它会导致哪项已确认业务无法完成，或哪个具体错误无法避免。
 
 - **已确认**　主控与 TPU 卡均为 A53 + Linux，通过 PCIe 虚拟网卡点对点通信。传感器和视觉推理在卡端。IBCS 封装 ZeroMQ，算法含义由上层定义。每端一个应用进程，多个业务线程按需开关跨板通道，应用自行分发结果。
 - **首版必须覆盖**　单次视觉推理、持续视觉结果回传、算法启停与状态查询、主控提交二进制输入并取得推理结果（R-07 至 R-12）。
-- **方案 A**　R-16、R-17、R-23、R-24、R-26、R-27 固定五个公开通信函数 C ABI、C++ 与 cppzmq → libzmq → TCP、四角色、两种模式、句柄独占与无通用运行时 QoS 配置；B07/R-33 仅新增打开时 Stream 队列策略配置入口。七项裁剪见[架构 §3.1](docs/superpowers/specs/2026-12-22-ibcs-02-architecture-design.md)。R-25 要求四场景实测全部通过，V-19 尚未执行。
+- **方案 A**　R-16、R-17、R-23、R-24、R-26、R-27 固定五个公开通信函数 C ABI、C++ 与 cppzmq → libzmq → TCP、四角色、两种模式、句柄独占与无通用运行时 QoS 配置；B08 通过 ibcsOpen 统一选择 B07/R-33 队列策略。七项裁剪见[架构 §3.1](docs/superpowers/specs/2026-12-22-ibcs-02-architecture-design.md)。R-25 要求四场景实测全部通过，V-19 尚未执行。
 - **B07 Stream 队列**　[ADR-0006](docs/adr/0006-stream-queue-policy.md)：方案 B 本地固定深度队列，满时丢旧入新；TX/RX 各自独立，只保证已到达本地 IBCS 队列的最近 N 条，不撤回传输链路数据；消息所有权移动 O(1)，仅 Stream 角色可选且默认/RPC 行为不变。
 - **第二轮**　[ADR-0005](docs/adr/0005-observation-and-recovery.md) 记录 R-13 至 R-15、R-18、R-19 的决定。允许模拟算法，双板真实链路、流程与数据量级须匹配。R-28 统一预处理配置，R-29 首版不加私有消息头。
 - **待核对**　定位采集条件、实际载荷及内存与时间预算。见[固定版本引用](docs/requirements/references-B05.md)。
@@ -24,7 +24,7 @@
 ## 需求交接
 
 - 需求基线入口：[docs/requirements/README.md](docs/requirements/README.md)。原话只追加，编号稳定；变更沿 U ↔ IN ↔ R ↔ V 核对影响后按流程重建矩阵。
-- 六份设计文档已获用户批准（`status: approved`，2026-12-23；2026-12-24 并入 B07）；[IBCS Stream 队列增强实施计划 v1.0](docs/superpowers/plans/2026-12-24-ibcs-stream-queue.md)（T101–T108）已执行完毕，旧计划已删除；每项只做获批任务范围，真实双板验证待后续计划。
+- 六份设计文档已获用户批准（`status: approved`，2026-12-23；2026-12-24 并入 B07、B08）；[IBCS Stream 队列增强实施计划 v1.0](docs/superpowers/plans/2026-12-24-ibcs-stream-queue.md)（T101–T108）已执行完毕，旧计划已删除；每项只做获批任务范围，真实双板验证待后续计划。
 - R-30 为定位取帧建议。不得把示例宏值和产品预算混同。
 
 ## 需求参考必读
@@ -46,7 +46,7 @@
 | 需求、架构、接口、场景与详细设计 | [D01 设计文档地图](docs/superpowers/README.md) |
 | D01 设计评审问题单（首轮已关闭） | [reviews/2026-12-22-d01-design-review.md](docs/superpowers/reviews/2026-12-22-d01-design-review.md) |
 | 06 详细设计评审（21 项全部关闭） | [详细评审问题单](docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md) |
-| 实施计划（已批准，T001–T036） | [plans/README.md](docs/superpowers/plans/README.md) |
+| B07 实施计划（T101–T108 已执行） | [plans/README.md](docs/superpowers/plans/README.md) |
 
 ## 常见任务
 

@@ -104,41 +104,35 @@
 #define IBCS_CONSUMER_S04_EXPECT_TOO_SMALL (4U)
 #define IBCS_CONSUMER_S04_EXPECT_LIMIT (5U)
 
-/* Exact function pointer types bound to the six public entries. */
-typedef IBCS_STATUS_E (*IBCS_CONSUMER_OPEN_FN_T)(IBCS_CHANNEL_T **, IBCS_ROLE_E,
-                                                 const char *);
-typedef IBCS_STATUS_E (*IBCS_CONSUMER_OPEN_CONFIG_FN_T)(
-    IBCS_CHANNEL_T **, IBCS_ROLE_E, const char *,
-    const IBCS_CHANNEL_CONFIG_T *);
+/* Exact function pointer types bound to the five public entries. */
+typedef IBCS_STATUS_E (*IBCS_CONSUMER_OPEN_FN_T)(IBCS_CHANNEL_T **,
+                                                 const IBCS_CONFIG_T *);
 typedef IBCS_STATUS_E (*IBCS_CONSUMER_CLOSE_FN_T)(IBCS_CHANNEL_T **);
-typedef IBCS_STATUS_E (*IBCS_CONSUMER_CALL_FN_T)(IBCS_CHANNEL_T *, const void *,
-                                                 uint32_t, void *, uint32_t,
-                                                 uint32_t *, uint32_t);
-typedef IBCS_STATUS_E (*IBCS_CONSUMER_SEND_FN_T)(IBCS_CHANNEL_T *, const void *,
-                                                 uint32_t, uint32_t);
-typedef IBCS_STATUS_E (*IBCS_CONSUMER_RECV_FN_T)(IBCS_CHANNEL_T *, void *,
-                                                 uint32_t, uint32_t *,
+typedef IBCS_STATUS_E (*IBCS_CONSUMER_CALL_FN_T)(IBCS_CHANNEL_T *,
+                                                 const IBCS_INPUT_T *,
+                                                 IBCS_OUTPUT_T *, uint32_t);
+typedef IBCS_STATUS_E (*IBCS_CONSUMER_SEND_FN_T)(IBCS_CHANNEL_T *,
+                                                 const IBCS_INPUT_T *,
                                                  uint32_t);
+typedef IBCS_STATUS_E (*IBCS_CONSUMER_RECV_FN_T)(IBCS_CHANNEL_T *,
+                                                 IBCS_OUTPUT_T *, uint32_t);
 
 /* Exact 03 section 1 function signatures checked in C11. */
-_Static_assert(_Generic(&ibcsOpenChannel, IBCS_CONSUMER_OPEN_FN_T : 1,
+_Static_assert(_Generic(&ibcsOpen, IBCS_CONSUMER_OPEN_FN_T : 1, default : 0) ==
+                   1,
+               "ibcsOpen signature mismatch");
+_Static_assert(_Generic(&ibcsClose, IBCS_CONSUMER_CLOSE_FN_T : 1,
                         default : 0) == 1,
-               "ibcsOpenChannel signature mismatch");
-_Static_assert(_Generic(&ibcsOpenChannelWithConfig,
-                        IBCS_CONSUMER_OPEN_CONFIG_FN_T : 1, default : 0) == 1,
-               "ibcsOpenChannelWithConfig signature mismatch");
-_Static_assert(_Generic(&ibcsCloseChannel, IBCS_CONSUMER_CLOSE_FN_T : 1,
-                        default : 0) == 1,
-               "ibcsCloseChannel signature mismatch");
-_Static_assert(_Generic(&ibcsCallChannel, IBCS_CONSUMER_CALL_FN_T : 1,
-                        default : 0) == 1,
-               "ibcsCallChannel signature mismatch");
-_Static_assert(_Generic(&ibcsSendMessage, IBCS_CONSUMER_SEND_FN_T : 1,
-                        default : 0) == 1,
-               "ibcsSendMessage signature mismatch");
-_Static_assert(_Generic(&ibcsRecvMessage, IBCS_CONSUMER_RECV_FN_T : 1,
-                        default : 0) == 1,
-               "ibcsRecvMessage signature mismatch");
+               "ibcsClose signature mismatch");
+_Static_assert(_Generic(&ibcsCall, IBCS_CONSUMER_CALL_FN_T : 1, default : 0) ==
+                   1,
+               "ibcsCall signature mismatch");
+_Static_assert(_Generic(&ibcsSend, IBCS_CONSUMER_SEND_FN_T : 1, default : 0) ==
+                   1,
+               "ibcsSend signature mismatch");
+_Static_assert(_Generic(&ibcsRecv, IBCS_CONSUMER_RECV_FN_T : 1, default : 0) ==
+                   1,
+               "ibcsRecv signature mismatch");
 
 /* Role and status values from interface design section 1. */
 _Static_assert(IBCS_RPC_CLIENT == 1, "IBCS_RPC_CLIENT value");
@@ -787,7 +781,7 @@ static uint32_t consumerReadSource(const char *path, uint64_t *source)
  * Input:            ops - call counters; channel - output slot;
  *                   role - channel role; endpoint - endpoint text.
  * Output:           channel - new handle on success.
- * Returns:          IBCS status from ibcsOpenChannel.
+ * Returns:          IBCS status from ibcsOpen.
  * Description:      Count and open one public channel handle.
  */
 static IBCS_STATUS_E consumerOpen(IBCS_CONSUMER_OPS_T *ops,
@@ -795,21 +789,23 @@ static IBCS_STATUS_E consumerOpen(IBCS_CONSUMER_OPS_T *ops,
                                   const char *endpoint)
 {
     ops->opens += 1U;
-    return ibcsOpenChannel(channel, role, endpoint);
+    const IBCS_CONFIG_T options = {role, endpoint, IBCS_QUEUE_POLICY_DEFAULT,
+                                   0U};
+    return ibcsOpen(channel, &options);
 }
 
 /*
  * Function Name:    consumerClose
  * Input:            ops - call counters; channel - handle slot to close.
  * Output:           channel - cleared by the public entry on success.
- * Returns:          IBCS status from ibcsCloseChannel.
+ * Returns:          IBCS status from ibcsClose.
  * Description:      Count and close one public channel handle.
  */
 static IBCS_STATUS_E consumerClose(IBCS_CONSUMER_OPS_T *ops,
                                    IBCS_CHANNEL_T **channel)
 {
     ops->closes += 1U;
-    return ibcsCloseChannel(channel);
+    return ibcsClose(channel);
 }
 
 /*
@@ -819,7 +815,7 @@ static IBCS_STATUS_E consumerClose(IBCS_CONSUMER_OPS_T *ops,
  *                   reply/replyCap - reply buffer; replyLen - length slot;
  *                   timeoutMs - single wait budget.
  * Output:           reply - reply bytes on success; replyLen - its size.
- * Returns:          IBCS status from ibcsCallChannel.
+ * Returns:          IBCS status from ibcsCall.
  * Description:      Count and invoke one public RPC request/reply call.
  */
 static IBCS_STATUS_E consumerCall(IBCS_CONSUMER_OPS_T *ops,
@@ -829,8 +825,12 @@ static IBCS_STATUS_E consumerCall(IBCS_CONSUMER_OPS_T *ops,
                                   uint32_t *replyLen, uint32_t timeoutMs)
 {
     ops->calls += 1U;
-    return ibcsCallChannel(channel, request, (uint32_t)requestLen, reply,
-                           replyCap, replyLen, timeoutMs);
+    const IBCS_INPUT_T requestView = {request, (uint32_t)requestLen};
+    IBCS_OUTPUT_T replyView = {reply, replyCap, 0U};
+    const IBCS_STATUS_E ioStatus =
+        ibcsCall(channel, &requestView, &replyView, timeoutMs);
+    *replyLen = replyView.len;
+    return ioStatus;
 }
 
 /*
@@ -839,7 +839,7 @@ static IBCS_STATUS_E consumerCall(IBCS_CONSUMER_OPS_T *ops,
  *                   buffer/cap - destination; actualLen - length slot;
  *                   timeoutMs - single wait budget.
  * Output:           buffer - received frame bytes on success.
- * Returns:          IBCS status from ibcsRecvMessage.
+ * Returns:          IBCS status from ibcsRecv.
  * Description:      Count and invoke one public message receive.
  */
 static IBCS_STATUS_E consumerRecv(IBCS_CONSUMER_OPS_T *ops,
@@ -848,7 +848,10 @@ static IBCS_STATUS_E consumerRecv(IBCS_CONSUMER_OPS_T *ops,
                                   uint32_t timeoutMs)
 {
     ops->recvs += 1U;
-    return ibcsRecvMessage(channel, buffer, cap, actualLen, timeoutMs);
+    IBCS_OUTPUT_T outputView = {buffer, cap, 0U};
+    const IBCS_STATUS_E ioStatus = ibcsRecv(channel, &outputView, timeoutMs);
+    *actualLen = outputView.len;
+    return ioStatus;
 }
 
 /*
@@ -856,7 +859,7 @@ static IBCS_STATUS_E consumerRecv(IBCS_CONSUMER_OPS_T *ops,
  * Input:            ops - call counters; channel - send channel;
  *                   data/dataLen - frame bytes; timeoutMs - budget.
  * Output:           none.
- * Returns:          IBCS status from ibcsSendMessage.
+ * Returns:          IBCS status from ibcsSend.
  * Description:      Count and invoke one public message send.
  */
 static IBCS_STATUS_E consumerSend(IBCS_CONSUMER_OPS_T *ops,
@@ -864,7 +867,8 @@ static IBCS_STATUS_E consumerSend(IBCS_CONSUMER_OPS_T *ops,
                                   size_t dataLen, uint32_t timeoutMs)
 {
     ops->sends += 1U;
-    return ibcsSendMessage(channel, data, (uint32_t)dataLen, timeoutMs);
+    const IBCS_INPUT_T inputView = {data, (uint32_t)dataLen};
+    return ibcsSend(channel, &inputView, timeoutMs);
 }
 
 /*
@@ -2010,7 +2014,7 @@ static int consumerRunScenarioMode(int argc, char **argv)
  * Output:           report lines or diagnostic text.
  * Returns:          0 on success; a distinct nonzero code on the first
  *                   failed check.
- * Description:      With no arguments bind the six public functions and
+ * Description:      With no arguments bind the five public functions and
  *                   check roles, policies, statuses and deterministic
  *                   call results;
  *                   with arguments run one scenario consumer mode.
@@ -2021,17 +2025,13 @@ int main(int argc, char **argv)
     {
         return consumerRunScenarioMode(argc, argv);
     }
-    IBCS_CONSUMER_OPEN_FN_T const openFn = &ibcsOpenChannel;
-    IBCS_CONSUMER_OPEN_CONFIG_FN_T const openConfigFn =
-        &ibcsOpenChannelWithConfig;
-    IBCS_CONSUMER_CLOSE_FN_T const closeFn = &ibcsCloseChannel;
-    IBCS_CONSUMER_CALL_FN_T const callFn = &ibcsCallChannel;
-    IBCS_CONSUMER_SEND_FN_T const sendFn = &ibcsSendMessage;
-    IBCS_CONSUMER_RECV_FN_T const recvFn = &ibcsRecvMessage;
+    IBCS_CONSUMER_OPEN_FN_T const openFn = &ibcsOpen;
+    IBCS_CONSUMER_CLOSE_FN_T const closeFn = &ibcsClose;
+    IBCS_CONSUMER_CALL_FN_T const callFn = &ibcsCall;
+    IBCS_CONSUMER_SEND_FN_T const sendFn = &ibcsSend;
+    IBCS_CONSUMER_RECV_FN_T const recvFn = &ibcsRecv;
     IBCS_CHANNEL_T *channel = NULL;
     IBCS_STATUS_E status = IBCS_IO;
-    uint32_t replyLength = IBCS_CONSUMER_PRESET_LEN;
-    uint32_t actualLength = IBCS_CONSUMER_PRESET_LEN;
 
     if (0U != consumerCheckRoles())
     {
@@ -2043,32 +2043,38 @@ int main(int argc, char **argv)
     }
 
     /* Invalid role is rejected before any socket operation. */
-    status = openFn(&channel, (IBCS_ROLE_E)0, IBCS_CONSUMER_ENDPOINT);
+    const IBCS_CONFIG_T invalidOptions = {
+        (IBCS_ROLE_E)0, IBCS_CONSUMER_ENDPOINT, IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    status = openFn(&channel, &invalidOptions);
     if ((IBCS_INVALID != status) || (NULL != channel))
     {
         return 3;
     }
 
     /* A connect role opens without a peer and rejects send and recv. */
-    status =
-        openConfigFn(&channel, IBCS_RPC_CLIENT, IBCS_CONSUMER_ENDPOINT, NULL);
+    const IBCS_CONFIG_T clientOptions = {
+        IBCS_RPC_CLIENT, IBCS_CONSUMER_ENDPOINT, IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    status = openFn(&channel, &clientOptions);
     if ((IBCS_OK != status) || (NULL == channel))
     {
         return 4;
     }
-    status = callFn(channel, NULL, 0U, NULL, 0U, &replyLength, 0U);
-    if ((IBCS_TIMEOUT != status) || (0U != replyLength))
+    const IBCS_INPUT_T requestView = {NULL, 0U};
+    IBCS_OUTPUT_T replyView = {NULL, 0U, IBCS_CONSUMER_PRESET_LEN};
+    status = callFn(channel, &requestView, &replyView, 0U);
+    if ((IBCS_TIMEOUT != status) || (0U != replyView.len))
     {
         return 5;
     }
-    status = sendFn(channel, NULL, 0U, 0U);
+    const IBCS_INPUT_T inputView = {NULL, 0U};
+    status = sendFn(channel, &inputView, 0U);
     if (IBCS_STATE != status)
     {
         return 6;
     }
-    actualLength = IBCS_CONSUMER_PRESET_LEN;
-    status = recvFn(channel, NULL, 0U, &actualLength, 0U);
-    if ((IBCS_STATE != status) || (0U != actualLength))
+    IBCS_OUTPUT_T outputView = {NULL, 0U, IBCS_CONSUMER_PRESET_LEN};
+    status = recvFn(channel, &outputView, 0U);
+    if ((IBCS_STATE != status) || (0U != outputView.len))
     {
         return 7;
     }

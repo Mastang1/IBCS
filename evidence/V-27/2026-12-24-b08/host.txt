@@ -1,0 +1,308 @@
+B08 API V2 / 2026-12-24 / WSL Ubuntu-22.04 / host TCP only
+Base 8becdf0 + working tree. SHA-256 at test time:
+fcb01ff183e961a9f2b3cc993315b2334c962fe9bd7383a183aa811084e459c6  include/ibcs.h
+bf646d6f5074e2806a8d95af8b3174b2f43f649864135044651a4e604fd61cc0  src/api.cpp
+630367e84fdb46ba44c8f3d58b4abb3a87bb5e4d174c917b11c28ed62ec6d373  src/channel.cpp
+cd0017bfa05749456982fb042d8171c9d608b04fcea54d09306ab58daab67d32  src/channel.hpp
+189a3d0f7289d9308ca4814e90edd29d936988784ba91a4d7c0837d6a80dca14  src/ibcs.map
+bdbf4bb3128b4562049121aa02b756fe0f2e07bb2edd6e32dcbacb60ca083f92  CMakeLists.txt
+68b290d3352b3d9d8b65ac9870c2dcf266e648809ceb2b5566ad5c6aa5dd420d  tests/contract/install.py
+46b11ccf1d86be86c0b662f77d8970dbb9d521c7a76bce2f1024e11e7a04f0df  tests/contract/arguments.cpp
+d5bcb2a9ce8b9765907e3cdd0cd1ec7ba2254ad0612e5488931c48065e081b3a  build/verify/libibcs_v2.so
+
+./scripts/verify.sh (exit 0)
+OK: 必需文档存在且非空 (16 个)
+OK: AGENTS.md 行数 78 <= 100
+OK: CLAUDE.md 只包含一行 @AGENTS.md
+OK: .cursor/rules/project.mdc 设置 alwaysApply: true 且只引用 AGENTS.md
+OK: 存在实现计划，且找到 6 份顶部 status: approved 规格
+OK: 设计文档元数据与职责边界检查通过 (6 个)
+OK: C/C++ 源码基础静态规则通过 (58 个文件)
+OK: C/C++ 源码格式检查通过 (58 个文件)
+OK: 编码规范机检通过 (58 个文件)
+OK: 设计文档 C/C++ 代码块格式通过 (10 个代码块)
+14 turns / 52 inputs / 36 specifications / 27 checks / 2 recorded passes
+OK: trace structure and matrix only; no product tests run
+OK: 需求追溯检查通过
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+[1/11] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o
+[2/11] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/socket_open.cpp.o
+[3/11] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/stream_queue.cpp.o
+[4/11] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/fault.cpp.o
+[5/11] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+[6/11] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/stream_queue.cpp.o
+[7/11] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/rebuild.cpp.o
+[8/11] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/budget.cpp.o
+[9/11] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/concurrency.cpp.o
+[10/11] Linking CXX executable ibcs_unit_tests
+[11/11] Linking CXX executable ibcs_integration_tests
+ninja: no work to do.
+OK: 已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+      Start  1: T001
+ 1/29 Test  #1: T001 .............................   Passed    5.98 sec
+      Start  2: T002
+ 2/29 Test  #2: T002 .............................   Passed   21.62 sec
+      Start  3: T003
+ 3/29 Test  #3: T003 .............................   Passed    0.01 sec
+      Start  4: T004
+ 4/29 Test  #4: T004 .............................   Passed    0.01 sec
+      Start  5: T005
+ 5/29 Test  #5: T005 .............................   Passed    0.01 sec
+      Start  6: T006
+ 6/29 Test  #6: T006 .............................   Passed    0.03 sec
+      Start  7: T007
+ 7/29 Test  #7: T007 .............................   Passed    0.03 sec
+      Start  8: T008
+ 8/29 Test  #8: T008 .............................   Passed    0.04 sec
+      Start  9: T009
+ 9/29 Test  #9: T009 .............................   Passed    0.28 sec
+      Start 10: T010
+10/29 Test #10: T010 .............................   Passed    0.14 sec
+      Start 11: T103
+11/29 Test #11: T103 .............................   Passed    0.01 sec
+      Start 12: T105
+12/29 Test #12: T105 .............................   Passed    0.53 sec
+      Start 13: T011
+13/29 Test #13: T011 .............................   Passed   21.71 sec
+      Start 14: T012
+14/29 Test #14: T012 .............................   Passed    0.52 sec
+      Start 15: T014
+15/29 Test #15: T014 .............................   Passed    0.24 sec
+      Start 16: T015
+16/29 Test #16: T015 .............................   Passed    1.14 sec
+      Start 17: T016
+17/29 Test #17: T016 .............................   Passed    1.98 sec
+      Start 18: T017
+18/29 Test #18: T017 .............................   Passed    0.08 sec
+      Start 19: T018
+19/29 Test #19: T018 .............................   Passed    0.22 sec
+      Start 20: T019
+20/29 Test #20: T019 .............................   Passed    0.21 sec
+      Start 21: T020
+21/29 Test #21: T020 .............................   Passed    1.85 sec
+      Start 22: T021
+22/29 Test #22: T021 .............................   Passed    0.67 sec
+      Start 23: T022
+23/29 Test #23: T022 .............................   Passed    0.22 sec
+      Start 24: T024
+24/29 Test #24: T024 .............................   Passed    0.97 sec
+      Start 25: T025
+25/29 Test #25: T025 .............................   Passed   24.13 sec
+      Start 26: T106
+26/29 Test #26: T106 .............................   Passed    0.37 sec
+      Start 27: T107
+27/29 Test #27: T107 .............................   Passed    0.13 sec
+      Start 28: T023
+28/29 Test #28: T023 .............................   Passed    0.95 sec
+      Start 29: T013
+29/29 Test #29: T013 .............................   Passed    3.51 sec
+
+100% tests passed, 0 tests failed out of 29
+
+Total Test time (real) =  87.82 sec
+OK: 主机构建与测试通过 (29 个用例全部执行)
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /home/tangyp/bin/python (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify-m38
+[1/14] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/14] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/14] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[4/14] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[5/14] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[6/14] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[7/14] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[8/14] Building CXX object CMakeFiles/ibcs_core.dir/src/stream_queue.cpp.o
+[9/14] Linking CXX executable ibcs_peer
+[10/14] Linking CXX static library libibcs_core.a
+[11/14] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o
+[12/14] Linking CXX shared library libibcs_v2.so
+[13/14] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+[14/14] Linking CXX executable ibcs_integration_tests
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify-m38
+    Start 1: T013
+1/1 Test #1: T013 .............................   Passed    3.33 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.35 sec
+OK: 最小限额树通过 (T013 1 个用例全部执行)
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /home/tangyp/ibcs-deps/host/lib/cmake/GTest
+-- Found Python3: /home/tangyp/bin/python (found version "3.10.12") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify-ordered
+[1/9] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/9] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/9] Building CXX object CMakeFiles/ibcs.dir/src/api.cpp.o
+[4/9] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[5/9] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[6/9] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[7/9] Building CXX object CMakeFiles/ibcs_core.dir/src/stream_queue.cpp.o
+[8/9] Linking CXX static library libibcs_core.a
+[9/9] Linking CXX shared library libibcs_v2.so
+[1/16] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/host.cpp.o
+[2/16] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/card.cpp.o
+[3/16] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o
+[4/16] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o
+[5/16] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/binary.cpp.o
+[6/16] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/binary.cpp.o
+[7/16] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/locate.cpp.o
+[8/16] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/locate.cpp.o
+[9/16] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/control.cpp.o
+[10/16] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/control.cpp.o
+[11/16] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/support/delay_peer.cpp.o
+[12/16] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/support/delay_peer.cpp.o
+[13/16] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/result.cpp.o
+[14/16] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/result.cpp.o
+[15/16] Linking CXX executable ibcs_scenario_host
+[16/16] Linking CXX executable ibcs_scenario_card
+OK: 顺序策略树已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify-ordered
+    Start 1: T023
+1/1 Test #1: T023 .............................   Passed    0.75 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.76 sec
+OK: 顺序策略树通过 (T023 1 个用例全部执行)
+PASS: Harness 检查与主机产品构建/测试全部通过（主机结果不替代双板 V-19）
+
+./scripts/verify.sh --self-test (exit 0)
+PASS: 基线仓库通过
+PASS: 未知参数返回 1
+PASS: 缺少必需文档
+PASS: 必需文档为空
+PASS: AGENTS.md 100 行通过
+PASS: AGENTS.md 101 行失败
+PASS: CLAUDE.md 多一行失败
+PASS: CLAUDE.md 引用错误失败
+PASS: Cursor 规则缺少 alwaysApply 失败
+PASS: Cursor 规则引用错误失败
+PASS: 计划 + 仅草稿规格失败
+PASS: 计划 + 批准规格通过
+PASS: 正文示例 status: approved 不计
+PASS: 计划 + superseded 规格失败
+PASS: 计划 + 重复 status 字段失败
+PASS: 计划 + 两份规格其一批准通过
+PASS: 无计划时草稿规格通过
+PASS: 设计文档缺少 date 元数据失败
+PASS: 设计文档缺少 status 元数据失败
+PASS: 设计文档 status 非法值失败
+PASS: 设计文档重复 status 失败
+PASS: 设计文档含下一步章节失败
+PASS: 设计文档含任务清单失败
+PASS: 设计文档含评审要点章节失败
+PASS: 设计文档普通后续用语通过
+PASS: 设计文档代码块内示例不误报
+PASS: 自写 C++ 源码洁净通过
+PASS: 自写 C++ 源码格式合规通过
+PASS: 编码规范机检通过
+PASS: 自写 C++ 源码格式不合规失败
+PASS: 编码规范行宽超过 80 失败
+PASS: 编码规范禁止直接 printf 失败
+PASS: 编码规范禁止 union 失败
+PASS: 编码规范 C 文件禁止 // 注释失败
+PASS: 设计文档 C++ 代码块格式合规通过
+PASS: 设计文档 C++ 代码块格式不合规失败
+PASS: 缺少 clang-format 返回 2
+PASS: 自写 C++ 源码含 TAB 失败
+PASS: 保留宏名 __ 前缀失败
+PASS: 保留宏名 _ 加大写字母失败
+PASS: 普通宏名 _小写 通过
+PASS: refs/ 目录排除
+PASS: build/ 目录排除
+PASS: third_party/ 目录排除
+PASS: 生成代码文件排除
+PASS: 原文档副本（无产品构建）通过
+PASS: 产品构建缺依赖返回 2
+PASS: 产品构建未注册测试失败
+PASS: 产品构建跳过用例失败
+PASS: 产品构建测试全部通过
+PASS: 独立树外层调度：最小限额树通过
+PASS: 独立树外层调度：顺序策略树通过
+PASS: 独立树外层调度：顺序树构建场景目标
+PASS: 最小限额树用例数不符失败
+PASS: 顺序策略树跳过用例失败
+PASS: 顺序策略树注册数不符失败
+PASS: 嵌套验证入口被拒绝失败
+自测结果: 57 / 57 通过
+SELF-TEST PASS: 验证脚本结构与行为符合预期
+
+CTest LastTest.log excerpts (default build)
+[       OK ] Arguments.Guard (2 ms)
+[       OK ] Arguments.ParameterGuards (0 ms)
+[       OK ] Arguments.RoleSequences (5 ms)
+[       OK ] Arguments.Limit (4 ms)
+[       OK ] Arguments.Capacity (2 ms)
+[       OK ] Arguments.RebuildPhase (109 ms)
+[       OK ] Arguments.DescriptorGuards (0 ms)
+[       OK ] Arguments.ReuseOutput (0 ms)
+[       OK ] StreamQueue.ConfigValidation (2 ms)
+[       OK ] StreamQueue.DefaultBehaviorUnchanged (1 ms)
+[       OK ] StreamQueue.TxDropOldest (3 ms)
+[       OK ] StreamQueue.RxDropOldestWhilePaused (475 ms)
+[       OK ] StreamQueue.ZeroAndEmbeddedZeroPayloads (1 ms)
+[       OK ] StreamQueue.DirectionLimitsAndTooSmall (9 ms)
+[       OK ] StreamQueue.IndependentDepthAndBufferLifetime (22 ms)
+CASE Install.Exports: 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(default): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=f70d06912046c8e175d09e76c553a9d8e166f13199be76d7180feb734998142c build_sha256=d5bcb2a9ce8b9765907e3cdd0cd1ec7ba2254ad0612e5488931c48065e081b3a
+CASE Install.Consumer(default): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色、策略与状态码一致、宏定义 为默认值）
+CASE Install.Exports(override): 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(override): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=3b3258b790c5120a7858f2c635bad9995357734d62d753931776cb15b60e50bb build_sha256=35b799f305112bbb750afe136e402f930749ab0387c02622fdb15435d42953ed
+CASE Install.Consumer(override): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色、策略与状态码一致、宏定义 匹配）
+CASE Install.Exports: 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(default): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=f70d06912046c8e175d09e76c553a9d8e166f13199be76d7180feb734998142c build_sha256=d5bcb2a9ce8b9765907e3cdd0cd1ec7ba2254ad0612e5488931c48065e081b3a
+CASE Install.Consumer(default): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色、策略与状态码一致、宏定义 为默认值）
+CASE Install.Exports(override): 导出恰好五个公开符号（nm -D --defined-only count=5）
+CASE Install.Library(override): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256=186fe1e8d75eeb6349167de03e0dac125b897d900f09664300b34c4ce5079655 build_sha256=9799c8a2fb7070c5b2100a681ce097613e96fc569ff930a43248d28f15b4a7ea
+CASE Install.Consumer(override): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接并运行通过（五函数精确类型绑定、角色、策略与状态码一致、宏定义 匹配）
+CASE T025.InstallTree(default,c11): paths=['S01', 'S02', 'S03', 'S04'] local=OK failed=0 skipped=0
+CASE T025.InstallTree(default,cpp): paths=['S01', 'S02', 'S03', 'S04'] local=OK failed=0 skipped=0
+CASE T025.InstallTree(override,c11): paths=['S01', 'S02', 'S03', 'S04'] local=OK failed=0 skipped=0
+CASE T025.InstallTree(override,cpp): paths=['S01', 'S02', 'S03', 'S04'] local=OK failed=0 skipped=0

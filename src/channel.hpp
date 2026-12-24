@@ -55,22 +55,18 @@ namespace ibcs::internal
 {
 /*
  * Function Name:    openChannel
- * Input:            role - channel role to open;
- *                   endpoint - NUL-terminated tcp://<IPv4>:<port> text;
- *                   config - optional queue configuration; NULL uses
- *                            the default policy.
+ * Input:            config - role, endpoint and Stream queue options.
  * Output:           out - receives the new handle only on success.
  * Returns:          IBCS_OK on success; IBCS_INVALID, IBCS_IO or
  *                   IBCS_NOMEM on failure with out unchanged.
  * Description:      Validate role, endpoint and configuration and
- *                   create a channel handle with one owned socket. A
- *                   null config or DEFAULT policy keeps the existing
+ *                   create a channel handle with one owned socket. The
+ *                   DEFAULT policy keeps the existing
  *                   path; DROP_OLDEST is accepted only for STREAM roles
  *                   with 1 <= queueDepth <= 1024. The caller passes an
  *                   empty slot.
  */
-IBCS_STATUS_E openChannel(IBCS_ROLE_E role, const char *endpoint,
-                          const IBCS_CHANNEL_CONFIG_T *config,
+IBCS_STATUS_E openChannel(const IBCS_CONFIG_T &config,
                           IBCS_CHANNEL_T **out) noexcept;
 
 /*

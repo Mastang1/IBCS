@@ -757,7 +757,7 @@ void markHandleUse(IBCS_CONCURRENCY_HANDLE_LOG_T &log) noexcept
  * Input:            slot - address of the owned handle pointer;
  *                   log - owning thread handle log.
  * Output:           slot - reset to NULL by close.
- * Returns:          Result of ibcsCloseChannel.
+ * Returns:          Result of ibcsClose.
  * Description:      Record the closing thread and detect any attempt to
  *                   destroy the handle from a non-owner thread.
  */
@@ -780,7 +780,7 @@ IBCS_STATUS_E closeOwned(IBCS_CHANNEL_T **slot,
             log.ownerViolation = true;
         }
     }
-    const IBCS_STATUS_E status = ibcsCloseChannel(slot);
+    const IBCS_STATUS_E status = ibcsClose(slot);
     if (hadHandle)
     {
         ++log.closeCount;
@@ -815,7 +815,9 @@ IBCS_STATUS_E openBindFresh(IBCS_ROLE_E role, std::string &uri,
             continue;
         }
         handle = nullptr;
-        status = ibcsOpenChannel(&handle, role, candidate.c_str());
+        const IBCS_CONFIG_T options = {role, candidate.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        status = ibcsOpen(&handle, &options);
         if (IBCS_OK == status)
         {
             uri = candidate;
@@ -861,7 +863,9 @@ IBCS_STATUS_E openConnectRetry(IBCS_ROLE_E role, const std::string &uri,
     {
         attempts = attempt + 1U;
         IBCS_CHANNEL_T *candidate = nullptr;
-        status = ibcsOpenChannel(&candidate, role, uri.c_str());
+        const IBCS_CONFIG_T options = {role, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        status = ibcsOpen(&candidate, &options);
         if (IBCS_OK == status)
         {
             handle = candidate;
@@ -910,9 +914,10 @@ bool sendResultBatch(IBCS_CHANNEL_T *handle, std::uint32_t batch,
         const std::array<std::uint8_t, IBCS_CONCURRENCY_RESULT_BYTES> frame =
             makeResultFrame(batch, sequence, generation);
         markHandleUse(log);
-        const IBCS_STATUS_E status = ibcsSendMessage(
-            handle, frame.data(), static_cast<std::uint32_t>(frame.size()),
-            IBCS_CONCURRENCY_SEND_TIMEOUT_MS);
+        const IBCS_INPUT_T inputView = {
+            frame.data(), static_cast<std::uint32_t>(frame.size())};
+        const IBCS_STATUS_E status =
+            ibcsSend(handle, &inputView, IBCS_CONCURRENCY_SEND_TIMEOUT_MS);
         record.statuses.push_back(status);
         if (IBCS_OK != status)
         {
@@ -1058,9 +1063,12 @@ void runCtrlServer(IBCS_CONCURRENCY_STATE_T &state,
     {
         std::uint32_t requestLen = 0U;
         markHandleUse(result.handle);
-        const IBCS_STATUS_E recvStatus = ibcsRecvMessage(
-            server, request.data(), static_cast<std::uint32_t>(request.size()),
-            &requestLen, IBCS_CONCURRENCY_SERVER_SLICE_MS);
+        IBCS_OUTPUT_T outputView = {request.data(),
+                                    static_cast<std::uint32_t>(request.size()),
+                                    requestLen};
+        const IBCS_STATUS_E recvStatus =
+            ibcsRecv(server, &outputView, IBCS_CONCURRENCY_SERVER_SLICE_MS);
+        requestLen = outputView.len;
         if (IBCS_TIMEOUT == recvStatus)
         {
             continue;
@@ -1115,9 +1123,10 @@ void runCtrlServer(IBCS_CONCURRENCY_STATE_T &state,
             makeCtrlReply(opcode, token, running,
                           static_cast<std::uint16_t>(stops));
         markHandleUse(result.handle);
-        const IBCS_STATUS_E sendStatus = ibcsSendMessage(
-            server, reply.data(), static_cast<std::uint32_t>(reply.size()),
-            IBCS_CONCURRENCY_SEND_TIMEOUT_MS);
+        const IBCS_INPUT_T inputView = {
+            reply.data(), static_cast<std::uint32_t>(reply.size())};
+        const IBCS_STATUS_E sendStatus =
+            ibcsSend(server, &inputView, IBCS_CONCURRENCY_SEND_TIMEOUT_MS);
         if (IBCS_OK != sendStatus)
         {
             result.sendStatus = sendStatus;
@@ -1221,10 +1230,14 @@ void runCtrlClient(IBCS_CONCURRENCY_STATE_T &state,
         }
         markHandleUse(result.handle);
         const std::uint64_t startUs = nowUs();
-        const IBCS_STATUS_E status = ibcsCallChannel(
-            client, request.data(), static_cast<std::uint32_t>(request.size()),
-            reply.data(), static_cast<std::uint32_t>(reply.size()), &replyLen,
-            IBCS_CONCURRENCY_QUERY_TIMEOUT_MS);
+        const IBCS_INPUT_T requestView = {
+            request.data(), static_cast<std::uint32_t>(request.size())};
+        IBCS_OUTPUT_T replyView = {
+            reply.data(), static_cast<std::uint32_t>(reply.size()), replyLen};
+        const IBCS_STATUS_E status =
+            ibcsCall(client, &requestView, &replyView,
+                     IBCS_CONCURRENCY_QUERY_TIMEOUT_MS);
+        replyLen = replyView.len;
         const std::uint64_t finishUs = nowUs();
         bool jobAfter = false;
         bool closedAfter = false;
@@ -1314,9 +1327,12 @@ void runJobServer(IBCS_CONCURRENCY_STATE_T &state,
     {
         std::uint32_t requestLen = 0U;
         markHandleUse(result.handle);
-        const IBCS_STATUS_E recvStatus = ibcsRecvMessage(
-            server, request.data(), static_cast<std::uint32_t>(request.size()),
-            &requestLen, IBCS_CONCURRENCY_SERVER_SLICE_MS);
+        IBCS_OUTPUT_T outputView = {request.data(),
+                                    static_cast<std::uint32_t>(request.size()),
+                                    requestLen};
+        const IBCS_STATUS_E recvStatus =
+            ibcsRecv(server, &outputView, IBCS_CONCURRENCY_SERVER_SLICE_MS);
+        requestLen = outputView.len;
         if (IBCS_TIMEOUT == recvStatus)
         {
             continue;
@@ -1380,9 +1396,10 @@ void runJobServer(IBCS_CONCURRENCY_STATE_T &state,
         const std::array<std::uint8_t, IBCS_CONCURRENCY_REPLY_BYTES> reply =
             makeJobReply(token, running);
         markHandleUse(result.handle);
-        result.replyStatus = ibcsSendMessage(
-            server, reply.data(), static_cast<std::uint32_t>(reply.size()),
-            IBCS_CONCURRENCY_SEND_TIMEOUT_MS);
+        const IBCS_INPUT_T inputView = {
+            reply.data(), static_cast<std::uint32_t>(reply.size())};
+        result.replyStatus =
+            ibcsSend(server, &inputView, IBCS_CONCURRENCY_SEND_TIMEOUT_MS);
         {
             std::lock_guard<std::mutex> lock(state.mutex);
             state.jobBlocked = false;
@@ -1469,10 +1486,13 @@ void runJobClient(IBCS_CONCURRENCY_STATE_T &state,
         std::uint32_t replyLen = 0U;
         markHandleUse(result.handle);
         const std::uint64_t startUs = nowUs();
-        result.callStatus = ibcsCallChannel(
-            client, request.data(), static_cast<std::uint32_t>(request.size()),
-            reply.data(), static_cast<std::uint32_t>(reply.size()), &replyLen,
-            IBCS_CONCURRENCY_JOB_TIMEOUT_MS);
+        const IBCS_INPUT_T requestView = {
+            request.data(), static_cast<std::uint32_t>(request.size())};
+        IBCS_OUTPUT_T replyView = {
+            reply.data(), static_cast<std::uint32_t>(reply.size()), replyLen};
+        result.callStatus = ibcsCall(client, &requestView, &replyView,
+                                     IBCS_CONCURRENCY_JOB_TIMEOUT_MS);
+        replyLen = replyView.len;
         result.elapsedUs = nowUs() - startUs;
         result.token = token;
         result.replyLen = replyLen;
@@ -1585,8 +1605,10 @@ void runResultSender(IBCS_CONCURRENCY_STATE_T &state,
                 candidate = freshUri;
             }
             IBCS_CHANNEL_T *candidateHandle = nullptr;
-            const IBCS_STATUS_E openStatus = ibcsOpenChannel(
-                &candidateHandle, IBCS_STREAM_TX, candidate.c_str());
+            const IBCS_CONFIG_T options = {IBCS_STREAM_TX, candidate.c_str(),
+                                           IBCS_QUEUE_POLICY_DEFAULT, 0U};
+            const IBCS_STATUS_E openStatus =
+                ibcsOpen(&candidateHandle, &options);
             rebind.openStatus = openStatus;
             if (IBCS_OK == openStatus)
             {
@@ -1738,10 +1760,12 @@ void runResultReceiver(IBCS_CONCURRENCY_STATE_T &state,
             buffer.fill(0U);
             std::uint32_t actualLen = 0U;
             markHandleUse(result.handle);
-            const IBCS_STATUS_E status =
-                ibcsRecvMessage(receiver, buffer.data(),
-                                static_cast<std::uint32_t>(buffer.size()),
-                                &actualLen, IBCS_CONCURRENCY_RECV_TIMEOUT_MS);
+            IBCS_OUTPUT_T outputView = {
+                buffer.data(), static_cast<std::uint32_t>(buffer.size()),
+                actualLen};
+            const IBCS_STATUS_E status = ibcsRecv(
+                receiver, &outputView, IBCS_CONCURRENCY_RECV_TIMEOUT_MS);
+            actualLen = outputView.len;
             batch.statuses.push_back(status);
             batch.lengths.push_back(actualLen);
             if (IBCS_OK != status)
@@ -2474,9 +2498,11 @@ TEST(Concurrency, RebindBusy)
     const std::string uri(text);
 
     IBCS_CHANNEL_T *first = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&first, IBCS_STREAM_TX, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_TX, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&first, &options), IBCS_OK);
     ASSERT_NE(first, nullptr);
-    ASSERT_EQ(ibcsCloseChannel(&first), IBCS_OK);
+    ASSERT_EQ(ibcsClose(&first), IBCS_OK);
     EXPECT_EQ(first, nullptr);
 
     /* Another listener acquires the fast-released port before the rebind. */
@@ -2487,7 +2513,9 @@ TEST(Concurrency, RebindBusy)
          ++attempt)
     {
         blockerAttempts = attempt + 1U;
-        blockerStatus = ibcsOpenChannel(&blocker, IBCS_STREAM_TX, uri.c_str());
+        const IBCS_CONFIG_T options2 = {IBCS_STREAM_TX, uri.c_str(),
+                                        IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        blockerStatus = ibcsOpen(&blocker, &options2);
         if (IBCS_OK == blockerStatus)
         {
             break;
@@ -2502,11 +2530,12 @@ TEST(Concurrency, RebindBusy)
     ASSERT_NE(blocker, nullptr);
 
     IBCS_CHANNEL_T *blocked = nullptr;
-    const IBCS_STATUS_E busyStatus =
-        ibcsOpenChannel(&blocked, IBCS_STREAM_TX, uri.c_str());
+    const IBCS_CONFIG_T options3 = {IBCS_STREAM_TX, uri.c_str(),
+                                    IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_STATUS_E busyStatus = ibcsOpen(&blocked, &options3);
     EXPECT_EQ(busyStatus, IBCS_IO);
     EXPECT_EQ(blocked, nullptr);
-    ASSERT_EQ(ibcsCloseChannel(&blocker), IBCS_OK);
+    ASSERT_EQ(ibcsClose(&blocker), IBCS_OK);
     EXPECT_EQ(blocker, nullptr);
 
     /* Once the port is released a bounded retry reopens the same address. */
@@ -2519,7 +2548,9 @@ TEST(Concurrency, RebindBusy)
          ++attempt)
     {
         retryAttempts = attempt + 1U;
-        retryStatus = ibcsOpenChannel(&rebound, IBCS_STREAM_TX, uri.c_str());
+        const IBCS_CONFIG_T options4 = {IBCS_STREAM_TX, uri.c_str(),
+                                        IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        retryStatus = ibcsOpen(&rebound, &options4);
         if (IBCS_OK == retryStatus)
         {
             break;
@@ -2536,7 +2567,7 @@ TEST(Concurrency, RebindBusy)
     ASSERT_NE(rebound, nullptr);
     EXPECT_LE(retryAttempts, IBCS_CONCURRENCY_REBIND_ATTEMPTS);
     EXPECT_LT(retryIoCount, retryAttempts);
-    EXPECT_EQ(ibcsCloseChannel(&rebound), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&rebound), IBCS_OK);
     EXPECT_EQ(rebound, nullptr);
 
     std::cout << "[concurrency] rebind_busy uri=" << uri << " port=" << port

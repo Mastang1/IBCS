@@ -2,20 +2,20 @@
 """T011 安装与独立链接 / T025 安装消费方四场景与回归。
 
 断言：
-- 向全新前缀安装后，前缀只含公开头 ibcs.h、ibcs_config.h、共享库 libibcs.so
+- 向全新前缀安装后，前缀只含公开头 ibcs.h、ibcs_config.h、共享库 libibcs_v2.so
   与 IBCS CMake 包配置；不得含内部头、ibcs_core、shim 或 GTest。
-- nm -D --defined-only 的导出集合恰为六个公开符号：ibcsOpenChannel、
-  ibcsOpenChannelWithConfig、ibcsCloseChannel、ibcsCallChannel、
-  ibcsSendMessage、ibcsRecvMessage；
+- nm -D --defined-only 的导出集合恰为五个公开符号：ibcsOpen、
+  ibcsClose、ibcsCall、
+  ibcsSend、ibcsRecv；
   readelf 检查 GLOBAL DEFAULT FUNC、NEEDED libzmq.so.5、无源码/构建树 RPATH、
   内部 C++ 符号为 LOCAL 且实际文件摘要与构建产物一致。
 - 调用方移除源码树与开发依赖搜索路径后，经 IBCS::ibcs 构建 C11 与 C++17
-  独立消费方；编译与链接命令仅引用安装前缀；运行核对六函数精确类型绑定、
+  独立消费方；编译与链接命令仅引用安装前缀；运行核对五函数精确类型绑定、
   角色、策略与状态码。
 - 显式覆盖构建验证 core PRIVATE、ibcs PUBLIC 定义传播到导出包与消费方，
   并验证直接链接调用方显式传入匹配宏后运行通过。
 - T025 模式（--t025）在默认与覆盖干净安装树构建 C11/C++17 消费方，核对
-  引用六个公开函数、头来源、库加载与运行时宏值，并经 run_pair.py 驱动
+  引用五个公开函数、头来源、库加载与运行时宏值，并经 run_pair.py 驱动
   同一卡端走通 S01–S04 与本地配对发送，收集 paths_c/paths_cpp 并断言
   paths_c == paths_cpp == {"S01","S02","S03","S04"} 且 failed == skipped == 0。
 
@@ -41,12 +41,11 @@ import tempfile
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 EXPECTED_EXPORTS = {
-    "ibcsOpenChannel",
-    "ibcsOpenChannelWithConfig",
-    "ibcsCloseChannel",
-    "ibcsCallChannel",
-    "ibcsSendMessage",
-    "ibcsRecvMessage",
+    "ibcsOpen",
+    "ibcsClose",
+    "ibcsCall",
+    "ibcsSend",
+    "ibcsRecv",
 }
 CONFIG_MACROS = (
     "IBCS_MAX_MESSAGE_BYTES",
@@ -227,7 +226,7 @@ def check_layout(label, stage, source):
     required = {
         "include/ibcs.h",
         "include/ibcs_config.h",
-        "lib/libibcs.so",
+        "lib/libibcs_v2.so",
         "lib/cmake/IBCS/IBCSConfig.cmake",
         "lib/cmake/IBCS/IBCSTargets.cmake",
     }
@@ -261,9 +260,9 @@ def check_layout(label, stage, source):
         if sha256_file(installed) != sha256_file(expected):
             print("FAIL: {} 安装头 {} 与源码公开头不一致".format(label, name))
             return False
-    lib_path = stage / "lib" / "libibcs.so"
+    lib_path = stage / "lib" / "libibcs_v2.so"
     if not lib_path.is_file() or lib_path.is_symlink():
-        print("FAIL: {} libibcs.so 不是独立常规文件".format(label))
+        print("FAIL: {} libibcs_v2.so 不是独立常规文件".format(label))
         return False
     for rel in files:
         lower = rel.lower()
@@ -271,7 +270,7 @@ def check_layout(label, stage, source):
             print("FAIL: {} 安装前缀泄漏禁止产物: {}".format(label, rel))
             return False
     print(
-        "CASE Install.Layout({}): 全新前缀仅含公开头、libibcs.so 与 IBCS 包配置（{} 个文件），"
+        "CASE Install.Layout({}): 全新前缀仅含公开头、libibcs_v2.so 与 IBCS 包配置（{} 个文件），"
         "无内部头/core/shim/GTest".format(label, len(files))
     )
     return True
@@ -305,7 +304,7 @@ def check_targets_file(label, stage, expected_defines):
 
 
 def check_library(label, stage, project_build_dir, deps_prefixes, source):
-    lib_path = stage / "lib" / "libibcs.so"
+    lib_path = stage / "lib" / "libibcs_v2.so"
     env = clean_env()
     nm = run_command(["nm", "-D", "--defined-only", str(lib_path)], env=env)
     if nm.returncode != 0:
@@ -314,7 +313,7 @@ def check_library(label, stage, project_build_dir, deps_prefixes, source):
     exported = parse_nm_defined(nm.stdout)
     if exported != EXPECTED_EXPORTS:
         print(
-            "FAIL: {} 动态导出集合与六函数白名单不符: 实际 {} 期望 {}".format(
+            "FAIL: {} 动态导出集合与五函数白名单不符: 实际 {} 期望 {}".format(
                 label, sorted(exported), sorted(EXPECTED_EXPORTS)
             )
         )
@@ -325,7 +324,7 @@ def check_library(label, stage, project_build_dir, deps_prefixes, source):
         else "Install.Exports({})".format(label)
     )
     print(
-        "CASE {}: 导出恰好六个公开符号（nm -D --defined-only count={}）".format(
+        "CASE {}: 导出恰好五个公开符号（nm -D --defined-only count={}）".format(
             case_name, len(exported)
         )
     )
@@ -395,13 +394,13 @@ def check_library(label, stage, project_build_dir, deps_prefixes, source):
                 )
             )
             return None
-    if sonames and sonames != ["libibcs.so"]:
+    if sonames != ["libibcs_v2.so"]:
         print("FAIL: {} 安装库 SONAME 不符: {}".format(label, sonames))
         return None
 
-    built_lib = project_build_dir / "libibcs.so"
+    built_lib = project_build_dir / "libibcs_v2.so"
     if not built_lib.is_file():
-        print("FAIL: {} 构建树缺少 libibcs.so: {}".format(label, built_lib))
+        print("FAIL: {} 构建树缺少 libibcs_v2.so: {}".format(label, built_lib))
         return None
     if lib_path.stat().st_size != built_lib.stat().st_size:
         print("FAIL: {} 安装库大小与构建产物不一致".format(label))
@@ -409,7 +408,7 @@ def check_library(label, stage, project_build_dir, deps_prefixes, source):
     digest = sha256_file(lib_path)
     built_digest = sha256_file(built_lib)
     print(
-        "CASE Install.Library({}): 六个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，"
+        "CASE Install.Library({}): 五个 GLOBAL DEFAULT FUNC、内部 C++ 符号 LOCAL，"
         "NEEDED 含 libzmq.so.5 且无源码/构建树 RPATH，installed_sha256={} "
         "build_sha256={}".format(label, digest, built_digest)
     )
@@ -488,13 +487,13 @@ def check_binary_runtime(label, binary, stage, deps_prefixes, source, project_bu
         print("FAIL: {} {} 存在未解析依赖: {}".format(label, binary.name))
         print(ldd.stdout[-1500:])
         return False
-    libcs_match = re.search(r"libibcs\.so\s*=>\s*(\S+)", ldd.stdout)
-    expected_libcs = (stage / "lib" / "libibcs.so").resolve()
+    libcs_match = re.search(r"libibcs_v2\.so\s*=>\s*(\S+)", ldd.stdout)
+    expected_libcs = (stage / "lib" / "libibcs_v2.so").resolve()
     if (
         libcs_match is None
         or Path(libcs_match.group(1)).resolve() != expected_libcs
     ):
-        print("FAIL: {} {} 未加载安装前缀 libibcs.so".format(label, binary.name))
+        print("FAIL: {} {} 未加载安装前缀 libibcs_v2.so".format(label, binary.name))
         print(ldd.stdout[-1500:])
         return False
     zmq_match = re.search(r"libzmq\.so\.5\s*=>\s*(\S+)", ldd.stdout)
@@ -535,8 +534,8 @@ def check_binary_runtime(label, binary, stage, deps_prefixes, source, project_bu
         )
         return False
     needed, rpaths, _ = parse_dynamic_section(readelf.stdout)
-    if "libibcs.so" not in needed:
-        print("FAIL: {} {} NEEDED 缺少 libibcs.so: {}".format(label, binary.name, needed))
+    if "libibcs_v2.so" not in needed:
+        print("FAIL: {} {} NEEDED 缺少 libibcs_v2.so: {}".format(label, binary.name, needed))
         return False
     for name in needed:
         lower = name.lower()
@@ -658,7 +657,7 @@ def check_consumer_cmake(
                 )
             )
             return False
-        expected_lib = str((stage / "lib" / "libibcs.so").resolve())
+        expected_lib = str((stage / "lib" / "libibcs_v2.so").resolve())
         if expected_lib not in link_line:
             print(
                 "FAIL: {} {} 链接命令未引用安装库 {}: {}".format(
@@ -690,7 +689,7 @@ def check_consumer_cmake(
             return False
     print(
         "CASE Install.Consumer({}): C11/C++17 经 IBCS::ibcs 仅用安装前缀编译链接"
-        "并运行通过（六函数精确类型绑定、角色、策略与状态码一致、宏定义 {}）".format(
+        "并运行通过（五函数精确类型绑定、角色、策略与状态码一致、宏定义 {}）".format(
             label, "匹配" if expected_defines else "为默认值"
         )
     )
@@ -715,7 +714,7 @@ def write_config_probe(path, expected_defines, cpp):
         null_pointer = "NULL"
     lines.append("{")
     lines.append("    IBCS_CHANNEL_T *channel = {};".format(null_pointer))
-    lines.append("    return (IBCS_OK == ibcsCloseChannel(&channel)) ? 0 : 1;")
+    lines.append("    return (IBCS_OK == ibcsClose(&channel)) ? 0 : 1;")
     lines.append("}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -764,7 +763,7 @@ def check_direct_link(
         command = (
             [str(compiler), std_flag, "-Wall", "-Wextra", "-Wpedantic", "-Werror"]
             + define_flags
-            + [include_flag, str(source_path), "-L" + lib_dir, "-libcs", "-o", str(output_path)]
+            + [include_flag, str(source_path), "-L" + lib_dir, "-libcs_v2", "-o", str(output_path)]
         )
         compile_result = run_command(command, timeout=60, env=env)
         if compile_result.returncode != 0:
@@ -922,7 +921,7 @@ def parse_kv_fields(text):
 
 
 def check_consumer_symbols(label, language, binary):
-    """Verify one consumer executable references all six public entries."""
+    """Verify one consumer executable references all five public entries."""
     result = run_command(
         ["nm", "-D", "--undefined-only", str(binary)], timeout=30, env=clean_env()
     )
@@ -947,7 +946,7 @@ def check_consumer_symbols(label, language, binary):
         )
         return False
     print(
-        "CASE T025.ConsumerLinks({},{}): 消费方引用恰六个公开函数 "
+        "CASE T025.ConsumerLinks({},{}): 消费方引用恰五个公开函数 "
         "（nm -D --undefined-only）".format(label, language)
     )
     return True
@@ -1085,7 +1084,7 @@ def write_t025_artifacts(artifacts_dir, stages, workdir, deps_prefixes):
             "\n".join(relative_files(stage)) + "\n", encoding="utf-8"
         )
         nm = run_command(
-            ["nm", "-D", "--defined-only", str(stage / "lib" / "libibcs.so")],
+            ["nm", "-D", "--defined-only", str(stage / "lib" / "libibcs_v2.so")],
             timeout=30,
             env=clean_env(),
         )
@@ -1300,8 +1299,8 @@ def main():
     if not (build_dir / "CMakeCache.txt").is_file():
         print("FAIL: 构建目录未配置: {}".format(build_dir))
         return 1
-    if not (build_dir / "libibcs.so").is_file():
-        print("FAIL: 构建目录缺少 libibcs.so: {}".format(build_dir))
+    if not (build_dir / "libibcs_v2.so").is_file():
+        print("FAIL: 构建目录缺少 libibcs_v2.so: {}".format(build_dir))
         return 1
     deps_prefixes = resolve_prefixes(args.deps_prefix)
     cc = Path(args.cc).resolve() if Path(args.cc).exists() else args.cc

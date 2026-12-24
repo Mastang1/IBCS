@@ -1,0 +1,150 @@
+2026-12-24T14:07:15+08:00
+8becdf01a92f75bfc782be3194d5a4d991936ce2
+6.18.58.1-microsoft-standard-WSL2
+PRETTY_NAME="Ubuntu 22.04.5 LTS"
+WSL working tree with B07 follow-up changes
+ CMakeLists.txt                   |  1222 +-
+ src/api.cpp                      |   440 +-
+ src/channel.cpp                  |  1064 +-
+ src/channel.hpp                  |   284 +-
+ src/config.hpp                   |    84 +-
+ src/ibcs.map                     |    32 +-
+ src/stream_queue.cpp             |    24 +-
+ src/stream_queue.hpp             |     9 +-
+ src/transport.cpp                |  1214 +-
+ src/transport.hpp                |   296 +-
+ tests/contract/config.py         |  1380 +--
+ tests/contract/consumer/main.c   |  4172 +++----
+ tests/contract/consumer/main.cpp |  4010 +++----
+ tests/contract/install.py        |  2746 ++---
+ tests/contract/small_limit.py    |   542 +-
+ tests/contract/stream_queue.cpp  |  1129 +-
+ tests/support/run_pair.py        | 23496 ++++++++++++++++++-------------------
+ tests/unit/stream_queue.cpp      |   523 +-
+ 18 files changed, 21392 insertions(+), 21275 deletions(-)
+Internal ctest changing into directory: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify/DartConfiguration.tcl
+Test project /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 11
+    Start 11: T103
+
+11: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify/ibcs_unit_tests "--gtest_filter=StreamQueueRing.*"
+11: Test timeout computed to be: 120
+11: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+11: Note: Google Test filter = StreamQueueRing.*
+11: [==========] Running 8 tests from 1 test suite.
+11: [----------] Global test environment set-up.
+11: [----------] 8 tests from StreamQueueRing
+11: [ RUN      ] StreamQueueRing.CapacityAndOrder
+11: [       OK ] StreamQueueRing.CapacityAndOrder (0 ms)
+11: [ RUN      ] StreamQueueRing.DropOldest
+11: [       OK ] StreamQueueRing.DropOldest (0 ms)
+11: [ RUN      ] StreamQueueRing.SingleSlotLatest
+11: [       OK ] StreamQueueRing.SingleSlotLatest (0 ms)
+11: [ RUN      ] StreamQueueRing.PayloadBytesAndZero
+11: [       OK ] StreamQueueRing.PayloadBytesAndZero (0 ms)
+11: [ RUN      ] StreamQueueRing.HeadPopConsumesSlot
+11: [       OK ] StreamQueueRing.HeadPopConsumesSlot (0 ms)
+11: [ RUN      ] StreamQueueRing.WrapAround
+11: [       OK ] StreamQueueRing.WrapAround (0 ms)
+11: [ RUN      ] StreamQueueRing.SlotAllocationFailure
+11: [       OK ] StreamQueueRing.SlotAllocationFailure (0 ms)
+11: [ RUN      ] StreamQueueRing.SwapOwnership
+11: [       OK ] StreamQueueRing.SwapOwnership (0 ms)
+11: [----------] 8 tests from StreamQueueRing (1 ms total)
+11: 
+11: [----------] Global test environment tear-down
+11: [==========] 8 tests from 1 test suite ran. (1 ms total)
+11: [  PASSED  ] 8 tests.
+1/4 Test #11: T103 .............................   Passed    0.02 sec
+test 12
+    Start 12: T105
+
+12: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify/ibcs_contract_tests "--gtest_filter=StreamQueue.*"
+12: Test timeout computed to be: 120
+12: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+12: Note: Google Test filter = StreamQueue.*
+12: [==========] Running 7 tests from 1 test suite.
+12: [----------] Global test environment set-up.
+12: [----------] 7 tests from StreamQueue
+12: [ RUN      ] StreamQueue.ConfigValidation
+12: [       OK ] StreamQueue.ConfigValidation (1 ms)
+12: [ RUN      ] StreamQueue.DefaultBehaviorUnchanged
+12: [       OK ] StreamQueue.DefaultBehaviorUnchanged (0 ms)
+12: [ RUN      ] StreamQueue.TxDropOldest
+12: [       OK ] StreamQueue.TxDropOldest (2 ms)
+12: [ RUN      ] StreamQueue.RxDropOldestWhilePaused
+12: [       OK ] StreamQueue.RxDropOldestWhilePaused (465 ms)
+12: [ RUN      ] StreamQueue.ZeroAndEmbeddedZeroPayloads
+12: [       OK ] StreamQueue.ZeroAndEmbeddedZeroPayloads (1 ms)
+12: [ RUN      ] StreamQueue.DirectionLimitsAndTooSmall
+12: [       OK ] StreamQueue.DirectionLimitsAndTooSmall (8 ms)
+12: [ RUN      ] StreamQueue.IndependentDepthAndBufferLifetime
+12: [       OK ] StreamQueue.IndependentDepthAndBufferLifetime (22 ms)
+12: [----------] 7 tests from StreamQueue (502 ms total)
+12: 
+12: [----------] Global test environment tear-down
+12: [==========] 7 tests from 1 test suite ran. (502 ms total)
+12: [  PASSED  ] 7 tests.
+2/4 Test #12: T105 .............................   Passed    0.52 sec
+test 26
+    Start 26: T106
+
+26: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify/ibcs_integration_tests "--gtest_filter=StreamQueueIo.*"
+26: Test timeout computed to be: 120
+26: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+26: Note: Google Test filter = StreamQueueIo.*
+26: [==========] Running 4 tests from 1 test suite.
+26: [----------] Global test environment set-up.
+26: [----------] 4 tests from StreamQueueIo
+26: [ RUN      ] StreamQueueIo.BidirectionalPayloads
+26: [       OK ] StreamQueueIo.BidirectionalPayloads (8 ms)
+26: [ RUN      ] StreamQueueIo.PausedRxLatest
+26: [       OK ] StreamQueueIo.PausedRxLatest (219 ms)
+26: [ RUN      ] StreamQueueIo.CloseBounded
+26: [       OK ] StreamQueueIo.CloseBounded (0 ms)
+26: [ RUN      ] StreamQueueIo.WorkerProtocolError
+26: [       OK ] StreamQueueIo.WorkerProtocolError (133 ms)
+26: [----------] 4 tests from StreamQueueIo (361 ms total)
+26: 
+26: [----------] Global test environment tear-down
+26: [==========] 4 tests from 1 test suite ran. (361 ms total)
+26: [  PASSED  ] 4 tests.
+3/4 Test #26: T106 .............................   Passed    0.38 sec
+test 27
+    Start 27: T107
+
+27: Test command: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/verify/ibcs_integration_tests "--gtest_filter=StreamQueuePerf.*"
+27: Test timeout computed to be: 180
+27: Running main() from /home/tangyp/ibcs-deps/src/googletest/googletest/src/gtest_main.cc
+27: Note: Google Test filter = StreamQueuePerf.*
+27: [==========] Running 1 test from 1 test suite.
+27: [----------] Global test environment set-up.
+27: [----------] 1 test from StreamQueuePerf
+27: [ RUN      ] StreamQueuePerf.CompareNaive
+27: STREAM_QUEUE_PERF label=small bytes=32 iterations=120000 queue_ns=27089590 naive_ns=50061220 ratio=0.541129
+27: STREAM_QUEUE_PERF label=medium bytes=4096 iterations=30000 queue_ns=9815410 naive_ns=17925930 ratio=0.547554
+27: [       OK ] StreamQueuePerf.CompareNaive (107 ms)
+27: [----------] 1 test from StreamQueuePerf (107 ms total)
+27: 
+27: [----------] Global test environment tear-down
+27: [==========] 1 test from 1 test suite ran. (107 ms total)
+27: [  PASSED  ] 1 test.
+4/4 Test #27: T107 .............................   Passed    0.12 sec
+
+The following tests passed:
+	T103
+	T105
+	T106
+	T107
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   1.10 sec

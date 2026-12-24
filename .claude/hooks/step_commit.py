@@ -197,10 +197,10 @@ def verify_step(root, step):
 
 
 def latest_plan(root):
-    plans = sorted(
+    plans = [
         path for path in (root / PLAN_DIR).glob("*.md") if path.name != "README.md"
-    )
-    return plans[-1] if plans else None
+    ]
+    return max(plans, key=lambda path: path.stat().st_mtime) if plans else None
 
 
 def parse_plan_info(text):
@@ -322,6 +322,19 @@ def commit_and_push(root, marker, step):
     return 0
 
 
+def configure_stdio():
+    """Force UTF-8 stdio regardless of the Windows console code page."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+def parse_hook_input(raw_bytes):
+    """Decode hook stdin as UTF-8; empty input yields an empty payload."""
+    text = raw_bytes.decode("utf-8")
+    return json.loads(text) if text.strip() else {}
+
+
 def process(payload):
     if not isinstance(payload, dict) or payload.get("stop_hook_active"):
         return 0
@@ -400,6 +413,14 @@ def self_test():
     check("message trailer", message.rstrip().endswith(CO_AUTHOR_TRAILER))
     check("wsl path windows", wsl_path("C:\\a\\b") == "/mnt/c/a/b")
     check("wsl path posix", wsl_path("/tmp/a") == "/tmp/a")
+    utf8_payload = '{"last_assistant_message": "测\\"引号\\"内容"}'.encode("utf-8")
+    try:
+        parsed = parse_hook_input(utf8_payload)
+        decoded = parsed.get("last_assistant_message") == '测"引号"内容'
+    except Exception:  # noqa: BLE001 - 编码或 JSON 失败都算不通过
+        decoded = False
+    check("hook input utf-8", decoded)
+    check("hook input empty", parse_hook_input(b"") == {})
 
     failed = [name for name, ok in checks if not ok]
     for name, ok in checks:
@@ -409,11 +430,11 @@ def self_test():
 
 
 def main(argv):
+    configure_stdio()
     if "--self-test" in argv:
         return self_test()
-    raw = sys.stdin.read()
     try:
-        payload = json.loads(raw) if raw.strip() else {}
+        payload = parse_hook_input(sys.stdin.buffer.read())
     except Exception as exc:  # noqa: BLE001 - 把 hook 输入错误反馈给 Agent
         sys.stderr.write("step_commit: hook 输入不是合法 JSON: {}\n".format(exc))
         return 2

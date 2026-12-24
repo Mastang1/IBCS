@@ -14,6 +14,7 @@
  *              2026-12-23  T008  ABI guard for stream send and recv entries.
  *              2026-12-23  T009  ABI guard for the RPC call entry.
  *              2026-12-24  B07   ABI guard for the configured open entry.
+ *              2026-12-24  B08   V2 configuration and data descriptors.
  **********************************************************************/
 #include <exception>
 #include <new>
@@ -22,12 +23,12 @@
 #include "deadline.hpp"
 #include "ibcs.h"
 
-extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpenChannel(
-    IBCS_CHANNEL_T **channelOut, IBCS_ROLE_E role, const char *endpoint)
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpen(
+    IBCS_CHANNEL_T **channelOut, const IBCS_CONFIG_T *config)
 {
     try
     {
-        if (nullptr == channelOut)
+        if ((nullptr == channelOut) || (nullptr == config))
         {
             return IBCS_INVALID;
         }
@@ -35,7 +36,7 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpenChannel(
         {
             return IBCS_INVALID;
         }
-        return ibcs::internal::openChannel(role, endpoint, nullptr, channelOut);
+        return ibcs::internal::openChannel(*config, channelOut);
     }
     catch (const std::bad_alloc &)
     {
@@ -51,39 +52,8 @@ extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsOpenChannel(
     }
 }
 
-extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E
-ibcsOpenChannelWithConfig(IBCS_CHANNEL_T **channelOut, IBCS_ROLE_E role,
-                          const char *endpoint,
-                          const IBCS_CHANNEL_CONFIG_T *config)
-{
-    try
-    {
-        if (nullptr == channelOut)
-        {
-            return IBCS_INVALID;
-        }
-        if (nullptr != *channelOut)
-        {
-            return IBCS_INVALID;
-        }
-        return ibcs::internal::openChannel(role, endpoint, config, channelOut);
-    }
-    catch (const std::bad_alloc &)
-    {
-        return IBCS_NOMEM;
-    }
-    catch (const std::exception &)
-    {
-        return IBCS_IO;
-    }
-    catch (...)
-    {
-        return IBCS_IO;
-    }
-}
-
-extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E
-ibcsCloseChannel(IBCS_CHANNEL_T **channel)
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsClose(
+    IBCS_CHANNEL_T **channel)
 {
     try
     {
@@ -111,99 +81,88 @@ ibcsCloseChannel(IBCS_CHANNEL_T **channel)
     }
 }
 
-extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsCallChannel(
-    IBCS_CHANNEL_T *channel, const void *request, uint32_t requestLen,
-    void *reply, uint32_t replyCap, uint32_t *replyLen, uint32_t timeoutMs)
-{
-    try
-    {
-        if (nullptr == replyLen)
-        {
-            return IBCS_INVALID;
-        }
-        *replyLen = 0U;
-        if (nullptr == channel)
-        {
-            return IBCS_INVALID;
-        }
-        if ((0U < requestLen) && (nullptr == request))
-        {
-            return IBCS_INVALID;
-        }
-        if ((0U < replyCap) && (nullptr == reply))
-        {
-            return IBCS_INVALID;
-        }
-        const ibcs::internal::IBCS_DEADLINE_T deadline(timeoutMs);
-        return ibcs::internal::callChannel(channel, request, requestLen, reply,
-                                           replyCap, replyLen, deadline);
-    }
-    catch (const std::bad_alloc &)
-    {
-        return IBCS_NOMEM;
-    }
-    catch (const std::exception &)
-    {
-        return IBCS_IO;
-    }
-    catch (...)
-    {
-        return IBCS_IO;
-    }
-}
-
-extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsSendMessage(
-    IBCS_CHANNEL_T *channel, const void *data, uint32_t len, uint32_t timeoutMs)
-{
-    try
-    {
-        if (nullptr == channel)
-        {
-            return IBCS_INVALID;
-        }
-        if ((0U < len) && (nullptr == data))
-        {
-            return IBCS_INVALID;
-        }
-        const ibcs::internal::IBCS_DEADLINE_T deadline(timeoutMs);
-        return ibcs::internal::sendMessage(channel, data, len, deadline);
-    }
-    catch (const std::bad_alloc &)
-    {
-        return IBCS_NOMEM;
-    }
-    catch (const std::exception &)
-    {
-        return IBCS_IO;
-    }
-    catch (...)
-    {
-        return IBCS_IO;
-    }
-}
-
-extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsRecvMessage(
-    IBCS_CHANNEL_T *channel, void *data, uint32_t cap, uint32_t *actualLen,
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsCall(
+    IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *request, IBCS_OUTPUT_T *reply,
     uint32_t timeoutMs)
 {
     try
     {
-        if (nullptr == actualLen)
+        if (nullptr == reply)
         {
             return IBCS_INVALID;
         }
-        *actualLen = 0U;
-        if (nullptr == channel)
-        {
-            return IBCS_INVALID;
-        }
-        if ((0U < cap) && (nullptr == data))
+        reply->len = 0U;
+        if ((nullptr == channel) || (nullptr == request) ||
+            ((0U < request->len) && (nullptr == request->data)) ||
+            ((0U < reply->capacity) && (nullptr == reply->data)))
         {
             return IBCS_INVALID;
         }
         const ibcs::internal::IBCS_DEADLINE_T deadline(timeoutMs);
-        return ibcs::internal::recvMessage(channel, data, cap, actualLen,
+        return ibcs::internal::callChannel(channel, request->data, request->len,
+                                           reply->data, reply->capacity,
+                                           &reply->len, deadline);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
+}
+
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsSend(
+    IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *message, uint32_t timeoutMs)
+{
+    try
+    {
+        if ((nullptr == channel) || (nullptr == message) ||
+            ((0U < message->len) && (nullptr == message->data)))
+        {
+            return IBCS_INVALID;
+        }
+        const ibcs::internal::IBCS_DEADLINE_T deadline(timeoutMs);
+        return ibcs::internal::sendMessage(channel, message->data, message->len,
                                            deadline);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return IBCS_NOMEM;
+    }
+    catch (const std::exception &)
+    {
+        return IBCS_IO;
+    }
+    catch (...)
+    {
+        return IBCS_IO;
+    }
+}
+
+extern "C" __attribute__((visibility("default"))) IBCS_STATUS_E ibcsRecv(
+    IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message, uint32_t timeoutMs)
+{
+    try
+    {
+        if (nullptr == message)
+        {
+            return IBCS_INVALID;
+        }
+        message->len = 0U;
+        if ((nullptr == channel) ||
+            ((0U < message->capacity) && (nullptr == message->data)))
+        {
+            return IBCS_INVALID;
+        }
+        const ibcs::internal::IBCS_DEADLINE_T deadline(timeoutMs);
+        return ibcs::internal::recvMessage(
+            channel, message->data, message->capacity, &message->len, deadline);
     }
     catch (const std::bad_alloc &)
     {

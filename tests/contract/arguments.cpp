@@ -111,7 +111,7 @@ std::string allocateLoopbackEndpoint()
  *                   channel - empty slot receiving the handle on success.
  * Output:           uri - endpoint text selected by the helper;
  *                   channel - new handle only when the open succeeds.
- * Returns:          Result of the last ibcsOpenChannel attempt.
+ * Returns:          Result of the last ibcsOpen attempt.
  * Description:      Allocate fresh loopback ports and retry only on
  *                   IBCS_IO, covering bind races with a bounded count.
  */
@@ -128,7 +128,9 @@ IBCS_STATUS_E openFresh(IBCS_ROLE_E role, IBCS_CHANNEL_T *&channel,
             status = IBCS_IO;
             continue;
         }
-        status = ibcsOpenChannel(&channel, role, uri.c_str());
+        const IBCS_CONFIG_T options = {role, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        status = ibcsOpen(&channel, &options);
         if ((IBCS_OK == status) || (IBCS_IO != status))
         {
             return status;
@@ -156,10 +158,12 @@ IBCS_STATUS_E openPair(IBCS_CHANNEL_T *&tx, IBCS_CHANNEL_T *&rx,
         return status;
     }
     rx = nullptr;
-    status = ibcsOpenChannel(&rx, IBCS_STREAM_RX, uri.c_str());
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    status = ibcsOpen(&rx, &options);
     if (IBCS_OK != status)
     {
-        static_cast<void>(ibcsCloseChannel(&tx));
+        static_cast<void>(ibcsClose(&tx));
         return status;
     }
     return IBCS_OK;
@@ -311,7 +315,9 @@ IBCS_STATUS_E openClientAfterPeer(IBCS_ARG_SYNC_T &sync,
     {
         return peerOpen;
     }
-    return ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    return ibcsOpen(&client, &options);
 }
 
 /* One role row of the illegal-operation guard matrix. */
@@ -378,58 +384,75 @@ void sequenceServer(IBCS_ARG_SYNC_T &sync, IBCS_ARG_SEQUENCE_RESULT_T &result)
     /* Awaiting receive: call and send are illegal, bad recv stays local. */
     result.awaitCall.bytes.fill(IBCS_ARG_SENTINEL);
     result.awaitCall.length = IBCS_ARG_PRESET_LEN;
-    result.awaitCall.status =
-        ibcsCallChannel(server, requestBytes, 3U, result.awaitCall.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.awaitCall.length, 0U);
-    result.awaitSend = ibcsSendMessage(server, payload, 4U, 0U);
+    const IBCS_INPUT_T requestView = {requestBytes, 3U};
+    IBCS_OUTPUT_T replyView = {result.awaitCall.bytes.data(),
+                               IBCS_ARG_BUFFER_BYTES, result.awaitCall.length};
+    result.awaitCall.status = ibcsCall(server, &requestView, &replyView, 0U);
+    result.awaitCall.length = replyView.len;
+    const IBCS_INPUT_T inputView = {payload, 4U};
+    result.awaitSend = ibcsSend(server, &inputView, 0U);
     result.awaitBadRecv.bytes.fill(IBCS_ARG_SENTINEL);
     result.awaitBadRecv.length = IBCS_ARG_PRESET_LEN;
-    result.awaitBadRecv.status =
-        ibcsRecvMessage(server, nullptr, 1U, &result.awaitBadRecv.length, 0U);
+    IBCS_OUTPUT_T outputView = {nullptr, 1U, result.awaitBadRecv.length};
+    result.awaitBadRecv.status = ibcsRecv(server, &outputView, 0U);
+    result.awaitBadRecv.length = outputView.len;
 
     result.firstRecv.bytes.fill(IBCS_ARG_SENTINEL);
     result.firstRecv.length = IBCS_ARG_PRESET_LEN;
-    result.firstRecv.status =
-        ibcsRecvMessage(server, result.firstRecv.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.firstRecv.length, ms);
+    IBCS_OUTPUT_T outputView2 = {result.firstRecv.bytes.data(),
+                                 IBCS_ARG_BUFFER_BYTES,
+                                 result.firstRecv.length};
+    result.firstRecv.status = ibcsRecv(server, &outputView2, ms);
+    result.firstRecv.length = outputView2.len;
 
     /* Awaiting reply: call, repeat recv and zero-cap recv are illegal. */
     result.replyCall.bytes.fill(IBCS_ARG_SENTINEL);
     result.replyCall.length = IBCS_ARG_PRESET_LEN;
-    result.replyCall.status =
-        ibcsCallChannel(server, requestBytes, 3U, result.replyCall.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.replyCall.length, 0U);
+    const IBCS_INPUT_T requestView2 = {requestBytes, 3U};
+    IBCS_OUTPUT_T replyView2 = {result.replyCall.bytes.data(),
+                                IBCS_ARG_BUFFER_BYTES, result.replyCall.length};
+    result.replyCall.status = ibcsCall(server, &requestView2, &replyView2, 0U);
+    result.replyCall.length = replyView2.len;
     result.repeatRecv.bytes.fill(IBCS_ARG_SENTINEL);
     result.repeatRecv.length = IBCS_ARG_PRESET_LEN;
-    result.repeatRecv.status =
-        ibcsRecvMessage(server, result.repeatRecv.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.repeatRecv.length, 0U);
+    IBCS_OUTPUT_T outputView3 = {result.repeatRecv.bytes.data(),
+                                 IBCS_ARG_BUFFER_BYTES,
+                                 result.repeatRecv.length};
+    result.repeatRecv.status = ibcsRecv(server, &outputView3, 0U);
+    result.repeatRecv.length = outputView3.len;
     result.zeroRecv.length = IBCS_ARG_PRESET_LEN;
-    result.zeroRecv.status =
-        ibcsRecvMessage(server, nullptr, 0U, &result.zeroRecv.length, 0U);
+    IBCS_OUTPUT_T outputView4 = {nullptr, 0U, result.zeroRecv.length};
+    result.zeroRecv.status = ibcsRecv(server, &outputView4, 0U);
+    result.zeroRecv.length = outputView4.len;
 
     /* Invalid and oversized replies keep awaiting a reply. */
-    result.badSend = ibcsSendMessage(server, nullptr, 1U, 0U);
+    const IBCS_INPUT_T inputView2 = {nullptr, 1U};
+    result.badSend = ibcsSend(server, &inputView2, 0U);
     const std::uint32_t overLimit =
         static_cast<std::uint32_t>(IBCS_MAX_MESSAGE_BYTES) + 1U;
     std::vector<std::uint8_t> overLimitBuffer(overLimit, IBCS_ARG_SENTINEL);
-    result.overSend =
-        ibcsSendMessage(server, overLimitBuffer.data(), overLimit, 0U);
+    const IBCS_INPUT_T inputView3 = {overLimitBuffer.data(), overLimit};
+    result.overSend = ibcsSend(server, &inputView3, 0U);
 
     const std::uint8_t firstReplyBytes[] = {0x52U, 0x00U, 0x51U, 0x53U};
-    result.firstReply = ibcsSendMessage(server, firstReplyBytes, 4U, ms);
-    result.afterReplySend = ibcsSendMessage(server, firstReplyBytes, 4U, 0U);
+    const IBCS_INPUT_T inputView4 = {firstReplyBytes, 4U};
+    result.firstReply = ibcsSend(server, &inputView4, ms);
+    const IBCS_INPUT_T inputView5 = {firstReplyBytes, 4U};
+    result.afterReplySend = ibcsSend(server, &inputView5, 0U);
 
     result.secondRecv.bytes.fill(IBCS_ARG_SENTINEL);
     result.secondRecv.length = IBCS_ARG_PRESET_LEN;
-    result.secondRecv.status =
-        ibcsRecvMessage(server, result.secondRecv.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.secondRecv.length, ms);
+    IBCS_OUTPUT_T outputView5 = {result.secondRecv.bytes.data(),
+                                 IBCS_ARG_BUFFER_BYTES,
+                                 result.secondRecv.length};
+    result.secondRecv.status = ibcsRecv(server, &outputView5, ms);
+    result.secondRecv.length = outputView5.len;
     const std::uint8_t secondReplyBytes[] = {0x41U};
-    result.secondReply = ibcsSendMessage(server, secondReplyBytes, 1U, ms);
+    const IBCS_INPUT_T inputView6 = {secondReplyBytes, 1U};
+    result.secondReply = ibcsSend(server, &inputView6, ms);
 
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&server);
+    result.closeStatus = ibcsClose(&server);
 }
 
 /* Recorded outcomes of the limit server thread. */
@@ -473,27 +496,30 @@ void limitServer(const std::vector<std::uint8_t> &overLimitBuffer,
     /* Wrong role or phase errors precede the local length limit. */
     result.earlyCall.bytes.fill(IBCS_ARG_SENTINEL);
     result.earlyCall.length = IBCS_ARG_PRESET_LEN;
-    result.earlyCall.status =
-        ibcsCallChannel(server, overLimitBuffer.data(), overLimit,
-                        result.earlyCall.bytes.data(), IBCS_ARG_BUFFER_BYTES,
-                        &result.earlyCall.length, 0U);
-    result.earlySend =
-        ibcsSendMessage(server, overLimitBuffer.data(), overLimit, 0U);
+    const IBCS_INPUT_T requestView = {overLimitBuffer.data(), overLimit};
+    IBCS_OUTPUT_T replyView = {result.earlyCall.bytes.data(),
+                               IBCS_ARG_BUFFER_BYTES, result.earlyCall.length};
+    result.earlyCall.status = ibcsCall(server, &requestView, &replyView, 0U);
+    result.earlyCall.length = replyView.len;
+    const IBCS_INPUT_T inputView = {overLimitBuffer.data(), overLimit};
+    result.earlySend = ibcsSend(server, &inputView, 0U);
 
     result.firstRecv.bytes.fill(IBCS_ARG_SENTINEL);
     result.firstRecv.length = IBCS_ARG_PRESET_LEN;
-    result.firstRecv.status =
-        ibcsRecvMessage(server, result.firstRecv.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.firstRecv.length, ms);
+    IBCS_OUTPUT_T outputView = {result.firstRecv.bytes.data(),
+                                IBCS_ARG_BUFFER_BYTES, result.firstRecv.length};
+    result.firstRecv.status = ibcsRecv(server, &outputView, ms);
+    result.firstRecv.length = outputView.len;
 
     /* A legal reply phase rejects M+1 locally without changing phase. */
-    result.overReply =
-        ibcsSendMessage(server, overLimitBuffer.data(), overLimit, 0U);
+    const IBCS_INPUT_T inputView2 = {overLimitBuffer.data(), overLimit};
+    result.overReply = ibcsSend(server, &inputView2, 0U);
     const std::uint8_t replyBytes[] = {0x61U, 0x00U, 0x62U, 0x63U};
-    result.replyStatus = ibcsSendMessage(server, replyBytes, 4U, ms);
+    const IBCS_INPUT_T inputView3 = {replyBytes, 4U};
+    result.replyStatus = ibcsSend(server, &inputView3, ms);
 
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&server);
+    result.closeStatus = ibcsClose(&server);
 }
 
 /* One row of the request and reply capacity matrix. */
@@ -563,8 +589,9 @@ void capacityServer(const std::vector<IBCS_ARG_CAPACITY_CASE_T> &cases,
         {
             receiveData = slot.recvBytes.data();
         }
-        slot.recvStatus = ibcsRecvMessage(server, receiveData, entry.serverCap,
-                                          &actualLen, ms);
+        IBCS_OUTPUT_T outputView = {receiveData, entry.serverCap, actualLen};
+        slot.recvStatus = ibcsRecv(server, &outputView, ms);
+        actualLen = outputView.len;
         slot.recvLen = actualLen;
 
         const void *replyData = nullptr;
@@ -572,13 +599,13 @@ void capacityServer(const std::vector<IBCS_ARG_CAPACITY_CASE_T> &cases,
         {
             replyData = IBCS_ARG_REPLY_PATTERN;
         }
-        slot.sendStatus =
-            ibcsSendMessage(server, replyData, entry.replyLen, ms);
+        const IBCS_INPUT_T inputView = {replyData, entry.replyLen};
+        slot.sendStatus = ibcsSend(server, &inputView, ms);
         result.slots.push_back(slot);
     }
 
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&server);
+    result.closeStatus = ibcsClose(&server);
 }
 
 /* Recorded outcomes of the rebuild server thread. */
@@ -618,31 +645,40 @@ void rebuildServer(IBCS_ARG_SYNC_T &sync, IBCS_ARG_REBUILD_RESULT_T &result)
     const std::uint32_t ms = IBCS_ARG_TIMEOUT_MS;
     result.warmupRecv.bytes.fill(IBCS_ARG_SENTINEL);
     result.warmupRecv.length = IBCS_ARG_PRESET_LEN;
-    result.warmupRecv.status =
-        ibcsRecvMessage(server, result.warmupRecv.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.warmupRecv.length, ms);
+    IBCS_OUTPUT_T outputView = {result.warmupRecv.bytes.data(),
+                                IBCS_ARG_BUFFER_BYTES,
+                                result.warmupRecv.length};
+    result.warmupRecv.status = ibcsRecv(server, &outputView, ms);
+    result.warmupRecv.length = outputView.len;
     const std::uint8_t pong[] = {0x50U, 0x4FU, 0x4EU, 0x47U};
-    result.warmupReply = ibcsSendMessage(server, pong, 4U, ms);
+    const IBCS_INPUT_T inputView = {pong, 4U};
+    result.warmupReply = ibcsSend(server, &inputView, ms);
 
     result.firstRecv.bytes.fill(IBCS_ARG_SENTINEL);
     result.firstRecv.length = IBCS_ARG_PRESET_LEN;
-    result.firstRecv.status =
-        ibcsRecvMessage(server, result.firstRecv.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.firstRecv.length, ms);
+    IBCS_OUTPUT_T outputView2 = {result.firstRecv.bytes.data(),
+                                 IBCS_ARG_BUFFER_BYTES,
+                                 result.firstRecv.length};
+    result.firstRecv.status = ibcsRecv(server, &outputView2, ms);
+    result.firstRecv.length = outputView2.len;
     sync.waitLateReply();
     const std::uint8_t lateReply[] = {0x4CU, 0x41U, 0x54U, 0x45U};
-    result.lateReply = ibcsSendMessage(server, lateReply, 4U, ms);
+    const IBCS_INPUT_T inputView2 = {lateReply, 4U};
+    result.lateReply = ibcsSend(server, &inputView2, ms);
 
     result.secondRecv.bytes.fill(IBCS_ARG_SENTINEL);
     result.secondRecv.length = IBCS_ARG_PRESET_LEN;
-    result.secondRecv.status =
-        ibcsRecvMessage(server, result.secondRecv.bytes.data(),
-                        IBCS_ARG_BUFFER_BYTES, &result.secondRecv.length, ms);
+    IBCS_OUTPUT_T outputView3 = {result.secondRecv.bytes.data(),
+                                 IBCS_ARG_BUFFER_BYTES,
+                                 result.secondRecv.length};
+    result.secondRecv.status = ibcsRecv(server, &outputView3, ms);
+    result.secondRecv.length = outputView3.len;
     const std::uint8_t replyB[] = {0x42U, 0x00U, 0x4FU, 0x4BU};
-    result.secondReply = ibcsSendMessage(server, replyB, 4U, ms);
+    const IBCS_INPUT_T inputView3 = {replyB, 4U};
+    result.secondReply = ibcsSend(server, &inputView3, ms);
 
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&server);
+    result.closeStatus = ibcsClose(&server);
 }
 }  // namespace
 
@@ -661,12 +697,13 @@ TEST(Arguments, Guard)
     std::array<std::uint8_t, 4U> buffer;
     buffer.fill(IBCS_ARG_SENTINEL);
     std::uint32_t actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(tx, buffer.data(), 4U, &actualLen, 0U),
-              IBCS_STATE);
+    IBCS_OUTPUT_T outputView = {buffer.data(), 4U, actualLen};
+    EXPECT_EQ(ibcsRecv(tx, &outputView, 0U), IBCS_STATE);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_EQ(buffer[0], 0xA5U);
     EXPECT_TRUE(isAllSentinel(buffer));
-    EXPECT_EQ(ibcsCloseChannel(&tx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&tx), IBCS_OK);
     EXPECT_EQ(tx, nullptr);
 
     /* Four-role matrix of illegal operations and legal follow-up. */
@@ -696,18 +733,20 @@ TEST(Arguments, Guard)
             std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> reply;
             reply.fill(IBCS_ARG_SENTINEL);
             std::uint32_t replyLen = IBCS_ARG_PRESET_LEN;
-            EXPECT_EQ(
-                ibcsCallChannel(channel, payload, payloadSize, reply.data(),
-                                IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-                IBCS_STATE);
+            const IBCS_INPUT_T requestView = {payload, payloadSize};
+            IBCS_OUTPUT_T replyView = {reply.data(), IBCS_ARG_BUFFER_BYTES,
+                                       replyLen};
+            EXPECT_EQ(ibcsCall(channel, &requestView, &replyView, 0U),
+                      IBCS_STATE);
+            replyLen = replyView.len;
             EXPECT_EQ(replyLen, 0U);
             EXPECT_TRUE(isAllSentinel(reply));
         }
         /* Send is legal only for the stream sender role. */
         if (!entry.sendAllowed)
         {
-            EXPECT_EQ(ibcsSendMessage(channel, payload, payloadSize, 0U),
-                      IBCS_STATE);
+            const IBCS_INPUT_T inputView = {payload, payloadSize};
+            EXPECT_EQ(ibcsSend(channel, &inputView, 0U), IBCS_STATE);
         }
         /* Recv is legal only for the stream receiver role. */
         if (!entry.recvAllowed)
@@ -715,9 +754,10 @@ TEST(Arguments, Guard)
             std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> receive;
             receive.fill(IBCS_ARG_SENTINEL);
             std::uint32_t received = IBCS_ARG_PRESET_LEN;
-            EXPECT_EQ(ibcsRecvMessage(channel, receive.data(),
-                                      IBCS_ARG_BUFFER_BYTES, &received, 0U),
-                      IBCS_STATE);
+            IBCS_OUTPUT_T outputView2 = {receive.data(), IBCS_ARG_BUFFER_BYTES,
+                                         received};
+            EXPECT_EQ(ibcsRecv(channel, &outputView2, 0U), IBCS_STATE);
+            received = outputView2.len;
             EXPECT_EQ(received, 0U);
             EXPECT_TRUE(isAllSentinel(receive));
         }
@@ -732,30 +772,33 @@ TEST(Arguments, Guard)
             std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> reply;
             reply.fill(IBCS_ARG_SENTINEL);
             std::uint32_t replyLen = IBCS_ARG_PRESET_LEN;
-            EXPECT_EQ(
-                ibcsCallChannel(channel, payload, payloadSize, reply.data(),
-                                IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-                IBCS_TIMEOUT);
+            const IBCS_INPUT_T requestView2 = {payload, payloadSize};
+            IBCS_OUTPUT_T replyView2 = {reply.data(), IBCS_ARG_BUFFER_BYTES,
+                                        replyLen};
+            EXPECT_EQ(ibcsCall(channel, &requestView2, &replyView2, 0U),
+                      IBCS_TIMEOUT);
+            replyLen = replyView2.len;
             EXPECT_EQ(replyLen, 0U);
             EXPECT_TRUE(isAllSentinel(reply));
         }
         if (entry.sendAllowed)
         {
-            EXPECT_EQ(ibcsSendMessage(channel, payload, payloadSize, 0U),
-                      IBCS_TIMEOUT);
+            const IBCS_INPUT_T inputView2 = {payload, payloadSize};
+            EXPECT_EQ(ibcsSend(channel, &inputView2, 0U), IBCS_TIMEOUT);
         }
         if (entry.recvAllowed)
         {
             std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> receive;
             receive.fill(IBCS_ARG_SENTINEL);
             std::uint32_t received = IBCS_ARG_PRESET_LEN;
-            EXPECT_EQ(ibcsRecvMessage(channel, receive.data(),
-                                      IBCS_ARG_BUFFER_BYTES, &received, 0U),
-                      IBCS_TIMEOUT);
+            IBCS_OUTPUT_T outputView3 = {receive.data(), IBCS_ARG_BUFFER_BYTES,
+                                         received};
+            EXPECT_EQ(ibcsRecv(channel, &outputView3, 0U), IBCS_TIMEOUT);
+            received = outputView3.len;
             EXPECT_EQ(received, 0U);
             EXPECT_TRUE(isAllSentinel(receive));
         }
-        EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
     }
 }
@@ -787,49 +830,43 @@ TEST(Arguments, ParameterGuards)
     buffer.fill(IBCS_ARG_SENTINEL);
     std::uint32_t replyLen = IBCS_ARG_PRESET_LEN;
     /* The call entry clears its length slot before the handle check. */
-    EXPECT_EQ(ibcsCallChannel(nullptr, request, requestSize, buffer.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-              IBCS_INVALID);
+    const IBCS_INPUT_T requestView = {request, requestSize};
+    IBCS_OUTPUT_T replyView = {buffer.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(nullptr, &requestView, &replyView, 0U), IBCS_INVALID);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(nullptr, nullptr, 0U, nullptr, 0U, &replyLen, 0U),
-              IBCS_INVALID);
+    const IBCS_INPUT_T requestView2 = {nullptr, 0U};
+    IBCS_OUTPUT_T replyView2 = {nullptr, 0U, replyLen};
+    EXPECT_EQ(ibcsCall(nullptr, &requestView2, &replyView2, 0U), IBCS_INVALID);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 0U);
-    EXPECT_EQ(ibcsSendMessage(nullptr, request, requestSize, 0U), IBCS_INVALID);
-    EXPECT_EQ(ibcsSendMessage(nullptr, nullptr, 0U, 0U), IBCS_INVALID);
+    const IBCS_INPUT_T inputView = {request, requestSize};
+    EXPECT_EQ(ibcsSend(nullptr, &inputView, 0U), IBCS_INVALID);
+    const IBCS_INPUT_T inputView2 = {nullptr, 0U};
+    EXPECT_EQ(ibcsSend(nullptr, &inputView2, 0U), IBCS_INVALID);
     std::uint32_t actualLen = IBCS_ARG_PRESET_LEN;
     /* The recv entry clears its length slot before the handle check. */
-    EXPECT_EQ(ibcsRecvMessage(nullptr, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, 0U),
-              IBCS_INVALID);
+    IBCS_OUTPUT_T outputView = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                actualLen};
+    EXPECT_EQ(ibcsRecv(nullptr, &outputView, 0U), IBCS_INVALID);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(nullptr, nullptr, 0U, &actualLen, 0U),
-              IBCS_INVALID);
+    IBCS_OUTPUT_T outputView2 = {nullptr, 0U, actualLen};
+    EXPECT_EQ(ibcsRecv(nullptr, &outputView2, 0U), IBCS_INVALID);
+    actualLen = outputView2.len;
     EXPECT_EQ(actualLen, 0U);
 
-    /*
-     * Required length slots reject with INVALID and leave both the call
-     * reply storage and the receive storage unchanged.
-     */
-    buffer.fill(IBCS_ARG_SENTINEL);
-    EXPECT_EQ(ibcsCallChannel(client, request, requestSize, buffer.data(),
-                              IBCS_ARG_BUFFER_BYTES, nullptr, 0U),
-              IBCS_INVALID);
-    EXPECT_TRUE(isAllSentinel(buffer));
-    EXPECT_EQ(ibcsCallChannel(client, nullptr, 0U, nullptr, 0U, nullptr, 0U),
-              IBCS_INVALID);
-    EXPECT_EQ(
-        ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES, nullptr, 0U),
-        IBCS_INVALID);
-    EXPECT_TRUE(isAllSentinel(buffer));
-    EXPECT_EQ(ibcsRecvMessage(rx, nullptr, 0U, nullptr, 0U), IBCS_INVALID);
-    EXPECT_EQ(ibcsRecvMessage(server, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              nullptr, 0U),
-              IBCS_INVALID);
-    EXPECT_TRUE(isAllSentinel(buffer));
+    /* An empty request still requires an output descriptor. */
+    const IBCS_INPUT_T validRequest = {request, requestSize};
+    const IBCS_INPUT_T emptyRequest = {nullptr, 0U};
+    EXPECT_EQ(ibcsCall(client, &validRequest, nullptr, 0U), IBCS_INVALID);
+    EXPECT_EQ(ibcsCall(client, &emptyRequest, nullptr, 0U), IBCS_INVALID);
+    EXPECT_EQ(ibcsRecv(rx, nullptr, 0U), IBCS_INVALID);
+    EXPECT_EQ(ibcsRecv(server, nullptr, 0U), IBCS_INVALID);
 
     /*
      * Non-zero length with a null data pointer is INVALID per operation:
@@ -837,23 +874,29 @@ TEST(Arguments, ParameterGuards)
      */
     buffer.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, nullptr, 1U, buffer.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-              IBCS_INVALID);
+    const IBCS_INPUT_T requestView5 = {nullptr, 1U};
+    IBCS_OUTPUT_T replyView3 = {buffer.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView5, &replyView3, 0U), IBCS_INVALID);
+    replyLen = replyView3.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, request, requestSize, nullptr,
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-              IBCS_INVALID);
+    const IBCS_INPUT_T requestView6 = {request, requestSize};
+    IBCS_OUTPUT_T replyView4 = {nullptr, IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView6, &replyView4, 0U), IBCS_INVALID);
+    replyLen = replyView4.len;
     EXPECT_EQ(replyLen, 0U);
-    EXPECT_EQ(ibcsSendMessage(tx, nullptr, 1U, 0U), IBCS_INVALID);
+    const IBCS_INPUT_T inputView3 = {nullptr, 1U};
+    EXPECT_EQ(ibcsSend(tx, &inputView3, 0U), IBCS_INVALID);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(rx, nullptr, 1U, &actualLen, 0U), IBCS_INVALID);
+    IBCS_OUTPUT_T outputView3 = {nullptr, 1U, actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView3, 0U), IBCS_INVALID);
+    actualLen = outputView3.len;
     EXPECT_EQ(actualLen, 0U);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(server, nullptr, 1U, &actualLen, 0U),
-              IBCS_INVALID);
+    IBCS_OUTPUT_T outputView4 = {nullptr, 1U, actualLen};
+    EXPECT_EQ(ibcsRecv(server, &outputView4, 0U), IBCS_INVALID);
+    actualLen = outputView4.len;
     EXPECT_EQ(actualLen, 0U);
 
     /*
@@ -862,31 +905,38 @@ TEST(Arguments, ParameterGuards)
      * length slot, rather than INVALID from the M1 guards.
      */
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, nullptr, 0U, nullptr, 0U, &replyLen, 0U),
-              IBCS_TIMEOUT);
+    const IBCS_INPUT_T requestView7 = {nullptr, 0U};
+    IBCS_OUTPUT_T replyView5 = {nullptr, 0U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView7, &replyView5, 0U), IBCS_TIMEOUT);
+    replyLen = replyView5.len;
     EXPECT_EQ(replyLen, 0U);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, request, requestSize, nullptr, 0U,
-                              &replyLen, 0U),
-              IBCS_TIMEOUT);
+    const IBCS_INPUT_T requestView8 = {request, requestSize};
+    IBCS_OUTPUT_T replyView6 = {nullptr, 0U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView8, &replyView6, 0U), IBCS_TIMEOUT);
+    replyLen = replyView6.len;
     EXPECT_EQ(replyLen, 0U);
-    EXPECT_EQ(ibcsSendMessage(tx, nullptr, 0U, 0U), IBCS_TIMEOUT);
+    const IBCS_INPUT_T inputView4 = {nullptr, 0U};
+    EXPECT_EQ(ibcsSend(tx, &inputView4, 0U), IBCS_TIMEOUT);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(rx, nullptr, 0U, &actualLen, 0U), IBCS_TIMEOUT);
+    IBCS_OUTPUT_T outputView5 = {nullptr, 0U, actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView5, 0U), IBCS_TIMEOUT);
+    actualLen = outputView5.len;
     EXPECT_EQ(actualLen, 0U);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(server, nullptr, 0U, &actualLen, 0U),
-              IBCS_TIMEOUT);
+    IBCS_OUTPUT_T outputView6 = {nullptr, 0U, actualLen};
+    EXPECT_EQ(ibcsRecv(server, &outputView6, 0U), IBCS_TIMEOUT);
+    actualLen = outputView6.len;
     EXPECT_EQ(actualLen, 0U);
 
     /* Every handle closes cleanly after the local rejections. */
-    EXPECT_EQ(ibcsCloseChannel(&rx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&rx), IBCS_OK);
     EXPECT_EQ(rx, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&tx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&tx), IBCS_OK);
     EXPECT_EQ(tx, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&server), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&server), IBCS_OK);
     EXPECT_EQ(server, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
 }
 
@@ -902,7 +952,7 @@ TEST(Arguments, RoleSequences)
     {
         if (nullptr != client)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
         }
         sync.signalClientDone();
         server.join();
@@ -916,12 +966,14 @@ TEST(Arguments, RoleSequences)
     std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> reply;
 
     /* Client rejects send and receive before its first legal call. */
-    EXPECT_EQ(ibcsSendMessage(client, payload, 4U, 0U), IBCS_STATE);
+    const IBCS_INPUT_T inputView = {payload, 4U};
+    EXPECT_EQ(ibcsSend(client, &inputView, 0U), IBCS_STATE);
     buffer.fill(IBCS_ARG_SENTINEL);
     std::uint32_t actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(client, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, 0U),
-              IBCS_STATE);
+    IBCS_OUTPUT_T outputView = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                actualLen};
+    EXPECT_EQ(ibcsRecv(client, &outputView, 0U), IBCS_STATE);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
 
@@ -929,9 +981,10 @@ TEST(Arguments, RoleSequences)
     const std::uint8_t requestA[] = {0x01U, 0x00U, 0x02U};
     reply.fill(IBCS_ARG_SENTINEL);
     std::uint32_t replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, requestA, 3U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView = {requestA, 3U};
+    IBCS_OUTPUT_T replyView = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView, &replyView, ms), IBCS_OK);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 4U);
     EXPECT_EQ(reply[0], 0x52U);
     EXPECT_EQ(reply[1], 0x00U);
@@ -940,12 +993,14 @@ TEST(Arguments, RoleSequences)
     EXPECT_EQ(reply[4], IBCS_ARG_SENTINEL);
 
     /* The client is ready again; rejected operations stay local. */
-    EXPECT_EQ(ibcsSendMessage(client, payload, 4U, 0U), IBCS_STATE);
+    const IBCS_INPUT_T inputView2 = {payload, 4U};
+    EXPECT_EQ(ibcsSend(client, &inputView2, 0U), IBCS_STATE);
     buffer.fill(IBCS_ARG_SENTINEL);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(client, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, 0U),
-              IBCS_STATE);
+    IBCS_OUTPUT_T outputView2 = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                 actualLen};
+    EXPECT_EQ(ibcsRecv(client, &outputView2, 0U), IBCS_STATE);
+    actualLen = outputView2.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
 
@@ -953,15 +1008,16 @@ TEST(Arguments, RoleSequences)
     const std::uint8_t requestB[] = {0x03U, 0x04U};
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, requestB, 2U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView2 = {requestB, 2U};
+    IBCS_OUTPUT_T replyView2 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView2, &replyView2, ms), IBCS_OK);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 1U);
     EXPECT_EQ(reply[0], 0x41U);
     EXPECT_EQ(reply[1], IBCS_ARG_SENTINEL);
 
     sync.signalClientDone();
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     server.join();
 
@@ -1014,41 +1070,48 @@ TEST(Arguments, RoleSequences)
     const std::uint8_t request[] = {0x01U, 0x02U, 0x03U};
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(tx, request, 3U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-              IBCS_STATE);
+    const IBCS_INPUT_T requestView3 = {request, 3U};
+    IBCS_OUTPUT_T replyView3 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(tx, &requestView3, &replyView3, 0U), IBCS_STATE);
+    replyLen = replyView3.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
     buffer.fill(IBCS_ARG_SENTINEL);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(tx, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, 0U),
-              IBCS_STATE);
+    IBCS_OUTPUT_T outputView3 = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                 actualLen};
+    EXPECT_EQ(ibcsRecv(tx, &outputView3, 0U), IBCS_STATE);
+    actualLen = outputView3.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(rx, request, 3U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-              IBCS_STATE);
+    const IBCS_INPUT_T requestView4 = {request, 3U};
+    IBCS_OUTPUT_T replyView4 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(rx, &requestView4, &replyView4, 0U), IBCS_STATE);
+    replyLen = replyView4.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
-    EXPECT_EQ(ibcsSendMessage(rx, payload, 4U, 0U), IBCS_STATE);
+    const IBCS_INPUT_T inputView3 = {payload, 4U};
+    EXPECT_EQ(ibcsSend(rx, &inputView3, 0U), IBCS_STATE);
 
     /* Rejected sends submitted nothing; both roles remain usable. */
     buffer.fill(IBCS_ARG_SENTINEL);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, 0U),
-              IBCS_TIMEOUT);
+    IBCS_OUTPUT_T outputView4 = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                 actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView4, 0U), IBCS_TIMEOUT);
+    actualLen = outputView4.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
-    EXPECT_EQ(ibcsSendMessage(tx, payload, 4U, ms), IBCS_OK);
+    const IBCS_INPUT_T inputView4 = {payload, 4U};
+    EXPECT_EQ(ibcsSend(tx, &inputView4, ms), IBCS_OK);
     buffer.fill(IBCS_ARG_SENTINEL);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, ms),
-              IBCS_OK);
+    IBCS_OUTPUT_T outputView5 = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                 actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView5, ms), IBCS_OK);
+    actualLen = outputView5.len;
     EXPECT_EQ(actualLen, 4U);
     EXPECT_EQ(buffer[0], 0x41U);
     EXPECT_EQ(buffer[1], 0x00U);
@@ -1058,20 +1121,22 @@ TEST(Arguments, RoleSequences)
 
     /* Repeated legal operations still work after the rejected calls. */
     const std::uint8_t secondPayload[] = {0x10U, 0x20U};
-    EXPECT_EQ(ibcsSendMessage(tx, secondPayload, 2U, ms), IBCS_OK);
+    const IBCS_INPUT_T inputView5 = {secondPayload, 2U};
+    EXPECT_EQ(ibcsSend(tx, &inputView5, ms), IBCS_OK);
     buffer.fill(IBCS_ARG_SENTINEL);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, ms),
-              IBCS_OK);
+    IBCS_OUTPUT_T outputView6 = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                 actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView6, ms), IBCS_OK);
+    actualLen = outputView6.len;
     EXPECT_EQ(actualLen, 2U);
     EXPECT_EQ(buffer[0], 0x10U);
     EXPECT_EQ(buffer[1], 0x20U);
     EXPECT_EQ(buffer[2], IBCS_ARG_SENTINEL);
 
-    EXPECT_EQ(ibcsCloseChannel(&rx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&rx), IBCS_OK);
     EXPECT_EQ(rx, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&tx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&tx), IBCS_OK);
     EXPECT_EQ(tx, nullptr);
 }
 
@@ -1100,25 +1165,25 @@ TEST(Arguments, Limit)
     ASSERT_NE(tx, nullptr);
     ASSERT_NE(rx, nullptr);
 
-    EXPECT_EQ(ibcsSendMessage(tx, overLimitBuffer.data(), overLimit, 0U),
-              IBCS_LIMIT);
-    EXPECT_EQ(ibcsSendMessage(rx, overLimitBuffer.data(), overLimit, 0U),
-              IBCS_STATE);
+    const IBCS_INPUT_T inputView = {overLimitBuffer.data(), overLimit};
+    EXPECT_EQ(ibcsSend(tx, &inputView, 0U), IBCS_LIMIT);
+    const IBCS_INPUT_T inputView2 = {overLimitBuffer.data(), overLimit};
+    EXPECT_EQ(ibcsSend(rx, &inputView2, 0U), IBCS_STATE);
     std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> reply;
     reply.fill(IBCS_ARG_SENTINEL);
     std::uint32_t replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(
-        ibcsCallChannel(tx, overLimitBuffer.data(), overLimit, reply.data(),
-                        IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-        IBCS_STATE);
+    const IBCS_INPUT_T requestView = {overLimitBuffer.data(), overLimit};
+    IBCS_OUTPUT_T replyView = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(tx, &requestView, &replyView, 0U), IBCS_STATE);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(
-        ibcsCallChannel(rx, overLimitBuffer.data(), overLimit, reply.data(),
-                        IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-        IBCS_STATE);
+    const IBCS_INPUT_T requestView2 = {overLimitBuffer.data(), overLimit};
+    IBCS_OUTPUT_T replyView2 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(rx, &requestView2, &replyView2, 0U), IBCS_STATE);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
 
@@ -1126,24 +1191,27 @@ TEST(Arguments, Limit)
     std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> buffer;
     buffer.fill(IBCS_ARG_SENTINEL);
     std::uint32_t actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, 0U),
-              IBCS_TIMEOUT);
+    IBCS_OUTPUT_T outputView = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView, 0U), IBCS_TIMEOUT);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
     const std::uint8_t payload[] = {0x41U, 0x00U, 0xFFU, 0x42U};
-    EXPECT_EQ(ibcsSendMessage(tx, payload, 4U, ms), IBCS_OK);
+    const IBCS_INPUT_T inputView3 = {payload, 4U};
+    EXPECT_EQ(ibcsSend(tx, &inputView3, ms), IBCS_OK);
     buffer.fill(IBCS_ARG_SENTINEL);
     actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, ms),
-              IBCS_OK);
+    IBCS_OUTPUT_T outputView2 = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                 actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView2, ms), IBCS_OK);
+    actualLen = outputView2.len;
     EXPECT_EQ(actualLen, 4U);
     EXPECT_EQ(buffer[0], 0x41U);
     EXPECT_EQ(buffer[4], IBCS_ARG_SENTINEL);
-    EXPECT_EQ(ibcsCloseChannel(&rx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&rx), IBCS_OK);
     EXPECT_EQ(rx, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&tx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&tx), IBCS_OK);
     EXPECT_EQ(tx, nullptr);
 
     /*
@@ -1162,7 +1230,7 @@ TEST(Arguments, Limit)
     {
         if (nullptr != client)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
         }
         sync.signalClientDone();
         server.join();
@@ -1172,21 +1240,22 @@ TEST(Arguments, Limit)
 
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(
-        ibcsCallChannel(client, overLimitBuffer.data(), overLimit, reply.data(),
-                        IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-        IBCS_LIMIT);
+    const IBCS_INPUT_T requestView3 = {overLimitBuffer.data(), overLimit};
+    IBCS_OUTPUT_T replyView3 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView3, &replyView3, 0U), IBCS_LIMIT);
+    replyLen = replyView3.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
-    EXPECT_EQ(ibcsSendMessage(client, overLimitBuffer.data(), overLimit, 0U),
-              IBCS_STATE);
+    const IBCS_INPUT_T inputView4 = {overLimitBuffer.data(), overLimit};
+    EXPECT_EQ(ibcsSend(client, &inputView4, 0U), IBCS_STATE);
 
     const std::uint8_t request[] = {0x05U, 0x00U, 0x06U};
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, request, 3U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView4 = {request, 3U};
+    IBCS_OUTPUT_T replyView4 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView4, &replyView4, ms), IBCS_OK);
+    replyLen = replyView4.len;
     EXPECT_EQ(replyLen, 4U);
     EXPECT_EQ(reply[0], 0x61U);
     EXPECT_EQ(reply[1], 0x00U);
@@ -1195,7 +1264,7 @@ TEST(Arguments, Limit)
     EXPECT_EQ(reply[4], IBCS_ARG_SENTINEL);
 
     sync.signalClientDone();
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     server.join();
 
@@ -1244,7 +1313,8 @@ TEST(Arguments, Capacity)
         {
             sendData = streamPayload;
         }
-        EXPECT_EQ(ibcsSendMessage(tx, sendData, entry.payloadLen, ms), IBCS_OK);
+        const IBCS_INPUT_T inputView = {sendData, entry.payloadLen};
+        EXPECT_EQ(ibcsSend(tx, &inputView, ms), IBCS_OK);
 
         buffer.fill(IBCS_ARG_SENTINEL);
         std::uint32_t actualLen = IBCS_ARG_PRESET_LEN;
@@ -1254,8 +1324,10 @@ TEST(Arguments, Capacity)
             receiveData = buffer.data();
         }
         const bool fits = (entry.payloadLen <= entry.cap);
-        EXPECT_EQ(ibcsRecvMessage(rx, receiveData, entry.cap, &actualLen, ms),
+        IBCS_OUTPUT_T outputView = {receiveData, entry.cap, actualLen};
+        EXPECT_EQ(ibcsRecv(rx, &outputView, ms),
                   fits ? IBCS_OK : IBCS_TOO_SMALL);
+        actualLen = outputView.len;
         EXPECT_EQ(actualLen, entry.payloadLen);
         if (fits)
         {
@@ -1275,13 +1347,14 @@ TEST(Arguments, Capacity)
 
         /* The whole frame was consumed; no residue reaches the next read. */
         actualLen = IBCS_ARG_PRESET_LEN;
-        EXPECT_EQ(ibcsRecvMessage(rx, nullptr, 0U, &actualLen, 0U),
-                  IBCS_TIMEOUT);
+        IBCS_OUTPUT_T outputView2 = {nullptr, 0U, actualLen};
+        EXPECT_EQ(ibcsRecv(rx, &outputView2, 0U), IBCS_TIMEOUT);
+        actualLen = outputView2.len;
         EXPECT_EQ(actualLen, 0U);
     }
-    EXPECT_EQ(ibcsCloseChannel(&rx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&rx), IBCS_OK);
     EXPECT_EQ(rx, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&tx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&tx), IBCS_OK);
     EXPECT_EQ(tx, nullptr);
 
     /*
@@ -1302,7 +1375,7 @@ TEST(Arguments, Capacity)
     {
         if (nullptr != client)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
         }
         sync.signalClientDone();
         server.join();
@@ -1326,9 +1399,11 @@ TEST(Arguments, Capacity)
             replyData = buffer.data();
         }
         const bool replyFits = (entry.replyLen <= entry.clientCap);
-        EXPECT_EQ(ibcsCallChannel(client, requestData, entry.requestLen,
-                                  replyData, entry.clientCap, &replyLen, ms),
+        const IBCS_INPUT_T requestView = {requestData, entry.requestLen};
+        IBCS_OUTPUT_T replyView = {replyData, entry.clientCap, replyLen};
+        EXPECT_EQ(ibcsCall(client, &requestView, &replyView, ms),
                   replyFits ? IBCS_OK : IBCS_TOO_SMALL);
+        replyLen = replyView.len;
         EXPECT_EQ(replyLen, entry.replyLen);
         if (replyFits)
         {
@@ -1347,7 +1422,7 @@ TEST(Arguments, Capacity)
         }
     }
     sync.signalClientDone();
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     server.join();
 
@@ -1396,7 +1471,7 @@ TEST(Arguments, RebuildPhase)
         sync.signalClientDone();
         if (nullptr != client)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
         }
         server.join();
         ASSERT_EQ(openStatus, IBCS_OK);
@@ -1409,9 +1484,10 @@ TEST(Arguments, RebuildPhase)
     std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> reply;
     reply.fill(IBCS_ARG_SENTINEL);
     std::uint32_t replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, ping, 4U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView = {ping, 4U};
+    IBCS_OUTPUT_T replyView = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView, &replyView, ms), IBCS_OK);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 4U);
     EXPECT_EQ(reply[0], 0x50U);
     EXPECT_EQ(reply[1], 0x4FU);
@@ -1423,29 +1499,34 @@ TEST(Arguments, RebuildPhase)
     const std::uint8_t requestA[] = {0x0AU, 0x00U, 0x0BU};
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, requestA, 3U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen,
-                              IBCS_ARG_REPLY_WAIT_MS),
-              IBCS_TIMEOUT);
+    const IBCS_INPUT_T requestView2 = {requestA, 3U};
+    IBCS_OUTPUT_T replyView2 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(
+        ibcsCall(client, &requestView2, &replyView2, IBCS_ARG_REPLY_WAIT_MS),
+        IBCS_TIMEOUT);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
 
     /* The handle needs rebuild: illegal calls clear slots, limit holds. */
     const std::uint8_t payload[] = {0x41U, 0x00U, 0xFFU, 0x42U};
-    EXPECT_EQ(ibcsSendMessage(client, payload, 4U, 0U), IBCS_STATE);
+    const IBCS_INPUT_T inputView = {payload, 4U};
+    EXPECT_EQ(ibcsSend(client, &inputView, 0U), IBCS_STATE);
     std::array<std::uint8_t, IBCS_ARG_BUFFER_BYTES> buffer;
     buffer.fill(IBCS_ARG_SENTINEL);
     std::uint32_t actualLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsRecvMessage(client, buffer.data(), IBCS_ARG_BUFFER_BYTES,
-                              &actualLen, 0U),
-              IBCS_STATE);
+    IBCS_OUTPUT_T outputView = {buffer.data(), IBCS_ARG_BUFFER_BYTES,
+                                actualLen};
+    EXPECT_EQ(ibcsRecv(client, &outputView, 0U), IBCS_STATE);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_TRUE(isAllSentinel(buffer));
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, nullptr, 1U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-              IBCS_INVALID);
+    const IBCS_INPUT_T requestView3 = {nullptr, 1U};
+    IBCS_OUTPUT_T replyView3 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView3, &replyView3, 0U), IBCS_INVALID);
+    replyLen = replyView3.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
 
@@ -1455,10 +1536,10 @@ TEST(Arguments, RebuildPhase)
                                                     IBCS_ARG_SENTINEL);
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(
-        ibcsCallChannel(client, overLimitBuffer.data(), overLimit, reply.data(),
-                        IBCS_ARG_BUFFER_BYTES, &replyLen, 0U),
-        IBCS_LIMIT);
+    const IBCS_INPUT_T requestView4 = {overLimitBuffer.data(), overLimit};
+    IBCS_OUTPUT_T replyView4 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView4, &replyView4, 0U), IBCS_LIMIT);
+    replyLen = replyView4.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
 
@@ -1467,9 +1548,10 @@ TEST(Arguments, RebuildPhase)
     const std::uint8_t requestB[] = {0x0BU, 0x00U, 0x0CU, 0x0DU};
     reply.fill(IBCS_ARG_SENTINEL);
     replyLen = IBCS_ARG_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(client, requestB, 4U, reply.data(),
-                              IBCS_ARG_BUFFER_BYTES, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView5 = {requestB, 4U};
+    IBCS_OUTPUT_T replyView5 = {reply.data(), IBCS_ARG_BUFFER_BYTES, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView5, &replyView5, ms), IBCS_OK);
+    replyLen = replyView5.len;
     EXPECT_EQ(replyLen, 4U);
     EXPECT_EQ(reply[0], 0x42U);
     EXPECT_EQ(reply[1], 0x00U);
@@ -1478,7 +1560,7 @@ TEST(Arguments, RebuildPhase)
     EXPECT_EQ(reply[4], IBCS_ARG_SENTINEL);
 
     sync.signalClientDone();
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     server.join();
 
@@ -1508,4 +1590,60 @@ TEST(Arguments, RebuildPhase)
     EXPECT_EQ(result.secondRecv.bytes[4], IBCS_ARG_SENTINEL);
     EXPECT_EQ(result.secondReply, IBCS_OK);
     EXPECT_EQ(result.closeStatus, IBCS_OK);
+}
+
+/* Check descriptor guards before any I/O, including length reset. */
+TEST(Arguments, DescriptorGuards)
+{
+    IBCS_CHANNEL_T *channel = nullptr;
+    EXPECT_EQ(ibcsOpen(&channel, nullptr), IBCS_INVALID);
+    EXPECT_EQ(channel, nullptr);
+    std::string uri;
+    ASSERT_EQ(openFresh(IBCS_RPC_CLIENT, channel, uri), IBCS_OK);
+    const IBCS_INPUT_T empty = {nullptr, 0U};
+    std::uint8_t byte = IBCS_ARG_SENTINEL;
+    IBCS_OUTPUT_T output = {&byte, 1U, IBCS_ARG_PRESET_LEN};
+    EXPECT_EQ(ibcsCall(channel, nullptr, &output, 0U), IBCS_INVALID);
+    EXPECT_EQ(output.len, 0U);
+    EXPECT_EQ(output.capacity, 1U);
+    EXPECT_EQ(output.data, &byte);
+    EXPECT_EQ(byte, IBCS_ARG_SENTINEL);
+    EXPECT_EQ(ibcsCall(channel, &empty, nullptr, 0U), IBCS_INVALID);
+    EXPECT_EQ(ibcsSend(channel, nullptr, 0U), IBCS_INVALID);
+    EXPECT_EQ(ibcsRecv(channel, nullptr, 0U), IBCS_INVALID);
+    EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
+}
+
+/* Reuse the same descriptor across short, oversized and exact frames. */
+TEST(Arguments, ReuseOutput)
+{
+    IBCS_CHANNEL_T *tx = nullptr;
+    IBCS_CHANNEL_T *rx = nullptr;
+    std::string uri;
+    ASSERT_EQ(openPair(tx, rx, uri), IBCS_OK);
+    std::array<std::uint8_t, 4> bytes{};
+    IBCS_OUTPUT_T out = {bytes.data(), 4U, 0U};
+    for (const std::uint32_t len : {1U, 5U, 4U})
+    {
+        const IBCS_INPUT_T in = {IBCS_ARG_REQUEST_PATTERN, len};
+        bytes.fill(IBCS_ARG_SENTINEL);
+        ASSERT_EQ(ibcsSend(tx, &in, IBCS_ARG_TIMEOUT_MS), IBCS_OK);
+        const auto status = ibcsRecv(rx, &out, IBCS_ARG_TIMEOUT_MS);
+        EXPECT_EQ(out.data, bytes.data());
+        EXPECT_EQ(out.capacity, 4U);
+        EXPECT_EQ(out.len, len);
+        if (len > bytes.size())
+        {
+            EXPECT_EQ(status, IBCS_TOO_SMALL);
+            EXPECT_TRUE(isAllSentinel(bytes));
+        }
+        else
+        {
+            EXPECT_EQ(status, IBCS_OK);
+            EXPECT_TRUE(std::equal(bytes.begin(), bytes.begin() + len,
+                                   IBCS_ARG_REQUEST_PATTERN));
+        }
+    }
+    EXPECT_EQ(ibcsClose(&rx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&tx), IBCS_OK);
 }

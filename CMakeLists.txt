@@ -196,6 +196,8 @@ ibcs_enable_project_warnings(ibcs_core)
 # 并以版本脚本白名单限制导出；编译期配置定义向消费方公开传播。
 add_library(ibcs SHARED src/api.cpp)
 set_target_properties(ibcs PROPERTIES
+                      OUTPUT_NAME ibcs_v2
+                      LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map"
                       CXX_VISIBILITY_PRESET hidden
                       VISIBILITY_INLINES_HIDDEN ON)
 target_include_directories(ibcs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -278,6 +280,8 @@ if(IBCS_BUILD_TESTS)
     target_link_libraries(ibcs_unit_tests PRIVATE ibcs_core GTest::gtest_main
                                                  cppzmq)
     target_compile_definitions(ibcs_unit_tests PRIVATE ${IBCS_CONFIG_DEFINITIONS})
+    # WSL x86_64 单元测试专用，按线程注入 M8 槽位分配失败。
+    target_link_options(ibcs_unit_tests PRIVATE "LINKER:--wrap=_Znwm")
     ibcs_enable_project_warnings(ibcs_unit_tests)
 
     # 契约测试只经 ibcs 的 PUBLIC include 获得公开头并链接共享库；

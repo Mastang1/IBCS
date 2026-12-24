@@ -115,7 +115,7 @@ std::string allocateLoopbackEndpoint()
  *                   channel - empty slot receiving the handle on success.
  * Output:           uri - endpoint text selected by the helper;
  *                   channel - new handle only when the open succeeds.
- * Returns:          Result of the last ibcsOpenChannel attempt.
+ * Returns:          Result of the last ibcsOpen attempt.
  * Description:      Allocate fresh loopback ports and retry only on
  *                   IBCS_IO, covering bind races with a bounded count.
  */
@@ -132,7 +132,9 @@ IBCS_STATUS_E openFresh(IBCS_ROLE_E role, IBCS_CHANNEL_T *&channel,
             status = IBCS_IO;
             continue;
         }
-        status = ibcsOpenChannel(&channel, role, uri.c_str());
+        const IBCS_CONFIG_T options = {role, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        status = ibcsOpen(&channel, &options);
         if ((IBCS_OK == status) || (IBCS_IO != status))
         {
             return status;
@@ -295,7 +297,9 @@ TEST(Wire, NoEnvelope)
     ASSERT_TRUE(peer.start(IBCS_TEST_PEER_PATH, "rep", uri, "echo"));
 
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
 
     for (const IBCS_TEST_BYTES_T &input : inputs)
@@ -304,11 +308,14 @@ TEST(Wire, NoEnvelope)
         replyBuffer.fill(IBCS_WIRE_SENTINEL);
         std::uint32_t replyLen = 0U;
         const void *requestData = input.empty() ? nullptr : input.data();
-        ASSERT_EQ(ibcsCallChannel(client, requestData,
-                                  static_cast<std::uint32_t>(input.size()),
-                                  replyBuffer.data(), IBCS_WIRE_MAX_VECTOR,
-                                  &replyLen, IBCS_WIRE_TIMEOUT_MS),
-                  IBCS_OK);
+        const IBCS_INPUT_T requestView = {
+            requestData, static_cast<std::uint32_t>(input.size())};
+        IBCS_OUTPUT_T replyView = {replyBuffer.data(), IBCS_WIRE_MAX_VECTOR,
+                                   replyLen};
+        ASSERT_EQ(
+            ibcsCall(client, &requestView, &replyView, IBCS_WIRE_TIMEOUT_MS),
+            IBCS_OK);
+        replyLen = replyView.len;
         expectPayload(replyBuffer, replyLen, input);
 
         ibcstest::IBCS_PEER_OBSERVATION_T observation{};
@@ -320,7 +327,7 @@ TEST(Wire, NoEnvelope)
         EXPECT_EQ(observed.size(), input.size());
     }
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     peer.closeInput();
     expectPeerExit(peer);
@@ -340,7 +347,9 @@ TEST(Wire, RpcInjectedReply)
     peer.closeInput();
 
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
 
     for (std::size_t index = 0U; index < requests.size(); ++index)
@@ -350,16 +359,19 @@ TEST(Wire, RpcInjectedReply)
         std::uint32_t replyLen = 0U;
         const IBCS_TEST_BYTES_T &request = requests[index];
         const void *requestData = request.empty() ? nullptr : request.data();
-        ASSERT_EQ(ibcsCallChannel(client, requestData,
-                                  static_cast<std::uint32_t>(request.size()),
-                                  replyBuffer.data(), IBCS_WIRE_MAX_VECTOR,
-                                  &replyLen, IBCS_WIRE_TIMEOUT_MS),
-                  IBCS_OK);
+        const IBCS_INPUT_T requestView = {
+            requestData, static_cast<std::uint32_t>(request.size())};
+        IBCS_OUTPUT_T replyView = {replyBuffer.data(), IBCS_WIRE_MAX_VECTOR,
+                                   replyLen};
+        ASSERT_EQ(
+            ibcsCall(client, &requestView, &replyView, IBCS_WIRE_TIMEOUT_MS),
+            IBCS_OK);
+        replyLen = replyView.len;
         expectPayload(replyBuffer, replyLen, replies[index]);
         expectObservation(peer, request);
     }
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     expectPeerExit(peer);
 }
@@ -384,20 +396,19 @@ TEST(Wire, RpcServerWithPeerClient)
         std::array<std::uint8_t, IBCS_WIRE_MAX_VECTOR> requestBuffer{};
         requestBuffer.fill(IBCS_WIRE_SENTINEL);
         std::uint32_t actualLen = 999U;
-        ASSERT_EQ(
-            ibcsRecvMessage(server, requestBuffer.data(), IBCS_WIRE_MAX_VECTOR,
-                            &actualLen, IBCS_WIRE_TIMEOUT_MS),
-            IBCS_OK);
+        IBCS_OUTPUT_T outputView = {requestBuffer.data(), IBCS_WIRE_MAX_VECTOR,
+                                    actualLen};
+        ASSERT_EQ(ibcsRecv(server, &outputView, IBCS_WIRE_TIMEOUT_MS), IBCS_OK);
+        actualLen = outputView.len;
         expectPayload(requestBuffer, actualLen, requests[index]);
 
         const IBCS_TEST_BYTES_T &reply = replies[index];
         const void *replyData = reply.empty() ? nullptr : reply.data();
-        ASSERT_EQ(ibcsSendMessage(server, replyData,
-                                  static_cast<std::uint32_t>(reply.size()),
-                                  IBCS_WIRE_TIMEOUT_MS),
-                  IBCS_OK);
+        const IBCS_INPUT_T inputView = {
+            replyData, static_cast<std::uint32_t>(reply.size())};
+        ASSERT_EQ(ibcsSend(server, &inputView, IBCS_WIRE_TIMEOUT_MS), IBCS_OK);
     }
-    EXPECT_EQ(ibcsCloseChannel(&server), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&server), IBCS_OK);
     EXPECT_EQ(server, nullptr);
 
     for (const IBCS_TEST_BYTES_T &reply : replies)
@@ -422,12 +433,11 @@ TEST(Wire, StreamTxWithPeerPull)
     for (const IBCS_TEST_BYTES_T &input : inputs)
     {
         const void *data = input.empty() ? nullptr : input.data();
-        ASSERT_EQ(
-            ibcsSendMessage(tx, data, static_cast<std::uint32_t>(input.size()),
-                            IBCS_WIRE_TIMEOUT_MS),
-            IBCS_OK);
+        const IBCS_INPUT_T inputView = {
+            data, static_cast<std::uint32_t>(input.size())};
+        ASSERT_EQ(ibcsSend(tx, &inputView, IBCS_WIRE_TIMEOUT_MS), IBCS_OK);
     }
-    EXPECT_EQ(ibcsCloseChannel(&tx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&tx), IBCS_OK);
     EXPECT_EQ(tx, nullptr);
 
     for (const IBCS_TEST_BYTES_T &input : inputs)
@@ -451,7 +461,9 @@ TEST(Wire, StreamRxWithPeerPush)
     peer.closeInput();
 
     IBCS_CHANNEL_T *rx = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&rx, IBCS_STREAM_RX, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
     ASSERT_NE(rx, nullptr);
 
     for (const IBCS_TEST_BYTES_T &input : inputs)
@@ -459,12 +471,13 @@ TEST(Wire, StreamRxWithPeerPush)
         std::array<std::uint8_t, IBCS_WIRE_MAX_VECTOR> buffer{};
         buffer.fill(IBCS_WIRE_SENTINEL);
         std::uint32_t actualLen = 999U;
-        ASSERT_EQ(ibcsRecvMessage(rx, buffer.data(), IBCS_WIRE_MAX_VECTOR,
-                                  &actualLen, IBCS_WIRE_TIMEOUT_MS),
-                  IBCS_OK);
+        IBCS_OUTPUT_T outputView = {buffer.data(), IBCS_WIRE_MAX_VECTOR,
+                                    actualLen};
+        ASSERT_EQ(ibcsRecv(rx, &outputView, IBCS_WIRE_TIMEOUT_MS), IBCS_OK);
+        actualLen = outputView.len;
         expectPayload(buffer, actualLen, input);
     }
-    EXPECT_EQ(ibcsCloseChannel(&rx), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&rx), IBCS_OK);
     EXPECT_EQ(rx, nullptr);
     expectPeerExit(peer);
 }

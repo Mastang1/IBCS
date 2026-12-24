@@ -3,10 +3,11 @@ date: 2026-12-22
 status: approved
 approved: 2026-12-23
 review: 已评审
+revision: 2026-12-24 B08 API V2（U14 方案 B）
 ---
 # IBCS · ZeroMQ 帧与协议参考
 
-D01 参考文档　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　依据 [B05 规格](../../requirements/02-spec.md)、[架构设计](2026-12-22-ibcs-02-architecture-design.md)、[接口设计](2026-12-22-ibcs-03-interface-design.md)、[固定版本对照](../../requirements/references-B05.md)
+D01 参考文档　·　2026-12-22　·　**已评审、已批准**（2026-12-23）　·　依据 [B08 规格](../../requirements/02-spec.md)、[架构设计](2026-12-22-ibcs-02-architecture-design.md)、[接口设计](2026-12-22-ibcs-03-interface-design.md)、[固定版本对照](../../requirements/references-B05.md)
 
 [设计入口](../README.md)　/　[需求](2026-12-22-ibcs-01-requirements-design.md)　/　[架构](2026-12-22-ibcs-02-architecture-design.md)　/　[接口](2026-12-22-ibcs-03-interface-design.md)　/　[场景](2026-12-22-ibcs-04-scenarios-design.md)
 
@@ -137,7 +138,7 @@ RPC 的帧 1 由 libzmq 的 REQ/REP 层添加并剥离（见 §4.2），应用�
 ### 4.3 PUSH/PULL：无信封单向流
 
 - **PUSH** 把消息轮询分发给各下游节点（load-balancer，[push.cpp:15-53](https://github.com/zeromq/libzmq/blob/v4.3.5/src/push.cpp#L15-L53)）；**PULL** 从各上游节点公平排队接收（fair-queued，[pull.cpp:15-53](https://github.com/zeromq/libzmq/blob/v4.3.5/src/pull.cpp#L15-L53)）。IBCS 每条通道只有一个对端，单管道下等价于先进先出。
-- PUSH/PULL 不添加任何信封或分隔帧：一次 IBCS `ibcsSendMessage` 的单帧对应一个 ZMTP 消息帧；`ibcsRecvMessage` 收到一个帧即一条应用消息。
+- PUSH/PULL 不添加任何信封或分隔帧：一次 IBCS `ibcsSend` 的单帧对应一个 ZMTP 消息帧；`ibcsRecv` 收到一个帧即一条应用消息。
 - 达到高水位时 PUSH 阻塞（或在设置了发送期限/非阻塞时返回 `EAGAIN`），不会丢弃消息；PULL 在静音状态下也阻塞（[zmq_socket(7)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_socket.txt) 的 PUSH/PULL 小节）。高水位按每个对端队列中的消息数计，不是字节数，且实际可排队的数量可能高于或低于设置值（[zmq_setsockopt(3)](https://github.com/zeromq/libzmq/blob/v4.3.5/doc/zmq_setsockopt.txt) 的 `ZMQ_SNDHWM`、`ZMQ_RCVHWM` 小节）。
 
 ### 4.4 多帧、截断与 IBCS 单帧契约
@@ -154,13 +155,13 @@ cppzmq 以头文件 `zmq.hpp` 接入，未单独链接库（架构 §1、ADR-000
 
 | IBCS 操作（接口 §1） | cppzmq 包装（v4.10.0） | 底层 libzmq 调用 | 在线协议上的体现 |
 |---|---|---|---|
-| `ibcsOpenChannel` | 创建 context / `socket_t(ctx, type)`，设置选项，`connect` 或 `bind` | `zmq_ctx_new`、`zmq_socket`、`zmq_setsockopt`、`zmq_connect`/`zmq_bind` | 连接建立；I/O 线程完成 Greeting 与 READY 握手 |
-| `ibcsCallChannel`（RPC_CLIENT） | `send(const_buffer)` 后 `recv(message_t&)` | `zmq_send`，`zmq_msg_recv` | 发：空分隔帧 + 请求 body 帧；收：空分隔帧 + 应答 body 帧 |
-| `ibcsRecvMessage`（RPC_SERVER） | `recv(message_t&)` | `zmq_msg_recv` | REP 已剥离分隔帧；得到请求 body 帧 |
-| `ibcsSendMessage`（RPC_SERVER） | `send(const_buffer)` | `zmq_send` | 空分隔帧 + 应答 body 帧 |
-| `ibcsSendMessage`（STREAM_TX） | `send(const_buffer)` | `zmq_send` | 单帧 body（无信封） |
-| `ibcsRecvMessage`（STREAM_RX） | `recv(message_t&)` | `zmq_msg_recv` | 单帧 body（无信封） |
-| `ibcsCloseChannel` | 关闭并释放 socket 与本地资源 | `zmq_close` | 连接关闭；受 `ZMQ_LINGER` 影响 |
+| `ibcsOpen` | 创建 context / `socket_t(ctx, type)`，设置选项，`connect` 或 `bind` | `zmq_ctx_new`、`zmq_socket`、`zmq_setsockopt`、`zmq_connect`/`zmq_bind` | 连接建立；I/O 线程完成 Greeting 与 READY 握手 |
+| `ibcsCall`（RPC_CLIENT） | `send(const_buffer)` 后 `recv(message_t&)` | `zmq_send`，`zmq_msg_recv` | 发：空分隔帧 + 请求 body 帧；收：空分隔帧 + 应答 body 帧 |
+| `ibcsRecv`（RPC_SERVER） | `recv(message_t&)` | `zmq_msg_recv` | REP 已剥离分隔帧；得到请求 body 帧 |
+| `ibcsSend`（RPC_SERVER） | `send(const_buffer)` | `zmq_send` | 空分隔帧 + 应答 body 帧 |
+| `ibcsSend`（STREAM_TX） | `send(const_buffer)` | `zmq_send` | 单帧 body（无信封） |
+| `ibcsRecv`（STREAM_RX） | `recv(message_t&)` | `zmq_msg_recv` | 单帧 body（无信封） |
+| `ibcsClose` | 关闭并释放 socket 与本地资源 | `zmq_close` | 连接关闭；受 `ZMQ_LINGER` 影响 |
 
 - cppzmq 的 C++11 接口：`send(const_buffer)` 调用 `zmq_send`，`send(message_t&)` 调用 `zmq_msg_send`，`recv(message_t&)` 调用 `zmq_msg_recv`，`recv(mutable_buffer)` 调用 `zmq_recv`（[zmq.hpp:1967-1986](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L1967-L1986)、[2020-2047](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L2020-L2047)）。这些接口在 `EAGAIN` 时返回空 optional，其他错误抛出 `zmq::error_t`；`send_flags` 含 `dontwait`、`sndmore`，`recv_flags` 含 `dontwait`（[zmq.hpp:932-934](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L932-L934)、[1030-1059](https://github.com/zeromq/cppzmq/blob/v4.10.0/zmq.hpp#L1030-L1059)）。
 - M3 捕获 cppzmq 异常并按接口 §4 分类，M1 作 ABI 最后保护。`socket_t::close()` 返回 void，原生返回值仅用于断言（`refs/cppzmq/zmq.hpp:2219–2234`）。
@@ -189,7 +190,7 @@ cppzmq 以头文件 `zmq.hpp` 接入，未单独链接库（架构 §1、ADR-000
 
 ## 7　完整走查与字节归属
 
-一条 RPC 请求（主控 `ibcsCallChannel` → 卡端 `ibcsRecvMessage` → `ibcsSendMessage` → 主控返回）：
+一条 RPC 请求（主控 `ibcsCall` → 卡端 `ibcsRecv` → `ibcsSend` → 主控返回）：
 
 ```mermaid
 sequenceDiagram
@@ -198,11 +199,11 @@ sequenceDiagram
   participant R as 卡端 IBCS RPC_SERVER（ZMQ_REP）
   participant B as 卡端应用
   Note over I,R: 连接建立后 libzmq 完成 Greeting + READY（应用不可见）
-  A->>I: ibcsCallChannel(req, len, timeoutMs)
+  A->>I: ibcsCall(ch, &req, &reply, timeoutMs)
   I->>R: 帧：空（MORE=1）+ 帧：req body
-  R->>B: ibcsRecvMessage → 完整单帧 req
+  R->>B: ibcsRecv → 完整单帧 req
   B->>R: 业务处理
-  B->>R: ibcsSendMessage(reply)
+  B->>R: ibcsSend(server, &reply, timeoutMs)
   R->>I: 帧：空（MORE=1）+ 帧：reply body
   I->>A: 返回 OK、reply 长度与字节
 ```
@@ -217,7 +218,7 @@ sequenceDiagram
 | 空分隔帧（`01 00`） | libzmq REP | 否 | 否 |
 | `reply` body 帧 | IBCS 透传应用字节 | 是 | 是，长度与字节原样 |
 
-流模式（`IBCS_STREAM_TX` → `IBCS_STREAM_RX`）更直接：每次 `ibcsSendMessage` 产生一个 ZMTP 消息帧（无空分隔帧），`ibcsRecvMessage` 消费该帧；收到 0 字节消息时线缆上是一个 `00 00` 帧。控制、任务、结果三类通道使用同一套帧格式，区别只在通道端点与负载的业务语义（架构 §2、 §3.3）。
+流模式（`IBCS_STREAM_TX` → `IBCS_STREAM_RX`）更直接：每次 `ibcsSend` 产生一个 ZMTP 消息帧（无空分隔帧），`ibcsRecv` 消费该帧；收到 0 字节消息时线缆上是一个 `00 00` 帧。控制、任务、结果三类通道使用同一套帧格式，区别只在通道端点与负载的业务语义（架构 §2、 §3.3）。
 
 **边界重申**：IBCS 不添加 magic、版本、任务号、序号、时间戳、长度副本或 CRC，也不把空消息解释成“无目标”（R-29、接口 §7）。上层看到的“单条消息”只含应用字节；ZMTP 的帧头、REQ/REP 的空分隔帧和握手/心跳命令都是底层协议封装，不属于 IBCS 应用载荷（V-22 的透明传输核对排除这些底层封装）。若将来启用 `ZMQ_REQ_CORRELATE` 或底层心跳，线缆上会出现额外协议帧，但仍由 libzmq 处理，不改变 IBCS 载荷边界；这类变更需按设计变更流程评审。
 

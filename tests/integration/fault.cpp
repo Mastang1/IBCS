@@ -134,7 +134,7 @@ std::string allocateLoopbackEndpoint()
  *                   channel - empty slot receiving the handle on success.
  * Output:           uri - endpoint text selected by the helper;
  *                   channel - new handle only when the open succeeds.
- * Returns:          Result of the last ibcsOpenChannel attempt.
+ * Returns:          Result of the last ibcsOpen attempt.
  * Description:      Allocate fresh loopback ports and retry only on
  *                   IBCS_IO, covering bind races with a bounded count.
  */
@@ -151,7 +151,9 @@ IBCS_STATUS_E openFresh(IBCS_ROLE_E role, IBCS_CHANNEL_T *&channel,
             status = IBCS_IO;
             continue;
         }
-        status = ibcsOpenChannel(&channel, role, uri.c_str());
+        const IBCS_CONFIG_T options = {role, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        status = ibcsOpen(&channel, &options);
         if ((IBCS_OK == status) || (IBCS_IO != status))
         {
             return status;
@@ -358,15 +360,16 @@ void expectOpenFault(IBCS_FAULT_API_T &api, std::uint64_t threadId,
     ASSERT_TRUE(api.armOp(&rule));
 
     IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_STATUS_E status =
-        ibcsOpenChannel(&channel, IBCS_STREAM_TX, uri.c_str());
+    const IBCS_CONFIG_T options = {IBCS_STREAM_TX, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_STATUS_E status = ibcsOpen(&channel, &options);
     const bool slotEmpty = (nullptr == channel);
     const std::uint64_t hits = api.hitCountOp();
     ibcstest::IBCS_FAULT_HIT_T hit = {};
     const bool haveHit = api.lastHitOp(&hit);
     if (!slotEmpty)
     {
-        static_cast<void>(ibcsCloseChannel(&channel));
+        static_cast<void>(ibcsClose(&channel));
     }
 
     EXPECT_EQ(status, expectedStatus);
@@ -413,9 +416,10 @@ void expectRecvFault(IBCS_FAULT_API_T &api, std::uint64_t threadId,
     buffer.fill(IBCS_FAULT_SENTINEL);
     const std::array<std::uint8_t, IBCS_FAULT_BUFFER_BYTES> before = buffer;
     std::uint32_t actualLen = IBCS_FAULT_PRESET_LEN;
-    const IBCS_STATUS_E recvStatus = ibcsRecvMessage(
-        server, buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-        &actualLen, 0U);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    const IBCS_STATUS_E recvStatus = ibcsRecv(server, &outputView, 0U);
+    actualLen = outputView.len;
     const std::uint64_t hits = api.hitCountOp();
     ibcstest::IBCS_FAULT_HIT_T hit = {};
     const bool haveHit = api.lastHitOp(&hit);
@@ -433,15 +437,14 @@ void expectRecvFault(IBCS_FAULT_API_T &api, std::uint64_t threadId,
     EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT), 0U);
 
     /* The failed receive invalidates the server: only close remains. */
-    EXPECT_EQ(
-        ibcsSendMessage(server, IBCS_FAULT_REPLY, IBCS_FAULT_REPLY_BYTES, 0U),
-        IBCS_STATE);
-    EXPECT_EQ(ibcsRecvMessage(server, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, 0U),
-              IBCS_STATE);
+    const IBCS_INPUT_T inputView = {IBCS_FAULT_REPLY, IBCS_FAULT_REPLY_BYTES};
+    EXPECT_EQ(ibcsSend(server, &inputView, 0U), IBCS_STATE);
+    IBCS_OUTPUT_T outputView2 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    EXPECT_EQ(ibcsRecv(server, &outputView2, 0U), IBCS_STATE);
+    actualLen = outputView2.len;
     api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CLOSE);
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&server);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&server);
     EXPECT_EQ(closeStatus, IBCS_OK);
     EXPECT_EQ(server, nullptr);
     EXPECT_EQ(recvStatus, expectedStatus);
@@ -476,7 +479,7 @@ TEST(Fault, Close)
         ibcstest::IBCS_FAULT_PHASE_CLOSE, threadId, 1U, targetSocket, EINVAL);
     ASSERT_TRUE(api.armOp(&rule));
 
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
     const std::uint64_t hits = api.hitCountOp();
     EXPECT_EQ(closeStatus, IBCS_IO);
     EXPECT_EQ(channel, nullptr);
@@ -495,14 +498,14 @@ TEST(Fault, Close)
     ASSERT_EQ(openFresh(IBCS_STREAM_TX, second, secondUri), IBCS_OK);
     ASSERT_NE(second, nullptr);
     api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CLOSE);
-    EXPECT_EQ(ibcsCloseChannel(&second), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&second), IBCS_OK);
     EXPECT_EQ(second, nullptr);
     EXPECT_EQ(api.hitCountOp(), 1U);
 
     /* Closing the already empty slot is OK; guard against double close. */
     if (nullptr == channel)
     {
-        EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
     }
 }
@@ -526,7 +529,7 @@ TEST(Fault, OpenSocket)
     std::string uri;
     ASSERT_EQ(openFresh(IBCS_STREAM_TX, channel, uri), IBCS_OK);
     ASSERT_NE(channel, nullptr);
-    EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
     EXPECT_EQ(channel, nullptr);
 }
 
@@ -560,19 +563,22 @@ TEST(Fault, CtrlSurvives)
     ASSERT_TRUE(peer.start(IBCS_FAULT_PEER_PATH, "rep", uri, "echo"));
 
     IBCS_CHANNEL_T *ctrl = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&ctrl, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&ctrl, &options), IBCS_OK);
     ASSERT_NE(ctrl, nullptr);
 
     /* First CTRL call confirms the independent peer path is healthy. */
     std::array<std::uint8_t, IBCS_FAULT_BUFFER_BYTES> reply;
     reply.fill(IBCS_FAULT_SENTINEL);
     std::uint32_t replyLen = IBCS_FAULT_PRESET_LEN;
-    ASSERT_EQ(
-        ibcsCallChannel(ctrl, request.data(),
-                        static_cast<std::uint32_t>(request.size()),
-                        reply.data(), static_cast<std::uint32_t>(reply.size()),
-                        &replyLen, IBCS_FAULT_TIMEOUT_MS),
-        IBCS_OK);
+    const IBCS_INPUT_T requestView = {
+        request.data(), static_cast<std::uint32_t>(request.size())};
+    IBCS_OUTPUT_T replyView = {
+        reply.data(), static_cast<std::uint32_t>(reply.size()), replyLen};
+    ASSERT_EQ(ibcsCall(ctrl, &requestView, &replyView, IBCS_FAULT_TIMEOUT_MS),
+              IBCS_OK);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, static_cast<std::uint32_t>(request.size()));
     EXPECT_TRUE(std::equal(request.begin(), request.end(), reply.begin()));
     expectObservation(peer, request);
@@ -590,7 +596,7 @@ TEST(Fault, CtrlSurvives)
         ibcstest::IBCS_FAULT_PHASE_CLOSE, threadId, 1U, resultSocket, EINVAL);
     ASSERT_TRUE(api.armOp(&rule));
 
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&result);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&result);
     const std::uint64_t hits = api.hitCountOp();
     EXPECT_EQ(closeStatus, IBCS_IO);
     EXPECT_EQ(result, nullptr);
@@ -603,12 +609,13 @@ TEST(Fault, CtrlSurvives)
     api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CALL);
     reply.fill(IBCS_FAULT_SENTINEL);
     replyLen = IBCS_FAULT_PRESET_LEN;
-    EXPECT_EQ(
-        ibcsCallChannel(ctrl, request.data(),
-                        static_cast<std::uint32_t>(request.size()),
-                        reply.data(), static_cast<std::uint32_t>(reply.size()),
-                        &replyLen, IBCS_FAULT_TIMEOUT_MS),
-        IBCS_OK);
+    const IBCS_INPUT_T requestView2 = {
+        request.data(), static_cast<std::uint32_t>(request.size())};
+    IBCS_OUTPUT_T replyView2 = {
+        reply.data(), static_cast<std::uint32_t>(reply.size()), replyLen};
+    EXPECT_EQ(ibcsCall(ctrl, &requestView2, &replyView2, IBCS_FAULT_TIMEOUT_MS),
+              IBCS_OK);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, static_cast<std::uint32_t>(request.size()));
     EXPECT_TRUE(std::equal(request.begin(), request.end(), reply.begin()));
     EXPECT_EQ(reply[request.size()], IBCS_FAULT_SENTINEL);
@@ -622,15 +629,15 @@ TEST(Fault, CtrlSurvives)
     ASSERT_EQ(openFresh(IBCS_STREAM_TX, result, reopenedUri), IBCS_OK);
     ASSERT_NE(result, nullptr);
     api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CLOSE);
-    EXPECT_EQ(ibcsCloseChannel(&result), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&result), IBCS_OK);
     EXPECT_EQ(result, nullptr);
     if (nullptr == result)
     {
-        EXPECT_EQ(ibcsCloseChannel(&result), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&result), IBCS_OK);
     }
     EXPECT_EQ(api.hitCountOp(), 1U);
 
-    EXPECT_EQ(ibcsCloseChannel(&ctrl), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&ctrl), IBCS_OK);
     EXPECT_EQ(ctrl, nullptr);
     peer.closeInput();
     std::int32_t exitCode = -1;
@@ -669,7 +676,7 @@ TEST(Fault, Selectors)
             ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT,
             ibcstest::IBCS_FAULT_PHASE_OPEN, threadId, 1U, socket, EINVAL);
         ASSERT_TRUE(api.armOp(&rule));
-        EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
         EXPECT_EQ(api.hitCountOp(), 0U);
         api.resetOp();
@@ -688,7 +695,7 @@ TEST(Fault, Selectors)
                      ibcstest::IBCS_FAULT_PHASE_CLOSE, otherThreadId, 1U,
                      socket, EINVAL);
         ASSERT_TRUE(api.armOp(&rule));
-        EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
         EXPECT_EQ(api.hitCountOp(), 0U);
         api.resetOp();
@@ -707,7 +714,7 @@ TEST(Fault, Selectors)
                      ibcstest::IBCS_FAULT_PHASE_CLOSE, threadId, 1U,
                      wrongSocket, EINVAL);
         ASSERT_TRUE(api.armOp(&rule));
-        EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
         EXPECT_EQ(api.hitCountOp(), 0U);
         api.resetOp();
@@ -725,7 +732,7 @@ TEST(Fault, Selectors)
             ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SETSOCKOPT,
             ibcstest::IBCS_FAULT_PHASE_CLOSE, threadId, 2U, socket, EINVAL);
         ASSERT_TRUE(api.armOp(&rule));
-        EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
         EXPECT_EQ(api.hitCountOp(), 0U);
         api.resetOp();
@@ -743,7 +750,7 @@ TEST(Fault, Selectors)
             ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND,
             ibcstest::IBCS_FAULT_PHASE_CLOSE, threadId, 1U, socket, EINVAL);
         ASSERT_TRUE(api.armOp(&rule));
-        EXPECT_EQ(ibcsCloseChannel(&channel), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&channel), IBCS_OK);
         EXPECT_EQ(channel, nullptr);
         EXPECT_EQ(api.hitCountOp(), 0U);
         api.resetOp();
@@ -777,10 +784,10 @@ TEST(Fault, ReplSend)
     std::array<std::uint8_t, IBCS_FAULT_BUFFER_BYTES> buffer;
     buffer.fill(IBCS_FAULT_SENTINEL);
     std::uint32_t actualLen = IBCS_FAULT_PRESET_LEN;
-    ASSERT_EQ(ibcsRecvMessage(server, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, IBCS_FAULT_TIMEOUT_MS),
-              IBCS_OK);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    ASSERT_EQ(ibcsRecv(server, &outputView, IBCS_FAULT_TIMEOUT_MS), IBCS_OK);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, static_cast<std::uint32_t>(request.size()));
     EXPECT_TRUE(std::equal(request.begin(), request.end(), buffer.begin()));
     EXPECT_EQ(buffer[request.size()], IBCS_FAULT_SENTINEL);
@@ -797,8 +804,9 @@ TEST(Fault, ReplSend)
         threadId, 1U, serverSocket, EAGAIN);
     ASSERT_TRUE(api.armOp(&rule));
 
-    const IBCS_STATUS_E sendStatus = ibcsSendMessage(
-        server, reply.data(), static_cast<std::uint32_t>(reply.size()), 0U);
+    const IBCS_INPUT_T inputView = {reply.data(),
+                                    static_cast<std::uint32_t>(reply.size())};
+    const IBCS_STATUS_E sendStatus = ibcsSend(server, &inputView, 0U);
     const std::uint64_t hits = api.hitCountOp();
     EXPECT_EQ(sendStatus, IBCS_TIMEOUT);
     EXPECT_EQ(hits, 1U);
@@ -810,19 +818,19 @@ TEST(Fault, ReplSend)
 
     /* A timed-out reply send invalidates the REP: only close remains. */
     actualLen = IBCS_FAULT_PRESET_LEN;
-    EXPECT_EQ(ibcsSendMessage(server, reply.data(),
-                              static_cast<std::uint32_t>(reply.size()), 0U),
-              IBCS_STATE);
-    EXPECT_EQ(ibcsRecvMessage(server, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, 0U),
-              IBCS_STATE);
+    const IBCS_INPUT_T inputView2 = {reply.data(),
+                                     static_cast<std::uint32_t>(reply.size())};
+    EXPECT_EQ(ibcsSend(server, &inputView2, 0U), IBCS_STATE);
+    IBCS_OUTPUT_T outputView2 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    EXPECT_EQ(ibcsRecv(server, &outputView2, 0U), IBCS_STATE);
+    actualLen = outputView2.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_EQ(buffer, before);
 
     /* Close keeps the earlier TIMEOUT and does not set LINGER again. */
     api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CLOSE);
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&server);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&server);
     EXPECT_EQ(closeStatus, IBCS_OK);
     EXPECT_EQ(server, nullptr);
     EXPECT_EQ(sendStatus, IBCS_TIMEOUT);

@@ -109,8 +109,9 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
     Event contextEvent = makeScenarioEvent(profile, 0U, 0U);
     contextEvent.data.clear();
     IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_STATUS_E openStatus =
-        ibcsOpenChannel(&channel, IBCS_RPC_SERVER, jobEndpoint.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, jobEndpoint.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
     if ((openStatus != IBCS_OK) || (channel == nullptr))
@@ -126,7 +127,7 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
               Bytes());
     if (!readyWritten)
     {
-        const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+        const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
         log.write("close", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
         std::cerr << "[scenario_card] cannot write ready marker\n";
@@ -145,16 +146,16 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
     const std::uint32_t recvCap =
         static_cast<std::uint32_t>(expectedRequestLen);
     Bytes recvBuffer(recvCap, 0U);
-    std::uint32_t actualLen = 0U;
+    IBCS_OUTPUT_T outputView = {recvBuffer.data(), recvCap, 0U};
     const IBCS_STATUS_E recvStatus =
-        ibcsRecvMessage(channel, recvBuffer.data(), recvCap, &actualLen,
-                        IBCS_SCENARIO_IO_TIMEOUT_MS);
+        ibcsRecv(channel, &outputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
     Bytes requestFrame;
     Event requestEvent{};
     bool requestDecoded = false;
-    if ((recvStatus == IBCS_OK) && (actualLen <= recvCap))
+    if ((recvStatus == IBCS_OK) && (outputView.len <= recvCap))
     {
-        requestFrame.assign(recvBuffer.begin(), recvBuffer.begin() + actualLen);
+        requestFrame.assign(recvBuffer.begin(),
+                            recvBuffer.begin() + outputView.len);
         requestDecoded = decode(requestFrame, requestEvent);
     }
     if (requestDecoded)
@@ -177,11 +178,12 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
         std::cerr << "[scenario_card] recv failed status=" << recvStatus
                   << "\n";
     }
-    if (actualLen != expectedRequestLen)
+    if (outputView.len != expectedRequestLen)
     {
         ok = false;
-        std::cerr << "[scenario_card] request length mismatch got=" << actualLen
-                  << " expected=" << expectedRequestLen << "\n";
+        std::cerr << "[scenario_card] request length mismatch got="
+                  << outputView.len << " expected=" << expectedRequestLen
+                  << "\n";
     }
     if (!requestDecoded)
     {
@@ -214,10 +216,10 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
     IBCS_STATUS_E replyStatus = IBCS_INVALID;
     if (recvStatus == IBCS_OK)
     {
+        const IBCS_INPUT_T inputView = {
+            replyFrame.data(), static_cast<std::uint32_t>(replyFrame.size())};
         replyStatus =
-            ibcsSendMessage(channel, replyFrame.data(),
-                            static_cast<std::uint32_t>(replyFrame.size()),
-                            IBCS_SCENARIO_IO_TIMEOUT_MS);
+            ibcsSend(channel, &inputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
     }
     log.write("reply", replyEvent.seq, replyEvent, replyFrame.size(),
               static_cast<std::int64_t>(replyStatus), replyFrame,
@@ -234,7 +236,7 @@ int runLoop(const std::string &caseName, const std::string &jobEndpoint,
         std::cerr << "[scenario_card] reply length mismatch\n";
     }
 
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (closeStatus != IBCS_OK)

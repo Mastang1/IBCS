@@ -659,7 +659,7 @@ std::vector<IBCS_BINARY_STEP_T> makeBinarySteps()
  * Input:            step - scripted S04 step;
  *                   source - profile source identifier;
  *                   requestEvent - log event with request header fields;
- *                   frame - actual bytes passed to ibcsCallChannel.
+ *                   frame - actual bytes passed to ibcsCall.
  * Output:           requestEvent and frame populated.
  * Returns:          True when the request was constructed.
  * Description:      Build valid or deliberately malformed Event frames
@@ -763,17 +763,17 @@ void logExecute(IBCS_SCENARIO_EVENT_LOG_T &log, const Event &requestEvent,
  *                   replyEvent - reply event to send;
  *                   log - event recorder.
  * Output:           log - reply record appended.
- * Returns:          ibcsSendMessage status.
+ * Returns:          ibcsSend status.
  * Description:      Encode and send one reply frame and record it.
  */
 IBCS_STATUS_E sendCardReply(IBCS_CHANNEL_T *channel, const Event &replyEvent,
                             IBCS_SCENARIO_EVENT_LOG_T &log)
 {
     const Bytes replyFrame = encode(replyEvent);
+    const IBCS_INPUT_T inputView = {
+        replyFrame.data(), static_cast<std::uint32_t>(replyFrame.size())};
     const IBCS_STATUS_E sendStatus =
-        ibcsSendMessage(channel, replyFrame.data(),
-                        static_cast<std::uint32_t>(replyFrame.size()),
-                        IBCS_SCENARIO_IO_TIMEOUT_MS);
+        ibcsSend(channel, &inputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
     log.write("reply", replyEvent.seq, replyEvent, replyFrame.size(),
               static_cast<std::int64_t>(sendStatus), replyFrame,
               replyEvent.data);
@@ -799,18 +799,18 @@ bool processWireStep(IBCS_CHANNEL_T *channel, const IBCS_BINARY_STEP_T &step,
     const std::size_t frameSize = expectedRequestFrameSize(step);
     const std::size_t cap = step.recvShort != 0U ? (frameSize - 1U) : frameSize;
     Bytes recvBuffer(cap, IBCS_BINARY_SENTINEL);
-    std::uint32_t actualLen = 0U;
-    const IBCS_STATUS_E recvStatus = ibcsRecvMessage(
-        channel, recvBuffer.data(), static_cast<std::uint32_t>(cap), &actualLen,
-        IBCS_SCENARIO_IO_TIMEOUT_MS);
+    IBCS_OUTPUT_T outputView = {recvBuffer.data(),
+                                static_cast<std::uint32_t>(cap), 0U};
+    const IBCS_STATUS_E recvStatus =
+        ibcsRecv(channel, &outputView, IBCS_SCENARIO_IO_TIMEOUT_MS);
     if (step.recvShort != 0U)
     {
         if (recvStatus == IBCS_TOO_SMALL)
         {
-            log.write("recv", 0U, Event{}, actualLen,
+            log.write("recv", 0U, Event{}, outputView.len,
                       static_cast<std::int64_t>(recvStatus), Bytes(), Bytes());
             const bool intact =
-                sentinelIntact(recvBuffer, 0U) && (actualLen == frameSize);
+                sentinelIntact(recvBuffer, 0U) && (outputView.len == frameSize);
             if (!intact)
             {
                 return false;
@@ -824,23 +824,23 @@ bool processWireStep(IBCS_CHANNEL_T *channel, const IBCS_BINARY_STEP_T &step,
         }
         if (recvStatus != IBCS_OK)
         {
-            log.write("recv", 0U, Event{}, actualLen,
+            log.write("recv", 0U, Event{}, outputView.len,
                       static_cast<std::int64_t>(recvStatus), Bytes(), Bytes());
             return false;
         }
     }
     else if (recvStatus != IBCS_OK)
     {
-        log.write("recv", 0U, Event{}, actualLen,
+        log.write("recv", 0U, Event{}, outputView.len,
                   static_cast<std::int64_t>(recvStatus), Bytes(), Bytes());
         return false;
     }
 
-    if (actualLen > cap)
+    if (outputView.len > cap)
     {
         return false;
     }
-    Bytes frame(recvBuffer.begin(), recvBuffer.begin() + actualLen);
+    Bytes frame(recvBuffer.begin(), recvBuffer.begin() + outputView.len);
     Event decodedEvent{};
     const bool decodedOk = decode(frame, decodedEvent);
     IBCS_SCENARIO_HEADER_T header{};
@@ -965,9 +965,9 @@ std::uint8_t expectedDecisionForStep(const IBCS_BINARY_STEP_T &step)
 /*
  * Function Name:    validateHostStep
  * Input:            step - scripted S04 step;
- *                   callStatus - ibcsCallChannel return value;
+ *                   callStatus - ibcsCall return value;
  *                   replyBuffer - caller reply buffer with sentinels;
- *                   replyLen - length reported by ibcsCallChannel;
+ *                   replyLen - length reported by ibcsCall;
  *                   replyEvent - decoded reply event when available;
  *                   replyDecoded - whether reply frame decoded;
  *                   replyFrame - decoded reply frame when available.
@@ -1181,8 +1181,9 @@ int runBinaryHost(const std::string &caseName, const std::string &jobEndpoint,
     const Event contextEvent =
         makeBinaryEvent(0U, 0U, 0U, 0U, 0U, profile.source, 0U, Bytes());
     IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_STATUS_E openStatus =
-        ibcsOpenChannel(&channel, IBCS_RPC_CLIENT, jobEndpoint.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, jobEndpoint.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
     if ((openStatus != IBCS_OK) || (channel == nullptr))
@@ -1209,17 +1210,18 @@ int runBinaryHost(const std::string &caseName, const std::string &jobEndpoint,
         }
         const std::uint32_t replyCap = replyCapacityForStep(step);
         Bytes replyBuffer(replyCap, IBCS_BINARY_SENTINEL);
-        std::uint32_t replyLen = 0U;
-        const IBCS_STATUS_E callStatus = ibcsCallChannel(
-            channel, requestFrame.data(),
-            static_cast<std::uint32_t>(requestFrame.size()), replyBuffer.data(),
-            replyCap, &replyLen, IBCS_SCENARIO_IO_TIMEOUT_MS);
+        IBCS_OUTPUT_T replyView = {replyBuffer.data(), replyCap, 0U};
+        const IBCS_INPUT_T requestView = {
+            requestFrame.data(),
+            static_cast<std::uint32_t>(requestFrame.size())};
+        const IBCS_STATUS_E callStatus = ibcsCall(
+            channel, &requestView, &replyView, IBCS_SCENARIO_IO_TIMEOUT_MS);
         Event replyEvent{};
         bool replyDecoded = false;
         Bytes replyFrame;
-        const std::uint8_t decision =
-            validateHostStep(step, profile.source, callStatus, replyBuffer,
-                             replyLen, replyEvent, replyDecoded, replyFrame);
+        const std::uint8_t decision = validateHostStep(
+            step, profile.source, callStatus, replyBuffer, replyView.len,
+            replyEvent, replyDecoded, replyFrame);
         const std::uint8_t expectedDecision = expectedDecisionForStep(step);
         if (decision != expectedDecision)
         {
@@ -1236,13 +1238,13 @@ int runBinaryHost(const std::string &caseName, const std::string &jobEndpoint,
                   requestEvent.data);
         if (replyDecoded)
         {
-            log.write("recv", replyEvent.seq, replyEvent, replyLen,
+            log.write("recv", replyEvent.seq, replyEvent, replyView.len,
                       static_cast<std::int64_t>(callStatus), replyFrame,
                       replyEvent.data);
         }
         else
         {
-            log.write("recv", 0U, Event{}, replyLen,
+            log.write("recv", 0U, Event{}, replyView.len,
                       static_cast<std::int64_t>(callStatus), replyFrame,
                       Bytes());
         }
@@ -1251,12 +1253,12 @@ int runBinaryHost(const std::string &caseName, const std::string &jobEndpoint,
             makeBinaryEvent(IBCS_BINARY_KIND_DECISION, decision, step.op,
                             IBCS_SCENARIO_INSTANCE, IBCS_BINARY_RUN,
                             profile.source, step.seq, decisionData);
-        log.write("decision", step.seq, decisionEvent, replyLen,
+        log.write("decision", step.seq, decisionEvent, replyView.len,
                   static_cast<std::int64_t>(callStatus), replyFrame,
                   decisionData);
     }
 
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (closeStatus != IBCS_OK)
@@ -1302,8 +1304,9 @@ int runBinaryCard(const std::string &caseName, const std::string &jobEndpoint,
     const Event contextEvent =
         makeBinaryEvent(0U, 0U, 0U, 0U, 0U, profile.source, 0U, Bytes());
     IBCS_CHANNEL_T *channel = nullptr;
-    const IBCS_STATUS_E openStatus =
-        ibcsOpenChannel(&channel, IBCS_RPC_SERVER, jobEndpoint.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, jobEndpoint.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    const IBCS_STATUS_E openStatus = ibcsOpen(&channel, &options);
     log.write("open", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(openStatus), Bytes(), Bytes());
     if ((openStatus != IBCS_OK) || (channel == nullptr))
@@ -1319,7 +1322,7 @@ int runBinaryCard(const std::string &caseName, const std::string &jobEndpoint,
               Bytes());
     if (!readyWritten)
     {
-        const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+        const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
         log.write("close", 0U, contextEvent, 0U,
                   static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
         std::cerr << "[scenario_card] cannot write ready marker\n";
@@ -1349,7 +1352,7 @@ int runBinaryCard(const std::string &caseName, const std::string &jobEndpoint,
         ok = false;
     }
 
-    const IBCS_STATUS_E closeStatus = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E closeStatus = ibcsClose(&channel);
     log.write("close", 0U, contextEvent, 0U,
               static_cast<std::int64_t>(closeStatus), Bytes(), Bytes());
     if (closeStatus != IBCS_OK)

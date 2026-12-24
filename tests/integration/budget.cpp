@@ -813,8 +813,9 @@ bool openStreamRxWithIdlePeer(IBCS_BUDGET_API_T &api,
             peer.stop();
             continue;
         }
-        const IBCS_STATUS_E status =
-            ibcsOpenChannel(&receiver, IBCS_STREAM_RX, uri.c_str());
+        const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        const IBCS_STATUS_E status = ibcsOpen(&receiver, &options);
         if (IBCS_OK == status)
         {
             socket = api.lastSocketOp();
@@ -822,7 +823,7 @@ bool openStreamRxWithIdlePeer(IBCS_BUDGET_API_T &api,
             {
                 return true;
             }
-            static_cast<void>(ibcsCloseChannel(&receiver));
+            static_cast<void>(ibcsClose(&receiver));
             return false;
         }
         peer.stop();
@@ -858,7 +859,9 @@ TEST(Budget, Offline)
     const std::string uri = allocateLoopbackEndpoint();
     ASSERT_FALSE(uri.empty());
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
     void *const clientSocket = api.lastSocketOp();
     ASSERT_NE(clientSocket, nullptr);
@@ -872,11 +875,14 @@ TEST(Budget, Offline)
     buffer.fill(IBCS_BUDGET_SENTINEL);
     const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before = buffer;
     std::uint32_t replyLen = IBCS_BUDGET_PRESET_LEN;
-    const IBCS_STATUS_E rc = ibcsCallChannel(
-        client, IBCS_BUDGET_ID_A.data(),
-        static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size()), buffer.data(),
-        static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_BUDGET_NORMAL_MS);
+    const IBCS_INPUT_T requestView = {
+        IBCS_BUDGET_ID_A.data(),
+        static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size())};
+    IBCS_OUTPUT_T replyView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rc =
+        ibcsCall(client, &requestView, &replyView, IBCS_BUDGET_NORMAL_MS);
+    replyLen = replyView.len;
     endWindow(window);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> eventsA =
         collectEvents(api);
@@ -907,11 +913,14 @@ TEST(Budget, Offline)
     ASSERT_TRUE(waitForListener(uri, IBCS_BUDGET_SETUP_MS));
     buffer.fill(IBCS_BUDGET_SENTINEL);
     replyLen = IBCS_BUDGET_PRESET_LEN;
-    const IBCS_STATUS_E rcB = ibcsCallChannel(
-        client, IBCS_BUDGET_ID_B.data(),
-        static_cast<std::uint32_t>(IBCS_BUDGET_ID_B.size()), buffer.data(),
-        static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_BUDGET_SETUP_MS);
+    const IBCS_INPUT_T requestView2 = {
+        IBCS_BUDGET_ID_B.data(),
+        static_cast<std::uint32_t>(IBCS_BUDGET_ID_B.size())};
+    IBCS_OUTPUT_T replyView2 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rcB =
+        ibcsCall(client, &requestView2, &replyView2, IBCS_BUDGET_SETUP_MS);
+    replyLen = replyView2.len;
     ASSERT_EQ(rcB, IBCS_OK);
     ASSERT_LE(replyLen, buffer.size());
     const IBCS_BUDGET_BYTES_T idB = toBytes(IBCS_BUDGET_ID_B);
@@ -932,7 +941,7 @@ TEST(Budget, Offline)
     EXPECT_GE(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV), 1U);
     EXPECT_EQ(api.hitCountOp(), 0U);
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     stopPeerCleanly(peer);
     ibcstest::IBCS_PEER_OBSERVATION_T extra{};
@@ -951,7 +960,9 @@ TEST(Budget, Eintr)
     const std::string uri = allocateLoopbackEndpoint();
     ASSERT_FALSE(uri.empty());
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
     void *const clientSocket = api.lastSocketOp();
     ASSERT_NE(clientSocket, nullptr);
@@ -969,11 +980,14 @@ TEST(Budget, Eintr)
     buffer.fill(IBCS_BUDGET_SENTINEL);
     const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before = buffer;
     std::uint32_t replyLen = IBCS_BUDGET_PRESET_LEN;
-    const IBCS_STATUS_E rc = ibcsCallChannel(
-        client, IBCS_BUDGET_ID_A.data(),
-        static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size()), buffer.data(),
-        static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_BUDGET_NORMAL_MS);
+    const IBCS_INPUT_T requestView = {
+        IBCS_BUDGET_ID_A.data(),
+        static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size())};
+    IBCS_OUTPUT_T replyView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rc =
+        ibcsCall(client, &requestView, &replyView, IBCS_BUDGET_NORMAL_MS);
+    replyLen = replyView.len;
     endWindow(window);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events = collectEvents(api);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> polls =
@@ -1001,7 +1015,7 @@ TEST(Budget, Eintr)
     EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET), 0U);
     printTiming("Eintr", window, events);
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
 }
 
@@ -1032,9 +1046,11 @@ TEST(Budget, EarlyZero)
     buffer.fill(IBCS_BUDGET_SENTINEL);
     const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before = buffer;
     std::uint32_t actualLen = IBCS_BUDGET_PRESET_LEN;
-    const IBCS_STATUS_E rc = ibcsRecvMessage(
-        receiver, buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-        &actualLen, IBCS_BUDGET_NORMAL_MS);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    const IBCS_STATUS_E rc =
+        ibcsRecv(receiver, &outputView, IBCS_BUDGET_NORMAL_MS);
+    actualLen = outputView.len;
     endWindow(window);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events = collectEvents(api);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> polls =
@@ -1061,7 +1077,7 @@ TEST(Budget, EarlyZero)
     EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV), 1U);
     printTiming("EarlyZero", window, events);
 
-    EXPECT_EQ(ibcsCloseChannel(&receiver), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&receiver), IBCS_OK);
     EXPECT_EQ(receiver, nullptr);
     stopPeerCleanly(peer);
 }
@@ -1092,9 +1108,11 @@ TEST(Budget, Spurious)
     buffer.fill(IBCS_BUDGET_SENTINEL);
     const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before = buffer;
     std::uint32_t actualLen = IBCS_BUDGET_PRESET_LEN;
-    const IBCS_STATUS_E rc = ibcsRecvMessage(
-        receiver, buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-        &actualLen, IBCS_BUDGET_NORMAL_MS);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    const IBCS_STATUS_E rc =
+        ibcsRecv(receiver, &outputView, IBCS_BUDGET_NORMAL_MS);
+    actualLen = outputView.len;
     endWindow(window);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events = collectEvents(api);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> polls =
@@ -1118,7 +1136,7 @@ TEST(Budget, Spurious)
     EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_MSG_RECV), 2U);
     printTiming("Spurious", window, events);
 
-    EXPECT_EQ(ibcsCloseChannel(&receiver), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&receiver), IBCS_OK);
     EXPECT_EQ(receiver, nullptr);
     stopPeerCleanly(peer);
 }
@@ -1138,7 +1156,9 @@ TEST(Budget, Split)
     ASSERT_TRUE(peer.start(IBCS_BUDGET_PEER_PATH, "rep", uri, "capture"));
     ASSERT_TRUE(waitForListener(uri, IBCS_BUDGET_SETUP_MS));
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
     void *const clientSocket = api.lastSocketOp();
     ASSERT_NE(clientSocket, nullptr);
@@ -1156,11 +1176,14 @@ TEST(Budget, Split)
     buffer.fill(IBCS_BUDGET_SENTINEL);
     const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before = buffer;
     std::uint32_t replyLen = IBCS_BUDGET_PRESET_LEN;
-    const IBCS_STATUS_E rc = ibcsCallChannel(
-        client, IBCS_BUDGET_ID_A.data(),
-        static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size()), buffer.data(),
-        static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_BUDGET_NORMAL_MS);
+    const IBCS_INPUT_T requestView = {
+        IBCS_BUDGET_ID_A.data(),
+        static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size())};
+    IBCS_OUTPUT_T replyView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rc =
+        ibcsCall(client, &requestView, &replyView, IBCS_BUDGET_NORMAL_MS);
+    replyLen = replyView.len;
     endWindow(window);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events = collectEvents(api);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> polls =
@@ -1200,7 +1223,7 @@ TEST(Budget, Split)
     ASSERT_TRUE(peer.readObservation(observation, IBCS_BUDGET_PEER_MS));
     EXPECT_EQ(observation.payload, toBytes(IBCS_BUDGET_ID_A));
     EXPECT_FALSE(observation.more);
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     stopPeerCleanly(peer);
 }
@@ -1219,7 +1242,9 @@ TEST(Budget, SendThenNoReply)
     ASSERT_TRUE(peer.start(IBCS_BUDGET_PEER_PATH, "rep", uri, "capture"));
     ASSERT_TRUE(waitForListener(uri, IBCS_BUDGET_SETUP_MS));
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
 
     api.resetOp();
@@ -1229,11 +1254,14 @@ TEST(Budget, SendThenNoReply)
     buffer.fill(IBCS_BUDGET_SENTINEL);
     const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before = buffer;
     std::uint32_t replyLen = IBCS_BUDGET_PRESET_LEN;
-    const IBCS_STATUS_E rc = ibcsCallChannel(
-        client, IBCS_BUDGET_ID_A.data(),
-        static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size()), buffer.data(),
-        static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_BUDGET_NORMAL_MS);
+    const IBCS_INPUT_T requestView = {
+        IBCS_BUDGET_ID_A.data(),
+        static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size())};
+    IBCS_OUTPUT_T replyView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rc =
+        ibcsCall(client, &requestView, &replyView, IBCS_BUDGET_NORMAL_MS);
+    replyLen = replyView.len;
     endWindow(window);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events = collectEvents(api);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> polls =
@@ -1259,7 +1287,7 @@ TEST(Budget, SendThenNoReply)
     ASSERT_TRUE(peer.readObservation(observation, IBCS_BUDGET_PEER_MS));
     EXPECT_EQ(observation.payload, toBytes(IBCS_BUDGET_ID_A));
     EXPECT_FALSE(observation.more);
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     stopPeerCleanly(peer);
 }
@@ -1277,8 +1305,9 @@ TEST(Budget, ZeroAndOne)
         const std::string uri = allocateLoopbackEndpoint();
         ASSERT_FALSE(uri.empty());
         IBCS_CHANNEL_T *client = nullptr;
-        ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()),
-                  IBCS_OK);
+        const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
         ASSERT_NE(client, nullptr);
         api.resetOp();
         api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CALL);
@@ -1288,11 +1317,14 @@ TEST(Budget, ZeroAndOne)
         const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before =
             buffer;
         std::uint32_t replyLen = IBCS_BUDGET_PRESET_LEN;
-        const IBCS_STATUS_E rc = ibcsCallChannel(
-            client, IBCS_BUDGET_ID_A.data(),
-            static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size()), buffer.data(),
-            static_cast<std::uint32_t>(buffer.size()), &replyLen,
-            IBCS_BUDGET_ZERO_MS);
+        const IBCS_INPUT_T requestView = {
+            IBCS_BUDGET_ID_A.data(),
+            static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size())};
+        IBCS_OUTPUT_T replyView = {
+            buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+        const IBCS_STATUS_E rc =
+            ibcsCall(client, &requestView, &replyView, IBCS_BUDGET_ZERO_MS);
+        replyLen = replyView.len;
         endWindow(window);
         const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events =
             collectEvents(api);
@@ -1311,7 +1343,7 @@ TEST(Budget, ZeroAndOne)
         EXPECT_EQ(events[0].symbol, ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SEND);
         EXPECT_LT(events[0].outcome, 0);
         printTiming("ZeroOffline", window, events);
-        EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&client), IBCS_OK);
         EXPECT_EQ(client, nullptr);
     }
 
@@ -1320,8 +1352,9 @@ TEST(Budget, ZeroAndOne)
         const std::string uri = allocateLoopbackEndpoint();
         ASSERT_FALSE(uri.empty());
         IBCS_CHANNEL_T *client = nullptr;
-        ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()),
-                  IBCS_OK);
+        const IBCS_CONFIG_T options2 = {IBCS_RPC_CLIENT, uri.c_str(),
+                                        IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        ASSERT_EQ(ibcsOpen(&client, &options2), IBCS_OK);
         ASSERT_NE(client, nullptr);
         api.resetOp();
         api.setPhaseOp(ibcstest::IBCS_FAULT_PHASE_CALL);
@@ -1331,11 +1364,14 @@ TEST(Budget, ZeroAndOne)
         const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before =
             buffer;
         std::uint32_t replyLen = IBCS_BUDGET_PRESET_LEN;
-        const IBCS_STATUS_E rc = ibcsCallChannel(
-            client, IBCS_BUDGET_ID_A.data(),
-            static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size()), buffer.data(),
-            static_cast<std::uint32_t>(buffer.size()), &replyLen,
-            IBCS_BUDGET_ONE_MS);
+        const IBCS_INPUT_T requestView2 = {
+            IBCS_BUDGET_ID_A.data(),
+            static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size())};
+        IBCS_OUTPUT_T replyView2 = {
+            buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+        const IBCS_STATUS_E rc =
+            ibcsCall(client, &requestView2, &replyView2, IBCS_BUDGET_ONE_MS);
+        replyLen = replyView2.len;
         endWindow(window);
         const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events =
             collectEvents(api);
@@ -1356,7 +1392,7 @@ TEST(Budget, ZeroAndOne)
         EXPECT_GE(elapsedNs, IBCS_BUDGET_ONE_MS_MIN_NS);
         EXPECT_LT(elapsedNs, IBCS_BUDGET_IMMEDIATE_MAX_NS);
         printTiming("OneOffline", window, events);
-        EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&client), IBCS_OK);
         EXPECT_EQ(client, nullptr);
     }
 
@@ -1367,20 +1403,24 @@ TEST(Budget, ZeroAndOne)
         ibcstest::IBCS_PEER_PROCESS_T peer{};
         ASSERT_TRUE(peer.start(IBCS_BUDGET_PEER_PATH, "rep", uri, "echo"));
         IBCS_CHANNEL_T *client = nullptr;
-        ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()),
-                  IBCS_OK);
+        const IBCS_CONFIG_T options3 = {IBCS_RPC_CLIENT, uri.c_str(),
+                                        IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        ASSERT_EQ(ibcsOpen(&client, &options3), IBCS_OK);
         ASSERT_NE(client, nullptr);
 
         /* Warm up the connection before measuring the zero-budget call. */
         std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> buffer;
         buffer.fill(IBCS_BUDGET_SENTINEL);
         std::uint32_t replyLen = IBCS_BUDGET_PRESET_LEN;
-        ASSERT_EQ(ibcsCallChannel(
-                      client, IBCS_BUDGET_ID_A.data(),
-                      static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size()),
-                      buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-                      &replyLen, IBCS_BUDGET_SETUP_MS),
-                  IBCS_OK);
+        const IBCS_INPUT_T requestView3 = {
+            IBCS_BUDGET_ID_A.data(),
+            static_cast<std::uint32_t>(IBCS_BUDGET_ID_A.size())};
+        IBCS_OUTPUT_T replyView3 = {
+            buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+        ASSERT_EQ(
+            ibcsCall(client, &requestView3, &replyView3, IBCS_BUDGET_SETUP_MS),
+            IBCS_OK);
+        replyLen = replyView3.len;
         ibcstest::IBCS_PEER_OBSERVATION_T warmObservation{};
         ASSERT_TRUE(peer.readObservation(warmObservation, IBCS_BUDGET_PEER_MS));
         EXPECT_EQ(warmObservation.payload, toBytes(IBCS_BUDGET_ID_A));
@@ -1392,11 +1432,14 @@ TEST(Budget, ZeroAndOne)
         const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before =
             buffer;
         replyLen = IBCS_BUDGET_PRESET_LEN;
-        const IBCS_STATUS_E rc = ibcsCallChannel(
-            client, IBCS_BUDGET_ID_B.data(),
-            static_cast<std::uint32_t>(IBCS_BUDGET_ID_B.size()), buffer.data(),
-            static_cast<std::uint32_t>(buffer.size()), &replyLen,
-            IBCS_BUDGET_ZERO_MS);
+        const IBCS_INPUT_T requestView4 = {
+            IBCS_BUDGET_ID_B.data(),
+            static_cast<std::uint32_t>(IBCS_BUDGET_ID_B.size())};
+        IBCS_OUTPUT_T replyView4 = {
+            buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+        const IBCS_STATUS_E rc =
+            ibcsCall(client, &requestView4, &replyView4, IBCS_BUDGET_ZERO_MS);
+        replyLen = replyView4.len;
         endWindow(window);
         const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events =
             collectEvents(api);
@@ -1421,12 +1464,15 @@ TEST(Budget, ZeroAndOne)
         /* The committed timeout discarded the old REQ; next call rebuilds. */
         buffer.fill(IBCS_BUDGET_SENTINEL);
         replyLen = IBCS_BUDGET_PRESET_LEN;
-        ASSERT_EQ(ibcsCallChannel(
-                      client, IBCS_BUDGET_ID_C.data(),
-                      static_cast<std::uint32_t>(IBCS_BUDGET_ID_C.size()),
-                      buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-                      &replyLen, IBCS_BUDGET_SETUP_MS),
-                  IBCS_OK);
+        const IBCS_INPUT_T requestView5 = {
+            IBCS_BUDGET_ID_C.data(),
+            static_cast<std::uint32_t>(IBCS_BUDGET_ID_C.size())};
+        IBCS_OUTPUT_T replyView5 = {
+            buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+        ASSERT_EQ(
+            ibcsCall(client, &requestView5, &replyView5, IBCS_BUDGET_SETUP_MS),
+            IBCS_OK);
+        replyLen = replyView5.len;
         ASSERT_LE(replyLen, buffer.size());
         const IBCS_BUDGET_BYTES_T idC = toBytes(IBCS_BUDGET_ID_C);
         const IBCS_BUDGET_BYTES_T replyC(buffer.begin(),
@@ -1435,7 +1481,7 @@ TEST(Budget, ZeroAndOne)
         EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET), 1U);
         EXPECT_EQ(api.hitCountOp(), 0U);
 
-        EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&client), IBCS_OK);
         EXPECT_EQ(client, nullptr);
         stopPeerCleanly(peer);
     }
@@ -1468,9 +1514,11 @@ TEST(Budget, LongSlice)
     buffer.fill(IBCS_BUDGET_SENTINEL);
     const std::array<std::uint8_t, IBCS_BUDGET_BUFFER_BYTES> before = buffer;
     std::uint32_t actualLen = IBCS_BUDGET_PRESET_LEN;
-    const IBCS_STATUS_E rc = ibcsRecvMessage(
-        receiver, buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-        &actualLen, IBCS_BUDGET_LONG_MS);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    const IBCS_STATUS_E rc =
+        ibcsRecv(receiver, &outputView, IBCS_BUDGET_LONG_MS);
+    actualLen = outputView.len;
     endWindow(window);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> events = collectEvents(api);
     const std::vector<ibcstest::IBCS_FAULT_EVENT_T> polls =
@@ -1496,7 +1544,7 @@ TEST(Budget, LongSlice)
     expectElapsedWindow(window);
     printTiming("LongSlice", window, events);
 
-    EXPECT_EQ(ibcsCloseChannel(&receiver), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&receiver), IBCS_OK);
     EXPECT_EQ(receiver, nullptr);
     stopPeerCleanly(peer);
 }

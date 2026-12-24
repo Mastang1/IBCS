@@ -3,11 +3,11 @@ date: 2026-12-22
 status: approved
 approved: 2026-12-24
 review: 已评审
-revision: 2026-12-24 B07 Stream 队列策略
+revision: 2026-12-24 B08 API V2（U14 方案 B）
 ---
 # IBCS · 关键场景功能详细设计
 
-D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23；2026-12-24 按用户 B07 指示并入 Stream 队列策略）　·　依据 [B05 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
+D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23；2026-12-24 并入 B07 队列策略及 B08 API V2）　·　依据 [B08 规格](../../requirements/02-spec.md) 和 [验收清单](../../requirements/03-verification.md)
 
 [设计入口](../README.md)　/　[需求](2026-12-22-ibcs-01-requirements-design.md)　/　[架构](2026-12-22-ibcs-02-architecture-design.md)　/　[接口](2026-12-22-ibcs-03-interface-design.md)　/　**场景**
 
@@ -15,7 +15,7 @@ D01　·　2026-12-22　·　**已评审、已批准**（2026-12-23；2026-12-24
 
 用同一台机械臂串起四条主路径。主控请求停稳定位，随后启动跟踪，接收连续结果，停止跟踪，再向另一算法发送二进制输入。文中的 CTRL、JOB、RESULT 是[通道部署建议](2026-12-22-ibcs-02-architecture-design.md)。call、recv、send 均按[接口稿](2026-12-22-ibcs-03-interface-design.md)的返回值和后置条件处理。
 
-**所有场景的硬性约束**　R-23、R-24 要求统一使用五个公开通信函数及配置入口和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。每条通道使用 `ibcsOpenChannel()`（或需要选择 Stream 队列策略时使用 `ibcsOpenChannelWithConfig()`，R-33）与 `ibcsCloseChannel()` 管理生命周期。S01、S03、S04 由主控 `ibcsCallChannel()`，卡端 `ibcsRecvMessage()` 后 `ibcsSendMessage()`。S02 由卡端 `ibcsSendMessage()`，主控 `ibcsRecvMessage()`。S05～S09 复用这些入口。文中简写均指上述函数，验收见 V-17、V-18。
+**所有场景的硬性约束**　R-23、R-24 要求统一使用五个公开通信函数和 `IBCS → cppzmq（zmq.hpp）→ libzmq → TCP`。每条通道使用 `ibcsOpen()`（统一配置，R-33）与 `ibcsClose()` 管理生命周期。S01、S03、S04 由主控 `ibcsCall()`，卡端 `ibcsRecv()` 后 `ibcsSend()`。S02 由卡端 `ibcsSend()`，主控 `ibcsRecv()`。S05～S09 复用这些入口。文中简写均指上述函数，验收见 V-17、V-18。
 
 以下字段用于说明两端应用如何配合，可由现有算法协议等价提供。IBCS 只传字节，既不解析字段，也不把这些例子固化为通用消息头。
 
@@ -227,8 +227,8 @@ sequenceDiagram
 | 接收端到达 1 至 10 且应用暂停消费 | RX 队列保留 `[10]` | RX 队列保留 `[8] [9] [10]` |
 | 应用恢复接收 | 依次得到 `10` | 依次得到 `8`、`9`、`10` |
 
-- **默认与 RPC 隔离**　`ibcsOpenChannel()`、空配置或 `IBCS_QUEUE_POLICY_DEFAULT` 保持既有行为：满队列等待/超时、不丢消息、无内部工作线程。`RPC_CLIENT`/`RPC_SERVER` 选择丢旧入新返回 `IBCS_INVALID`，不创建通道。
-- **配置**　`ibcsOpenChannelWithConfig()` 使用 `IBCS_CHANNEL_CONFIG_T` 指定 `queuePolicy` 与运行时 `queueDepth`；丢旧入新仅允许 Stream 角色且 N 为 1 至实现上限（1024），非法值返回 `IBCS_INVALID` 且输出槽不变。
+- **默认与 RPC 隔离**　`IBCS_QUEUE_POLICY_DEFAULT` 保持既有行为：满队列等待/超时、不丢消息、无内部工作线程。`RPC_CLIENT`/`RPC_SERVER` 选择丢旧入新返回 `IBCS_INVALID`，不创建通道。
+- **配置**　`ibcsOpen()` 使用 `IBCS_CONFIG_T` 指定 `queuePolicy` 与运行时 `queueDepth`；丢旧入新仅允许 Stream 角色且 N 为 1 至实现上限（1024），非法值返回 `IBCS_INVALID` 且输出槽不变。
 - **校验**　N=1 与 N>1 分别核对丢最旧与入最新、FIFO 顺序、队列不阻塞且不丢新、零长和内嵌零载荷保持原义、`LIMIT`/`TOO_SMALL` 语义不变；发送端仅在入队时复制一次，接收端交付时复制一次，满队列覆盖 O(1)；对照应用层 `std::deque` 拷贝再发送的朴素实现记录性能测量值。默认模式与既有全部场景回归保持通过。
 
 ## 评审材料

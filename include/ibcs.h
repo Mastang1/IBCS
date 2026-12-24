@@ -13,6 +13,7 @@
  * History:     2026-12-23  T002  initial public interface.
  *              2026-12-23  V0.3  align names, types and style.
  *              2026-12-24  B07   add stream queue policy configuration.
+ *              2026-12-24  B08   unify open and borrow data descriptors.
  **********************************************************************/
 #ifndef IBCS_H
 #define IBCS_H
@@ -28,7 +29,7 @@ extern "C" {
 /* Opaque channel handle owned by one application thread. */
 typedef struct IBCS_CHANNEL_T IBCS_CHANNEL_T;
 
-/* Channel roles used by ibcsOpenChannel. */
+/* Channel roles used by ibcsOpen. */
 typedef enum
 {
     IBCS_RPC_CLIENT = 1,
@@ -58,75 +59,55 @@ typedef enum
     IBCS_QUEUE_POLICY_DROP_OLDEST = 1 /* Fixed depth; drop oldest on full. */
 } IBCS_QUEUE_POLICY_E;
 
-/* Channel configuration supplied to ibcsOpenChannelWithConfig. */
+/* Zero-initialize before assigning the required role and endpoint. */
 typedef struct
 {
-    IBCS_QUEUE_POLICY_E queuePolicy; /* Default wait or drop-oldest policy. */
-    uint32_t queueDepth;             /* Drop-oldest depth N, range 1..1024. */
-} IBCS_CHANNEL_CONFIG_T;
+    IBCS_ROLE_E role;                /* RPC client/server or Stream TX/RX. */
+    const char *endpoint;            /* tcp://<IPv4>:<port>, copied on open. */
+    IBCS_QUEUE_POLICY_E queuePolicy; /* Zero selects default behavior. */
+    uint32_t queueDepth;             /* Only for Stream DROP_OLDEST: 1..1024. */
+} IBCS_CONFIG_T;
+
+/* Borrowed input, reusable after the operation returns. */
+typedef struct
+{
+    const void *data; /* May be NULL only when len is zero. */
+    uint32_t len;     /* Number of bytes to send. */
+} IBCS_INPUT_T;
+
+/* Caller-owned output. Only len changes in the descriptor. */
+typedef struct
+{
+    void *data;        /* May be NULL only when capacity is zero. */
+    uint32_t capacity; /* Available bytes, unchanged across calls. */
+    uint32_t len;      /* Received, required on TOO_SMALL, else zero. */
+} IBCS_OUTPUT_T;
+
+/* Open into an empty slot. A NULL config is invalid. */
+IBCS_STATUS_E ibcsOpen(IBCS_CHANNEL_T **channelOut,
+                       const IBCS_CONFIG_T *config);
+
+/* Release and clear the slot. Closing an empty slot succeeds. */
+IBCS_STATUS_E ibcsClose(IBCS_CHANNEL_T **channel);
 
 /*
- * Function:  ibcsOpenChannel
- * Input:     role - channel role; endpoint - tcp://<IPv4>:<port>.
- * Output:    channelOut - receives the new channel handle.
- * Returns:   IBCS_STATUS_E status code.
- * Purpose:   Open one IBCS channel for the given role and endpoint.
+ * All descriptors are required, even for empty messages. Supply disjoint
+ * input and output storage. Zero timeout means an immediate attempt.
+ * On TOO_SMALL, the message was consumed, data is untouched and len is
+ * the required size. Never retry a command just to retrieve its reply.
  */
-IBCS_STATUS_E ibcsOpenChannel(IBCS_CHANNEL_T **channelOut, IBCS_ROLE_E role,
-                              const char *endpoint);
 
-/*
- * Function:  ibcsOpenChannelWithConfig
- * Input:     role - channel role; endpoint - tcp://<IPv4>:<port>;
- *            config - optional channel configuration, NULL for default.
- * Output:    channelOut - receives the new channel handle.
- * Returns:   IBCS_STATUS_E status code.
- * Purpose:   Open one IBCS channel with an explicit stream queue policy.
- */
-IBCS_STATUS_E ibcsOpenChannelWithConfig(IBCS_CHANNEL_T **channelOut,
-                                        IBCS_ROLE_E role, const char *endpoint,
-                                        const IBCS_CHANNEL_CONFIG_T *config);
+/* RPC client: one request/reply within a single timeout budget. */
+IBCS_STATUS_E ibcsCall(IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *request,
+                       IBCS_OUTPUT_T *reply, uint32_t timeoutMs);
 
-/*
- * Function:  ibcsCloseChannel
- * Input:     channel - address of the channel pointer to close.
- * Output:    channel - set to NULL after the local handle is released.
- * Returns:   IBCS_STATUS_E status code.
- * Purpose:   Close one IBCS channel without waiting for the peer.
- */
-IBCS_STATUS_E ibcsCloseChannel(IBCS_CHANNEL_T **channel);
+/* RPC reply or Stream TX. DROP_OLDEST TX enqueues without waiting. */
+IBCS_STATUS_E ibcsSend(IBCS_CHANNEL_T *channel, const IBCS_INPUT_T *message,
+                       uint32_t timeoutMs);
 
-/*
- * Function:  ibcsCallChannel
- * Input:     channel, request, requestLen, replyCap, timeoutMs.
- * Output:    reply, replyLen - complete reply bytes and actual length.
- * Returns:   IBCS_STATUS_E status code.
- * Purpose:   Perform one request/reply exchange within one budget.
- */
-IBCS_STATUS_E ibcsCallChannel(IBCS_CHANNEL_T *channel, const void *request,
-                              uint32_t requestLen, void *reply,
-                              uint32_t replyCap, uint32_t *replyLen,
-                              uint32_t timeoutMs);
-
-/*
- * Function:  ibcsSendMessage
- * Input:     channel, data, len, timeoutMs.
- * Output:    none.
- * Returns:   IBCS_STATUS_E status code.
- * Purpose:   Send one single-frame message on a send-capable channel.
- */
-IBCS_STATUS_E ibcsSendMessage(IBCS_CHANNEL_T *channel, const void *data,
-                              uint32_t len, uint32_t timeoutMs);
-
-/*
- * Function:  ibcsRecvMessage
- * Input:     channel, data, cap, timeoutMs.
- * Output:    data, actualLen - message bytes and consumed length.
- * Returns:   IBCS_STATUS_E status code.
- * Purpose:   Receive one single-frame message on a receive-capable channel.
- */
-IBCS_STATUS_E ibcsRecvMessage(IBCS_CHANNEL_T *channel, void *data, uint32_t cap,
-                              uint32_t *actualLen, uint32_t timeoutMs);
+/* RPC request or Stream RX. A consumed RPC request still needs a reply. */
+IBCS_STATUS_E ibcsRecv(IBCS_CHANNEL_T *channel, IBCS_OUTPUT_T *message,
+                       uint32_t timeoutMs);
 
 #ifdef __cplusplus
 }

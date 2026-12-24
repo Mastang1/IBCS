@@ -800,7 +800,9 @@ void runRebuildFaultCase(IBCS_REBUILD_API_T &api, std::uint64_t threadId,
     ASSERT_TRUE(waitForListener(uri, IBCS_REBUILD_SETUP_MS));
 
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
 
     const IBCS_REBUILD_BYTES_T idA = toBytes(IBCS_REBUILD_ID_A);
@@ -812,10 +814,13 @@ void runRebuildFaultCase(IBCS_REBUILD_API_T &api, std::uint64_t threadId,
     buffer.fill(IBCS_REBUILD_SENTINEL);
     const std::array<std::uint8_t, IBCS_REBUILD_BUFFER_BYTES> before = buffer;
     std::uint32_t replyLen = IBCS_REBUILD_PRESET_LEN;
-    const IBCS_STATUS_E rcA = ibcsCallChannel(
-        client, idA.data(), static_cast<std::uint32_t>(idA.size()),
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_REBUILD_A_TIMEOUT_MS);
+    const IBCS_INPUT_T requestView = {idA.data(),
+                                      static_cast<std::uint32_t>(idA.size())};
+    IBCS_OUTPUT_T replyView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rcA =
+        ibcsCall(client, &requestView, &replyView, IBCS_REBUILD_A_TIMEOUT_MS);
+    replyLen = replyView.len;
     driver.recordTimeoutA();
     ASSERT_EQ(rcA, IBCS_TIMEOUT);
     EXPECT_EQ(replyLen, 0U);
@@ -838,10 +843,13 @@ void runRebuildFaultCase(IBCS_REBUILD_API_T &api, std::uint64_t threadId,
 
     buffer.fill(IBCS_REBUILD_SENTINEL);
     replyLen = IBCS_REBUILD_PRESET_LEN;
-    const IBCS_STATUS_E rcB = ibcsCallChannel(
-        client, idB.data(), static_cast<std::uint32_t>(idB.size()),
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_REBUILD_B_TIMEOUT_MS);
+    const IBCS_INPUT_T requestView2 = {idB.data(),
+                                       static_cast<std::uint32_t>(idB.size())};
+    IBCS_OUTPUT_T replyView2 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rcB =
+        ibcsCall(client, &requestView2, &replyView2, IBCS_REBUILD_B_TIMEOUT_MS);
+    replyLen = replyView2.len;
     EXPECT_EQ(rcB, expectedStatus);
     EXPECT_EQ(replyLen, 0U);
     EXPECT_EQ(buffer, before);
@@ -865,11 +873,14 @@ void runRebuildFaultCase(IBCS_REBUILD_API_T &api, std::uint64_t threadId,
     /* Only close remains after the failed rebuild; no new socket attempt. */
     buffer.fill(IBCS_REBUILD_SENTINEL);
     replyLen = IBCS_REBUILD_PRESET_LEN;
-    EXPECT_EQ(ibcsCallChannel(
-                  client, idB.data(), static_cast<std::uint32_t>(idB.size()),
-                  buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-                  &replyLen, IBCS_REBUILD_B_TIMEOUT_MS),
-              IBCS_STATE);
+    const IBCS_INPUT_T requestView3 = {idB.data(),
+                                       static_cast<std::uint32_t>(idB.size())};
+    IBCS_OUTPUT_T replyView3 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    EXPECT_EQ(
+        ibcsCall(client, &requestView3, &replyView3, IBCS_REBUILD_B_TIMEOUT_MS),
+        IBCS_STATE);
+    replyLen = replyView3.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_EQ(buffer, before);
     EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET), 1U);
@@ -880,7 +891,7 @@ void runRebuildFaultCase(IBCS_REBUILD_API_T &api, std::uint64_t threadId,
     ibcstest::IBCS_PEER_OBSERVATION_T extra{};
     EXPECT_FALSE(peer.readObservation(extra, IBCS_REBUILD_SHORT_READ_MS));
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     peer.closeInput();
     std::int32_t exitCode = -1;
@@ -944,7 +955,9 @@ TEST(Rebuild, LateA)
     ASSERT_TRUE(peer.start(ibcstest::IBCS_DELAY_PEER_HOLD_REQUEST, uri));
     ASSERT_FALSE(uri.empty());
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
     ASSERT_TRUE(peer.waitReadyConnection(1U, IBCS_REBUILD_SETUP_MS));
 
@@ -954,10 +967,13 @@ TEST(Rebuild, LateA)
     buffer.fill(IBCS_REBUILD_SENTINEL);
     const std::array<std::uint8_t, IBCS_REBUILD_BUFFER_BYTES> before = buffer;
     std::uint32_t replyLen = IBCS_REBUILD_PRESET_LEN;
-    const IBCS_STATUS_E rcA = ibcsCallChannel(
-        client, idA.data(), static_cast<std::uint32_t>(idA.size()),
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_REBUILD_A_TIMEOUT_MS);
+    const IBCS_INPUT_T requestView = {idA.data(),
+                                      static_cast<std::uint32_t>(idA.size())};
+    IBCS_OUTPUT_T replyView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rcA =
+        ibcsCall(client, &requestView, &replyView, IBCS_REBUILD_A_TIMEOUT_MS);
+    replyLen = replyView.len;
     driver.recordTimeoutA();
     ASSERT_EQ(rcA, IBCS_TIMEOUT);
     EXPECT_EQ(replyLen, 0U);
@@ -975,10 +991,13 @@ TEST(Rebuild, LateA)
     /* Query B after A timeout rebuilds a new REQ and returns idle. */
     buffer.fill(IBCS_REBUILD_SENTINEL);
     replyLen = IBCS_REBUILD_PRESET_LEN;
-    const IBCS_STATUS_E rcB = ibcsCallChannel(
-        client, idB.data(), static_cast<std::uint32_t>(idB.size()),
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_REBUILD_B_TIMEOUT_MS);
+    const IBCS_INPUT_T requestView2 = {idB.data(),
+                                       static_cast<std::uint32_t>(idB.size())};
+    IBCS_OUTPUT_T replyView2 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rcB =
+        ibcsCall(client, &requestView2, &replyView2, IBCS_REBUILD_B_TIMEOUT_MS);
+    replyLen = replyView2.len;
     ASSERT_EQ(rcB, IBCS_OK);
     ASSERT_EQ(replyLen, static_cast<std::uint32_t>(idB.size()));
     ASSERT_EQ(buffer[replyLen], IBCS_REBUILD_SENTINEL);
@@ -1049,7 +1068,7 @@ TEST(Rebuild, LateA)
     EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET), 2U);
     EXPECT_EQ(api.hitCountOp(), 0U);
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     peer.stop();
 }
@@ -1069,7 +1088,9 @@ TEST(Rebuild, LateReply)
     ASSERT_TRUE(peer.start(ibcstest::IBCS_DELAY_PEER_HOLD_REPLY, uri));
     ASSERT_FALSE(uri.empty());
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
     ASSERT_TRUE(peer.waitReadyConnection(1U, IBCS_REBUILD_SETUP_MS));
 
@@ -1079,10 +1100,13 @@ TEST(Rebuild, LateReply)
     buffer.fill(IBCS_REBUILD_SENTINEL);
     const std::array<std::uint8_t, IBCS_REBUILD_BUFFER_BYTES> before = buffer;
     std::uint32_t replyLen = IBCS_REBUILD_PRESET_LEN;
-    const IBCS_STATUS_E rcA = ibcsCallChannel(
-        client, idA.data(), static_cast<std::uint32_t>(idA.size()),
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_REBUILD_A_TIMEOUT_MS);
+    const IBCS_INPUT_T requestView = {idA.data(),
+                                      static_cast<std::uint32_t>(idA.size())};
+    IBCS_OUTPUT_T replyView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rcA =
+        ibcsCall(client, &requestView, &replyView, IBCS_REBUILD_A_TIMEOUT_MS);
+    replyLen = replyView.len;
     driver.recordTimeoutA();
     ASSERT_EQ(rcA, IBCS_TIMEOUT);
     EXPECT_EQ(replyLen, 0U);
@@ -1106,10 +1130,13 @@ TEST(Rebuild, LateReply)
     /* Query B on the rebuilt REQ must receive only B's reply. */
     buffer.fill(IBCS_REBUILD_SENTINEL);
     replyLen = IBCS_REBUILD_PRESET_LEN;
-    const IBCS_STATUS_E rcB = ibcsCallChannel(
-        client, idB.data(), static_cast<std::uint32_t>(idB.size()),
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_REBUILD_B_TIMEOUT_MS);
+    const IBCS_INPUT_T requestView2 = {idB.data(),
+                                       static_cast<std::uint32_t>(idB.size())};
+    IBCS_OUTPUT_T replyView2 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rcB =
+        ibcsCall(client, &requestView2, &replyView2, IBCS_REBUILD_B_TIMEOUT_MS);
+    replyLen = replyView2.len;
     ASSERT_EQ(rcB, IBCS_OK);
     ASSERT_EQ(replyLen, static_cast<std::uint32_t>(idB.size()));
     IBCS_REBUILD_BYTES_T replyB(buffer.begin(), buffer.begin() + replyLen);
@@ -1157,7 +1184,7 @@ TEST(Rebuild, LateReply)
     EXPECT_EQ(api.callCountOp(ibcstest::IBCS_FAULT_SYMBOL_ZMQ_SOCKET), 2U);
     EXPECT_EQ(api.hitCountOp(), 0U);
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     peer.stop();
 }
@@ -1193,7 +1220,9 @@ TEST(Rebuild, Budget)
     ASSERT_TRUE(peer.start(ibcstest::IBCS_DELAY_PEER_HOLD_REQUEST, uri));
     ASSERT_FALSE(uri.empty());
     IBCS_CHANNEL_T *client = nullptr;
-    ASSERT_EQ(ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&client, &options), IBCS_OK);
     ASSERT_NE(client, nullptr);
     ASSERT_TRUE(peer.waitReadyConnection(1U, IBCS_REBUILD_SETUP_MS));
 
@@ -1201,11 +1230,14 @@ TEST(Rebuild, Budget)
     std::array<std::uint8_t, IBCS_REBUILD_BUFFER_BYTES> buffer;
     buffer.fill(IBCS_REBUILD_SENTINEL);
     std::uint32_t replyLen = IBCS_REBUILD_PRESET_LEN;
-    ASSERT_EQ(ibcsCallChannel(
-                  client, idA.data(), static_cast<std::uint32_t>(idA.size()),
-                  buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-                  &replyLen, IBCS_REBUILD_A_TIMEOUT_MS),
-              IBCS_TIMEOUT);
+    const IBCS_INPUT_T requestView = {idA.data(),
+                                      static_cast<std::uint32_t>(idA.size())};
+    IBCS_OUTPUT_T replyView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    ASSERT_EQ(
+        ibcsCall(client, &requestView, &replyView, IBCS_REBUILD_A_TIMEOUT_MS),
+        IBCS_TIMEOUT);
+    replyLen = replyView.len;
     ASSERT_TRUE(peer.waitBufferedFirst(IBCS_REBUILD_SETUP_MS));
 
     /* Later connections retain B without a reply. */
@@ -1222,10 +1254,13 @@ TEST(Rebuild, Budget)
     const std::array<std::uint8_t, IBCS_REBUILD_BUFFER_BYTES> before = buffer;
     replyLen = IBCS_REBUILD_PRESET_LEN;
     const IBCS_REBUILD_WINDOW_T window = beginWindow(IBCS_REBUILD_BUDGET_MS);
-    const IBCS_STATUS_E rcB = ibcsCallChannel(
-        client, idB.data(), static_cast<std::uint32_t>(idB.size()),
-        buffer.data(), static_cast<std::uint32_t>(buffer.size()), &replyLen,
-        IBCS_REBUILD_BUDGET_MS);
+    const IBCS_INPUT_T requestView2 = {idB.data(),
+                                       static_cast<std::uint32_t>(idB.size())};
+    IBCS_OUTPUT_T replyView2 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), replyLen};
+    const IBCS_STATUS_E rcB =
+        ibcsCall(client, &requestView2, &replyView2, IBCS_REBUILD_BUDGET_MS);
+    replyLen = replyView2.len;
     IBCS_REBUILD_WINDOW_T finished = window;
     endWindow(finished);
 
@@ -1284,7 +1319,7 @@ TEST(Rebuild, Budget)
     EXPECT_EQ(countRequests(report, idB), 1U);
     printFixtureEvents("Budget", report);
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     peer.stop();
 }

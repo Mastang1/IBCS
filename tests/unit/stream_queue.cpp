@@ -16,12 +16,40 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <new>
 #include <string>
 #include <utility>
 #include <vector>
 #include <zmq.hpp>
+
+namespace
+{
+/* Zero disables the one-shot allocation fault for the current thread. */
+thread_local std::size_t gs_failBytes = 0U;
+}  // namespace
+
+extern "C" void *__real__Znwm(std::size_t bytes);
+
+/*
+ * Function Name:    __wrap__Znwm
+ * Input:            bytes - size requested by scalar operator new.
+ * Output:           none
+ * Returns:          Original allocation unless the armed size matches.
+ * Description:      Simulate slot allocation failure only in this test.
+ */
+extern "C" void *__wrap__Znwm(std::size_t bytes)
+{
+    if ((0U != gs_failBytes) && (gs_failBytes == bytes))
+    {
+        gs_failBytes = 0U;
+        throw std::bad_alloc();
+    }
+    return __real__Znwm(bytes);
+}
 
 namespace
 {
@@ -223,4 +251,47 @@ TEST(StreamQueueRing, WrapAround)
         EXPECT_EQ(readText(out), std::to_string(expected));
     }
     EXPECT_TRUE(ring.empty());
+}
+
+/* The queue factory must translate slot allocation failure and recover. */
+TEST(StreamQueueRing, SlotAllocationFailure)
+{
+    constexpr std::uint32_t depth = 37U;
+    zmq::context_t context;
+    auto socket =
+        std::make_unique<zmq::socket_t>(context, zmq::socket_type::push);
+    std::unique_ptr<ibcs::internal::IBCS_STREAM_QUEUE_T> queue;
+    gs_failBytes = sizeof(zmq::message_t) * depth;
+    const auto status = ibcs::internal::IBCS_STREAM_QUEUE_T::open(
+        IBCS_STREAM_TX, depth, std::move(socket), queue);
+    const bool injected = (0U == gs_failBytes);
+    gs_failBytes = 0U;
+    ASSERT_TRUE(injected);
+    EXPECT_EQ(status, IBCS_NOMEM);
+    ASSERT_FALSE(queue);
+    socket = std::make_unique<zmq::socket_t>(context, zmq::socket_type::push);
+    ASSERT_EQ(ibcs::internal::IBCS_STREAM_QUEUE_T::open(
+                  IBCS_STREAM_TX, depth, std::move(socket), queue),
+              IBCS_OK);
+    ASSERT_TRUE(queue);
+    EXPECT_EQ(queue->closeNormal(), IBCS_OK);
+}
+
+/* Large messages keep their backing storage across overwrite and pop. */
+TEST(StreamQueueRing, SwapOwnership)
+{
+    ibcs::internal::IBCS_MESSAGE_RING_T ring(1U);
+    zmq::message_t first(4096U);
+    zmq::message_t second(4096U);
+    const void *const oldBytes = first.data();
+    const void *const newBytes = second.data();
+    EXPECT_FALSE(ring.push(first));
+    EXPECT_TRUE(ring.push(second));
+    EXPECT_EQ(second.data(), oldBytes);
+    zmq::message_t out(4096U);
+    ASSERT_TRUE(ring.pop(out));
+    EXPECT_EQ(out.data(), newBytes);
+    zmq::message_t third(4096U);
+    EXPECT_FALSE(ring.push(third));
+    EXPECT_EQ(third.size(), 0U);
 }

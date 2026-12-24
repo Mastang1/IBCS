@@ -8179,7 +8179,7 @@ def s04_reply_cap(step):
 
 
 def s04_call_status(step):
-    """Return expected ibcsCallChannel status for one S04 step."""
+    """Return expected ibcsCall status for one S04 step."""
     if step["expect"] == "TOO_SMALL":
         return -4
     if step["expect"] == "LIMIT":

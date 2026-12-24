@@ -99,7 +99,7 @@ std::string allocateLoopbackEndpoint()
  *                   channel - empty slot receiving the handle on success.
  * Output:           uri - endpoint text selected by the helper;
  *                   channel - new handle only when the open succeeds.
- * Returns:          Result of the last ibcsOpenChannel attempt.
+ * Returns:          Result of the last ibcsOpen attempt.
  * Description:      Allocate fresh loopback ports and retry only on
  *                   IBCS_IO, covering bind races with a bounded count.
  */
@@ -116,7 +116,9 @@ IBCS_STATUS_E openFresh(IBCS_ROLE_E role, IBCS_CHANNEL_T *&channel,
             status = IBCS_IO;
             continue;
         }
-        status = ibcsOpenChannel(&channel, role, uri.c_str());
+        const IBCS_CONFIG_T options = {role, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        status = ibcsOpen(&channel, &options);
         if ((IBCS_OK == status) || (IBCS_IO != status))
         {
             return status;
@@ -295,35 +297,42 @@ void shortRequestServer(IBCS_RPC_SYNC_T &sync, IBCS_RPC_SHORT_RESULT_T &result)
     std::uint8_t buf[3U];
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     std::uint32_t actualLen = 999U;
-    result.firstRecvStatus = ibcsRecvMessage(rep, buf, 3U, &actualLen, ms);
+    IBCS_OUTPUT_T outputView = {buf, 3U, actualLen};
+    result.firstRecvStatus = ibcsRecv(rep, &outputView, ms);
+    actualLen = outputView.len;
     result.firstLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.firstBytes.begin());
 
     /* Repeated receive while awaiting a reply must fail locally. */
     actualLen = 999U;
-    result.repeatRecvStatus = ibcsRecvMessage(rep, buf, 3U, &actualLen, 0U);
+    IBCS_OUTPUT_T outputView2 = {buf, 3U, actualLen};
+    result.repeatRecvStatus = ibcsRecv(rep, &outputView2, 0U);
+    actualLen = outputView2.len;
     result.repeatLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.repeatBytes.begin());
 
     const std::uint8_t refusal[] = {0x7FU};
-    result.refusalSendStatus = ibcsSendMessage(
-        rep, refusal, static_cast<std::uint32_t>(sizeof(refusal)), ms);
+    const IBCS_INPUT_T inputView = {
+        refusal, static_cast<std::uint32_t>(sizeof(refusal))};
+    result.refusalSendStatus = ibcsSend(rep, &inputView, ms);
 
     std::uint8_t nextBuf[8U];
     std::fill(std::begin(nextBuf), std::end(nextBuf), IBCS_RPC_SENTINEL);
     actualLen = 0U;
-    result.secondRecvStatus = ibcsRecvMessage(
-        rep, nextBuf, static_cast<std::uint32_t>(sizeof(nextBuf)), &actualLen,
-        ms);
+    IBCS_OUTPUT_T outputView3 = {
+        nextBuf, static_cast<std::uint32_t>(sizeof(nextBuf)), actualLen};
+    result.secondRecvStatus = ibcsRecv(rep, &outputView3, ms);
+    actualLen = outputView3.len;
     result.secondLen = actualLen;
     std::copy(std::begin(nextBuf), std::end(nextBuf),
               result.secondBytes.begin());
 
     const std::uint8_t normalReply[] = {0x42U, 0x00U, 0x43U, 0x44U};
-    result.replySendStatus = ibcsSendMessage(
-        rep, normalReply, static_cast<std::uint32_t>(sizeof(normalReply)), ms);
+    const IBCS_INPUT_T inputView2 = {
+        normalReply, static_cast<std::uint32_t>(sizeof(normalReply))};
+    result.replySendStatus = ibcsSend(rep, &inputView2, ms);
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&rep);
+    result.closeStatus = ibcsClose(&rep);
 }
 
 /* Recorded outcomes of the server-phase thread. */
@@ -368,45 +377,54 @@ void serverPhaseServer(IBCS_RPC_SYNC_T &sync, IBCS_RPC_PHASE_RESULT_T &result)
 
     const std::uint32_t ms = IBCS_RPC_TIMEOUT_MS;
     const std::uint8_t earlyReply[] = {0x01U, 0x02U};
-    result.earlySendStatus = ibcsSendMessage(
-        rep, earlyReply, static_cast<std::uint32_t>(sizeof(earlyReply)), ms);
+    const IBCS_INPUT_T inputView = {
+        earlyReply, static_cast<std::uint32_t>(sizeof(earlyReply))};
+    result.earlySendStatus = ibcsSend(rep, &inputView, ms);
 
     std::uint8_t buf[8U];
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     std::uint32_t actualLen = 0U;
-    result.firstRecvStatus = ibcsRecvMessage(
-        rep, buf, static_cast<std::uint32_t>(sizeof(buf)), &actualLen, ms);
+    IBCS_OUTPUT_T outputView = {buf, static_cast<std::uint32_t>(sizeof(buf)),
+                                actualLen};
+    result.firstRecvStatus = ibcsRecv(rep, &outputView, ms);
+    actualLen = outputView.len;
     result.firstLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.firstBytes.begin());
 
     /* Invalid and oversized replies keep the awaiting-reply phase. */
-    result.invalidArgStatus = ibcsSendMessage(rep, nullptr, 1U, ms);
+    const IBCS_INPUT_T inputView2 = {nullptr, 1U};
+    result.invalidArgStatus = ibcsSend(rep, &inputView2, ms);
     const std::uint32_t overLimit =
         static_cast<std::uint32_t>(IBCS_MAX_MESSAGE_BYTES) + 1U;
     std::vector<std::uint8_t> overLimitBuffer(overLimit, 0U);
-    result.limitStatus =
-        ibcsSendMessage(rep, overLimitBuffer.data(), overLimit, ms);
+    const IBCS_INPUT_T inputView3 = {overLimitBuffer.data(), overLimit};
+    result.limitStatus = ibcsSend(rep, &inputView3, ms);
 
     const std::uint8_t reply[] = {0x7EU, 0x00U};
-    result.replySendStatus = ibcsSendMessage(
-        rep, reply, static_cast<std::uint32_t>(sizeof(reply)), ms);
+    const IBCS_INPUT_T inputView4 = {reply,
+                                     static_cast<std::uint32_t>(sizeof(reply))};
+    result.replySendStatus = ibcsSend(rep, &inputView4, ms);
 
     /* A second send before the next request is rejected locally. */
-    result.repeatedSendStatus = ibcsSendMessage(
-        rep, reply, static_cast<std::uint32_t>(sizeof(reply)), ms);
+    const IBCS_INPUT_T inputView5 = {reply,
+                                     static_cast<std::uint32_t>(sizeof(reply))};
+    result.repeatedSendStatus = ibcsSend(rep, &inputView5, ms);
 
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     actualLen = 0U;
-    result.secondRecvStatus = ibcsRecvMessage(
-        rep, buf, static_cast<std::uint32_t>(sizeof(buf)), &actualLen, ms);
+    IBCS_OUTPUT_T outputView2 = {buf, static_cast<std::uint32_t>(sizeof(buf)),
+                                 actualLen};
+    result.secondRecvStatus = ibcsRecv(rep, &outputView2, ms);
+    actualLen = outputView2.len;
     result.secondLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.secondBytes.begin());
 
     const std::uint8_t reply2[] = {0x41U, 0x00U, 0x42U};
-    result.secondReplyStatus = ibcsSendMessage(
-        rep, reply2, static_cast<std::uint32_t>(sizeof(reply2)), ms);
+    const IBCS_INPUT_T inputView6 = {
+        reply2, static_cast<std::uint32_t>(sizeof(reply2))};
+    result.secondReplyStatus = ibcsSend(rep, &inputView6, ms);
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&rep);
+    result.closeStatus = ibcsClose(&rep);
 }
 
 /* Recorded outcomes of the reply-capacity server thread. */
@@ -449,27 +467,33 @@ void replyTooSmallServer(IBCS_RPC_SYNC_T &sync,
     std::uint8_t buf[8U];
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     std::uint32_t actualLen = 0U;
-    result.firstRecvStatus = ibcsRecvMessage(
-        rep, buf, static_cast<std::uint32_t>(sizeof(buf)), &actualLen, ms);
+    IBCS_OUTPUT_T outputView = {buf, static_cast<std::uint32_t>(sizeof(buf)),
+                                actualLen};
+    result.firstRecvStatus = ibcsRecv(rep, &outputView, ms);
+    actualLen = outputView.len;
     result.firstLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.firstBytes.begin());
 
     const std::uint8_t firstReply[] = {0x10U, 0x00U, 0x20U, 0x30U, 0x40U};
-    result.firstReplyStatus = ibcsSendMessage(
-        rep, firstReply, static_cast<std::uint32_t>(sizeof(firstReply)), ms);
+    const IBCS_INPUT_T inputView = {
+        firstReply, static_cast<std::uint32_t>(sizeof(firstReply))};
+    result.firstReplyStatus = ibcsSend(rep, &inputView, ms);
 
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     actualLen = 0U;
-    result.secondRecvStatus = ibcsRecvMessage(
-        rep, buf, static_cast<std::uint32_t>(sizeof(buf)), &actualLen, ms);
+    IBCS_OUTPUT_T outputView2 = {buf, static_cast<std::uint32_t>(sizeof(buf)),
+                                 actualLen};
+    result.secondRecvStatus = ibcsRecv(rep, &outputView2, ms);
+    actualLen = outputView2.len;
     result.secondLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.secondBytes.begin());
 
     const std::uint8_t secondReply[] = {0x51U, 0x00U, 0x52U};
-    result.secondReplyStatus = ibcsSendMessage(
-        rep, secondReply, static_cast<std::uint32_t>(sizeof(secondReply)), ms);
+    const IBCS_INPUT_T inputView2 = {
+        secondReply, static_cast<std::uint32_t>(sizeof(secondReply))};
+    result.secondReplyStatus = ibcsSend(rep, &inputView2, ms);
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&rep);
+    result.closeStatus = ibcsClose(&rep);
 }
 
 /* Recorded outcomes of the unconnected-server thread. */
@@ -497,7 +521,9 @@ void unconnectedServer(const std::string &uri, IBCS_RPC_SYNC_T &sync,
                        IBCS_RPC_UNCONNECTED_RESULT_T &result)
 {
     IBCS_CHANNEL_T *rep = nullptr;
-    result.openStatus = ibcsOpenChannel(&rep, IBCS_RPC_SERVER, uri.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_SERVER, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    result.openStatus = ibcsOpen(&rep, &options);
     sync.reportOpen(result.openStatus, uri);
     if (IBCS_OK != result.openStatus)
     {
@@ -508,16 +534,19 @@ void unconnectedServer(const std::string &uri, IBCS_RPC_SYNC_T &sync,
     std::uint8_t buf[8U];
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     std::uint32_t actualLen = 0U;
-    result.recvStatus = ibcsRecvMessage(
-        rep, buf, static_cast<std::uint32_t>(sizeof(buf)), &actualLen, ms);
+    IBCS_OUTPUT_T outputView = {buf, static_cast<std::uint32_t>(sizeof(buf)),
+                                actualLen};
+    result.recvStatus = ibcsRecv(rep, &outputView, ms);
+    actualLen = outputView.len;
     result.recvLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.recvBytes.begin());
 
     const std::uint8_t reply[] = {0x61U, 0x00U, 0x62U, 0x63U};
-    result.replyStatus = ibcsSendMessage(
-        rep, reply, static_cast<std::uint32_t>(sizeof(reply)), ms);
+    const IBCS_INPUT_T inputView = {reply,
+                                    static_cast<std::uint32_t>(sizeof(reply))};
+    result.replyStatus = ibcsSend(rep, &inputView, ms);
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&rep);
+    result.closeStatus = ibcsClose(&rep);
 }
 
 /* Recorded outcomes of the committed-timeout server thread. */
@@ -564,38 +593,47 @@ void timeoutServer(IBCS_RPC_SYNC_T &sync, IBCS_RPC_TIMEOUT_RESULT_T &result)
     std::uint8_t buf[8U];
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     std::uint32_t actualLen = 0U;
-    result.warmupRecvStatus = ibcsRecvMessage(
-        rep, buf, static_cast<std::uint32_t>(sizeof(buf)), &actualLen, ms);
+    IBCS_OUTPUT_T outputView = {buf, static_cast<std::uint32_t>(sizeof(buf)),
+                                actualLen};
+    result.warmupRecvStatus = ibcsRecv(rep, &outputView, ms);
+    actualLen = outputView.len;
     result.warmupLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.warmupBytes.begin());
     const std::uint8_t pong[] = {0x50U, 0x4FU, 0x4EU, 0x47U};
-    result.warmupReplyStatus = ibcsSendMessage(
-        rep, pong, static_cast<std::uint32_t>(sizeof(pong)), ms);
+    const IBCS_INPUT_T inputView = {pong,
+                                    static_cast<std::uint32_t>(sizeof(pong))};
+    result.warmupReplyStatus = ibcsSend(rep, &inputView, ms);
 
     /* Receive the request whose reply is withheld until the client stops. */
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     actualLen = 0U;
-    result.firstRecvStatus = ibcsRecvMessage(
-        rep, buf, static_cast<std::uint32_t>(sizeof(buf)), &actualLen, ms);
+    IBCS_OUTPUT_T outputView2 = {buf, static_cast<std::uint32_t>(sizeof(buf)),
+                                 actualLen};
+    result.firstRecvStatus = ibcsRecv(rep, &outputView2, ms);
+    actualLen = outputView2.len;
     result.firstLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.firstBytes.begin());
     sync.waitLateReply();
     const std::uint8_t lateReply[] = {0x4CU, 0x41U, 0x54U, 0x45U};
-    result.lateReplyStatus = ibcsSendMessage(
-        rep, lateReply, static_cast<std::uint32_t>(sizeof(lateReply)), ms);
+    const IBCS_INPUT_T inputView2 = {
+        lateReply, static_cast<std::uint32_t>(sizeof(lateReply))};
+    result.lateReplyStatus = ibcsSend(rep, &inputView2, ms);
 
     /* Only the rebuilt client's new request may arrive next. */
     std::fill(std::begin(buf), std::end(buf), IBCS_RPC_SENTINEL);
     actualLen = 0U;
-    result.secondRecvStatus = ibcsRecvMessage(
-        rep, buf, static_cast<std::uint32_t>(sizeof(buf)), &actualLen, ms);
+    IBCS_OUTPUT_T outputView3 = {buf, static_cast<std::uint32_t>(sizeof(buf)),
+                                 actualLen};
+    result.secondRecvStatus = ibcsRecv(rep, &outputView3, ms);
+    actualLen = outputView3.len;
     result.secondLen = actualLen;
     std::copy(std::begin(buf), std::end(buf), result.secondBytes.begin());
     const std::uint8_t replyB[] = {0x42U, 0x00U, 0x4FU, 0x4BU};
-    result.secondReplyStatus = ibcsSendMessage(
-        rep, replyB, static_cast<std::uint32_t>(sizeof(replyB)), ms);
+    const IBCS_INPUT_T inputView3 = {
+        replyB, static_cast<std::uint32_t>(sizeof(replyB))};
+    result.secondReplyStatus = ibcsSend(rep, &inputView3, ms);
     sync.waitClientDone();
-    result.closeStatus = ibcsCloseChannel(&rep);
+    result.closeStatus = ibcsClose(&rep);
 }
 
 /*
@@ -616,7 +654,9 @@ IBCS_STATUS_E openClientAfterServer(IBCS_RPC_SYNC_T &sync,
     {
         return serverOpen;
     }
-    return ibcsOpenChannel(&client, IBCS_RPC_CLIENT, uri.c_str());
+    const IBCS_CONFIG_T options = {IBCS_RPC_CLIENT, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    return ibcsOpen(&client, &options);
 }
 }  // namespace
 
@@ -633,7 +673,7 @@ TEST(Rpc, ShortRequest)
     {
         if (nullptr != client)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
         }
         sync.signalClientDone();
         server.join();
@@ -646,10 +686,11 @@ TEST(Rpc, ShortRequest)
     std::array<std::uint8_t, 8U> reply;
     reply.fill(IBCS_RPC_SENTINEL);
     std::uint32_t replyLen = 777U;
-    EXPECT_EQ(ibcsCallChannel(client, request,
-                              static_cast<std::uint32_t>(sizeof(request)),
-                              reply.data(), 4U, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView = {
+        request, static_cast<std::uint32_t>(sizeof(request))};
+    IBCS_OUTPUT_T replyView = {reply.data(), 4U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView, &replyView, ms), IBCS_OK);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 1U);
     EXPECT_EQ(reply[0], 0x7FU);
     for (std::size_t i = 1U; i < reply.size(); ++i)
@@ -660,10 +701,11 @@ TEST(Rpc, ShortRequest)
     const std::uint8_t request2[] = {0x05U, 0x00U, 0x06U};
     reply.fill(IBCS_RPC_SENTINEL);
     replyLen = 666U;
-    EXPECT_EQ(ibcsCallChannel(client, request2,
-                              static_cast<std::uint32_t>(sizeof(request2)),
-                              reply.data(), 8U, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView2 = {
+        request2, static_cast<std::uint32_t>(sizeof(request2))};
+    IBCS_OUTPUT_T replyView2 = {reply.data(), 8U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView2, &replyView2, ms), IBCS_OK);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 4U);
     EXPECT_EQ(reply[0], 0x42U);
     EXPECT_EQ(reply[1], 0x00U);
@@ -675,7 +717,7 @@ TEST(Rpc, ShortRequest)
     }
 
     sync.signalClientDone();
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     server.join();
 
@@ -710,27 +752,33 @@ TEST(Rpc, EntryGuards)
     reply.fill(IBCS_RPC_SENTINEL);
     std::uint32_t replyLen = 55U;
 
-    EXPECT_EQ(ibcsCallChannel(client, request, 2U, reply.data(), 4U, nullptr,
-                              IBCS_RPC_TIMEOUT_MS),
+    const IBCS_INPUT_T requestView = {request, 2U};
+    EXPECT_EQ(ibcsCall(client, &requestView, nullptr, IBCS_RPC_TIMEOUT_MS),
               IBCS_INVALID);
     replyLen = 55U;
-    EXPECT_EQ(ibcsCallChannel(nullptr, request, 2U, reply.data(), 4U, &replyLen,
-                              IBCS_RPC_TIMEOUT_MS),
+    const IBCS_INPUT_T requestView2 = {request, 2U};
+    IBCS_OUTPUT_T replyView = {reply.data(), 4U, replyLen};
+    EXPECT_EQ(ibcsCall(nullptr, &requestView2, &replyView, IBCS_RPC_TIMEOUT_MS),
               IBCS_INVALID);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 0U);
     replyLen = 55U;
-    EXPECT_EQ(ibcsCallChannel(client, nullptr, 2U, reply.data(), 4U, &replyLen,
-                              IBCS_RPC_TIMEOUT_MS),
+    const IBCS_INPUT_T requestView3 = {nullptr, 2U};
+    IBCS_OUTPUT_T replyView2 = {reply.data(), 4U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView3, &replyView2, IBCS_RPC_TIMEOUT_MS),
               IBCS_INVALID);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 0U);
     replyLen = 55U;
-    EXPECT_EQ(ibcsCallChannel(client, request, 2U, nullptr, 4U, &replyLen,
-                              IBCS_RPC_TIMEOUT_MS),
+    const IBCS_INPUT_T requestView4 = {request, 2U};
+    IBCS_OUTPUT_T replyView3 = {nullptr, 4U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView4, &replyView3, IBCS_RPC_TIMEOUT_MS),
               IBCS_INVALID);
+    replyLen = replyView3.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
 
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
 }
 
@@ -746,7 +794,7 @@ TEST(Rpc, ServerPhase)
     {
         if (nullptr != client)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
         }
         sync.signalClientDone();
         server.join();
@@ -759,10 +807,11 @@ TEST(Rpc, ServerPhase)
     std::array<std::uint8_t, 8U> reply;
     reply.fill(IBCS_RPC_SENTINEL);
     std::uint32_t replyLen = 555U;
-    EXPECT_EQ(ibcsCallChannel(client, request,
-                              static_cast<std::uint32_t>(sizeof(request)),
-                              reply.data(), 8U, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView = {
+        request, static_cast<std::uint32_t>(sizeof(request))};
+    IBCS_OUTPUT_T replyView = {reply.data(), 8U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView, &replyView, ms), IBCS_OK);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 2U);
     EXPECT_EQ(reply[0], 0x7EU);
     EXPECT_EQ(reply[1], 0x00U);
@@ -771,10 +820,11 @@ TEST(Rpc, ServerPhase)
     const std::uint8_t request2[] = {0x03U};
     reply.fill(IBCS_RPC_SENTINEL);
     replyLen = 444U;
-    EXPECT_EQ(ibcsCallChannel(client, request2,
-                              static_cast<std::uint32_t>(sizeof(request2)),
-                              reply.data(), 8U, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView2 = {
+        request2, static_cast<std::uint32_t>(sizeof(request2))};
+    IBCS_OUTPUT_T replyView2 = {reply.data(), 8U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView2, &replyView2, ms), IBCS_OK);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 3U);
     EXPECT_EQ(reply[0], 0x41U);
     EXPECT_EQ(reply[1], 0x00U);
@@ -782,7 +832,7 @@ TEST(Rpc, ServerPhase)
     EXPECT_EQ(reply[3], IBCS_RPC_SENTINEL);
 
     sync.signalClientDone();
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     server.join();
 
@@ -819,7 +869,7 @@ TEST(Rpc, ReplyTooSmall)
     {
         if (nullptr != client)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
         }
         sync.signalClientDone();
         server.join();
@@ -832,10 +882,11 @@ TEST(Rpc, ReplyTooSmall)
     std::array<std::uint8_t, 8U> reply;
     reply.fill(IBCS_RPC_SENTINEL);
     std::uint32_t replyLen = 777U;
-    EXPECT_EQ(ibcsCallChannel(client, request1,
-                              static_cast<std::uint32_t>(sizeof(request1)),
-                              reply.data(), 4U, &replyLen, ms),
-              IBCS_TOO_SMALL);
+    const IBCS_INPUT_T requestView = {
+        request1, static_cast<std::uint32_t>(sizeof(request1))};
+    IBCS_OUTPUT_T replyView = {reply.data(), 4U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView, &replyView, ms), IBCS_TOO_SMALL);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 5U);
     EXPECT_TRUE(isAllSentinel(reply));
 
@@ -843,10 +894,11 @@ TEST(Rpc, ReplyTooSmall)
     const std::uint8_t request2[] = {0x02U, 0x00U, 0x03U};
     reply.fill(IBCS_RPC_SENTINEL);
     replyLen = 666U;
-    EXPECT_EQ(ibcsCallChannel(client, request2,
-                              static_cast<std::uint32_t>(sizeof(request2)),
-                              reply.data(), 3U, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView2 = {
+        request2, static_cast<std::uint32_t>(sizeof(request2))};
+    IBCS_OUTPUT_T replyView2 = {reply.data(), 3U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView2, &replyView2, ms), IBCS_OK);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 3U);
     EXPECT_EQ(reply[0], 0x51U);
     EXPECT_EQ(reply[1], 0x00U);
@@ -854,7 +906,7 @@ TEST(Rpc, ReplyTooSmall)
     EXPECT_EQ(reply[3], IBCS_RPC_SENTINEL);
 
     sync.signalClientDone();
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     server.join();
 
@@ -906,14 +958,19 @@ TEST(Rpc, UnconnectedTimeout)
 
         firstReply.fill(IBCS_RPC_SENTINEL);
         firstLen = 999U;
-        firstStatus = ibcsCallChannel(
-            client, requestA, static_cast<std::uint32_t>(sizeof(requestA)),
-            firstReply.data(), 8U, &firstLen, 0U);
+        const IBCS_INPUT_T requestView = {
+            requestA, static_cast<std::uint32_t>(sizeof(requestA))};
+        IBCS_OUTPUT_T replyView = {firstReply.data(), 8U, firstLen};
+        firstStatus = ibcsCall(client, &requestView, &replyView, 0U);
+        firstLen = replyView.len;
         secondReply.fill(IBCS_RPC_SENTINEL);
         secondLen = 999U;
-        secondStatus = ibcsCallChannel(
-            client, requestA, static_cast<std::uint32_t>(sizeof(requestA)),
-            secondReply.data(), 8U, &secondLen, IBCS_RPC_UNCONNECTED_MS);
+        const IBCS_INPUT_T requestView2 = {
+            requestA, static_cast<std::uint32_t>(sizeof(requestA))};
+        IBCS_OUTPUT_T replyView2 = {secondReply.data(), 8U, secondLen};
+        secondStatus = ibcsCall(client, &requestView2, &replyView2,
+                                IBCS_RPC_UNCONNECTED_MS);
+        secondLen = replyView2.len;
 
         IBCS_RPC_SYNC_T sync{};
         serverResult = IBCS_RPC_UNCONNECTED_RESULT_T{};
@@ -923,7 +980,7 @@ TEST(Rpc, UnconnectedTimeout)
         const IBCS_STATUS_E serverOpen = sync.waitOpen(uri);
         if (IBCS_OK != serverOpen)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
             server.join();
             if (IBCS_IO == serverOpen)
             {
@@ -935,11 +992,14 @@ TEST(Rpc, UnconnectedTimeout)
 
         callReply.fill(IBCS_RPC_SENTINEL);
         replyLen = 999U;
-        callStatus = ibcsCallChannel(
-            client, requestB, static_cast<std::uint32_t>(sizeof(requestB)),
-            callReply.data(), 8U, &replyLen, IBCS_RPC_TIMEOUT_MS);
+        const IBCS_INPUT_T requestView3 = {
+            requestB, static_cast<std::uint32_t>(sizeof(requestB))};
+        IBCS_OUTPUT_T replyView3 = {callReply.data(), 8U, replyLen};
+        callStatus =
+            ibcsCall(client, &requestView3, &replyView3, IBCS_RPC_TIMEOUT_MS);
+        replyLen = replyView3.len;
         sync.signalClientDone();
-        EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+        EXPECT_EQ(ibcsClose(&client), IBCS_OK);
         EXPECT_EQ(client, nullptr);
         server.join();
         ran = true;
@@ -987,7 +1047,7 @@ TEST(Rpc, TimeoutRebuild)
         sync.signalClientDone();
         if (nullptr != client)
         {
-            static_cast<void>(ibcsCloseChannel(&client));
+            static_cast<void>(ibcsClose(&client));
         }
         server.join();
         ASSERT_EQ(openStatus, IBCS_OK);
@@ -999,10 +1059,11 @@ TEST(Rpc, TimeoutRebuild)
     std::array<std::uint8_t, 8U> reply;
     reply.fill(IBCS_RPC_SENTINEL);
     std::uint32_t replyLen = 123U;
-    EXPECT_EQ(
-        ibcsCallChannel(client, ping, static_cast<std::uint32_t>(sizeof(ping)),
-                        reply.data(), 8U, &replyLen, ms),
-        IBCS_OK);
+    const IBCS_INPUT_T requestView = {ping,
+                                      static_cast<std::uint32_t>(sizeof(ping))};
+    IBCS_OUTPUT_T replyView = {reply.data(), 8U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView, &replyView, ms), IBCS_OK);
+    replyLen = replyView.len;
     EXPECT_EQ(replyLen, 4U);
     EXPECT_EQ(reply[0], 0x50U);
     EXPECT_EQ(reply[1], 0x4FU);
@@ -1013,11 +1074,13 @@ TEST(Rpc, TimeoutRebuild)
     const std::uint8_t requestA[] = {0x0AU, 0x00U, 0x0BU};
     reply.fill(IBCS_RPC_SENTINEL);
     replyLen = 777U;
+    const IBCS_INPUT_T requestView2 = {
+        requestA, static_cast<std::uint32_t>(sizeof(requestA))};
+    IBCS_OUTPUT_T replyView2 = {reply.data(), 8U, replyLen};
     EXPECT_EQ(
-        ibcsCallChannel(client, requestA,
-                        static_cast<std::uint32_t>(sizeof(requestA)),
-                        reply.data(), 8U, &replyLen, IBCS_RPC_REPLY_WAIT_MS),
+        ibcsCall(client, &requestView2, &replyView2, IBCS_RPC_REPLY_WAIT_MS),
         IBCS_TIMEOUT);
+    replyLen = replyView2.len;
     EXPECT_EQ(replyLen, 0U);
     EXPECT_TRUE(isAllSentinel(reply));
 
@@ -1027,10 +1090,11 @@ TEST(Rpc, TimeoutRebuild)
     const std::uint8_t requestB[] = {0x0BU, 0x00U, 0x0CU, 0x0DU};
     reply.fill(IBCS_RPC_SENTINEL);
     replyLen = 666U;
-    EXPECT_EQ(ibcsCallChannel(client, requestB,
-                              static_cast<std::uint32_t>(sizeof(requestB)),
-                              reply.data(), 8U, &replyLen, ms),
-              IBCS_OK);
+    const IBCS_INPUT_T requestView3 = {
+        requestB, static_cast<std::uint32_t>(sizeof(requestB))};
+    IBCS_OUTPUT_T replyView3 = {reply.data(), 8U, replyLen};
+    EXPECT_EQ(ibcsCall(client, &requestView3, &replyView3, ms), IBCS_OK);
+    replyLen = replyView3.len;
     EXPECT_EQ(replyLen, 4U);
     EXPECT_EQ(reply[0], 0x42U);
     EXPECT_EQ(reply[1], 0x00U);
@@ -1039,7 +1103,7 @@ TEST(Rpc, TimeoutRebuild)
     EXPECT_EQ(reply[4], IBCS_RPC_SENTINEL);
 
     sync.signalClientDone();
-    EXPECT_EQ(ibcsCloseChannel(&client), IBCS_OK);
+    EXPECT_EQ(ibcsClose(&client), IBCS_OK);
     EXPECT_EQ(client, nullptr);
     server.join();
 

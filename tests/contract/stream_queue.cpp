@@ -100,12 +100,11 @@ std::string allocateLoopbackEndpoint()
  *                   uri - endpoint text selected on success.
  * Output:           channel - opened handle on success;
  *                   uri - endpoint text used for the final attempt.
- * Returns:          Result of the last ibcsOpenChannelWithConfig call.
+ * Returns:          Result of the last ibcsOpen call.
  * Description:      Allocate fresh loopback ports and retry only on
  *                   IBCS_IO, covering bind races with a bounded count.
  */
-IBCS_STATUS_E openConfigured(IBCS_ROLE_E role,
-                             const IBCS_CHANNEL_CONFIG_T *config,
+IBCS_STATUS_E openConfigured(IBCS_ROLE_E role, const IBCS_CONFIG_T *config,
                              IBCS_CHANNEL_T *&channel, std::string &uri)
 {
     IBCS_STATUS_E status = IBCS_IO;
@@ -118,7 +117,14 @@ IBCS_STATUS_E openConfigured(IBCS_ROLE_E role,
             status = IBCS_IO;
             continue;
         }
-        status = ibcsOpenChannelWithConfig(&channel, role, uri.c_str(), config);
+        IBCS_CONFIG_T options = {};
+        if (nullptr != config)
+        {
+            options = *config;
+        }
+        options.role = role;
+        options.endpoint = uri.c_str();
+        status = ibcsOpen(&channel, &options);
         if ((IBCS_OK == status) || (IBCS_IO != status))
         {
             return status;
@@ -134,9 +140,9 @@ IBCS_STATUS_E openConfigured(IBCS_ROLE_E role,
  * Returns:          Configuration with the drop-oldest policy.
  * Description:      Build a public channel configuration value.
  */
-IBCS_CHANNEL_CONFIG_T dropOldest(std::uint32_t depth)
+IBCS_CONFIG_T dropOldest(std::uint32_t depth)
 {
-    IBCS_CHANNEL_CONFIG_T config = {};
+    IBCS_CONFIG_T config = {};
     config.queuePolicy = IBCS_QUEUE_POLICY_DROP_OLDEST;
     config.queueDepth = depth;
     return config;
@@ -149,9 +155,9 @@ IBCS_CHANNEL_CONFIG_T dropOldest(std::uint32_t depth)
  * Returns:          Configuration with the default policy.
  * Description:      Build a default-policy configuration with a depth.
  */
-IBCS_CHANNEL_CONFIG_T defaultPolicy(std::uint32_t depth)
+IBCS_CONFIG_T defaultPolicy(std::uint32_t depth)
 {
-    IBCS_CHANNEL_CONFIG_T config = {};
+    IBCS_CONFIG_T config = {};
     config.queuePolicy = IBCS_QUEUE_POLICY_DEFAULT;
     config.queueDepth = depth;
     return config;
@@ -195,10 +201,9 @@ bool sendSequence(IBCS_CHANNEL_T *channel, std::uint32_t start,
     {
         const std::vector<std::uint8_t> payload =
             makeSequencePayload(start + offset);
-        if (IBCS_OK !=
-            ibcsSendMessage(channel, payload.data(),
-                            static_cast<std::uint32_t>(payload.size()),
-                            timeoutMs))
+        const IBCS_INPUT_T inputView = {
+            payload.data(), static_cast<std::uint32_t>(payload.size())};
+        if (IBCS_OK != ibcsSend(channel, &inputView, timeoutMs))
         {
             return false;
         }
@@ -220,9 +225,10 @@ bool expectSequence(IBCS_CHANNEL_T *channel, std::uint32_t sequence,
 {
     std::vector<std::uint8_t> buffer(64U, 0U);
     std::uint32_t actualLen = 0U;
-    const IBCS_STATUS_E status = ibcsRecvMessage(
-        channel, buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-        &actualLen, timeoutMs);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    const IBCS_STATUS_E status = ibcsRecv(channel, &outputView, timeoutMs);
+    actualLen = outputView.len;
     if ((IBCS_OK != status) || (actualLen != 8U))
     {
         return false;
@@ -240,7 +246,7 @@ bool expectSequence(IBCS_CHANNEL_T *channel, std::uint32_t sequence,
  */
 bool closeHandle(IBCS_CHANNEL_T *&channel)
 {
-    const IBCS_STATUS_E status = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E status = ibcsClose(&channel);
     return (IBCS_OK == status) && (nullptr == channel);
 }
 
@@ -256,50 +262,30 @@ TEST(StreamQueue, ConfigValidation)
 
     ASSERT_EQ(openConfigured(IBCS_STREAM_TX, nullptr, channel, uri), IBCS_OK);
     IBCS_CHANNEL_T *existing = channel;
-    IBCS_CHANNEL_CONFIG_T dropOne = dropOldest(1U);
+    IBCS_CONFIG_T dropOne = dropOldest(1U);
     IBCS_CHANNEL_T *occupied = existing;
-    EXPECT_EQ(ibcsOpenChannelWithConfig(&occupied, IBCS_STREAM_RX, uri.c_str(),
-                                        &dropOne),
-              IBCS_INVALID);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   dropOne.queuePolicy, dropOne.queueDepth};
+    EXPECT_EQ(ibcsOpen(&occupied, &options), IBCS_INVALID);
     EXPECT_EQ(occupied, existing);
     ASSERT_TRUE(closeHandle(channel));
 
-    IBCS_CHANNEL_CONFIG_T badDepthZero = dropOldest(0U);
-    IBCS_CHANNEL_CONFIG_T badDepthHigh = dropOldest(IBCS_TEST_MAX_DEPTH + 1U);
-    IBCS_CHANNEL_CONFIG_T badPolicy = {};
-    badPolicy.queuePolicy = static_cast<IBCS_QUEUE_POLICY_E>(2);
-    badPolicy.queueDepth = 1U;
+    const IBCS_CONFIG_T invalidOptions[] = {
+        {IBCS_STREAM_TX, uri.c_str(), IBCS_QUEUE_POLICY_DROP_OLDEST, 0U},
+        {IBCS_STREAM_RX, uri.c_str(), IBCS_QUEUE_POLICY_DROP_OLDEST,
+         IBCS_TEST_MAX_DEPTH + 1U},
+        {IBCS_STREAM_TX, uri.c_str(), static_cast<IBCS_QUEUE_POLICY_E>(2), 1U},
+        {IBCS_RPC_CLIENT, uri.c_str(), IBCS_QUEUE_POLICY_DROP_OLDEST, 1U},
+        {IBCS_RPC_SERVER, uri.c_str(), IBCS_QUEUE_POLICY_DROP_OLDEST, 1U},
+        {IBCS_STREAM_RX, "bad", IBCS_QUEUE_POLICY_DROP_OLDEST, 1U}};
+    for (const auto &invalid : invalidOptions)
+    {
+        EXPECT_EQ(ibcsOpen(&channel, &invalid), IBCS_INVALID);
+        EXPECT_EQ(channel, nullptr);
+    }
+    EXPECT_EQ(ibcsOpen(nullptr, &options), IBCS_INVALID);
 
-    channel = nullptr;
-    EXPECT_EQ(ibcsOpenChannelWithConfig(&channel, IBCS_STREAM_TX, uri.c_str(),
-                                        &badDepthZero),
-              IBCS_INVALID);
-    EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannelWithConfig(&channel, IBCS_STREAM_RX, uri.c_str(),
-                                        &badDepthHigh),
-              IBCS_INVALID);
-    EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannelWithConfig(&channel, IBCS_STREAM_TX, uri.c_str(),
-                                        &badPolicy),
-              IBCS_INVALID);
-    EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannelWithConfig(&channel, IBCS_RPC_CLIENT, uri.c_str(),
-                                        &dropOne),
-              IBCS_INVALID);
-    EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannelWithConfig(&channel, IBCS_RPC_SERVER, uri.c_str(),
-                                        &dropOne),
-              IBCS_INVALID);
-    EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(
-        ibcsOpenChannelWithConfig(&channel, IBCS_STREAM_RX, "bad", &dropOne),
-        IBCS_INVALID);
-    EXPECT_EQ(channel, nullptr);
-    EXPECT_EQ(ibcsOpenChannelWithConfig(nullptr, IBCS_STREAM_TX, uri.c_str(),
-                                        &dropOne),
-              IBCS_INVALID);
-
-    IBCS_CHANNEL_CONFIG_T defaults = defaultPolicy(99U);
+    IBCS_CONFIG_T defaults = defaultPolicy(99U);
     ASSERT_EQ(openConfigured(IBCS_RPC_CLIENT, &defaults, channel, uri),
               IBCS_OK);
     ASSERT_NE(channel, nullptr);
@@ -309,7 +295,7 @@ TEST(StreamQueue, ConfigValidation)
     ASSERT_NE(channel, nullptr);
     ASSERT_TRUE(closeHandle(channel));
 
-    IBCS_CHANNEL_CONFIG_T maxDepth = dropOldest(IBCS_TEST_MAX_DEPTH);
+    IBCS_CONFIG_T maxDepth = dropOldest(IBCS_TEST_MAX_DEPTH);
     ASSERT_EQ(openConfigured(IBCS_STREAM_RX, &maxDepth, channel, uri), IBCS_OK);
     ASSERT_NE(channel, nullptr);
     ASSERT_TRUE(closeHandle(channel));
@@ -321,27 +307,29 @@ TEST(StreamQueue, DefaultBehaviorUnchanged)
     IBCS_CHANNEL_T *tx = nullptr;
     IBCS_CHANNEL_T *rx = nullptr;
     std::string uri;
-    IBCS_CHANNEL_CONFIG_T defaults = defaultPolicy(7U);
+    IBCS_CONFIG_T defaults = defaultPolicy(7U);
     const std::vector<std::uint8_t> payload = {0x41U, 0x00U, 0xFFU, 0x42U};
 
     ASSERT_EQ(openConfigured(IBCS_STREAM_TX, &defaults, tx, uri), IBCS_OK);
     ASSERT_NE(tx, nullptr);
-    EXPECT_EQ(ibcsSendMessage(tx, payload.data(),
-                              static_cast<std::uint32_t>(payload.size()), 0U),
-              IBCS_TIMEOUT);
+    const IBCS_INPUT_T inputView = {payload.data(),
+                                    static_cast<std::uint32_t>(payload.size())};
+    EXPECT_EQ(ibcsSend(tx, &inputView, 0U), IBCS_TIMEOUT);
 
-    ASSERT_EQ(ibcsOpenChannel(&rx, IBCS_STREAM_RX, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
     ASSERT_NE(rx, nullptr);
-    EXPECT_EQ(ibcsSendMessage(tx, payload.data(),
-                              static_cast<std::uint32_t>(payload.size()),
-                              IBCS_TEST_TIMEOUT_MS),
-              IBCS_OK);
+    const IBCS_INPUT_T inputView2 = {
+        payload.data(), static_cast<std::uint32_t>(payload.size())};
+    EXPECT_EQ(ibcsSend(tx, &inputView2, IBCS_TEST_TIMEOUT_MS), IBCS_OK);
     std::vector<std::uint8_t> received(16U, 0U);
     std::uint32_t actualLen = 0U;
-    ASSERT_EQ(ibcsRecvMessage(rx, received.data(),
-                              static_cast<std::uint32_t>(received.size()),
-                              &actualLen, IBCS_TEST_TIMEOUT_MS),
-              IBCS_OK);
+    IBCS_OUTPUT_T outputView = {received.data(),
+                                static_cast<std::uint32_t>(received.size()),
+                                actualLen};
+    ASSERT_EQ(ibcsRecv(rx, &outputView, IBCS_TEST_TIMEOUT_MS), IBCS_OK);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, payload.size());
     received.resize(actualLen);
     EXPECT_EQ(received, payload);
@@ -363,14 +351,16 @@ TEST(StreamQueue, TxDropOldest)
         IBCS_CHANNEL_T *tx = nullptr;
         IBCS_CHANNEL_T *rx = nullptr;
         std::string uri;
-        IBCS_CHANNEL_CONFIG_T config = dropOldest(entry.depth);
+        IBCS_CONFIG_T config = dropOldest(entry.depth);
         ASSERT_EQ(openConfigured(IBCS_STREAM_TX, &config, tx, uri), IBCS_OK);
         ASSERT_NE(tx, nullptr);
 
         /* No peer is connected: enqueue must still return OK immediately. */
         ASSERT_TRUE(sendSequence(tx, 1U, entry.total, 0U));
 
-        ASSERT_EQ(ibcsOpenChannel(&rx, IBCS_STREAM_RX, uri.c_str()), IBCS_OK);
+        const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                       IBCS_QUEUE_POLICY_DEFAULT, 0U};
+        ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
         ASSERT_NE(rx, nullptr);
         const std::uint32_t first = entry.total - entry.depth + 1U;
         for (std::uint32_t sequence = first; sequence <= entry.total;
@@ -380,10 +370,11 @@ TEST(StreamQueue, TxDropOldest)
         }
         std::vector<std::uint8_t> buffer(16U, IBCS_TEST_SENTINEL);
         std::uint32_t actualLen = 99U;
-        EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(),
-                                  static_cast<std::uint32_t>(buffer.size()),
-                                  &actualLen, 0U),
-                  IBCS_TIMEOUT);
+        IBCS_OUTPUT_T outputView = {buffer.data(),
+                                    static_cast<std::uint32_t>(buffer.size()),
+                                    actualLen};
+        EXPECT_EQ(ibcsRecv(rx, &outputView, 0U), IBCS_TIMEOUT);
+        actualLen = outputView.len;
         EXPECT_EQ(actualLen, 0U);
         EXPECT_EQ(buffer[0], IBCS_TEST_SENTINEL);
         EXPECT_TRUE(closeHandle(rx));
@@ -405,13 +396,13 @@ TEST(StreamQueue, RxDropOldestWhilePaused)
         IBCS_CHANNEL_T *tx = nullptr;
         IBCS_CHANNEL_T *rx = nullptr;
         std::string uri;
-        IBCS_CHANNEL_CONFIG_T config = dropOldest(entry.depth);
+        IBCS_CONFIG_T config = dropOldest(entry.depth);
 
         ASSERT_EQ(openConfigured(IBCS_STREAM_TX, nullptr, tx, uri), IBCS_OK);
         ASSERT_NE(tx, nullptr);
-        ASSERT_EQ(ibcsOpenChannelWithConfig(&rx, IBCS_STREAM_RX, uri.c_str(),
-                                            &config),
-                  IBCS_OK);
+        const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                       config.queuePolicy, config.queueDepth};
+        ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
         ASSERT_NE(rx, nullptr);
 
         ASSERT_TRUE(sendSequence(tx, 1U, entry.total, IBCS_TEST_TIMEOUT_MS));
@@ -426,10 +417,11 @@ TEST(StreamQueue, RxDropOldestWhilePaused)
         }
         std::vector<std::uint8_t> buffer(16U, IBCS_TEST_SENTINEL);
         std::uint32_t actualLen = 99U;
-        EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(),
-                                  static_cast<std::uint32_t>(buffer.size()),
-                                  &actualLen, IBCS_TEST_EMPTY_MS),
-                  IBCS_TIMEOUT);
+        IBCS_OUTPUT_T outputView = {buffer.data(),
+                                    static_cast<std::uint32_t>(buffer.size()),
+                                    actualLen};
+        EXPECT_EQ(ibcsRecv(rx, &outputView, IBCS_TEST_EMPTY_MS), IBCS_TIMEOUT);
+        actualLen = outputView.len;
         EXPECT_EQ(actualLen, 0U);
         EXPECT_EQ(buffer[0], IBCS_TEST_SENTINEL);
 
@@ -448,34 +440,37 @@ TEST(StreamQueue, ZeroAndEmbeddedZeroPayloads)
     IBCS_CHANNEL_T *tx = nullptr;
     IBCS_CHANNEL_T *rx = nullptr;
     std::string uri;
-    IBCS_CHANNEL_CONFIG_T config = dropOldest(2U);
+    IBCS_CONFIG_T config = dropOldest(2U);
     const std::vector<std::uint8_t> first = {0x5AU, 0x01U, 0x00U, 0x02U};
 
     ASSERT_EQ(openConfigured(IBCS_STREAM_TX, &config, tx, uri), IBCS_OK);
     ASSERT_NE(tx, nullptr);
-    ASSERT_EQ(ibcsSendMessage(tx, first.data(),
-                              static_cast<std::uint32_t>(first.size()), 0U),
-              IBCS_OK);
-    ASSERT_EQ(ibcsSendMessage(tx, nullptr, 0U, 0U), IBCS_OK);
+    const IBCS_INPUT_T inputView = {first.data(),
+                                    static_cast<std::uint32_t>(first.size())};
+    ASSERT_EQ(ibcsSend(tx, &inputView, 0U), IBCS_OK);
+    const IBCS_INPUT_T inputView2 = {nullptr, 0U};
+    ASSERT_EQ(ibcsSend(tx, &inputView2, 0U), IBCS_OK);
 
-    ASSERT_EQ(ibcsOpenChannel(&rx, IBCS_STREAM_RX, uri.c_str()), IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   IBCS_QUEUE_POLICY_DEFAULT, 0U};
+    ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
     ASSERT_NE(rx, nullptr);
 
     std::vector<std::uint8_t> buffer(16U, IBCS_TEST_SENTINEL);
     std::uint32_t actualLen = 99U;
-    ASSERT_EQ(ibcsRecvMessage(rx, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, IBCS_TEST_TIMEOUT_MS),
-              IBCS_OK);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    ASSERT_EQ(ibcsRecv(rx, &outputView, IBCS_TEST_TIMEOUT_MS), IBCS_OK);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, first.size());
     buffer.resize(actualLen);
     EXPECT_EQ(buffer, first);
 
     buffer.assign(16U, IBCS_TEST_SENTINEL);
     actualLen = 99U;
-    ASSERT_EQ(
-        ibcsRecvMessage(rx, nullptr, 0U, &actualLen, IBCS_TEST_TIMEOUT_MS),
-        IBCS_OK);
+    IBCS_OUTPUT_T outputView2 = {nullptr, 0U, actualLen};
+    ASSERT_EQ(ibcsRecv(rx, &outputView2, IBCS_TEST_TIMEOUT_MS), IBCS_OK);
+    actualLen = outputView2.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_TRUE(closeHandle(rx));
     EXPECT_TRUE(closeHandle(tx));
@@ -487,58 +482,101 @@ TEST(StreamQueue, DirectionLimitsAndTooSmall)
     IBCS_CHANNEL_T *tx = nullptr;
     IBCS_CHANNEL_T *rx = nullptr;
     std::string uri;
-    IBCS_CHANNEL_CONFIG_T config = dropOldest(2U);
+    IBCS_CONFIG_T config = dropOldest(2U);
     const std::vector<std::uint8_t> payload = {0x01U, 0x00U, 0x02U, 0x03U};
 
     ASSERT_EQ(openConfigured(IBCS_STREAM_TX, &config, tx, uri), IBCS_OK);
     ASSERT_NE(tx, nullptr);
     std::vector<std::uint8_t> buffer(16U, 0U);
     std::uint32_t actualLen = 0U;
-    EXPECT_EQ(ibcsRecvMessage(tx, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, 0U),
-              IBCS_STATE);
-    EXPECT_EQ(ibcsSendMessage(tx, nullptr, 1U, 0U), IBCS_INVALID);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    EXPECT_EQ(ibcsRecv(tx, &outputView, 0U), IBCS_STATE);
+    actualLen = outputView.len;
+    const IBCS_INPUT_T inputView = {nullptr, 1U};
+    EXPECT_EQ(ibcsSend(tx, &inputView, 0U), IBCS_INVALID);
 
     const std::size_t overLimit =
         static_cast<std::size_t>(IBCS_MAX_MESSAGE_BYTES) + 1U;
     std::vector<std::uint8_t> tooLarge(overLimit, 0x11U);
-    EXPECT_EQ(ibcsSendMessage(tx, tooLarge.data(),
-                              static_cast<std::uint32_t>(overLimit), 0U),
-              IBCS_LIMIT);
-    ASSERT_EQ(ibcsSendMessage(tx, payload.data(),
-                              static_cast<std::uint32_t>(payload.size()), 0U),
-              IBCS_OK);
+    const IBCS_INPUT_T inputView2 = {tooLarge.data(),
+                                     static_cast<std::uint32_t>(overLimit)};
+    EXPECT_EQ(ibcsSend(tx, &inputView2, 0U), IBCS_LIMIT);
+    const IBCS_INPUT_T inputView3 = {
+        payload.data(), static_cast<std::uint32_t>(payload.size())};
+    ASSERT_EQ(ibcsSend(tx, &inputView3, 0U), IBCS_OK);
 
-    ASSERT_EQ(
-        ibcsOpenChannelWithConfig(&rx, IBCS_STREAM_RX, uri.c_str(), &config),
-        IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   config.queuePolicy, config.queueDepth};
+    ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
     ASSERT_NE(rx, nullptr);
-    EXPECT_EQ(ibcsSendMessage(rx, payload.data(),
-                              static_cast<std::uint32_t>(payload.size()), 0U),
-              IBCS_STATE);
-    EXPECT_EQ(
-        ibcsRecvMessage(rx, buffer.data(),
-                        static_cast<std::uint32_t>(buffer.size()), nullptr, 0U),
-        IBCS_INVALID);
-    EXPECT_EQ(ibcsRecvMessage(rx, nullptr, 1U, &actualLen, 0U), IBCS_INVALID);
+    const IBCS_INPUT_T inputView4 = {
+        payload.data(), static_cast<std::uint32_t>(payload.size())};
+    EXPECT_EQ(ibcsSend(rx, &inputView4, 0U), IBCS_STATE);
+    EXPECT_EQ(ibcsRecv(rx, nullptr, 0U), IBCS_INVALID);
+    IBCS_OUTPUT_T outputView2 = {nullptr, 1U, actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView2, 0U), IBCS_INVALID);
+    actualLen = outputView2.len;
 
     /* The valid message queued before the invalid operation is retained. */
     std::vector<std::uint8_t> small(2U, IBCS_TEST_SENTINEL);
     std::uint32_t required = 0U;
-    EXPECT_EQ(ibcsRecvMessage(rx, small.data(),
-                              static_cast<std::uint32_t>(small.size()),
-                              &required, IBCS_TEST_TIMEOUT_MS),
-              IBCS_TOO_SMALL);
+    IBCS_OUTPUT_T outputView3 = {
+        small.data(), static_cast<std::uint32_t>(small.size()), required};
+    EXPECT_EQ(ibcsRecv(rx, &outputView3, IBCS_TEST_TIMEOUT_MS), IBCS_TOO_SMALL);
+    required = outputView3.len;
     EXPECT_EQ(required, payload.size());
     EXPECT_EQ(small[0], IBCS_TEST_SENTINEL);
     EXPECT_EQ(small[1], IBCS_TEST_SENTINEL);
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, 0U),
-              IBCS_TIMEOUT);
+    IBCS_OUTPUT_T outputView4 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView4, 0U), IBCS_TIMEOUT);
+    actualLen = outputView4.len;
     EXPECT_TRUE(closeHandle(rx));
     EXPECT_TRUE(closeHandle(tx));
 }
 
 }  // namespace
+
+/* Each endpoint snapshots its own depth and borrows data only for send. */
+TEST(StreamQueue, IndependentDepthAndBufferLifetime)
+{
+    IBCS_CHANNEL_T *tx = nullptr;
+    IBCS_CHANNEL_T *rx = nullptr;
+    std::string uri;
+    IBCS_CONFIG_T config = dropOldest(3U);
+    ASSERT_EQ(openConfigured(IBCS_STREAM_TX, &config, tx, uri), IBCS_OK);
+    config = dropOldest(5U);
+
+    /* Before a peer connects, only the last three TX messages survive. */
+    std::uint8_t value = 0U;
+    for (std::uint8_t index = 1U; index <= 10U; ++index)
+    {
+        value = index;
+        const IBCS_INPUT_T inputView = {&value, 1U};
+        ASSERT_EQ(ibcsSend(tx, &inputView, IBCS_TEST_TIMEOUT_MS), IBCS_OK);
+    }
+    value = IBCS_TEST_SENTINEL;
+    const IBCS_INPUT_T inputView2 = {nullptr, 1U};
+    EXPECT_EQ(ibcsSend(tx, &inputView2, 0U), IBCS_INVALID);
+
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   config.queuePolicy, config.queueDepth};
+    ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
+    config = dropOldest(0U);
+    std::uint32_t length = 0U;
+    for (std::uint8_t expected = 8U; expected <= 10U; ++expected)
+    {
+        IBCS_OUTPUT_T outputView = {&value, 1U, length};
+        ASSERT_EQ(ibcsRecv(rx, &outputView, IBCS_TEST_TIMEOUT_MS), IBCS_OK);
+        length = outputView.len;
+        EXPECT_EQ(length, 1U);
+        EXPECT_EQ(value, expected);
+    }
+    IBCS_OUTPUT_T outputView2 = {&value, 1U, length};
+    EXPECT_EQ(ibcsRecv(rx, &outputView2, IBCS_TEST_EMPTY_MS), IBCS_TIMEOUT);
+    length = outputView2.len;
+    EXPECT_EQ(length, 0U);
+    EXPECT_TRUE(closeHandle(rx));
+    EXPECT_TRUE(closeHandle(tx));
+}

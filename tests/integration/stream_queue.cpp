@@ -116,8 +116,7 @@ std::string allocateLoopbackEndpoint()
  * Returns:          Result of the last open call.
  * Description:      Retry only on IBCS_IO with a fresh loopback port.
  */
-IBCS_STATUS_E openOnFreshEndpoint(IBCS_ROLE_E role,
-                                  const IBCS_CHANNEL_CONFIG_T *config,
+IBCS_STATUS_E openOnFreshEndpoint(IBCS_ROLE_E role, const IBCS_CONFIG_T *config,
                                   IBCS_CHANNEL_T *&channel, std::string &uri)
 {
     IBCS_STATUS_E status = IBCS_IO;
@@ -130,7 +129,14 @@ IBCS_STATUS_E openOnFreshEndpoint(IBCS_ROLE_E role,
             status = IBCS_IO;
             continue;
         }
-        status = ibcsOpenChannelWithConfig(&channel, role, uri.c_str(), config);
+        IBCS_CONFIG_T options = {};
+        if (nullptr != config)
+        {
+            options = *config;
+        }
+        options.role = role;
+        options.endpoint = uri.c_str();
+        status = ibcsOpen(&channel, &options);
         if ((IBCS_OK == status) || (IBCS_IO != status))
         {
             return status;
@@ -146,9 +152,9 @@ IBCS_STATUS_E openOnFreshEndpoint(IBCS_ROLE_E role,
  * Returns:          Drop-oldest public channel configuration.
  * Description:      Build one queue configuration value.
  */
-IBCS_CHANNEL_CONFIG_T dropOldestConfig(std::uint32_t depth)
+IBCS_CONFIG_T dropOldestConfig(std::uint32_t depth)
 {
-    IBCS_CHANNEL_CONFIG_T config = {};
+    IBCS_CONFIG_T config = {};
     config.queuePolicy = IBCS_QUEUE_POLICY_DROP_OLDEST;
     config.queueDepth = depth;
     return config;
@@ -191,10 +197,9 @@ bool sendSequence(IBCS_CHANNEL_T *channel, std::uint32_t start,
     {
         const std::vector<std::uint8_t> payload =
             makeSequencePayload(start + offset);
-        if (IBCS_OK !=
-            ibcsSendMessage(channel, payload.data(),
-                            static_cast<std::uint32_t>(payload.size()),
-                            timeoutMs))
+        const IBCS_INPUT_T inputView = {
+            payload.data(), static_cast<std::uint32_t>(payload.size())};
+        if (IBCS_OK != ibcsSend(channel, &inputView, timeoutMs))
         {
             return false;
         }
@@ -216,9 +221,10 @@ bool expectSequence(IBCS_CHANNEL_T *channel, std::uint32_t sequence,
 {
     std::vector<std::uint8_t> buffer(64U, 0U);
     std::uint32_t actualLen = 0U;
-    const IBCS_STATUS_E status = ibcsRecvMessage(
-        channel, buffer.data(), static_cast<std::uint32_t>(buffer.size()),
-        &actualLen, timeoutMs);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    const IBCS_STATUS_E status = ibcsRecv(channel, &outputView, timeoutMs);
+    actualLen = outputView.len;
     if ((IBCS_OK != status) || (actualLen != 8U))
     {
         return false;
@@ -236,7 +242,7 @@ bool expectSequence(IBCS_CHANNEL_T *channel, std::uint32_t sequence,
  */
 bool closeHandle(IBCS_CHANNEL_T *&channel)
 {
-    const IBCS_STATUS_E status = ibcsCloseChannel(&channel);
+    const IBCS_STATUS_E status = ibcsClose(&channel);
     return (IBCS_OK == status) && (nullptr == channel);
 }
 
@@ -285,28 +291,29 @@ TEST(StreamQueueIo, BidirectionalPayloads)
     IBCS_CHANNEL_T *tx = nullptr;
     IBCS_CHANNEL_T *rx = nullptr;
     std::string uri;
-    IBCS_CHANNEL_CONFIG_T config = dropOldestConfig(2U);
+    IBCS_CONFIG_T config = dropOldestConfig(2U);
 
     ASSERT_EQ(openOnFreshEndpoint(IBCS_STREAM_TX, &config, tx, uri), IBCS_OK);
     ASSERT_NE(tx, nullptr);
-    ASSERT_EQ(
-        ibcsOpenChannelWithConfig(&rx, IBCS_STREAM_RX, uri.c_str(), &config),
-        IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   config.queuePolicy, config.queueDepth};
+    ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
     ASSERT_NE(rx, nullptr);
 
     for (const auto &payload : payloads)
     {
-        EXPECT_EQ(
-            ibcsSendMessage(tx, payload.empty() ? nullptr : payload.data(),
-                            static_cast<std::uint32_t>(payload.size()), 0U),
-            IBCS_OK);
+        const IBCS_INPUT_T inputView = {
+            payload.empty() ? nullptr : payload.data(),
+            static_cast<std::uint32_t>(payload.size())};
+        EXPECT_EQ(ibcsSend(tx, &inputView, 0U), IBCS_OK);
         std::vector<std::uint8_t> buffer(8192U, IBCS_QUEUE_SENTINEL);
         std::uint32_t actualLen = 99U;
-        ASSERT_EQ(ibcsRecvMessage(rx, payload.empty() ? nullptr : buffer.data(),
-                                  static_cast<std::uint32_t>(
-                                      payload.empty() ? 0U : buffer.size()),
-                                  &actualLen, IBCS_QUEUE_TIMEOUT_MS),
-                  IBCS_OK);
+        IBCS_OUTPUT_T outputView = {
+            payload.empty() ? nullptr : buffer.data(),
+            static_cast<std::uint32_t>(payload.empty() ? 0U : buffer.size()),
+            actualLen};
+        ASSERT_EQ(ibcsRecv(rx, &outputView, IBCS_QUEUE_TIMEOUT_MS), IBCS_OK);
+        actualLen = outputView.len;
         EXPECT_EQ(actualLen, payload.size());
         if (!payload.empty())
         {
@@ -324,13 +331,13 @@ TEST(StreamQueueIo, PausedRxLatest)
     IBCS_CHANNEL_T *tx = nullptr;
     IBCS_CHANNEL_T *rx = nullptr;
     std::string uri;
-    IBCS_CHANNEL_CONFIG_T config = dropOldestConfig(3U);
+    IBCS_CONFIG_T config = dropOldestConfig(3U);
 
     ASSERT_EQ(openOnFreshEndpoint(IBCS_STREAM_TX, nullptr, tx, uri), IBCS_OK);
     ASSERT_NE(tx, nullptr);
-    ASSERT_EQ(
-        ibcsOpenChannelWithConfig(&rx, IBCS_STREAM_RX, uri.c_str(), &config),
-        IBCS_OK);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   config.queuePolicy, config.queueDepth};
+    ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
     ASSERT_NE(rx, nullptr);
     ASSERT_TRUE(sendSequence(tx, 1U, 10U, IBCS_QUEUE_TIMEOUT_MS));
     std::this_thread::sleep_for(
@@ -341,10 +348,10 @@ TEST(StreamQueueIo, PausedRxLatest)
     EXPECT_TRUE(expectSequence(rx, 10U, IBCS_QUEUE_TIMEOUT_MS));
     std::vector<std::uint8_t> buffer(16U, IBCS_QUEUE_SENTINEL);
     std::uint32_t actualLen = 99U;
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, 0U),
-              IBCS_TIMEOUT);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView, 0U), IBCS_TIMEOUT);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_EQ(buffer[0], IBCS_QUEUE_SENTINEL);
     EXPECT_TRUE(closeHandle(rx));
@@ -356,13 +363,13 @@ TEST(StreamQueueIo, CloseBounded)
 {
     IBCS_CHANNEL_T *tx = nullptr;
     std::string uri;
-    IBCS_CHANNEL_CONFIG_T config = dropOldestConfig(4U);
+    IBCS_CONFIG_T config = dropOldestConfig(4U);
 
     ASSERT_EQ(openOnFreshEndpoint(IBCS_STREAM_TX, &config, tx, uri), IBCS_OK);
     ASSERT_NE(tx, nullptr);
     ASSERT_TRUE(sendSequence(tx, 1U, 8U, 0U));
     const auto closeStart = std::chrono::steady_clock::now();
-    ASSERT_EQ(ibcsCloseChannel(&tx), IBCS_OK);
+    ASSERT_EQ(ibcsClose(&tx), IBCS_OK);
     const auto closeEnd = std::chrono::steady_clock::now();
     EXPECT_EQ(tx, nullptr);
     const std::uint64_t elapsedMs = static_cast<std::uint64_t>(
@@ -376,7 +383,7 @@ TEST(StreamQueueIo, CloseBounded)
     ASSERT_EQ(openOnFreshEndpoint(IBCS_STREAM_RX, &config, rx, rxUri), IBCS_OK);
     ASSERT_NE(rx, nullptr);
     const auto rxCloseStart = std::chrono::steady_clock::now();
-    ASSERT_EQ(ibcsCloseChannel(&rx), IBCS_OK);
+    ASSERT_EQ(ibcsClose(&rx), IBCS_OK);
     const auto rxCloseEnd = std::chrono::steady_clock::now();
     EXPECT_EQ(rx, nullptr);
     const std::uint64_t rxElapsedMs = static_cast<std::uint64_t>(
@@ -398,10 +405,10 @@ TEST(StreamQueueIo, WorkerProtocolError)
     ASSERT_TRUE(peer.start(IBCS_QUEUE_PEER_PATH, "push", uri, "multipart"));
 
     IBCS_CHANNEL_T *rx = nullptr;
-    IBCS_CHANNEL_CONFIG_T config = dropOldestConfig(2U);
-    ASSERT_EQ(
-        ibcsOpenChannelWithConfig(&rx, IBCS_STREAM_RX, uri.c_str(), &config),
-        IBCS_OK);
+    IBCS_CONFIG_T config = dropOldestConfig(2U);
+    const IBCS_CONFIG_T options = {IBCS_STREAM_RX, uri.c_str(),
+                                   config.queuePolicy, config.queueDepth};
+    ASSERT_EQ(ibcsOpen(&rx, &options), IBCS_OK);
     ASSERT_NE(rx, nullptr);
     ASSERT_TRUE(peer.sendVector(first));
     ASSERT_TRUE(peer.sendVector(tail));
@@ -409,18 +416,18 @@ TEST(StreamQueueIo, WorkerProtocolError)
 
     std::vector<std::uint8_t> buffer(16U, IBCS_QUEUE_SENTINEL);
     std::uint32_t actualLen = 99U;
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, IBCS_QUEUE_TIMEOUT_MS),
-              IBCS_PROTOCOL);
+    IBCS_OUTPUT_T outputView = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView, IBCS_QUEUE_TIMEOUT_MS), IBCS_PROTOCOL);
+    actualLen = outputView.len;
     EXPECT_EQ(actualLen, 0U);
     EXPECT_EQ(buffer[0], IBCS_QUEUE_SENTINEL);
     actualLen = 99U;
-    EXPECT_EQ(ibcsRecvMessage(rx, buffer.data(),
-                              static_cast<std::uint32_t>(buffer.size()),
-                              &actualLen, 0U),
-              IBCS_STATE);
-    EXPECT_EQ(ibcsCloseChannel(&rx), IBCS_OK);
+    IBCS_OUTPUT_T outputView2 = {
+        buffer.data(), static_cast<std::uint32_t>(buffer.size()), actualLen};
+    EXPECT_EQ(ibcsRecv(rx, &outputView2, 0U), IBCS_STATE);
+    actualLen = outputView2.len;
+    EXPECT_EQ(ibcsClose(&rx), IBCS_OK);
     EXPECT_EQ(rx, nullptr);
     expectPeerExit(peer);
 }
@@ -432,7 +439,7 @@ TEST(StreamQueuePerf, CompareNaive)
     IBCS_CHANNEL_T *txNaive = nullptr;
     std::string queueUri;
     std::string naiveUri;
-    IBCS_CHANNEL_CONFIG_T config = dropOldestConfig(IBCS_QUEUE_PERF_DEPTH);
+    IBCS_CONFIG_T config = dropOldestConfig(IBCS_QUEUE_PERF_DEPTH);
 
     ASSERT_EQ(openOnFreshEndpoint(IBCS_STREAM_TX, &config, txQueue, queueUri),
               IBCS_OK);
@@ -458,17 +465,17 @@ TEST(StreamQueuePerf, CompareNaive)
         /* Warm both stacks before timing. */
         for (std::uint32_t index = 0U; index < 64U; ++index)
         {
-            static_cast<void>(
-                ibcsSendMessage(txQueue, payload.data(), len, 0U));
-            static_cast<void>(
-                ibcsSendMessage(txNaive, payload.data(), len, 0U));
+            const IBCS_INPUT_T inputView = {payload.data(), len};
+            static_cast<void>(ibcsSend(txQueue, &inputView, 0U));
+            const IBCS_INPUT_T inputView2 = {payload.data(), len};
+            static_cast<void>(ibcsSend(txNaive, &inputView2, 0U));
         }
 
         const auto queueStart = std::chrono::steady_clock::now();
         for (std::uint32_t index = 0U; index < entry.iterations; ++index)
         {
-            const IBCS_STATUS_E status =
-                ibcsSendMessage(txQueue, payload.data(), len, 0U);
+            const IBCS_INPUT_T inputView3 = {payload.data(), len};
+            const IBCS_STATUS_E status = ibcsSend(txQueue, &inputView3, 0U);
             ASSERT_EQ(status, IBCS_OK);
         }
         const auto queueEnd = std::chrono::steady_clock::now();
@@ -482,9 +489,10 @@ TEST(StreamQueuePerf, CompareNaive)
             {
                 naiveQueue.pop_front();
             }
-            const IBCS_STATUS_E status = ibcsSendMessage(
-                txNaive, naiveQueue.back().data(),
-                static_cast<std::uint32_t>(naiveQueue.back().size()), 0U);
+            const IBCS_INPUT_T inputView4 = {
+                naiveQueue.back().data(),
+                static_cast<std::uint32_t>(naiveQueue.back().size())};
+            const IBCS_STATUS_E status = ibcsSend(txNaive, &inputView4, 0U);
             ASSERT_EQ(status, IBCS_TIMEOUT);
         }
         const auto naiveEnd = std::chrono::steady_clock::now();

@@ -118,10 +118,7 @@ namespace ibcs::internal
 {
 /*
  * Function Name:    openChannel
- * Input:            role - channel role to open;
- *                   endpoint - NUL-terminated tcp://<IPv4>:<port> text;
- *                   config - optional queue configuration; NULL uses
- *                            the default policy.
+ * Input:            config - role, endpoint and Stream queue options.
  * Output:           out - receives the new handle only on success.
  * Returns:          IBCS_OK on success; IBCS_INVALID, IBCS_IO or
  *                   IBCS_NOMEM on failure with out unchanged.
@@ -131,8 +128,7 @@ namespace ibcs::internal
  *                   queued stream worker) is ready and only then is it
  *                   transferred to the caller slot.
  */
-IBCS_STATUS_E openChannel(IBCS_ROLE_E role, const char *endpoint,
-                          const IBCS_CHANNEL_CONFIG_T *config,
+IBCS_STATUS_E openChannel(const IBCS_CONFIG_T &config,
                           IBCS_CHANNEL_T **out) noexcept
 {
     try
@@ -143,13 +139,14 @@ IBCS_STATUS_E openChannel(IBCS_ROLE_E role, const char *endpoint,
         }
 
         IBCS_CHANNEL_PHASE_E phase = IBCS_CHANNEL_PHASE_INVALID;
+        const IBCS_ROLE_E role = config.role;
         if (!resolveRolePhase(role, phase))
         {
             return IBCS_INVALID;
         }
 
         IBCS_ENDPOINT_T endpointCopy = {};
-        if (!parseEndpoint(endpoint, endpointCopy))
+        if (!parseEndpoint(config.endpoint, endpointCopy))
         {
             return IBCS_INVALID;
         }
@@ -157,32 +154,22 @@ IBCS_STATUS_E openChannel(IBCS_ROLE_E role, const char *endpoint,
         /* Validate optional queue policy before allocating any resource. */
         bool queued = false;
         std::uint32_t depth = 0U;
-        if (nullptr != config)
+        if (IBCS_QUEUE_POLICY_DROP_OLDEST == config.queuePolicy)
         {
-            if (IBCS_QUEUE_POLICY_DEFAULT == config->queuePolicy)
-            {
-                /* The depth field is ignored for the default policy. */
-            }
-            else if (IBCS_QUEUE_POLICY_DROP_OLDEST == config->queuePolicy)
-            {
-                const bool streamRole =
-                    (IBCS_STREAM_TX == role) || (IBCS_STREAM_RX == role);
-                const bool validDepth =
-                    (0U < config->queueDepth) &&
-                    (config->queueDepth <=
-                     static_cast<std::uint32_t>(
-                         IBCS_CONFIG_STREAM_QUEUE_MAX_DEPTH));
-                if ((!streamRole) || (!validDepth))
-                {
-                    return IBCS_INVALID;
-                }
-                queued = true;
-                depth = config->queueDepth;
-            }
-            else
+            const bool streamRole =
+                (IBCS_STREAM_TX == role) || (IBCS_STREAM_RX == role);
+            depth = config.queueDepth;
+            if ((!streamRole) || (0U == depth) ||
+                (depth > static_cast<std::uint32_t>(
+                             IBCS_CONFIG_STREAM_QUEUE_MAX_DEPTH)))
             {
                 return IBCS_INVALID;
             }
+            queued = true;
+        }
+        else if (IBCS_QUEUE_POLICY_DEFAULT != config.queuePolicy)
+        {
+            return IBCS_INVALID;
         }
 
         /* The local handle owns the socket until the slot is updated. */
