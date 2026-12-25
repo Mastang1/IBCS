@@ -50,6 +50,10 @@
 | 06 详细设计评审（21 项全部关闭） | [详细评审问题单](docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md) |
 | B07 实施计划（T101–T108 已执行） | [plans/README.md](docs/superpowers/plans/README.md) |
 
+## 按需性能测试
+
+收到“性能快测 / 性能全测 / 性能回归 / 建立性能基线 / 性能长稳测试”时，按[性能操作指南](docs/performance.md)和 [NEXT](docs/superpowers/handoffs/NEXT.md) 在 WSL2 执行。只测量时不改基线、不提交，报告退出码、实测范围和证据路径。
+
 ## 常见任务
 
 | 任务 | 入口 | 完成判据 |

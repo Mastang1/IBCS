@@ -9,10 +9,12 @@
 | B09 需求基线 | 已记录 | [需求](../../requirements/README.md) 15 轮、54 输入、38 规格、28 验证。U15 方案二见 [ADR-0008](../../adr/0008-rpc-server.md)。 |
 | [D01 设计评审](NEXT.md#d01) | 已批准 | 六份设计文档（01–06，见[设计入口](../README.md)）经用户 2026-12-23 批准并标记 `status: approved`；2026-12-24 按用户 B07 指示并入 Stream 固定深度丢旧入新队列策略（R-31 至 R-33、S09、ADR-0006），B09 按 U15 更新为七函数、回调和 V3 库名，相关设计保持 `status: approved`。历史评审见 [D01 评审问题单](../reviews/2026-12-22-d01-design-review.md) 与 [06 详细评审](../reviews/2026-12-23-06-detailed-design-review.md)；审核单 A-01 至 A-05 已关闭 |
 | [实施计划](NEXT.md#plan) | T401 完成 | [RPC Server 回调与 V3 交付](../plans/2026-12-24-ibcs-rpc-server.md) |
-| [实现与验证](NEXT.md#implement) | **当前** | V3 七符号及主机回归通过。双板未执行。 |
+| [实现与验证](NEXT.md#implement) | **当前** | V3 七符号及主机回归通过。WSL 性能候选已采集，试比较 1 项告警。双板未执行。 |
 | [收尾](NEXT.md#close) | 等待 | 全部验证项有证据后改为“已结束” |
 
 ## 当前断点
+
+- 2026-12-25 · T501～T503 [WSL2 性能测试](../../performance.md)与[五轮候选证据](../../../evidence/performance/README.md)完成。95 项 × 5 轮，同版试比较 52 PASS、1 WARN（4 MiB 流双端峰值 RSS 之和 +16.6%）、0 FAIL。4 KiB 流持续 10 分钟接收 75,947,958 条，无缺口。主机 32+1+1，自检 57+9 通过。未批准正式基线。下一步复核 4 MiB 内存波动和[主机夹具规范偏差](../reviews/2026-12-25-wsl-performance.md)，双板未执行。
 
 - 2026-12-24 · B09 [SDK 集成技术手册](../../../sdk/docs/integration-manual.md)补充 RPC、Stream、四角色及其线程和时序。完整包增至 14 个文件，精简安装和通信库行为不变。双板验证仍待执行。
 

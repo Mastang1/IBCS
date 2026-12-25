@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # IBCS 唯一验证入口。
-# 用法: ./scripts/verify.sh [--self-test]
-# 退出码: 0 通过; 1 参数、文件、流程检查或自测失败; 2 缺少必要工具。
+# 用法: ./scripts/verify.sh [--self-test | --perf PROFILE]
+# 常规退出码: 0 通过; 1 检查失败; 2 缺工具。性能模式另见 docs/performance.md。
 
 set -u
 
@@ -14,12 +14,19 @@ if [ "${IBCS_VERIFY_ACTIVE:-}" = "1" ]; then
     exit 1
 fi
 
+if [ "${1:-}" = "--perf" ]; then
+    command -v python3 >/dev/null || { echo "TOOL-MISSING: python3" >&2; exit 2; }
+    export IBCS_VERIFY_ACTIVE=1
+    shift
+    exec python3 -B scripts/perf/runner.py "$@"
+fi
+
 MODE="verify"
 if [ "$#" -gt 0 ]; then
     if [ "$#" -eq 1 ] && [ "$1" = "--self-test" ]; then
         MODE="self-test"
     else
-        echo "FAIL: 未知参数: $*（用法: ./scripts/verify.sh [--self-test]）" >&2
+        echo "FAIL: 未知参数: $*（用法: ./scripts/verify.sh [--self-test | --perf PROFILE]）" >&2
         exit 1
     fi
 fi
@@ -130,6 +137,7 @@ if [ "$MODE" = "self-test" ]; then
         exit 1
     fi
     if "$PYTHON" "$SCRIPT_DIR/selftest_verify.py" "$SCRIPT_DIR/verify.sh"; then
+        "$PYTHON" -B tests/performance/test_perf.py || exit 1
         echo "SELF-TEST PASS: 验证脚本结构与行为符合预期"
         exit 0
     fi

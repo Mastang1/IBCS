@@ -2,6 +2,10 @@
 
 2026-12-24 · B09 [RPC Server 回调](adr/0008-rpc-server.md) 使用 `libibcs_v3.so`，直接链接 `-libcs_v3`，CMake 目标仍是 `IBCS::ibcs`。请使用空安装前缀重编调用方。卡端 RPC 注册处理函数后异步启动，公开 send/recv 只供 Stream 使用。[接入指南](../sdk/docs/quick-start.md) · [接口与错误处理](../sdk/docs/api-reference.md)。主机结果不替代双板门禁。
 
+## WSL 回环性能验证
+
+按需执行[独立性能套件](performance.md)。P01～P06 覆盖 RPC、持续流、队列压力、混合业务、进程资源及持续传输。常规功能门禁与 T107 保持独立。性能工具自检纳入 `./scripts/verify.sh --self-test`。见[测试计划](superpowers/plans/2026-12-25-wsl-performance.md)。
+
 ## 当前 SDK 验证
 
 默认主机树 32 项。T401 验证注册、异步启动、串行回调、错误传递、空闲与在途关闭。T401Stop 单独链接 --wrap=write 故障夹具，验证通知失败也能唤醒和回收服务。T014 的故障规则在实际处理该请求的线程中生效。T011 继续检查精简安装与 ABI，T025 继续检查 C/C++ 消费方。T304 把[完整 SDK](build.md#生成-linux-主机-sdk)打包并解压到临时目录，移动到含空格的新路径后，仅用安装包配置独立 C11 工程。检查 14 个文件的清单，逐字节核对头文件、示例、三份手册和独立工程的 CMakeLists.txt，并核对编译路径和四个可执行文件的实际加载路径。运行时只补充第三方依赖路径。四程序须拒绝非法端点，两个动态端口进程对均须成功退出，并核对二进制回显和三帧顺序。

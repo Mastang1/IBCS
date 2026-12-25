@@ -22,6 +22,10 @@ python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
   --deps-prefix "$HOME/ibcs-deps/host" --save build/ibcs-sdk-linux-x86_64.tar.gz
 ~~~
 
+## 按需性能构建
+
+在 WSL2 仓库根目录执行 `./scripts/verify.sh --perf quick`。独立 Release 树在 `build/performance/release`，使用同一 HOST_DEPS。Fast DDS 对照自动检测 /opt/ros/humble。更多命令、预检和退出码见[性能操作指南](performance.md)。
+
 ## 验证入口
 
 唯一验证入口为仓库根目录下的 Bash 脚本：
