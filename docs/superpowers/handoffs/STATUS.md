@@ -6,13 +6,15 @@
 
 | 阶段 | 状态 | 移交依据 / 产物 |
 |---|---|---|
-| B09 需求基线 | 已记录 | [需求](../../requirements/README.md) 16 轮、55 输入、39 规格、29 验证（含 U16 离线交付）。U15 方案二见 [ADR-0008](../../adr/0008-rpc-server.md)。 |
+| B09 需求基线 | 已记录 | [需求](../../requirements/README.md) 19 轮、58 输入、40 规格、30 验证（含 U18、U19 强制离线及 Git 例外）。U15 方案二见 [ADR-0008](../../adr/0008-rpc-server.md)。 |
 | [D01 设计评审](NEXT.md#d01) | 已批准 | 六份设计文档（01–06，见[设计入口](../README.md)）经用户 2026-12-23 批准并标记 `status: approved`；2026-12-24 按用户 B07 指示并入 Stream 固定深度丢旧入新队列策略（R-31 至 R-33、S09、ADR-0006），B09 按 U15 更新为七函数、回调和 V3 库名，相关设计保持 `status: approved`。历史评审见 [D01 评审问题单](../reviews/2026-12-22-d01-design-review.md) 与 [06 详细评审](../reviews/2026-12-23-06-detailed-design-review.md)；审核单 A-01 至 A-05 已关闭 |
 | [实施计划](NEXT.md#plan) | T401 完成 | [RPC Server 回调与 V3 交付](../plans/2026-12-24-ibcs-rpc-server.md) |
 | [实现与验证](NEXT.md#implement) | **当前** | V3 七符号及主机回归通过。WSL 性能候选已采集，试比较 1 项告警。双板未执行。 |
 | [收尾](NEXT.md#close) | 等待 | 全部验证项有证据后改为“已结束” |
 
 ## 当前断点
+
+- 2026-12-25 · U17 至 U19。IBCS 是私有独立专用库。[强制离线规则](../../conventions.md#offline)覆盖后续研发、构建、测试和应用。提交钩子使用 `./scripts/verify.sh --offline`，保留原 Git 提交与推送。两种 CMake 组织方案待选择，本轮未调整产品构建或接口。V-30 目标应用与 V-19 双板验收待执行。
 
 - 2026-12-25 · U16 离线构建。已将三个依赖的固定提交源码归档与许可证纳入 [third_party](../../../third_party/README.md)。[主机构建](../../build.md) 默认使用仓内源码。[V-29 离线验收](../../../evidence/V-29/offline/README.md)通过，默认 32/32、专项各 1/1、自测 57+3+21+10 和 Release SDK 全通过。B09 接口与双板门禁不变。下一步仍为目标板验证与先前性能波动复核。
 

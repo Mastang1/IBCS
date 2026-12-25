@@ -6,7 +6,7 @@
 
 **当前为 B09 API V3（U15 方案二）。** [ADR-0008](docs/adr/0008-rpc-server.md) 与[接口设计](docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md) 确定七个 C 符号。卡端用 ibcsSetRequestHandler 注册后 ibcsStartServer 异步启动，ibcsClose 等待回收。ibcsSend 和 ibcsRecv 仅供 Stream。客户端继续使用 ibcsCall。统一 ibcsOpen，库名 libibcs_v3.so。见[迁移计划](docs/superpowers/plans/2026-12-24-ibcs-rpc-server.md)。主机结果不替代双板门禁。
 
-**离线构建**　[三方源码与许可](third_party/README.md) 固定在仓内，默认从源码构建。常规验证运行 `./scripts/verify.sh`，断网冷启动验收运行 `./scripts/verify.sh --offline`。见[构建入口](docs/build.md)。不从 `refs/`、用户缓存或网络取包。
+**强制离线（U18、U19）**　IBCS 是私有独立专用库。研发、构建、测试、应用集成与运行全程离线。只用[仓内依赖](third_party/README.md)与预置的本地环境。允许回环与双板业务链路。每步提交前运行 `./scripts/verify.sh --offline`，失败不得降级。Git 提交与推送流程保留。见[强制规则](docs/conventions.md#offline)与[构建入口](docs/build.md)。
 
 **工程交付**　[T301 至 T304](docs/superpowers/plans/2026-12-24-ibcs-sdk.md) 覆盖 [API 复核](docs/superpowers/reviews/2026-12-24-t301-api-v2.md)、[主机 SDK 构建](docs/build.md)、[四个示例](sdk/examples)、[快速接入](sdk/docs/quick-start.md)和[接口手册](sdk/docs/api-reference.md)。
 
@@ -65,7 +65,7 @@
 | 答复或追加需求 | [需求基线入口](docs/requirements/README.md) | 追加 U、IN、R、V，语义核对后重建矩阵并复查通过 |
 | 修改设计初稿 | [设计文档地图](docs/superpowers/README.md) | 规格、场景、验证与导航同步 |
 | 编写实施计划（D01 批准后） | [plans 目录](docs/superpowers/plans/README.md) | 引用已批准 R、S、V，写明文件、测试与板端依赖 |
-| 会话收尾 | [conventions.md](docs/conventions.md) | 更新 STATUS、运行 ./scripts/verify.sh、说明未执行项 |
+| 会话收尾 | [conventions.md](docs/conventions.md) | 更新 STATUS、运行 ./scripts/verify.sh --offline、说明未执行项 |
 
 ## 工作边界
 
@@ -77,8 +77,8 @@
 
 ## 验证与变更
 
-- 设计文档（`docs/superpowers/specs/`）遵循 Superpowers 约束：保留 `date` 与唯一 `status` 元数据，只写设计职责内内容，不包含后续计划、任务清单、进度/交接或实施计划；生成或修改后运行 `./scripts/verify.sh`（含设计文档元数据与职责边界检查），细节见 [conventions.md](docs/conventions.md)。
-- 唯一验证入口为仓库根目录 Bash：`./scripts/verify.sh`；改动验证逻辑后运行 `./scripts/verify.sh --self-test`。报告检查范围与退出码，并与产品测试分开说明。
+- 设计文档（`docs/superpowers/specs/`）遵循 Superpowers 约束：保留 `date` 与唯一 `status` 元数据，只写设计职责内内容，不包含后续计划、任务清单、进度/交接或实施计划；生成或修改后运行 `./scripts/verify.sh --offline`（含设计文档元数据与职责边界检查），细节见 [conventions.md](docs/conventions.md)。
+- 提交门禁为仓库根目录 Bash `./scripts/verify.sh --offline`，已包含常规验证与 `--self-test`。报告检查范围与退出码，并与产品测试分开说明。
 - 代码格式为强制规则（[conventions.md](docs/conventions.md) §5）：唯一编码规范为[辰至半导体嵌入式软件编程规范 V0.3](docs/coding-standard.md)，自写 C/C++ 源文件与设计文档 C/C++ 代码块须符合仓库根 `.clang-format`（4 空格、80 列、Allman、无 TAB），由 `./scripts/verify.sh` 强制检查格式与可机检规则（缺 clang-format 退出 2）；公开头与设计文档代码块同步维护。
 - Superpowers 各阶段及子代理（计划、实现、评审）须参考 [conventions.md](docs/conventions.md) §5 与唯一编码规范[辰至半导体嵌入式软件编程规范 V0.3](docs/coding-standard.md)；实施计划 Global Constraints、任务 brief 与子代理/评审提示词须携带该引用，评审按规范 §10 清单逐项核对。
 - 测试环境：所有测试用例的开发、构建与模拟测试运行在当前 Windows 主机的 WSL2 `Ubuntu-22.04` 内完成，模拟测试通过本地网络 IP 经 TCP 通信；环境快照与边界见 [testing.md](docs/testing.md)。

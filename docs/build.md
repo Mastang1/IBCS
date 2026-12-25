@@ -20,7 +20,7 @@ cmake --build build/host
 (cd build/host && ctest --output-on-failure)
 ~~~
 
-需要证明离线能力时执行 `./scripts/verify.sh --offline`。额外需要 util-linux 的 unshare、iproute2 的 ip 以及创建用户和网络命名空间的权限。脚本只在新命名空间内启用 lo，检查没有默认路由，从空 HOME 和新临时目录运行完整验证、自测及 Release SDK 重定位。不会改变主机网络。无法隔离时返回失败。日常离线构建无需 unshare。详细范围见[测试说明](testing.md)。
+按[强制离线规则](conventions.md#offline)，上面的常规命令供本地增量检查。每次变更提交前必须执行 `./scripts/verify.sh --offline`。额外需要 util-linux 的 unshare、iproute2 的 ip 以及创建用户和网络命名空间的权限。脚本只在新命名空间内启用 lo，检查没有默认路由，从空 HOME 和新临时目录运行完整验证、自测及 Release SDK 重定位。不会改变主机网络。无法隔离时返回失败。日常离线构建无需 unshare。详细范围见[测试说明](testing.md)。
 
 ## 生成 Linux 主机 SDK
 
@@ -50,16 +50,16 @@ python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
 
 ## 验证入口
 
-唯一验证入口为仓库根目录下的 Bash 脚本：
+在仓库根目录使用 Bash 运行提交门禁，内部依次运行普通验证、自测和 SDK 验收。
 
 ~~~sh
-./scripts/verify.sh
+./scripts/verify.sh --offline
 ~~~
 
 - 在仓库根目录用 Bash 执行；脚本按自身位置定位仓库根目录。
 - 当前阶段执行：必需文档检查、AGENTS.md 行数检查、CLAUDE.md 与 Cursor 规则引用检查、实现计划对应的规格批准标记检查、设计文档元数据与职责边界检查、自写 C/C++ 源码基础静态规则与强制 clang-format 格式检查（发现源码时）、《辰至半导体嵌入式软件编程规范 V0.3》可机检规则检查（`scripts/check_coding_standard.py`）、设计文档 C/C++ 代码块格式与机检规则检查（`scripts/check_doc_code_format.py`）、需求追溯检查 `docs/requirements/check.py`，以及发现 `CMakeLists.txt` 时的主机构建与 CTest（见“主机构建与测试”）。
 - 主机构建与测试：`verify.sh` 默认构建本地三方库，两个专项树共用默认树准备好的依赖。显式设置 `HOST_DEPS` 时只使用给定前缀。显式前缀中缺少 ZeroMQ/cppzmq/GTest 固定版本包配置，或缺少 `cmake`、`ctest`、`ninja` 时输出 `TOOL-MISSING` 并以退出码 2 结束。构建在 `build/verify` 进行，依次核对 CTest 注册总数、实际执行数、通过数与跳过、禁用或未运行项；零用例、计数不符、任一失败或跳过均判失败（退出码 1）。T018 起若构建树声明场景目标（`build.ninja` 含 `ibcs_scenario_host`），则在运行 CTest 前显式构建 `ibcs_scenario_host` 与 `ibcs_scenario_card`。`verify.sh` 在默认树验证后由外层依次调度 `build/verify-m38`（仅 `T013`）与 `build/verify-ordered`（仅 `T023`，并显式构建场景目标），每棵树只允许注册并执行对应单例用例且拒绝跳过/禁用；脚本导出 `IBCS_VERIFY_ACTIVE=1`，若测试或子进程递归调用 `verify.sh` 则立即失败，CTest 内部不调用验证脚本。
-- 改动验证逻辑后必须同时运行自测：
+- 离线门禁已包含以下自测，可在离线环境单独复查。
 
 ~~~sh
 ./scripts/verify.sh --self-test

@@ -3,9 +3,8 @@
 
 由 .claude/settings.json 的 Stop hook 调用，从 stdin 读取事件 JSON。
 完成信号：<git-dir>/ibcs-step.json（由完成步骤的 Agent 写入）且 STATUS.md 有改动。
-验证：Windows 宿主经 WSL 运行 ./scripts/verify.sh，Linux/WSL 直接运行；
-若本步改动 scripts/verify.sh 或 scripts/selftest_verify.py（或 marker 指定 self_test=true），
-再运行 --self-test。失败不提交，退出码 2 并把原因反馈给 Claude。
+验证：在 WSL 或 Linux 运行 ./scripts/verify.sh --offline，含主机验证、自测与 SDK。
+隔离或验证失败时保留 marker，退出 2。只有验证通过才在隔离环境外提交和推送。
 无 marker 或 stop_hook_active 为真时静默退出 0。
 提交信息含 Agent 提供的功能摘要与自动生成的基线信息（计划版本、基线提交、依据、验证、证据）。
 """
@@ -163,37 +162,16 @@ def run_verify_command(root, extra_args):
     )
 
 
-def verify_step(root, step):
-    result = run_verify_command(root, [])
+def verify_step(root):
+    # The offline runner already runs verification, self-tests and the SDK.
+    result = run_verify_command(root, ["--offline"])
     if result.returncode != 0:
         raise StepError(
-            "验证失败：./scripts/verify.sh exit {}：\n{}".format(
+            "离线验证失败：./scripts/verify.sh --offline exit {}：\n{}".format(
                 result.returncode, tail(result.stdout)
             )
         )
-    changed = git_ok(
-        root, "status", "--porcelain", "--", "scripts/verify.sh", "scripts/selftest_verify.py"
-    )
-    need_self_test = bool(changed) or bool(step.get("self_test"))
-    selftest_exit = None
-    selftest_counts = ""
-    if need_self_test:
-        selftest = run_verify_command(root, ["--self-test"])
-        if selftest.returncode != 0:
-            raise StepError(
-                "自测失败：./scripts/verify.sh --self-test exit {}：\n{}".format(
-                    selftest.returncode, tail(selftest.stdout)
-                )
-            )
-        selftest_exit = selftest.returncode
-        match = re.search(r"自测结果:\s*(\d+)\s*/\s*(\d+)\s*通过", selftest.stdout)
-        if match:
-            selftest_counts = "{}/{}".format(match.group(1), match.group(2))
-    return {
-        "verify_exit": result.returncode,
-        "selftest_exit": selftest_exit,
-        "selftest_counts": selftest_counts,
-    }
+    return result.returncode
 
 
 def latest_plan(root):
@@ -241,7 +219,7 @@ def collect_evidence(root):
     return paths
 
 
-def compose_message(step, plan_info, base_sha, verify_info, evidence):
+def compose_message(step, plan_info, base_sha, verify_exit, evidence):
     lines = ["{} {}".format(step["task"].strip(), step["title"].strip()), "", "功能:"]
     lines.extend("- {}".format(feature.strip()) for feature in step["features"])
     lines.extend(["", "基线:"])
@@ -251,14 +229,7 @@ def compose_message(step, plan_info, base_sha, verify_info, evidence):
     basis = step.get("basis", "").strip() if isinstance(step.get("basis"), str) else ""
     if basis:
         lines.append("- 依据: {}".format(basis))
-    verify_text = "./scripts/verify.sh exit {}".format(verify_info["verify_exit"])
-    if verify_info.get("selftest_exit") is not None:
-        verify_text += "；./scripts/verify.sh --self-test exit {}".format(
-            verify_info["selftest_exit"]
-        )
-        if verify_info.get("selftest_counts"):
-            verify_text += "（{}）".format(verify_info["selftest_counts"])
-    lines.append("- 验证: {}".format(verify_text))
+    lines.append("- 验证: ./scripts/verify.sh --offline exit {}".format(verify_exit))
     if evidence:
         lines.append("- 证据: {}".format("、".join(evidence)))
     lines.extend(["", CO_AUTHOR_TRAILER])
@@ -275,7 +246,7 @@ def commit_and_push(root, marker, step):
     if dirty.returncode != 0 or not dirty.stdout.strip():
         raise StepError("工作区无改动，但存在步骤 marker；请检查后删除 marker")
 
-    verify_info = verify_step(root, step)
+    verify_exit = verify_step(root)
     plan_file = latest_plan(root)
     plan_text = (
         plan_file.read_text(encoding="utf-8", errors="replace") if plan_file else ""
@@ -289,7 +260,7 @@ def commit_and_push(root, marker, step):
     message_step = dict(step)
     message_step["basis"] = basis
     base_sha = git_ok(root, "rev-parse", "HEAD")
-    message = compose_message(message_step, plan_info, base_sha, verify_info, evidence)
+    message = compose_message(message_step, plan_info, base_sha, verify_exit, evidence)
 
     git_ok(root, "add", "-A")
     temp_path = None
@@ -352,6 +323,8 @@ def process(payload):
 
 
 def self_test():
+    from unittest.mock import patch
+
     checks = []
 
     def check(name, condition):
@@ -383,6 +356,21 @@ def self_test():
             rejected = True
         check("marker rejects empty features", rejected)
 
+        with patch(__name__ + ".run_verify_command") as run:
+            root = Path(tmp)
+            run.return_value = subprocess.CompletedProcess([], 0, "ok")
+            check("offline gate", verify_step(root) == 0)
+            run.assert_called_once_with(root, ["--offline"])
+            run.reset_mock()
+            run.return_value = subprocess.CompletedProcess([], 1, "isolation failed")
+            rejected = False
+            try:
+                verify_step(root)
+            except StepError as exc:
+                rejected = "isolation failed" in str(exc)
+            check("no fallback after isolation failure", rejected)
+            run.assert_called_once_with(root, ["--offline"])
+
     plan_text = (
         "**版本**　v1.0 · 2026-12-23 · **已批准**（范围 T001–T036）\n\n"
         "| 编号 | x |\n|---|---|\n"
@@ -400,15 +388,14 @@ def self_test():
         {"task": "T002", "title": "公开头", "features": ["f1", "f2"], "basis": "R-01"},
         "IBCS 实施计划 v1.0（T001–T036）",
         "abc123",
-        {"verify_exit": 0, "selftest_exit": 0, "selftest_counts": "40/40"},
+        0,
         ["evidence/x"],
     )
     check("message subject", message.startswith("T002 公开头\n\n功能:\n- f1\n- f2\n"))
     check(
         "message baseline",
         "基线:\n- 计划: IBCS 实施计划 v1.0（T001–T036）\n- 基线提交: abc123\n"
-        "- 依据: R-01\n- 验证: ./scripts/verify.sh exit 0；"
-        "./scripts/verify.sh --self-test exit 0（40/40）\n- 证据: evidence/x" in message,
+        "- 依据: R-01\n- 验证: ./scripts/verify.sh --offline exit 0\n- 证据: evidence/x" in message,
     )
     check("message trailer", message.rstrip().endswith(CO_AUTHOR_TRAILER))
     check("wsl path windows", wsl_path("C:\\a\\b") == "/mnt/c/a/b")

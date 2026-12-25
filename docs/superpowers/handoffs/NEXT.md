@@ -1,6 +1,6 @@
 # IBCS · 新会话与阶段提示词
 
-新会话先读根目录 [AGENTS.md](../../../AGENTS.md)、[STATUS.md](STATUS.md) 和 [协作约定](../../conventions.md)，核实实际文件、版本与用户决定后再行动。以下提示词可复制使用，按需替换任务细节。
+新会话先读根目录 [AGENTS.md](../../../AGENTS.md)、[STATUS.md](STATUS.md) 和 [协作约定](../../conventions.md)，核实实际文件、版本与用户决定后再行动。所有任务遵守[强制离线规则](../../conventions.md#offline)，Git 同步保留。以下提示词可复制使用，按需替换任务细节。
 
 ## 性能测试指令
 
@@ -9,7 +9,7 @@
 ## 通用接手提示词
 
 ```text
-请先读 AGENTS.md、docs/superpowers/handoffs/STATUS.md 与 docs/conventions.md（§5 指向唯一编码规范 docs/coding-standard.md），核对当前阶段、断点、审批记录和工作区状态；按 STATUS.md 的下一步与我的任务进入对应主题文档。只做本次授权范围，不覆盖已批准需求、设计或 ADR。所有阶段与子代理须遵循 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md。结束后更新 STATUS.md，运行 ./scripts/verify.sh，并报告检查范围与退出码。
+请先读 AGENTS.md、docs/superpowers/handoffs/STATUS.md 与 docs/conventions.md（§5 指向唯一编码规范 docs/coding-standard.md），核对当前阶段、断点、审批记录和工作区状态；按 STATUS.md 的下一步与我的任务进入对应主题文档。只做本次授权范围，不覆盖已批准需求、设计或 ADR。所有阶段与子代理须遵循 docs/conventions.md 强制离线规则、§5 与唯一编码规范 docs/coding-standard.md。结束后更新 STATUS.md，运行 ./scripts/verify.sh --offline，并报告检查范围与退出码。
 ```
 
 <a id="step"></a>
@@ -32,7 +32,7 @@
 ```text
 @Superpowers 使用 superpowers:writing-plans，依据获批的 IBCS 设计、B05 和 ADR，一次生成完整开发计划表及各任务明细，直接保存至 docs/superpowers/plans/YYYY-MM-DD-ibcs-implementation.md。先查已有版本，避免重复生成或覆盖已审版本。本轮只写计划。
 按依赖顺序给每个可独立验收的任务分配稳定编号 T001 起。总表列出编号、交付行为、前置任务、涉及文件、R/S/V、验收条件和环境。每项明细写清接口、测试输入与断言、预期失败、最小实现、重构及回归命令、预期结果和证据路径。Global Constraints、任务说明与评审提示词均引用 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md。
-按下表逐项核对覆盖。把构建、配置和文档配到需要它们的任务，按可验证行为拆分，不能把一整组当成一步。检查无遗漏、无循环依赖，标出未决分支和板端依赖。将计划路径、版本和待审状态写回 docs/superpowers/handoffs/STATUS.md，运行 ./scripts/verify.sh，报告结果后停止。
+按下表逐项核对覆盖。把构建、配置和文档配到需要它们的任务，按可验证行为拆分，不能把一整组当成一步。检查无遗漏、无循环依赖，标出未决分支和板端依赖。将计划路径、版本和待审状态写回 docs/superpowers/handoffs/STATUS.md，运行 ./scripts/verify.sh --offline，报告结果后停止。
 ```
 
 **计划覆盖表**　依据 [06 详细设计](../specs/2026-12-22-ibcs-06-detailed-design.md) §9、§12 和[验收清单](../../requirements/03-verification.md)核对。每一组可拆为多个任务。
@@ -54,32 +54,32 @@
 - 先核对分支、改动、审批记录和断点。一次只处理一个步骤或一个已批准的 T 编号。已有计划时按路径和版本续做。用户的「下一步」不代替设计批准、计划批准或业务裁决。缺少必需决定时只报告需要决定的事项。
 - 开发时将 `superpowers:executing-plans` 的本轮范围限制为当前任务。用 `superpowers:test-driven-development` 先写测试，亲自确认因预期行为缺失而失败，再最小实现、复测、重构、回归，按[实现与验证](#implement)留证。纯评审或实测任务按验收条件核验。
 - 失败、中断或缺少设备时保留当前编号和具体断点，再次收到「下一步」先恢复本项。已完成项不重做。不创建 worktree；提交与 push 按 [conventions.md](../../conventions.md) “每步提交与推送”执行。
-- 进度只记入 [STATUS.md](STATUS.md)，保留计划版本、当前编号、已完成项、证据、阻塞和下次动作。每次变更后运行 `./scripts/verify.sh`；改动验证逻辑时同时运行 `./scripts/verify.sh --self-test`。每轮验证通过后写入 `<git-dir>/ibcs-step.json`（`task`/`title`/`features`/`evidence`），由 Claude Code Stop hook（`.claude/settings.json` + `.claude/hooks/step_commit.py`）自动验证、提交并 push；其他 Agent 按同一格式显式提交并 push。每轮报告本项、改动、实际检查与退出码、提交/推送结果、下一项，然后停止。主机模拟与真实双板结论分列。
+- 进度只记入 [STATUS.md](STATUS.md)，保留计划版本、当前编号、已完成项、证据、阻塞和下次动作。每次变更后运行 `./scripts/verify.sh --offline`（含自测）。每轮验证通过后写入 `<git-dir>/ibcs-step.json`（`task`/`title`/`features`/`evidence`），由 Claude Code Stop hook（`.claude/settings.json` + `.claude/hooks/step_commit.py`）自动验证、提交并 push；其他 Agent 按同一格式显式提交并 push。每轮报告本项、改动、实际检查与退出码、提交/推送结果、下一项，然后停止。主机模拟与真实双板结论分列。
 
 <a id="d01"></a>
 ## D01 设计评审
 
 ```text
-请按 docs/superpowers/README.md 阅读D01 设计稿及 06 详细设计（顶部 status: approved）、当前需求基线和 ADR，并遵循 docs/conventions.md（§5 指向唯一编码规范 docs/coding-standard.md）；评审意见按 docs/requirements/audit-B01.md 的记录方式落盘；不改变 现有规格确认等级，不写入 产品验证项通过结论；除非我明确要求修订，否则不改设计正文结论。首轮问题单已关闭。详细评审见 docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md，按当前处理状态接续；处理时按单内“处理流程”逐项核实并更新状态，保留原意见，需用户裁决项先询问。完成后更新 STATUS.md 并运行 ./scripts/verify.sh。
+请按 docs/superpowers/README.md 阅读D01 设计稿及 06 详细设计（顶部 status: approved）、当前需求基线和 ADR，并遵循 docs/conventions.md（§5 指向唯一编码规范 docs/coding-standard.md）；评审意见按 docs/requirements/audit-B01.md 的记录方式落盘；不改变 现有规格确认等级，不写入 产品验证项通过结论；除非我明确要求修订，否则不改设计正文结论。首轮问题单已关闭。详细评审见 docs/superpowers/reviews/2026-12-23-06-detailed-design-review.md，按当前处理状态接续；处理时按单内“处理流程”逐项核实并更新状态，保留原意见，需用户裁决项先询问。完成后更新 STATUS.md 并运行 ./scripts/verify.sh --offline。
 ```
 
 <a id="plan"></a>
 ## 实施计划
 
 ```text
-确认相关 D01 设计已由我明确批准（规格顶部 status: approved 并记录批准日期与范围）后，使用 superpowers:writing-plans 在 docs/superpowers/plans/ 编写实施计划，引用获批的 R、S、V 与设计版本，写明要修改的文件、测试动作、期望结果和板端依赖；Global Constraints 须引用 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md；未决事项保留分支。计划需另行交我审阅，获批前不写产品代码或构建配置。完成后更新 STATUS.md 并运行 ./scripts/verify.sh。
+确认相关 D01 设计已由我明确批准（规格顶部 status: approved 并记录批准日期与范围）后，使用 superpowers:writing-plans 在 docs/superpowers/plans/ 编写实施计划，引用获批的 R、S、V 与设计版本，写明要修改的文件、测试动作、期望结果和板端依赖；Global Constraints 须引用 docs/conventions.md 强制离线规则、§5 与唯一编码规范 docs/coding-standard.md；未决事项保留分支。计划需另行交我审阅，获批前不写产品代码或构建配置。完成后更新 STATUS.md 并运行 ./scripts/verify.sh --offline。
 ```
 
 <a id="implement"></a>
 ## 实现与验证
 
 ```text
-仅在实施计划获批后执行。按计划实现，并按 docs/requirements/03-verification.md 记录证据（时间、代码版本、平台、输入、预期、实际、结论），证据路径写入清单。使用 Superpowers 执行时，任务 brief、实现子代理与评审子代理提示词须携带 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md，评审须按规范 §10 清单及全文逐项核对符合性。把实际构建与测试接入 ./scripts/verify.sh，同步更新 docs/build.md 与 docs/testing.md；报告时分开说明实际通过、失败、跳过与未执行范围，不得删减测试。完成后更新 STATUS.md 并运行 ./scripts/verify.sh 与 ./scripts/verify.sh --self-test。
+仅在实施计划获批后执行。按计划实现，并按 docs/requirements/03-verification.md 记录证据（时间、代码版本、平台、输入、预期、实际、结论），证据路径写入清单。使用 Superpowers 执行时，任务 brief、实现子代理与评审子代理提示词须携带 docs/conventions.md 强制离线规则、§5 与唯一编码规范 docs/coding-standard.md，评审须按规范 §10 清单及全文逐项核对符合性。把实际构建与测试接入 ./scripts/verify.sh，同步更新 docs/build.md 与 docs/testing.md；报告时分开说明实际通过、失败、跳过与未执行范围，不得删减测试。完成后更新 STATUS.md 并运行 ./scripts/verify.sh --offline。
 ```
 
 <a id="close"></a>
 ## 收尾
 
 ```text
-确认全部 V 项已按 docs/requirements/03-verification.md 记录证据且无未决项后，把 STATUS.md 阶段表状态改为“已结束”，整理交接历史，遵循 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md 复查结果，运行 ./scripts/verify.sh 与 ./scripts/verify.sh --self-test，并报告检查范围与退出码。
+确认全部 V 项已按 docs/requirements/03-verification.md 记录证据且无未决项后，把 STATUS.md 阶段表状态改为“已结束”，整理交接历史，遵循 docs/conventions.md §5 与唯一编码规范 docs/coding-standard.md 复查结果，运行 ./scripts/verify.sh --offline，并报告检查范围与退出码。
 ```

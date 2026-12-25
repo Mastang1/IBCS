@@ -2,6 +2,16 @@
 
 2026-12-22 · 适用于本项目根目录及子目录的 Agent 会话（Claude Code、Codex、Cursor 等）。[AGENTS.md](../AGENTS.md) 负责导航与当前阶段，[STATUS.md](superpowers/handoffs/STATUS.md) 维护进度，[architecture.md](architecture.md) 规定审批流程。本页是协作约定、红线与编码规范的事实源，不新增产品要求；冲突时以最新用户指示、已确认规格与 ADR、实际验证证据为准，其次为设计初稿。
 
+<a id="offline"></a>
+## 强制离线规则（U18、U19，2026-12-25）
+
+IBCS 是私有独立专用通信库，仅面向内部应用交付。所有后续变更、计划、任务说明、评审及子代理都须遵守以下边界。
+
+1. **研发与构建**　使用本地资料、代码、预置工具链与板端 sysroot。项目依赖用仓内固定版本归档或经校验的本地前缀。新增或升级依赖时一并交付来源、版本、校验值和许可。禁止在线查询、下载、远程拉取依赖或依赖个人缓存。缺件、校验失败或架构不符时停止相关步骤并报告缺项，不回退联网。
+2. **测试与提交**　每次变更提交前在 WSL2 运行 [`./scripts/verify.sh --offline`](build.md)。空 HOME、新构建目录、仅回环的网络命名空间内完成主机测试、自测和 Release SDK 重定位验证。普通增量检查不能代替此门禁。隔离不可用或任一环节失败均阻止提交，保留失败原因。实板与性能结论另记。
+3. **应用与交付**　集成、链接、部署、启动与运行必须在无外网条件下完成。随交付说明目标架构、工具链、运行库及离线取得方式。核对目标系统已预置或离线配套提供匹配的 `libzmq.so.5` 等依赖。不得引入联网安装、外部服务、在线授权或自动更新依赖。允许本机回环 TCP 和主控与 TPU 间的 PCIe 虚拟网卡点对点通信。
+4. **Git 例外**　用户明确保留原提交与推送流程。验证成功后在隔离环境外按下文同步 Git。不得通过 Git 同步为构建或应用临时取包。Git 状态与离线验证结果分列。
+
 ## 1　接手与常见任务
 
 ### 接手顺序
@@ -25,19 +35,19 @@
 - 严格按[需求基线变更流程](requirements/README.md)：追加 U 原话 → 追加或更新 IN、R → 更新受影响 V 与必要 ADR → 只读检查 → 核对语义后 `--write` → 只读复查。
 - 不能用助手建议填补用户未作出的选择；确认、推导、候选、待确认如实标注。
 - 正文变化使旧结论失效时，保留旧证据并把对应验证状态退回未执行或待评审。
-- 完成判据：`./scripts/verify.sh` 通过（含只读 `check.py`）；语义已核对；未把候选或推导写成确认。
+- 完成判据：`./scripts/verify.sh --offline` 通过（含只读 `check.py`）；语义已核对；未把候选或推导写成确认。
 
 ### 修改设计初稿（D01）
 
 - 遵循[设计入口](superpowers/README.md)中的文件维护规则：保留原始输入与稳定编号；新产品决策先记录依据，再同步规格、相关场景与验证清单。
 - 修改后更新 D01 导航表；D01 仍是评审快照，不改变 现有规格确认等级。
-- 完成判据：受影响的四份文档与导航一致；无断链；`./scripts/verify.sh` 通过。
+- 完成判据：受影响的四份文档与导航一致；无断链；`./scripts/verify.sh --offline` 通过。
 
 ### 编写或修改设计文档（Superpowers 规范）
 
 - **Superpowers 约束**：设计文档存于 `docs/superpowers/specs/`，按日期与主题命名；顶部用独占 `---` 元数据块声明 `date:` 和唯一 `status:`（`draft`/`approved`/`superseded`）；未获用户明确批准保持 `draft`，不改变现有 R/S/V 确认等级，不把候选/推导写成已确认；设计与实施计划分离，实施计划只在设计获批后写入 `docs/superpowers/plans/`。
 - **职责边界**：设计文档只写设计职责内内容（问题与边界、约束、方案与取舍、架构/接口/单元/数据结构/流程/状态/资源/配置/测试设计、追溯与删除评审）。不得包含后续计划、任务清单、Agent 分工、实施步骤、进度或交接历史、下一步、评审组织安排、实施计划等；这些内容分别归 STATUS.md、NEXT.md、plans/、reviews/ 与导航文档维护。
-- **生成后校验**：生成或修改设计文档后必须运行 `./scripts/verify.sh`；脚本检查设计文档元数据与职责外计划/交接类内容。同步受影响的 `docs/superpowers/README.md`、`STATUS.md` 等导航/状态文档；改动验证逻辑时运行 `./scripts/verify.sh --self-test`。校验通过只代表 Harness 检查通过，不代表设计获批。
+- **生成后校验**：生成或修改设计文档后必须运行 `./scripts/verify.sh --offline`；脚本检查设计文档元数据与职责外计划/交接类内容。同步受影响的 `docs/superpowers/README.md`、`STATUS.md` 等导航/状态文档。校验通过只代表 Harness 检查通过，不代表设计获批。
 
 ### 编写实施计划
 
@@ -52,14 +62,14 @@
 - 使用 Superpowers executing-plans 或 subagent-driven-development 时，任务 brief、实现子代理与评审子代理的提示词须包含本页 §5 编码规范；评审须核对编码规范符合性，不只核对功能与测试。
 - 按[验证清单](requirements/03-verification.md)记录证据：时间、代码版本、平台、输入、预期、实际、结论；证据文件路径写入清单。
 - 报告结果时分开说明文档检查与产品测试，明确通过、失败、跳过和未执行范围；无证据不得标为已通过。
-- 完成判据：相关 V 有可读证据且状态更新；`./scripts/verify.sh` 通过；每步提交按“每步提交与推送”完成。
+- 完成判据：相关 V 有可读证据且状态更新；`./scripts/verify.sh --offline` 通过；每步提交按“每步提交与推送”完成。
 
 ### 每步提交与推送（2026-12-23 用户授权）
 
 - 用户 2026-12-23 明确授权：每个步骤/任务完成并验证通过后提交并 push 到 `origin` 当前分支，禁止 force push。本授权取代下方“是否提交由用户决定”及 §3、§4 对常规 commit/push 的限制。
-- 步骤完成顺序：更新 `STATUS.md` 与证据 → 运行 `./scripts/verify.sh`（改动验证逻辑时同时运行 `./scripts/verify.sh --self-test`）→ 写入 `<git-dir>/ibcs-step.json` → 提交并 push。Claude Code 由 `.claude/settings.json` 的 `Stop` hook 调用 `.claude/hooks/step_commit.py` 自动执行；其他 Agent 按同一格式显式执行。
+- 步骤完成顺序：更新 `STATUS.md` 与证据 → 运行 `./scripts/verify.sh --offline`（已包含常规验证与自测）→ 写入 `<git-dir>/ibcs-step.json` → 提交并 push。Claude Code 由 `.claude/settings.json` 的 `Stop` hook 调用 `.claude/hooks/step_commit.py` 自动执行；其他 Agent 按同一格式显式执行。
 - `<git-dir>/ibcs-step.json` 字段：`task`（如 `T002` 或步骤名）、`title`、`features`（非空字符串数组，功能摘要）；可选 `evidence`（证据路径数组，缺省自动收集 `evidence/` 下变更）、`basis`（非 T 任务的依据说明）、`self_test`（布尔值）。
-- Hook 行为：无 marker 或 `stop_hook_active=true` 时退出；有 marker 时要求 `STATUS.md` 有改动，运行 `./scripts/verify.sh`（本步改动 `scripts/verify.sh`/`scripts/selftest_verify.py` 或 `self_test=true` 时追加 `--self-test`）；失败不提交并退出 2 反馈原因；成功后 `git add -A`、提交并 `git push origin HEAD`，删除 marker。提交信息含 `功能:`（来自 `features`）与自动生成的 `基线:`（计划版本、基线提交、依据、验证、证据），末尾附 `Co-Authored-By` trailer。push 失败保留本地提交并报告。可用 `python .claude/hooks/step_commit.py --self-test` 检查解析与信息格式。
+- Hook 行为：无 marker 或 `stop_hook_active=true` 时退出；有 marker 时要求 `STATUS.md` 有改动，运行 `./scripts/verify.sh --offline`（始终含自测，兼容旧 marker 的 `self_test` 字段）；失败不提交并退出 2 反馈原因；成功后 `git add -A`、提交并 `git push origin HEAD`，删除 marker。提交信息含 `功能:`（来自 `features`）与自动生成的 `基线:`（计划版本、基线提交、依据、验证、证据），末尾附 `Co-Authored-By` trailer。push 失败保留本地提交并报告。可用 `python .claude/hooks/step_commit.py --self-test` 检查解析与信息格式。
 - 其他 Agent 无 hook 时按同样提交信息格式手动提交并 push；不得跳过验证或删除 marker 掩盖失败。
 
 ### 文档维护与修链
@@ -67,13 +77,13 @@
 - 不手改 `docs/requirements/04-trace.md`，它是生成物；改来源后按流程重建。
 - 移动或重命名文档时，检查所有指向它的相对链接。
 - 只改 AGENTS.md 等非追溯来源文件无需重建矩阵。
-- 完成判据：`./scripts/verify.sh` 通过；相关相对链接可达。
+- 完成判据：`./scripts/verify.sh --offline` 通过；相关相对链接可达。
 
 ### 会话收尾
 
 - 更新 [STATUS.md](superpowers/handoffs/STATUS.md)：当前断点、完成事项、下一步、未验收事项/风险、交接历史。
 - 阶段变化时同步 [AGENTS.md](../AGENTS.md) 的“当前阶段”摘要与日期。
-- 从项目根目录运行 `./scripts/verify.sh`；改动验证逻辑后同时运行 `./scripts/verify.sh --self-test`。清理临时文件；提交与 push 按“每步提交与推送”执行。
+- 从项目根目录运行 `./scripts/verify.sh --offline`。清理临时文件；提交与 push 按“每步提交与推送”执行。
 - 完成判据：新会话仅凭磁盘文件（AGENTS.md → STATUS.md → 主题文档）即可接手。
 
 ## 2　协作与审批约定
@@ -127,7 +137,7 @@
 
 **项目适用解释**：本项目为 C ABI 公开头与 C++17 实现（见 [06 详细设计 §3](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）。C 专用规则（如 MISRA C 与 Rule 4.2 的 `//` 限制）适用于 C 代码（`*.c`/公开 C 头）；C++17 实现与测试遵循同一命名、类型、排版、注释、头文件与安全编码规则。定长标准 `typedef`（如 `uint32_t`、`int32_t`、`uint64_t`）满足 Rule 2.13 的特定长度类型要求，不使用裸 `int`/`short`/`long`/`float`/`double` 作数据或接口类型（`int main` 除外）。公开接口名、类型与签名随本规范修订需求、设计与计划，不保留旧名别名。
 
-**强制与机检**：`./scripts/verify.sh` 强制检查可机检规则并作为提交门禁：
+**强制与机检**：`./scripts/verify.sh --offline` 强制检查可机检规则并作为提交门禁：
 
 - 仓库根 [.clang-format](../.clang-format) 按规范排版章节配置（4 空格缩进、80 列、Allman 大括号、禁止 TAB），对全部自写 C/C++ 源文件及设计文档 C/C++ 代码块执行 `clang-format --dry-run --Werror`；
 - 自写 C/C++ 源文件逐行不超过 80 字符、禁止 TAB、禁止保留标识符宏名、禁止直接调用 `printf`/`assert`、禁止 `union`；C 文件禁止 `//` 注释；
