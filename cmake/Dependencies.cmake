@@ -4,7 +4,9 @@ if(DEFINED IBCS_DEPS_PREFIX)
 elseif(NOT CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   set(CMAKE_PREFIX_PATH "")
 endif()
+set(IBCS_DEPENDENCY_SOURCE "external-prefix")
 if("${CMAKE_PREFIX_PATH}" STREQUAL "")
+  set(IBCS_DEPENDENCY_SOURCE "bundled-archives")
   include("${IBCS_ROOT}/cmake/OfflineDeps.cmake")
   ibcs_prepare_dependencies()
 endif()
@@ -131,6 +133,27 @@ function(ibcs_check_elf label path)
 endfunction()
 
 ibcs_check_elf("libzmq" "${_libzmq_location}")
+
+# Package metadata alone cannot establish the identity of the supplied ELF.
+if(NOT CMAKE_READELF)
+  find_program(CMAKE_READELF NAMES readelf llvm-readelf)
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env LC_ALL=C
+                        "${CMAKE_READELF}" -d "${_libzmq_location}"
+                RESULT_VARIABLE _rc OUTPUT_VARIABLE _dynamic)
+if(NOT _rc STREQUAL "0" OR NOT _dynamic MATCHES "\\(SONAME\\)[^\n]*\\[libzmq\\.so\\.5\\]")
+  message(FATAL_ERROR "IBCS: use readelf to verify libzmq ELF SONAME must be libzmq.so.5")
+endif()
+
+get_filename_component(IBCS_ZMQ_LIBDIR "${_libzmq_location}" DIRECTORY)
+file(SHA256 "${_libzmq_location}" IBCS_ZMQ_SHA256)
+set(_receipt "${IBCS_ZMQ_LIBDIR}/ibcs-libzmq.sha256")
+if(EXISTS "${_receipt}" OR IBCS_DEPENDENCY_SOURCE STREQUAL "bundled-archives")
+  file(STRINGS "${_receipt}" _expected_digest)
+  if(NOT _expected_digest STREQUAL IBCS_ZMQ_SHA256)
+    message(FATAL_ERROR "IBCS: libzmq digest mismatch against ${_receipt}")
+  endif()
+endif()
 
 message(STATUS "IBCS dependency: ZeroMQ ${ZeroMQ_VERSION} ${ZeroMQ_DIR}")
 message(STATUS "IBCS dependency: cppzmq ${cppzmq_VERSION} ${cppzmq_DIR}")

@@ -13,7 +13,6 @@ install(FILES "${IBCS_ROOT}/third_party/licenses/libzmq.LICENSE"
         DESTINATION licenses COMPONENT SDK EXCLUDE_FROM_ALL)
 get_filename_component(IBCS_ZMQ_REAL "${_libzmq_location}" REALPATH)
 get_filename_component(IBCS_ZMQ_FILENAME "${IBCS_ZMQ_REAL}" NAME)
-get_filename_component(IBCS_ZMQ_LIBDIR "${_libzmq_location}" DIRECTORY)
 get_filename_component(_soname_target "${IBCS_ZMQ_LIBDIR}/libzmq.so.5" REALPATH)
 if(NOT _soname_target STREQUAL IBCS_ZMQ_REAL)
   message(FATAL_ERROR "IBCS: libzmq.so.5 must refer to the selected binary")

@@ -80,21 +80,19 @@ def check_positive(source, prefix):
             return False
         output = result.stdout
         for name, version in EXPECTED_VERSIONS.items():
-            expected = "IBCS dependency: {} {}".format(name, version)
-            if expected not in output:
-                print("FAIL: 未解析到固定版本 {}".format(expected))
-                print(output[-4000:])
+            # Directory-local package hints need not have cache entries.
+            marker = "IBCS dependency: {} {} ".format(name, version)
+            paths = [line.split(marker, 1)[1].strip()
+                     for line in output.splitlines() if marker in line]
+            if len(paths) != 1 or not paths[0]:
+                print("FAIL: 需要唯一的依赖解析路径", marker, paths)
                 return False
-        cache = (build_dir / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
-        for line in cache.splitlines():
-            if line.startswith(("ZeroMQ_DIR:", "cppzmq_DIR:", "GTest_DIR:")):
-                name, value = line.split(":", 1)[0], line.split("=", 1)[1]
-                resolved = Path(value).resolve()
-                try:
-                    resolved.relative_to(prefix_real)
-                except ValueError:
-                    print("FAIL: {}={} 不在依赖前缀 {} 内".format(name, value, prefix_real))
-                    return False
+            resolved = Path(paths[0]).resolve()
+            try:
+                resolved.relative_to(prefix_real)
+            except ValueError:
+                print("FAIL: {}={} 不在依赖前缀 {} 内".format(name, resolved, prefix_real))
+                return False
     print("CASE Deps.Exact: 合法前缀配置通过，版本与路径限定在前缀内")
     return True
 

@@ -4,7 +4,7 @@ IBCS 供 Linux 主控和 TPU 应用内部使用。产品通过七个 C 函数提
 
 ## 编译库
 
-在 Linux 预置 CMake 3.16+、Ninja、C11 和 C++17 工具链。产品工程从 third_party 读取固定版本的 libzmq、cppzmq 源码。请使用新的构建目录。
+在 Linux 预置 CMake 3.16+、Ninja、readelf、C11 和 C++17 工具链。产品工程从 third_party 读取固定版本的 libzmq、cppzmq 源码。请使用新的构建目录。
 
 ~~~sh
 cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -31,7 +31,7 @@ find_package(IBCS CONFIG REQUIRED)
 target_link_libraries(my_app PRIVATE IBCS::ibcs)
 ~~~
 
-安装应用时保留 SDK 的 lib 目录，并为应用设置能定位该目录的加载路径。详见 [SDK 快速接入](sdk/docs/quick-start.md)。内部需要联合调试时也可以用 `add_subdirectory(path/to/ibcs)` 代替 find_package。嵌入模式不向父工程添加安装规则。
+安装应用时保留 SDK 的 lib 目录，并为应用设置能定位该目录的加载路径。详见 [SDK 快速接入](sdk/docs/quick-start.md)。内部需要联合调试时也可以用 `add_subdirectory(path/to/ibcs)` 代替 find_package。嵌入模式不向父工程添加安装规则。需要覆盖参数时，可在 add_subdirectory 之前用普通变量设置，例如 `set(IBCS_DEFAULT_TIMEOUT_MS 0)`。显式的 0 会同步传给库与调用目标。
 
 ## 维护者回归
 

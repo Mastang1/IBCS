@@ -1,6 +1,11 @@
 # Copy the selected shared object and create a relocatable SONAME link.
 set(root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
 set(runtime "@IBCS_ZMQ_FILENAME@")
+# Reject a stale dependency before writing it, even on repeat installations.
+file(SHA256 "@IBCS_ZMQ_REAL@" source_hash)
+if(NOT source_hash STREQUAL "@IBCS_ZMQ_SHA256@")
+  message(FATAL_ERROR "IBCS: libzmq changed after configuration")
+endif()
 file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib" TYPE SHARED_LIBRARY
      FILES "@IBCS_ZMQ_REAL@")
 if(NOT runtime STREQUAL "libzmq.so.5")
@@ -8,6 +13,9 @@ if(NOT runtime STREQUAL "libzmq.so.5")
 endif()
 file(SHA256 "${root}/lib/libibcs_v3.so" ibcs_hash)
 file(SHA256 "${root}/lib/${runtime}" zmq_hash)
+if(NOT zmq_hash STREQUAL "@IBCS_ZMQ_SHA256@")
+  message(FATAL_ERROR "IBCS: libzmq changed after configuration")
+endif()
 file(WRITE "${root}/manifest.txt"
   "IBCS_ABI=3\n"
   "SYSTEM=@CMAKE_SYSTEM_NAME@\n"
@@ -15,6 +23,7 @@ file(WRITE "${root}/manifest.txt"
   "CXX=@CMAKE_CXX_COMPILER_ID@ @CMAKE_CXX_COMPILER_VERSION@\n"
   "CONFIG=${CMAKE_INSTALL_CONFIG_NAME}\n"
   "DEFINITIONS=@IBCS_CONFIG_DEFINITIONS@\n"
+  "DEPENDENCY_SOURCE=@IBCS_DEPENDENCY_SOURCE@\n"
   "ZeroMQ=@ZeroMQ_VERSION@\n"
   "cppzmq=@cppzmq_VERSION@\n"
   "SHA256 lib/libibcs_v3.so=${ibcs_hash}\n"

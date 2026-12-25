@@ -6,7 +6,8 @@ function(ibcs_prepare_dependencies)
   file(GLOB archives CONFIGURE_DEPENDS "${src}/*.tar.gz" "${IBCS_ROOT}/third_party/*.tar.gz")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
                "${src}/CMakeLists.txt" "${IBCS_ROOT}/third_party/CMakeLists.txt"
-               "${IBCS_ROOT}/third_party/Vendor.cmake" ${archives})
+               "${IBCS_ROOT}/third_party/Vendor.cmake"
+               "${IBCS_ROOT}/third_party/RecordRuntime.cmake" ${archives})
 
   set(args)
   foreach(var IN ITEMS CMAKE_TOOLCHAIN_FILE CMAKE_SYSROOT CMAKE_C_COMPILER CMAKE_CXX_COMPILER

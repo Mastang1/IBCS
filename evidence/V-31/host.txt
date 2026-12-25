@@ -7,7 +7,7 @@ V-31 · T601 私有 SDK 主机验收 · 2026-12-25
 迁移后首次主机运行中 T013 仍在旧路径查找编译对象。按目标和源文件唯一匹配后单测及完整门禁通过。
 以下为分次运行的实测摘录。门禁临时构建的包与单独交付构建分开记录。
 
-[完整离线门禁] ./scripts/verify.sh --offline，退出码 0
+[T601 主改造门禁 · 9477532] ./scripts/verify.sh --offline，退出码 0
 空 HOME，无外部依赖前缀、Git 元数据或旧构建缓存。
 OK: 编码规范机检通过 (74 个文件)
 OK: 需求追溯检查通过
@@ -18,8 +18,8 @@ OK: 最小限额树通过 (T013 1 个用例全部执行)
 100% tests passed, 0 tests failed out of 1
 OK: 顺序策略树通过 (T023 1 个用例全部执行)
 自测结果: 57 / 57 通过
-Ran 3 tests in 0.431s
-Ran 21 tests in 0.014s
+Ran 3 tests in 0.415s
+Ran 21 tests in 0.013s
 OK: C++ measurement self-test 10/10
 SELF-TEST PASS: 验证脚本结构与行为符合预期
 PASS: independent production build without SDK, tests, GTest or Python lookup
@@ -36,7 +36,7 @@ PASS wrong architecture rejected (simulation only)
 PASS unchanged 32 names ['T001', 'T002', 'T003', 'T004', 'T005', 'T006', 'T007', 'T008', 'T009', 'T010', 'T011', 'T012', 'T013', 'T014', 'T015', 'T016', 'T017', 'T018', 'T019', 'T020', 'T021', 'T022', 'T023', 'T024', 'T025', 'T103', 'T105', 'T106', 'T107', 'T304', 'T401', 'T401Stop']
 PASS: repeatable install, mismatch rejection, runtime bytes and test names
 
-[本地交付] 仅含根 CMakeLists、include、src、cmake、third_party、sdk 和说明文件的产品源码。
+[评审修复后的本地交付] 仅含根 CMakeLists、include、src、cmake、third_party、sdk 和说明文件的产品源码。
 空 HOME，使用仓内归档。cmake -S <product> -B <build> -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build <build>
 cmake --install <build> --prefix <minimal>
@@ -57,10 +57,11 @@ PROCESSOR=x86_64
 CXX=GNU 11.4.0
 CONFIG=Release
 DEFINITIONS=
+DEPENDENCY_SOURCE=bundled-archives
 ZeroMQ=4.3.5
 cppzmq=4.10.0
-SHA256 lib/libibcs_v3.so=84cea842d1aee14d3e494bbb91b28eba6f9e5c5646c222f151899db176aa5e97
-SHA256 lib/libzmq.so.5.2.5=af7655e81c4853e2cea77f161e9cae76252ceb2a70782ba7bb0f9f4b6d3f2bd0
+SHA256 lib/libibcs_v3.so=a9e8877e372f23cd7b8788f1c2b24163b5c383262e7466845f79a32df9029100
+SHA256 lib/libzmq.so.5.2.5=f10d74d0111dc30e4096d8529f2f167c28c83c68ba57f98ae6c3c3de04d9f914
 PASS: T018 case=loop pair completed and verified
 PASS: Release package and standalone board fixtures on WSL
  0x000000000000000e (SONAME)             Library soname: [libibcs_v3.so]
@@ -73,5 +74,14 @@ PASS: Release package and standalone board fixtures on WSL
 00000000000037a0 T ibcsSetRequestHandler
 00000000000037b0 T ibcsStartServer
 本地归档 SHA-256
-09e08aa8c910ebfd3c0429150e62e6725c2a42dcf82dc172894e45ab0d913120  ibcs-product-v3-source.tar.gz
-5c8d1a86cfbdf928c3e7eeccb13ff055f05b409358c33b7c5347236f1d014321  ibcs-sdk-v3-linux-x86_64.tar.gz
+5684b33db33b1b8a49e2c7440d33969c9a1f49734ddaaf5c1c490cf3ab17cf4d  ibcs-product-v3-source.tar.gz
+d1fcbdefa7b838aeb0ec808e59ec956d2c3a11663243f44a21b31f1bba872fd4  ibcs-sdk-v3-linux-x86_64.tar.gz
+
+[评审修复复测] 在新建的本地依赖前缀及其临时副本上运行 tests/contract/product.py。
+旧实现首配不保留普通变量。修复后首次与重复配置均核对显式 0，检查库和纯 C 调用方的编译参数。
+保持原 CMake 包配置，替换为不同 SONAME、同 SONAME 不同摘要、配置后替换。旧实现均返回 0。
+修复后配置或安装拒绝对应负例，恢复正确的运行库后同目录重试安装通过。
+T001 对照中，目录变量未写入缓存时原断言放过错误的目录。修改后核对三条真实解析路径，越界对照已拒绝。
+PASS: ELF SONAME, dependency digest, install-time replacement and external origin
+PASS: independent production build without SDK, tests, GTest or Python lookup
+PASS: embedded IBCS::ibcs preserves C parent settings and macro overrides

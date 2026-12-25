@@ -31,6 +31,8 @@ python3 -B tests/contract/sdk.py --build-dir build/release --save build/ibcs-sdk
 
 ## 目标板
 
+构建机需要 readelf 或 llvm-readelf。默认使用仓内固定归档，构建依赖时记录 lib/ibcs-libzmq.sha256，后续配置对照实物复核。SDK 打包时再次核对配置时的摘要和安装后的文件。外部依赖前缀标为 external-prefix，提供方应附上该摘要文件（一行十六进制 SHA-256）、来源与许可记录。没有摘要时仅能核对 ELF、SONAME 和配置到安装期间的一致性。此时必须由集成方事先核实来源，不能按仓内固定提交交付。
+
 主控与 TPU 各自使用匹配的 BSP 编译器、sysroot 和独立目录。目标程序不能在 x86_64 主机直接运行。若 BSP 已提供固定版本的目标依赖，可在配置产品时附加 `-DCMAKE_PREFIX_PATH="$TARGET_DEPS"`。使用绝对路径。下面的场景工程通过已安装的 SDK 构建，无需主机测试框架。
 
 ~~~sh

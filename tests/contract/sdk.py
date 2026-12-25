@@ -46,6 +46,8 @@ def check_layout(root, source, deps):
     for line in ("IBCS_ABI=3", "ZeroMQ=4.3.5", "cppzmq=4.10.0"):
         if line not in manifest:
             raise RuntimeError(f"manifest missing {line}")
+    if not {"DEPENDENCY_SOURCE=bundled-archives", "DEPENDENCY_SOURCE=external-prefix"}.intersection(manifest):
+        raise RuntimeError("SDK dependency origin missing")
     for name in ("libzmq.LICENSE", "cppzmq.LICENSE", "THIRD-PARTY.md"):
         base = source / ("sdk" if name.endswith(".md") else "third_party/licenses")
         if (root / "licenses" / name).read_bytes() != (base / name).read_bytes():
