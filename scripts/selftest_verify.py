@@ -286,6 +286,7 @@ FAKE_DEPS = (
 
 
 def add_fake_deps(root):
+    write_text(Path(root) / "CMakeLists.txt", MIN_CMAKE)
     deps = Path(root) / "deps"
     for rel in FAKE_DEPS:
         write_text(deps / rel, "# stub\n")
@@ -297,13 +298,13 @@ def fake_deps_env(root):
 
 
 def setup_no_tests(root):
-    write_text(Path(root) / "CMakeLists.txt", MIN_CMAKE + "enable_testing()\n")
+    write_text(Path(root) / "tests/CMakeLists.txt", MIN_CMAKE + "enable_testing()\n")
     add_fake_deps(root)
 
 
 def setup_one_test(root):
     write_text(
-        Path(root) / "CMakeLists.txt",
+        Path(root) / "tests/CMakeLists.txt",
         MIN_CMAKE
         + "enable_testing()\n"
         + 'add_test(NAME dummy COMMAND "${CMAKE_COMMAND}" -E true)\n',
@@ -313,7 +314,7 @@ def setup_one_test(root):
 
 def setup_skipped_test(root):
     write_text(
-        Path(root) / "CMakeLists.txt",
+        Path(root) / "tests/CMakeLists.txt",
         MIN_CMAKE
         + "enable_testing()\n"
         + "add_test(NAME skip COMMAND /bin/false)\n"
@@ -373,7 +374,7 @@ def setup_special_trees(
     lines.append("else()")
     for name, skip in default_tests:
         if default_recursive:
-            command = 'bash "${CMAKE_SOURCE_DIR}/scripts/verify.sh"'
+            command = 'bash "${CMAKE_SOURCE_DIR}/../scripts/verify.sh"'
             skip = False
         else:
             command = (
@@ -394,7 +395,7 @@ def setup_special_trees(
                 "endif()",
             ]
         )
-    write_text(Path(root) / "CMakeLists.txt", "\n".join(lines) + "\n")
+    write_text(Path(root) / "tests/CMakeLists.txt", "\n".join(lines) + "\n")
     add_fake_deps(root)
 
 

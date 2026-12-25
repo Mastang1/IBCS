@@ -34,13 +34,13 @@ MINIMUM_TESTS = (
     "Frame.MinimumHandshake",
 )
 REQUIRED_OBJECT_SUFFIXES = (
-    "/src/stream_queue.cpp.o",
-    "/src/transport.cpp.o",
-    "/src/channel.cpp.o",
-    "/src/api.cpp.o",
-    "/tests/integration/frame.cpp.o",
+    "/ibcs_core.dir/stream_queue.cpp.o",
+    "/ibcs_core.dir/transport.cpp.o",
+    "/ibcs_core.dir/channel.cpp.o",
+    "/ibcs_api.dir/api.cpp.o",
+    "/ibcs_integration_tests.dir/integration/frame.cpp.o",
 )
-PEER_OBJECT_SUFFIX = "/tests/tools/peer.cpp.o"
+PEER_OBJECT_SUFFIX = "/ibcs_peer.dir/tools/peer.cpp.o"
 RUN_PREFIX = "[ RUN      ] "
 OK_PREFIX = "[       OK ] "
 FAILED_PREFIX = "[  FAILED  ] "
@@ -127,7 +127,7 @@ def check_build_defines(build_dir, cache_m):
             print("FAIL: build.ninja 中缺少唯一编译单元 {}".format(suffix))
             return False
         flags = matches[0]
-        if expected is not None and expected not in flags:
+        if expected is not None and expected not in flags.split():
             print(
                 "FAIL: {} 未包含 {}（实际 {}）".format(suffix, expected, flags)
             )

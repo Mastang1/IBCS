@@ -513,10 +513,11 @@ sequenceDiagram
 
 ### 9.1　用完整 SDK 跑通最小链路
 
-在解压后的 `ibcs-sdk/` 根目录操作。主机包面向 Linux x86_64，示例构建需要 CMake 3.16+ 和 C11 编译器。运行时需要架构匹配的 `libzmq.so.5` 和 C++ 运行库。以下路径按实际安装位置调整。源码仓库中的 `sdk/` 只含补充文件，不能替代已安装的完整包。
+在解压后的 `ibcs-sdk/` 根目录操作。目标架构见 manifest.txt，示例构建需要 CMake 3.16+ 和 C11 编译器。完整包随附 `libzmq.so.5`，系统须预置匹配的 C++ 运行库。源码仓库中的 `sdk/` 只含补充文件，不能替代已安装的完整包。
 
 ```sh
-export LD_LIBRARY_PATH="$PWD/lib:$HOME/ibcs-deps/host/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+unset LD_LIBRARY_PATH
+cat manifest.txt
 cmake -S . -B build
 cmake --build build
 ldd build/rpc_client

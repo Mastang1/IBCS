@@ -6,12 +6,13 @@ IBCS 供内部离线集成。请提前在本地备齐匹配目标架构的 SDK�
 
 ## 1　确认环境
 
-本次交付为 **Linux x86_64 主机版**，构建环境为 Ubuntu 22.04。需要 CMake 3.16 或以上、C11 编译器和构建工具。运行需要与 SDK 架构匹配的 libzmq.so.5（本项目验证版本 4.3.5）、libstdc++ 等系统依赖。包内不附带第三方运行库。目标为 A53 时，须另行生成目标架构的库。
+目标平台与工具链版本见包根目录 `manifest.txt`。需要 CMake 3.16 或以上、C11 编译器和构建工具。完整包随附匹配的 libzmq.so.5（4.3.5）。目标系统须提供兼容的 glibc、libstdc++ 等系统运行库。x86_64 主机包不能用于 A53。
 
-从解压后的 `ibcs-sdk` 根目录执行。以下命令让当前 SDK 的库优先于同名旧库。按实际位置修改 ZeroMQ 的安装路径，若系统已提供 ZeroMQ，可删去 `:$HOME/ibcs-deps/host/lib`。
+从解压后的 `ibcs-sdk` 根目录执行。在 Linux 上解压并保留相对符号链接。libibcs_v3.so 通过 `$ORIGIN` 查找同目录下的 libzmq.so.5。部署应用时将整个 lib 目录原样复制，应用的加载路径须包含此目录。
 
 ~~~sh
-export LD_LIBRARY_PATH="$PWD/lib:$HOME/ibcs-deps/host/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+unset LD_LIBRARY_PATH
+cat manifest.txt
 file lib/libibcs_v3.so
 ldd lib/libibcs_v3.so
 cmake -S . -B build
@@ -19,7 +20,7 @@ cmake --build build
 ldd build/rpc_client
 ~~~
 
-确认依赖列表没有 `not found`，并检查客户端加载的 `libibcs_v3.so` 来自当前 SDK 的 `lib/`。移动 SDK 后请用新的构建目录重新配置。
+确认依赖列表没有 `not found`，并检查客户端加载的 `libibcs_v3.so` 与 `libzmq.so.5` 均来自当前 SDK 的 `lib/`。移动 SDK 后请用新的构建目录重新配置。
 
 ## 2　验证请求应答
 
@@ -73,11 +74,12 @@ target_link_libraries(my_app PRIVATE IBCS::ibcs)
 应用只需包含 `"ibcs.h"`。`IBCS::ibcs` 传递头文件目录和库构建时公开的宏。对于采用默认宏的本包，也可以从 SDK 根目录直接编译单个 C 程序。
 
 ~~~sh
-cc -std=c11 -Iinclude examples/rpc_client.c -Llib -libcs_v3 -o build/direct_client
+cc -std=c11 -Iinclude examples/rpc_client.c -Llib -libcs_v3 \
+    -Wl,-rpath,'$ORIGIN/../lib' -o build/direct_client
 ldd build/direct_client
 ~~~
 
-直接运行 `direct_client` 前保留第 1 步的环境变量，并重新启动服务端。自定义宏版本须同步所有编译定义，优先使用 CMake 目标。
+从 SDK 根目录重新启动服务端，再运行 `./build/direct_client`。自定义宏版本须同步所有编译定义，优先使用 CMake 目标。
 
 ## 5　定位失败
 

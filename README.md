@@ -1,0 +1,47 @@
+# IBCS V3 私有通信库
+
+IBCS 供 Linux 主控和 TPU 应用内部使用。产品通过七个 C 函数提供 RPC 和 Stream。构建与使用均可离线完成，业务端点使用本地 TCP 或板间 PCIe 虚拟网卡。
+
+## 编译库
+
+在 Linux 预置 CMake 3.16+、Ninja、C11 和 C++17 工具链。产品工程从 third_party 读取固定版本的 libzmq、cppzmq 源码。请使用新的构建目录。
+
+~~~sh
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release -j4
+cmake --install build/release --prefix "$PWD/build/minimal"
+~~~
+
+精简安装供已有匹配 ZeroMQ 运行库的内部系统使用。需要完整交付时，向同一个全新前缀依次安装两部分。
+
+~~~sh
+cmake --install build/release --prefix "$PWD/build/ibcs-sdk"
+cmake --install build/release --prefix "$PWD/build/ibcs-sdk" --component SDK
+tar -C build -czf build/ibcs-sdk.tar.gz ibcs-sdk
+~~~
+
+完整包内有四个 C 示例、手册、运行库、许可和 manifest.txt。请在 Linux 上解压，保留符号链接。主机和目标板须分别构建。目标板请在首次配置时传入 BSP 的 `-DCMAKE_TOOLCHAIN_FILE=/absolute/path/toolchain.cmake` 与匹配的 sysroot。
+
+## 集成应用
+
+用 `-DCMAKE_PREFIX_PATH=/absolute/path/ibcs-sdk` 配置业务工程。应用只包含 `ibcs.h`，通过下列两行链接已有目标。
+
+~~~cmake
+find_package(IBCS CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE IBCS::ibcs)
+~~~
+
+安装应用时保留 SDK 的 lib 目录，并为应用设置能定位该目录的加载路径。详见 [SDK 快速接入](sdk/docs/quick-start.md)。内部需要联合调试时也可以用 `add_subdirectory(path/to/ibcs)` 代替 find_package。嵌入模式不向父工程添加安装规则。
+
+## 维护者回归
+
+下列命令仅用于完整研发仓库。产品源码交付包不需要 tests、scripts 或 GoogleTest。
+
+~~~sh
+cmake -S tests -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/tests -j4
+(cd build/tests && ctest --output-on-failure)
+./scripts/verify.sh --offline
+~~~
+
+完整门禁在 WSL2 Ubuntu-22.04 的独立网络命名空间中使用回环通信。交叉构建和双板验收需另备实际硬件与 BSP。

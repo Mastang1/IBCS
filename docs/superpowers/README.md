@@ -1,6 +1,6 @@
 # IBCS · Superpowers 工作区
 
-**离线交付**　[依赖版本与许可](../../third_party/README.md) · [本地构建](../build.md) · [断网验收](../testing.md)。
+**离线交付**　[私有 SDK 与独立测试 T601](plans/2026-12-25-ibcs-private-sdk.md) · [ADR-0009](../adr/0009-private-sdk.md) · [依赖版本与许可](../../third_party/README.md) · [本地构建](../build.md) · [断网验收](../testing.md)。
 
 **B09 当前版本**　[方案二与 V3 迁移](plans/2026-12-24-ibcs-rpc-server.md) · [回调服务设计](../adr/0008-rpc-server.md) · [验证入口](../testing.md)。下文 B08 及更早的计划保留为历史。
 

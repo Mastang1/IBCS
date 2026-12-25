@@ -6,17 +6,17 @@
 |---|---|---|---|
 | [libzmq 4.3.5](https://github.com/zeromq/libzmq/tree/622fc6dde99ee172ebaa9c8628d85a7a1995a21d) | `622fc6dde99ee172ebaa9c8628d85a7a1995a21d` | [MPL-2.0](licenses/libzmq.LICENSE) | 运行时共享库 libzmq.so.5 |
 | [cppzmq 4.10.0](https://github.com/zeromq/cppzmq/tree/c94c20743ed7d4aa37835a5c46567ab0790d4acc) | `c94c20743ed7d4aa37835a5c46567ab0790d4acc` | [MIT](licenses/cppzmq.LICENSE) | 编译期头文件 |
-| [GoogleTest 1.14.0](https://github.com/google/googletest/tree/f8d7d77c06936315286eb55f8de22cd23c188571) | `f8d7d77c06936315286eb55f8de22cd23c188571` | [BSD-3-Clause](licenses/googletest.LICENSE) | 仅主机测试 |
+
 
 ## 构建边界
 
 根工程在配置期调用 [OfflineDeps.cmake](../cmake/OfflineDeps.cmake)，先以独立 CMake 工程准备依赖，再从当前构建树的 `_deps/prefix` 导入目标。每次配置先计算归档 SHA-256，解包步骤再由 ExternalProject 的 URL_HASH 复核。日志里的 download step 仅指本地校验和解压。缺包或摘要不符会停止配置。切换工具链或更新依赖请使用新构建目录。
 
-三方工程独立使用 Release 配置。libzmq 只构建共享库，关闭上游测试、文档、草案与本工程未使用的可选传输。cppzmq 只使用该前缀中的 ZeroMQ。关闭主机测试时不需要 GoogleTest。产品安装及原有 SDK 的清单不变。运行时要另外提供同一架构的 libzmq.so.5，部署示例见[构建说明](../docs/build.md)。
+三方工程独立使用 Release 配置。libzmq 只构建共享库，关闭上游测试、文档、草案与本工程未使用的可选传输。cppzmq 只使用该前缀中的 ZeroMQ。产品不依赖 GoogleTest。精简安装另备 libzmq.so.5，完整 SDK 自带匹配的运行库及许可。测试仓库将 GoogleTest 单独放入 tests/third_party。
 
 ## 更新与复核
 
-依赖升级在联网维护机单独进行。先核对来源、发布标签指向的提交、许可证及所需补丁，再从已确认的本地 Git 对象导出。以下示例在仓库根运行，`UPSTREAM` 指向独立的上游检出目录。不要在日常构建或测试中运行更新命令。
+依赖升级仅使用经确认的离线材料。先核对来源、发布标签指向的提交、许可证及所需补丁，再从已确认的本地 Git 对象导出。以下示例在仓库根运行，`UPSTREAM` 指向独立的上游检出目录。不要在日常构建或测试中运行更新命令。
 
 ~~~sh
 set -euo pipefail

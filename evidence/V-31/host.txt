@@ -1,0 +1,77 @@
+V-31 · T601 私有 SDK 主机验收 · 2026-12-25
+基线 3fb1f51558b4727a2817f4237a7e9e45290001ad + 本次构建与验证改造
+环境 WSL2 Ubuntu-22.04 x86_64，GNU 11.4.0，Ninja，网络命名空间仅有回环。
+范围限于主机和本地 TCP。未运行目标板应用或双板测试，V-19、V-30 保持未执行。
+
+先验证旧版缺口。移去测试依赖后旧根工程仍查找 GoogleTest，tests 无独立入口，旧 SDK 缺少运行库。
+迁移后首次主机运行中 T013 仍在旧路径查找编译对象。按目标和源文件唯一匹配后单测及完整门禁通过。
+以下为分次运行的实测摘录。门禁临时构建的包与单独交付构建分开记录。
+
+[完整离线门禁] ./scripts/verify.sh --offline，退出码 0
+空 HOME，无外部依赖前缀、Git 元数据或旧构建缓存。
+OK: 编码规范机检通过 (74 个文件)
+OK: 需求追溯检查通过
+100% tests passed, 0 tests failed out of 32
+OK: 主机构建与测试通过 (32 个用例全部执行)
+100% tests passed, 0 tests failed out of 1
+OK: 最小限额树通过 (T013 1 个用例全部执行)
+100% tests passed, 0 tests failed out of 1
+OK: 顺序策略树通过 (T023 1 个用例全部执行)
+自测结果: 57 / 57 通过
+Ran 3 tests in 0.431s
+Ran 21 tests in 0.014s
+OK: C++ measurement self-test 10/10
+SELF-TEST PASS: 验证脚本结构与行为符合预期
+PASS: independent production build without SDK, tests, GTest or Python lookup
+PASS: embedded IBCS::ibcs supports C and preserves parent configuration
+PASS: offline host tests, self-tests and relocated Release SDK
+
+[附加核对] 复装精简版及 SDK，比较库文件字节与迁移前后的 CTest 名称。
+用模拟工具链声明另一架构，确认配置拒绝主机库。未进行 ARM 编译。
+Checking repeated ordinary installation plus SDK component
+PASS repeat-install
+Checking direct dependency file and the ABI mismatch guard
+  IBCS: libzmq architecture mismatch: class 02, machine 003e
+PASS wrong architecture rejected (simulation only)
+PASS unchanged 32 names ['T001', 'T002', 'T003', 'T004', 'T005', 'T006', 'T007', 'T008', 'T009', 'T010', 'T011', 'T012', 'T013', 'T014', 'T015', 'T016', 'T017', 'T018', 'T019', 'T020', 'T021', 'T022', 'T023', 'T024', 'T025', 'T103', 'T105', 'T106', 'T107', 'T304', 'T401', 'T401Stop']
+PASS: repeatable install, mismatch rejection, runtime bytes and test names
+
+[本地交付] 仅含根 CMakeLists、include、src、cmake、third_party、sdk 和说明文件的产品源码。
+空 HOME，使用仓内归档。cmake -S <product> -B <build> -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build <build>
+cmake --install <build> --prefix <minimal>
+python3 -B tests/contract/sdk.py --build-dir <build> --save ibcs-sdk-v3-linux-x86_64.tar.gz
+将交付包解压后，另用 cmake -S tests/scenarios 和 SDK 前缀构建场景程序，运行 T018 loop。
+使用 cc -std=c11 单独链接 rpc_client，ldd 核对两个库均来自 SDK。
+PASS: 20 SDK files, runtime, manifest, licenses and public files match
+PASS: external C11 and C++17 applications use only the relocated SDK
+PASS: all four programs load the relocated library and reject invalid URIs
+PASS: callback-only RPC server exits after a bounded idle wait
+rpc_server: echo submitted
+rpc_client: echo verified (41 00 FF 42)
+stream_tx: 3 frames submitted
+stream_rx: 3 frames verified (0, 1, 2)
+IBCS_ABI=3
+SYSTEM=Linux
+PROCESSOR=x86_64
+CXX=GNU 11.4.0
+CONFIG=Release
+DEFINITIONS=
+ZeroMQ=4.3.5
+cppzmq=4.10.0
+SHA256 lib/libibcs_v3.so=84cea842d1aee14d3e494bbb91b28eba6f9e5c5646c222f151899db176aa5e97
+SHA256 lib/libzmq.so.5.2.5=af7655e81c4853e2cea77f161e9cae76252ceb2a70782ba7bb0f9f4b6d3f2bd0
+PASS: T018 case=loop pair completed and verified
+PASS: Release package and standalone board fixtures on WSL
+ 0x000000000000000e (SONAME)             Library soname: [libibcs_v3.so]
+ 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN]
+00000000000035d0 T ibcsCall
+00000000000035a0 T ibcsClose
+0000000000003570 T ibcsOpen
+0000000000003710 T ibcsRecv
+0000000000003690 T ibcsSend
+00000000000037a0 T ibcsSetRequestHandler
+00000000000037b0 T ibcsStartServer
+本地归档 SHA-256
+09e08aa8c910ebfd3c0429150e62e6725c2a42dcf82dc172894e45ab0d913120  ibcs-product-v3-source.tar.gz
+5c8d1a86cfbdf928c3e7eeccb13ff055f05b409358c33b7c5347236f1d014321  ibcs-sdk-v3-linux-x86_64.tar.gz

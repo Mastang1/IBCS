@@ -3,11 +3,12 @@
 function(ibcs_prepare_dependencies)
   set(src "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
   set(out "${CMAKE_CURRENT_BINARY_DIR}/_deps")
-  file(GLOB archives CONFIGURE_DEPENDS "${src}/*.tar.gz")
+  file(GLOB archives CONFIGURE_DEPENDS "${src}/*.tar.gz" "${IBCS_ROOT}/third_party/*.tar.gz")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-               "${src}/CMakeLists.txt" ${archives})
+               "${src}/CMakeLists.txt" "${IBCS_ROOT}/third_party/CMakeLists.txt"
+               "${IBCS_ROOT}/third_party/Vendor.cmake" ${archives})
 
-  set(args "-DIBCS_BUILD_TESTS=${IBCS_BUILD_TESTS}")
+  set(args)
   foreach(var IN ITEMS CMAKE_TOOLCHAIN_FILE CMAKE_SYSROOT CMAKE_C_COMPILER CMAKE_CXX_COMPILER
                        CMAKE_C_COMPILER_TARGET CMAKE_CXX_COMPILER_TARGET)
     if(DEFINED ${var})

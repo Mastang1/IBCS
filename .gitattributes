@@ -2,3 +2,5 @@
 *.sh text eol=lf
 third_party/*.tar.gz binary
 third_party/licenses/* -text
+tests/third_party/*.tar.gz binary
+tests/third_party/licenses/* -text

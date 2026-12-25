@@ -11,14 +11,17 @@ class ArchiveGate(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(prefix="ibcs-archive-")
         self.addCleanup(temp.cleanup)
         self.src = Path(temp.name) / "third_party"
-        shutil.copytree(Path(__file__).resolve().parents[2] / "third_party", self.src)
+        repo = Path(__file__).resolve().parents[2]
+        shutil.copytree(repo / "third_party", self.src)
+        self.tests = Path(temp.name) / "tests/third_party"
+        shutil.copytree(repo / "tests/third_party", self.tests)
         self.build = Path(temp.name) / "build"
         self.configure()
 
     def configure(self, tests=True, error=None):
         result = subprocess.run(
-            ["cmake", "-S", self.src, "-B", self.build, "-G", "Ninja",
-             "-DIBCS_BUILD_TESTS=" + ("ON" if tests else "OFF")],
+            ["cmake", "-S", self.tests if tests else self.src, "-B",
+             self.build if tests else self.build / "production", "-G", "Ninja"],
             capture_output=True, text=True, timeout=45)
         if error:
             self.assertNotEqual(result.returncode, 0)
@@ -36,7 +39,7 @@ class ArchiveGate(unittest.TestCase):
         self.configure(error="SHA256 mismatch")
 
     def test_test_only_archive(self):
-        next(self.src.glob("googletest-*.tar.gz")).unlink()
+        next(self.tests.glob("googletest-*.tar.gz")).unlink()
         self.configure(tests=False)
         self.configure(error="missing offline archive")
 

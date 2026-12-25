@@ -90,8 +90,8 @@ run_special_tree() {
     test_name="$4"
     build_scenarios="$5"
     rm -rf "$tree"
-    if ! cmake -S . -B "$tree" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-        -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON $config_args; then
+    if ! cmake -S tests -UIBCS_DEPS_PREFIX -B "$tree" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+        -DCMAKE_PREFIX_PATH="$HOST_DEPS" $config_args; then
         echo "FAIL: ${label}配置失败（$tree）"
         return 1
     fi
@@ -487,11 +487,11 @@ if [ -f CMakeLists.txt ]; then
         exit 2
     fi
 
-    BUILD_DIR="build/verify"
+    BUILD_DIR="build/verify-tests"
     build_ok=1
     list_output=""
-    if cmake -S . -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-        -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON; then
+    if cmake -S tests -UIBCS_DEPS_PREFIX -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+        -DCMAKE_PREFIX_PATH="$HOST_DEPS"; then
         HOST_DEPS="${HOST_DEPS:-$ROOT/$BUILD_DIR/_deps/prefix}"
         if ! cmake --build "$BUILD_DIR"; then
             echo "FAIL: 主机构建失败"
@@ -546,11 +546,11 @@ if [ -f CMakeLists.txt ]; then
     if [ "$build_ok" -eq 1 ] && \
         printf '%s\n' "$list_output" | grep -Eq 'Test[[:space:]]+#[0-9]+: T013$' && \
         printf '%s\n' "$list_output" | grep -Eq 'Test[[:space:]]+#[0-9]+: T023$'; then
-        if ! run_special_tree "最小限额树" "build/verify-m38" \
+        if ! run_special_tree "最小限额树" "build/verify-tests-m38" \
             "-DIBCS_MAX_MESSAGE_BYTES=38" "T013" 0; then
             FAILED=1
         fi
-        if ! run_special_tree "顺序策略树" "build/verify-ordered" \
+        if ! run_special_tree "顺序策略树" "build/verify-tests-ordered" \
             "-DIBCS_RESULT_PREFER_LATEST=0" "T023" 1; then
             FAILED=1
         fi

@@ -34,6 +34,7 @@
 | V-28 | R-37,R-38,R-16,R-23,R-26,R-34,R-35,R-36 | V3 Server 回调 | 主机校验七导出与安装消费方，手动收发拒绝、注册替换、重复启动、串行应答、空闲与在途关闭、自关闭保护、错误回传和跨通道隔离。 | tests/unit/server_stop.cpp,tests/contract/server.cpp,tests/contract/rpc.cpp,tests/contract/install.py,tests/contract/sdk.py | 已通过 | evidence/T401/host.txt,evidence/T401/server.txt |
 | V-29 | R-39 | 离线冷启动 | 独立网络命名空间仅启用回环。空 HOME、全新源码副本构建，主机三树、归档负例、自测与 Release SDK 重定位示例全部通过。 | scripts/offline.py,tests/contract/offline.py,cmake/OfflineDeps.cmake,third_party/CMakeLists.txt | 已通过 | evidence/V-29/offline/README.md,evidence/V-29/offline/cold.log,evidence/V-29/offline/inspect.log |
 | V-30 | R-40 | 私有库离线应用 | 核对 Harness 隔离失败时阻止提交，成功后保留 Git 流程。在无外网的目标环境用内部交付物完成应用构建、部署、启动与双板 RPC、Stream 通信，记录依赖来源与链路。V-29 仅覆盖主机。 | docs/conventions.md,scripts/offline.py,sdk/docs/quick-start.md | 未执行 | - |
+| V-31 | R-41 | 私有 SDK 主机回归 | 无测试源码独立构建，嵌入父工程，主机三树回归，移位后独立 C11 与 C++17 工程加载包内双库，校验清单并执行四个示例。 | tests/contract/product.py,tests/contract/sdk.py,tests/CMakeLists.txt,cmake/SDK.cmake | 已通过 | evidence/V-31/host.txt |
 
 ## 门禁判定与留证
 

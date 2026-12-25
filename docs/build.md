@@ -4,45 +4,45 @@
 
 ## 从源码离线构建
 
-在 WSL2 Ubuntu-22.04 的仓库根目录执行。复制工程时保留隐藏文件和整个 [third_party](../third_party/README.md)。常规验证无需 Git 仓库、网络、预装 ZeroMQ 或 GoogleTest。Linux 基础工具链须已备好，见下方依赖表。
+[ADR-0009](adr/0009-private-sdk.md) 规定根工程只构建产品，独立 [tests](../tests/CMakeLists.txt) 工程负责测试。旧版构建树的 CMake 源目录不同，请选择新目录。编译产品只需根 CMakeLists.txt、include、src、cmake 和 [third_party](../third_party/README.md)。完整包额外需要 sdk 目录。WSL2 Ubuntu-22.04 示例使用预置的本地工具链。
 
 ~~~sh
 unset HOST_DEPS CMAKE_PREFIX_PATH LD_LIBRARY_PATH
 export CMAKE_BUILD_PARALLEL_LEVEL=4
-./scripts/verify.sh
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release
+cmake --install build/release --prefix "$PWD/build/minimal"
 ~~~
 
-直接使用 CMake 也会自动准备依赖。首次配置会编译并安装到各构建树下的 `_deps/prefix`。之后可增量构建。建议把构建树放在 WSL 的 Linux 文件系统以减少跨文件系统开销。不要把不同架构的缓存放在同一目录。
+默认在每个构建目录的 `_deps/prefix` 准备本地依赖。精简安装只提供两份头文件、通信库和 CMake 配置，运行时另备匹配的 libzmq.so.5。内部源码嵌入用 `add_subdirectory` 与 `IBCS::ibcs`，只认专用的 `IBCS_DEPS_PREFIX` 或本地归档，不继承父工程通用包前缀，不注册安装或测试目标。
 
-~~~sh
-cmake -S . -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/host
-(cd build/host && ctest --output-on-failure)
-~~~
-
-按[强制离线规则](conventions.md#offline)，上面的常规命令供本地增量检查。每次变更提交前必须执行 `./scripts/verify.sh --offline`。额外需要 util-linux 的 unshare、iproute2 的 ip 以及创建用户和网络命名空间的权限。脚本只在新命名空间内启用 lo，检查没有默认路由，从空 HOME 和新临时目录运行完整验证、自测及 Release SDK 重定位。不会改变主机网络。无法隔离时返回失败。日常离线构建无需 unshare。详细范围见[测试说明](testing.md)。
+按[强制离线规则](conventions.md#offline)，每次变更提交前必须执行 `./scripts/verify.sh --offline`。额外需要 util-linux 的 unshare、iproute2 的 ip 以及创建用户和网络命名空间的权限。脚本只在新命名空间内启用 lo，检查没有默认路由，从空 HOME 和新临时目录运行完整验证、自测及 Release SDK 重定位。不会改变主机网络。无法隔离时返回失败。日常离线构建无需 unshare。详细范围见[测试说明](testing.md)。
 
 ## 生成 Linux 主机 SDK
 
-[快速接入](../sdk/docs/quick-start.md)、[接口手册](../sdk/docs/api-reference.md)和[集成技术手册](../sdk/docs/integration-manual.md)随完整包一起交付。在仓库根目录构建默认宏的 Release 库。关闭测试后只校验并构建 libzmq 与 cppzmq。
+在上面 Release 构建的基础上生成私有离线包。两种打包命令任选其一，第二条额外执行主机验证并保存经验证的同一份归档。
 
 ~~~sh
-cmake -S . -B build/sdk-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DIBCS_BUILD_TESTS=OFF
-cmake --build build/sdk-release
-python3 scripts/package_sdk.py build/sdk-release build/ibcs-sdk.tar.gz
+python3 scripts/package_sdk.py build/release build/ibcs-sdk.tar.gz
+python3 -B tests/contract/sdk.py --build-dir build/release --save build/ibcs-sdk-linux-x86_64.tar.gz
 ~~~
 
-脚本先在空前缀执行默认安装，再以同一前缀安装 `--component SDK` 补充文件。单独指定组件只安装补充文件。完整包根目录为 `ibcs-sdk/`，内含默认安装的两个头、动态库和 CMake 包，以及四个 C 示例、三份手册和独立的 CMake 工程。默认 `cmake --install` 的精简布局不变。组件不捆绑 libzmq、工具链或第三方源代码。归档由本次构建决定架构，不得将 x86_64 主机库装上 A53。
+脚本对全新前缀依次执行默认安装与 `--component SDK`。SDK 组件单独安装只补充文件。完整交付方式见[仓库入口](../README.md)。包内包含匹配的 libzmq.so.5、真实库文件、许可与来源说明、manifest.txt、四个示例和三份手册。用 Linux tar 解压以保留链接。IBCS 共享库通过相对自身的 `$ORIGIN` 路径加载同目录依赖。清除旧 LD_LIBRARY_PATH 并用 ldd 核对实际路径。应用接入见[快速接入](../sdk/docs/quick-start.md)。
 
-需要保留通过集成验证的包时，可将最后一条命令替换为以下命令。它使用同一打包脚本，并在检查通过后保存实际测试的归档。
+## 目标板
+
+主控与 TPU 各自使用匹配的 BSP 编译器、sysroot 和独立目录。目标程序不能在 x86_64 主机直接运行。若 BSP 已提供固定版本的目标依赖，可在配置产品时附加 `-DCMAKE_PREFIX_PATH="$TARGET_DEPS"`。使用绝对路径。下面的场景工程通过已安装的 SDK 构建，无需主机测试框架。
 
 ~~~sh
-python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
-  --save build/ibcs-sdk-linux-x86_64.tar.gz
+cmake -S . -B build/target -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="${BSP_TOOLCHAIN:?}"
+cmake --build build/target
+python3 scripts/package_sdk.py build/target build/target-sdk.tar.gz
+mkdir -p build/board-stage
+tar -C build/board-stage -xzf build/target-sdk.tar.gz
+cmake -S tests/scenarios -B build/board-pair -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_TOOLCHAIN_FILE="$BSP_TOOLCHAIN" -DIBCS_DIR="$PWD/build/board-stage/ibcs-sdk/lib/cmake/IBCS"
+cmake --build build/board-pair
 ~~~
-
-离线部署时可从 `build/sdk-release/_deps/prefix/lib/` 取出本次构建的 `libzmq.so.5` 及其指向的文件，连同对应第三方许可和来源说明单独提供。在同一主机运行示例时，将该目录的绝对路径加入 `LD_LIBRARY_PATH`。SDK 内部不需要 GoogleTest 或 cppzmq 的头文件。
 
 ## 按需性能构建
 
@@ -58,7 +58,7 @@ python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
 
 - 在仓库根目录用 Bash 执行；脚本按自身位置定位仓库根目录。
 - 当前阶段执行：必需文档检查、AGENTS.md 行数检查、CLAUDE.md 与 Cursor 规则引用检查、实现计划对应的规格批准标记检查、设计文档元数据与职责边界检查、自写 C/C++ 源码基础静态规则与强制 clang-format 格式检查（发现源码时）、《辰至半导体嵌入式软件编程规范 V0.3》可机检规则检查（`scripts/check_coding_standard.py`）、设计文档 C/C++ 代码块格式与机检规则检查（`scripts/check_doc_code_format.py`）、需求追溯检查 `docs/requirements/check.py`，以及发现 `CMakeLists.txt` 时的主机构建与 CTest（见“主机构建与测试”）。
-- 主机构建与测试：`verify.sh` 默认构建本地三方库，两个专项树共用默认树准备好的依赖。显式设置 `HOST_DEPS` 时只使用给定前缀。显式前缀中缺少 ZeroMQ/cppzmq/GTest 固定版本包配置，或缺少 `cmake`、`ctest`、`ninja` 时输出 `TOOL-MISSING` 并以退出码 2 结束。构建在 `build/verify` 进行，依次核对 CTest 注册总数、实际执行数、通过数与跳过、禁用或未运行项；零用例、计数不符、任一失败或跳过均判失败（退出码 1）。T018 起若构建树声明场景目标（`build.ninja` 含 `ibcs_scenario_host`），则在运行 CTest 前显式构建 `ibcs_scenario_host` 与 `ibcs_scenario_card`。`verify.sh` 在默认树验证后由外层依次调度 `build/verify-m38`（仅 `T013`）与 `build/verify-ordered`（仅 `T023`，并显式构建场景目标），每棵树只允许注册并执行对应单例用例且拒绝跳过/禁用；脚本导出 `IBCS_VERIFY_ACTIVE=1`，若测试或子进程递归调用 `verify.sh` 则立即失败，CTest 内部不调用验证脚本。
+- 主机构建与测试：`verify.sh` 默认构建本地三方库，两个专项树共用默认树准备好的依赖。显式设置 `HOST_DEPS` 时只使用给定前缀。显式前缀中缺少 ZeroMQ/cppzmq/GTest 固定版本包配置，或缺少 `cmake`、`ctest`、`ninja` 时输出 `TOOL-MISSING` 并以退出码 2 结束。构建在 `build/verify-tests` 进行，依次核对 CTest 注册总数、实际执行数、通过数与跳过、禁用或未运行项；零用例、计数不符、任一失败或跳过均判失败（退出码 1）。T018 起若构建树声明场景目标（`build.ninja` 含 `ibcs_scenario_host`），则在运行 CTest 前显式构建 `ibcs_scenario_host` 与 `ibcs_scenario_card`。`verify.sh` 在默认树验证后由外层依次调度 `build/verify-tests-m38`（仅 `T013`）与 `build/verify-tests-ordered`（仅 `T023`，并显式构建场景目标），每棵树只允许注册并执行对应单例用例且拒绝跳过/禁用；脚本导出 `IBCS_VERIFY_ACTIVE=1`，若测试或子进程递归调用 `verify.sh` 则立即失败，CTest 内部不调用验证脚本。
 - 离线门禁已包含以下自测，可在离线环境单独复查。
 
 ~~~sh
@@ -75,7 +75,7 @@ python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
   - GoogleTest v1.14.0，提交 `f8d7d77c06936315286eb55f8de22cd23c188571`（仅主机测试）。
 - Ubuntu 22.04 原生环境需要 CMake 3.16+、Ninja、GCC/G++（C11/C++17）、glibc 与标准 C++ 开发文件、binutils（nm、readelf）、ldd、tar、常规 Linux 工具和回环 TCP。性能自测使用 Python 3.10 与 g++。本工程验证使用 clang-format 14.0.6。离线主机可预置上述工具。
 - 依赖来源、许可、升级及校验见 [third_party](../third_party/README.md)。T001 原外部前缀的记录仅用于历史对照。
-- 项目配置 `CMakeLists.txt` 只从 `CMAKE_PREFIX_PATH` 给出的前缀查找 `ZeroMQ 4.3.5 EXACT CONFIG`、`cppzmq 4.10.0 EXACT CONFIG` 与主机测试用 `GTest 1.14.0 EXACT CONFIG`（`PATHS ... NO_DEFAULT_PATH`）；并核对包目录、头文件、共享库均在前缀内，libzmq SONAME 为 `libzmq.so.5`、ELF 架构与 `CMAKE_SYSTEM_PROCESSOR` 一致、cppzmq 传递链接 `libzmq`。系统 GTest 1.11.0-3 与其他系统包不会被选用。
+- [产品依赖](../cmake/Dependencies.cmake)和[测试依赖](../tests/GTest.cmake)只从 `CMAKE_PREFIX_PATH` 给出的前缀查找 `ZeroMQ 4.3.5 EXACT CONFIG`、`cppzmq 4.10.0 EXACT CONFIG` 与主机测试用 `GTest 1.14.0 EXACT CONFIG`（`PATHS ... NO_DEFAULT_PATH`）；并核对包目录、头文件、共享库均在前缀内，libzmq SONAME 为 `libzmq.so.5`、ELF 架构与 `CMAKE_SYSTEM_PROCESSOR` 一致、cppzmq 传递链接 `libzmq`。系统 GTest 1.11.0-3 与其他系统包不会被选用。
 - 编译期配置覆盖（[06 §3.4](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）：CMake 缓存变量 `IBCS_MAX_MESSAGE_BYTES`、`IBCS_SNDHWM`、`IBCS_RCVHWM`、`IBCS_DEFAULT_TIMEOUT_MS`、`IBCS_RESULT_PREFER_LATEST` 默认空串（使用 `ibcs_config.h` 默认值）；非空字符串按原值收集为 `IBCS_CONFIG_DEFINITIONS`，显式 `0` 不算空值。T002 的覆盖编译单元目标使用该定义；T003 起 `ibcs_core` 以 PRIVATE 接收该定义；T007 起共享库 `ibcs` 以 PUBLIC 接收该定义并向消费方传播，直接链接 core 的内部单测使用一致定义。非法值由 `ibcs_config.h` 的预处理与静态断言拒绝构建。
 - clang-format（强制格式检查工具，本环境版本 14.0.6 安装于 `~/.local/bin/clang-format`）：`verify.sh` 依次取 `CLANG_FORMAT` 环境变量指定的可执行文件、PATH 中的 `clang-format`、`$HOME/.local/bin/clang-format`，均不可用时输出 `TOOL-MISSING` 并以退出码 2 结束。仓库根 `.clang-format` 按《辰至半导体嵌入式软件编程规范 V0.3》配置（4 空格缩进、80 列、Allman 大括号、禁止 TAB），是自写 C/C++ 源文件与设计文档 C/C++ 代码块的唯一风格来源；源码不合规输出 `FAIL: 源码格式不符合 .clang-format`，用 `clang-format -i <file>` 修正。`scripts/check_coding_standard.py` 对自写源码检查行宽不超过 80、禁止直接调用 `printf`/`assert`、禁止 `union`、C 文件禁止 `//` 注释；`scripts/check_doc_code_format.py` 对设计文档代码块执行同样的格式与机检规则。公开头 `ibcs.h`、`ibcs_config.h` 须与设计文档对应代码块逐字一致，调整格式时同步更新。
 
@@ -90,13 +90,13 @@ python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
 ~~~sh
 unset HOST_DEPS
 configure_host() {
-  cmake -S . -B "$1" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-    -DCMAKE_PREFIX_PATH="${HOST_DEPS:-}" -DIBCS_BUILD_TESTS=ON "${@:2}"
+  cmake -S tests -B "$1" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+    -DCMAKE_PREFIX_PATH="${HOST_DEPS:-}" "${@:2}"
 }
-configure_host build/host
+configure_host build/tests
 check_case() (
   set -eu
-  tree=${2:-build/host}
+  tree=${2:-build/tests}
   cmake --build "$tree"
   cd "$tree"
   ctest -N -R "^$1$" | grep -Eq 'Total Tests: 1$'
@@ -105,25 +105,25 @@ check_case() (
 check_case T001
 regress_host() (
   set -eu
-  cmake --build build/host
-  cd build/host
+  cmake --build build/tests
+  cd build/tests
   ctest -N
   ctest --output-on-failure
 )
 regress_host
 ~~~
 
-测试开启时会自动构建场景程序。关闭测试时可用下列命令显式构建并单独调试场景。M=38 专项树不含场景目标。
+独立测试工程自动构建场景程序。可用下列命令显式构建并单独调试场景。M=38 专项树不含场景目标。
 
 ~~~sh
 build_pair() {
   cmake --build "$1" --target ibcs_scenario_host ibcs_scenario_card
 }
 pair() {
-  build_pair "${2:-build/host}" &&
-    python3 tests/support/run_pair.py --bin-dir "${2:-build/host}" --case "$1"
+  build_pair "${2:-build/tests}" &&
+    python3 tests/support/run_pair.py --bin-dir "${2:-build/tests}" --case "$1"
 }
-build_pair build/host
+build_pair build/tests
 pair loop
 pair S01
 pair S02
@@ -140,23 +140,23 @@ pair S08
 T023 的默认树与顺序策略树分别配置、显式构建各自场景目标并运行同名 CTest `T023`，不能共用缓存或二进制；顺序树只注册并执行策略用例：
 
 ~~~sh
-build_pair build/host
+build_pair build/tests
 check_case T023
 pair S07
-configure_host build/ordered -DIBCS_RESULT_PREFER_LATEST=0
-build_pair build/ordered
-check_case T023 build/ordered
-pair S07 build/ordered
+configure_host build/tests-ordered -DIBCS_RESULT_PREFER_LATEST=0
+build_pair build/tests-ordered
+check_case T023 build/tests-ordered
+pair S07 build/tests-ordered
 ~~~
 
 T013 的最小限额树由外层单独配置、构建和运行，只包含边界例（`ibcs`、`ibcs_core`、`ibcs_peer`、`ibcs_integration_tests` 与 CTest `T013`），CTest 内部不递归调用构建或验证脚本：
 
 ~~~sh
-configure_host build/m38 -DIBCS_MAX_MESSAGE_BYTES=38
-check_case T013 build/m38
+configure_host build/tests-m38 -DIBCS_MAX_MESSAGE_BYTES=38
+check_case T013 build/tests-m38
 ~~~
 
-当前注册的主机测试为 `T001`、`T002`、`T003`、`T004`、`T005`、`T006`、`T007`、`T008`、`T009`、`T010`、`T103`、`T105`、`T011`、`T012`、`T013`、`T014`、`T015`、`T016`、`T017`、`T018`、`T019`、`T020`、`T021`、`T022`、`T023`、`T024`、`T025`、`T106`、`T107`：
+独立测试工程共注册 32 项，包括 `T304`、`T401`、`T401Stop`、 `T001`、`T002`、`T003`、`T004`、`T005`、`T006`、`T007`、`T008`、`T009`、`T010`、`T103`、`T105`、`T011`、`T012`、`T013`、`T014`、`T015`、`T016`、`T017`、`T018`、`T019`、`T020`、`T021`、`T022`、`T023`、`T024`、`T025`、`T106`、`T107`：
 
 - `T001`：`tests/contract/deps.py` 正反配置检查加 `ibcs_peer` 探针（`tests/tools/peer.cpp` 无参数入口经 cppzmq PUSH/PULL 在本地 TCP 传送 `41 00 42`）。
 - `T002`：`tests/contract/config.py` 驱动 C11/C++17 默认值、边界覆盖矩阵（首次包含前定义与命令行 `-D`）、合法表达式、非法域与特殊输入拒绝、缺失头文件负例，并以覆盖缓存变量配置独立构建运行专用编译单元 `tests/unit/config.cpp` 的 `Config.ZeroOverride` GTest；另以仅显式 `IBCS_DEFAULT_TIMEOUT_MS=0` 的独立 CMake 构建核对缓存保留、6 个产品编译单元定义传播、策略未被误改且不误建双零覆盖目标（`Config.TimeoutZero`）（`ibcs_config_override_tests` 仅在 `-DIBCS_RESULT_PREFER_LATEST=0 -DIBCS_DEFAULT_TIMEOUT_MS=0` 的覆盖构建中定义）。
@@ -180,23 +180,23 @@ check_case T013 build/m38
 - `T020`：默认树 CTest 直接调用 `tests/support/run_pair.py --bin-dir <build> --case S03 --case S06`（最小限额树不声明场景目标且不注册）；`tests/scenarios/control.{hpp,cpp}` 定义 S03/S06 控制业务载荷（12 字节请求、48 字节应答、104 字节主机决策、56 字节卡端服务快照）、S03 29 步脚本（26 次线上请求、3 次本地受阻冲突）与 S06 两阶段子例，`host.cpp`/`card.cpp` 扩展 `S03`/`S06` 分支，`delay_peer.{hpp,cpp}` 增加固定回环端口监听与业务应答钩子以复用 T016 双连接延迟逻辑。`Control.Pending` 断言 `accepted != running` 且 `pending_a and conflicting_starts == 0`：S03 先受理 START A（`ACCEPTED/STARTING`、`accepted=1`、`running=0`）后在待生效时令 QUERY 返回空闲采样，主控保留未决操作并本地阻止冲突 START（`conflicting_starts=0`、`auto_retries=0`），如实记录卡端真状态（待激活 Starting）与旧批次观测；另覆盖立即成功、未就绪拒绝（`call` 仍 `OK`、业务 `REJECTED`）、不可抢占停止中（STOP `ACCEPTED/STOPPING`、停止中 QUERY、STOP 完成后 IDLE、旧批次 7 观测拒绝进入批次 8）及执行后回包超时（卡端执行 run 9、门控后迟到回复，主控超时记未知且不声明失败，随后 QUERY 确认 run 9）。`S06` 延迟请求到达子例中 peer 缓冲 A、B QUERY 返回空闲，主控保留未决并阻止冲突，放行后 A 执行且 B 不串收；旧连接断开后延迟回复子例按 execute→oldClosed→replyA→awaitReceive→B request→B reply 顺序验证旧回复不进入重建连接上的 B，旧连接写失败，A 仅执行一次。临时副本基线通过，六类负对照（空闲清除 pending/放行冲突、超时直接声明失败、旧回复串入 B、自动重发 A、受理当运行、旧批次观测进入下一批）构建成功且 `check_case T020` 退出 8，均被对应断言检出，产品源码未修改。
 - `T021`：默认树 CTest 直接调用 `tests/support/run_pair.py --bin-dir <build> --case S02 --case S05`（最小限额树不声明场景目标且不注册）；`tests/scenarios/result.{hpp,cpp}` 定义 S02/S05 观测业务载荷（版本/标志/保留/目标数 8 字节头后接网络序目标列表）、控制请求 12 字节、应答 40 字节、S05 查询决策 64 字节与主机汇总 168 字节，以及双本地观察者与事件记录；`host.cpp`/`card.cpp` 扩展 `S02`/`S05` 分支。S02 主控先打开 RESULT 再打开 CTRL 并发 START，卡端先发送启动前旧批次观测（主控以无生效批次拒绝），START 生效后依次发送 2、0、0、3 个正常目标（两次成功空集合序号 101、102 不同且严格递增）、一次业务失败（`Event.status=1`，不得当作成功空帧）、一次错误来源观测、一次接收超时（120 ms 单预算返回 `TIMEOUT`，卡端无心跳帧）、STOP 前本地撤销批次资格后卡端发送的停止后旧批次观测，以及新批次 START 后切换期间的旧批次观测与新批次 2、0 目标；主控按实例、批次、来源、来源序号与业务状态校验，合格结果分发给两个本地观察者，无逐帧请求；`Result.Empty` 断言 `counts == [2,0,0,3]`、`seq[1] != seq[2]` 且 `stale_deliveries == 0`。S05 由控制线程与结果接收线程分别独占 CTRL 与 RESULT 句柄并在事件中记录所有者线程标识，结果线程在采信 2 条批次一观测后置退出标志并由所有者关闭 RESULT，控制线程在关闭窗口内持续 QUERY 至少 3 次并记录回复，随后结果线程重新打开 RESULT 继续接收、核对批次后恢复，批次切换前撤销原批次资格并拒绝旧批次观测，两个通道所有者互异且只关闭自身句柄。临时副本基线通过，八类负对照（失败伪造成功空帧、复用序号、超时伪造空帧、过期批次仍分发、START 生效前采信、忽略来源校验、先打开 CTRL 后打开 RESULT、S05 跳过关闭窗口查询等待）构建成功且 `check_case T021` 退出 8，均被对应断言检出，产品源码未修改。
 - T022 使用 S04 传递二进制，卡端回调检查业务缓冲边界，主控核对应答容量与哨兵。
-- `T023`：默认树 CTest 直接调用 `tests/support/run_pair.py --bin-dir <build> --case S07`（最小限额树不声明场景目标且不注册；`build/ordered` 顺序树只注册并执行 `T023`）；`tests/scenarios/result.{hpp,cpp}` 的 S07 夹具在公开 C ABI 上实现慢消费策略：同一批次先产生 1 至 5 条小观测，再按序号把载荷从 256 KiB 升级到 512 KiB、1 MiB、2 MiB、3 MiB 形成有限持续压力，直到卡端 `ibcsSend` 返回 `TIMEOUT` 取得背压证据（未触发则写失败标记且不宣称通过）；卡端 RESULT 与 CTRL 分属两个所有者线程，主控 RESULT 与 CTRL 分属两个所有者线程。主控先暂停消费并写 `pause`，控制线程每 2 ms 并行 QUERY 并记录回复延迟；卡端取得背压后写 `.s07.pressure`，默认配置（`IBCS_RESULT_PREFER_LATEST=1`）只覆盖尚未提交的待发旧值（`overwrite` 旧序号无发送成功记录）并由主控按至多 4 条/轮清理积压，轮内只采信最新有效观测（`supersede` 旧观测并记录缺口 `gap_delta`），旧结果不回写当前状态；顺序配置（`=0`）不覆盖、暂停上游、超时后重试同一序号同一帧，并在 CTRL 回复中显式反馈背压/过载/暂停/重试计数，主控逐条核对连续 1..25 且缺口上报。两种配置恢复前均等待压力标记与 CTRL 反馈可见，恢复后 `accepted_seq == sorted(set(accepted_seq))`、`rpc_missing == 0`，记录等待、到达间隔（不虚构跨板帧龄）、CTRL 延迟与双端 VmHWM 内存峰值；`tests/support/run_pair.py` 从构建 `CMakeCache.txt` 核对编译策略，并验证策略记录、标记、RPC 关联、默认每轮最新选择/最终最新状态、顺序连续无跳过、过载/重试/覆盖归属、背压证据、资源记录与 `SlowConsumer.Order` 断言；默认树与 `build/ordered` 分别显式构建场景目标且不共用缓存或二进制；临时副本负对照覆盖 `latest_pick_oldest`、`old_result_rewrites_state`、`ordered_reuse_duplicate`、`ordered_silent_drop_no_overload`、`no_pressure_claim`、`rpc_missing_reply`、`cross_batch_mix` 与 `timeout_zero_dropped`，均构建成功且对应 `check_case` 退出 8、由断言检出，产品源码未修改。
-- `T024`：默认树 CTest 直接调用 `tests/support/run_pair.py --bin-dir <build> --case S08`（最小限额树不声明场景目标且不注册；`build/ordered` 顺序树只注册并执行 `T023`）；`tests/scenarios/control.{hpp,cpp}` 定义 S08 12 字节控制请求、48 字节应答与主机状态机，`tests/scenarios/result.{hpp,cpp}` 定义 S08 72 字节记录、18 字段主机汇总、观测窗口资格与双端脚本，`tests/scenarios/wire.{hpp,cpp}` 支持可选 `instance=` PROFILE 键，`host.cpp`/`card.cpp` 扩展 `S08` 分支。`pair S08` 分 `execute` 与 `silent` 两相位：X=`0x58303031`、Y=`0x59303032` 为两个不同整型实例代号（符号标签 X/Y），复用 run 7 与 seq 7。`execute` 相位卡端 X 接收 START 后执行 `RUNNING/7/70`、发送旧 X/7 seq 7 观测并在回复前关闭退出；主控 START 超时结束等待并记录发现、撤销旧资格、保留旧操作结果未知；驱动以 Y 重启卡端后主控 QUERY 依次得到 Y 未就绪（先拒绝采信）、空闲（保留未决与未知、不自动发出冲突 START 并记录 guard）、run 8 批次不符、owner 99 归属不符与 Y/7/70 核验恢复，恢复后先采信 `Y/7` seq 7 与 seq 8 并拒绝注入旧 X/7 seq 7。`silent` 相位主控先确认 X/7 并采信 seq 5、6，卡端 X 在无控制操作时等待标记后静默退出，驱动以 Y 重启；卡端 Y 先注入旧 X/7 seq 7（在发现前窗口单列采信，时间位于重启后、发现前），再发送未知实例 Y/7 seq 7 触发发现并撤销旧资格；QUERY 未就绪先拒绝，Y/7/70 核验恢复后采信 Y/7 seq 7、seq 8 并拒绝旧 X/7。驱动核对双端事件、`Restart.Timeline`（`x_exit<=restart<=y_ready` 且 `restart<discover<recover<first_accept`，同主机单调时钟不虚构跨板帧龄）、`Restart.Instance` 断言 `all(e.instance == "Y" for e in accepted_after_recovery)` 与 `replay_count == 0`、恢复前零采信、发现前窗口单列与主机汇总（execute 保留 `old_operation_unknown=1`）；初始红灯（占位夹具仅写 decode/ready，`check_case T024` 退出 8 且由 `Restart.Instance: no valid Y sample accepted after recovery` 等断言检出）与临时副本九类负对照（`accept_old_x_after_discovery`、`accept_before_recovery`、`recovery_at_discovery`、`auto_replay_start`、`accept_not_ready`、`silent_skip_discovery_wait`、`pre_discovery_as_post_recovery`、`clear_old_unknown_on_recovery`、`skip_batch_owner_verify`）均构建成功且 `check_case T024` 退出 8、由对应断言检出，产品源码未修改。
+- `T023`：默认树 CTest 直接调用 `tests/support/run_pair.py --bin-dir <build> --case S07`（最小限额树不声明场景目标且不注册；`build/tests-ordered` 顺序树只注册并执行 `T023`）；`tests/scenarios/result.{hpp,cpp}` 的 S07 夹具在公开 C ABI 上实现慢消费策略：同一批次先产生 1 至 5 条小观测，再按序号把载荷从 256 KiB 升级到 512 KiB、1 MiB、2 MiB、3 MiB 形成有限持续压力，直到卡端 `ibcsSend` 返回 `TIMEOUT` 取得背压证据（未触发则写失败标记且不宣称通过）；卡端 RESULT 与 CTRL 分属两个所有者线程，主控 RESULT 与 CTRL 分属两个所有者线程。主控先暂停消费并写 `pause`，控制线程每 2 ms 并行 QUERY 并记录回复延迟；卡端取得背压后写 `.s07.pressure`，默认配置（`IBCS_RESULT_PREFER_LATEST=1`）只覆盖尚未提交的待发旧值（`overwrite` 旧序号无发送成功记录）并由主控按至多 4 条/轮清理积压，轮内只采信最新有效观测（`supersede` 旧观测并记录缺口 `gap_delta`），旧结果不回写当前状态；顺序配置（`=0`）不覆盖、暂停上游、超时后重试同一序号同一帧，并在 CTRL 回复中显式反馈背压/过载/暂停/重试计数，主控逐条核对连续 1..25 且缺口上报。两种配置恢复前均等待压力标记与 CTRL 反馈可见，恢复后 `accepted_seq == sorted(set(accepted_seq))`、`rpc_missing == 0`，记录等待、到达间隔（不虚构跨板帧龄）、CTRL 延迟与双端 VmHWM 内存峰值；`tests/support/run_pair.py` 从构建 `CMakeCache.txt` 核对编译策略，并验证策略记录、标记、RPC 关联、默认每轮最新选择/最终最新状态、顺序连续无跳过、过载/重试/覆盖归属、背压证据、资源记录与 `SlowConsumer.Order` 断言；默认树与 `build/tests-ordered` 分别显式构建场景目标且不共用缓存或二进制；临时副本负对照覆盖 `latest_pick_oldest`、`old_result_rewrites_state`、`ordered_reuse_duplicate`、`ordered_silent_drop_no_overload`、`no_pressure_claim`、`rpc_missing_reply`、`cross_batch_mix` 与 `timeout_zero_dropped`，均构建成功且对应 `check_case` 退出 8、由断言检出，产品源码未修改。
+- `T024`：默认树 CTest 直接调用 `tests/support/run_pair.py --bin-dir <build> --case S08`（最小限额树不声明场景目标且不注册；`build/tests-ordered` 顺序树只注册并执行 `T023`）；`tests/scenarios/control.{hpp,cpp}` 定义 S08 12 字节控制请求、48 字节应答与主机状态机，`tests/scenarios/result.{hpp,cpp}` 定义 S08 72 字节记录、18 字段主机汇总、观测窗口资格与双端脚本，`tests/scenarios/wire.{hpp,cpp}` 支持可选 `instance=` PROFILE 键，`host.cpp`/`card.cpp` 扩展 `S08` 分支。`pair S08` 分 `execute` 与 `silent` 两相位：X=`0x58303031`、Y=`0x59303032` 为两个不同整型实例代号（符号标签 X/Y），复用 run 7 与 seq 7。`execute` 相位卡端 X 接收 START 后执行 `RUNNING/7/70`、发送旧 X/7 seq 7 观测并在回复前关闭退出；主控 START 超时结束等待并记录发现、撤销旧资格、保留旧操作结果未知；驱动以 Y 重启卡端后主控 QUERY 依次得到 Y 未就绪（先拒绝采信）、空闲（保留未决与未知、不自动发出冲突 START 并记录 guard）、run 8 批次不符、owner 99 归属不符与 Y/7/70 核验恢复，恢复后先采信 `Y/7` seq 7 与 seq 8 并拒绝注入旧 X/7 seq 7。`silent` 相位主控先确认 X/7 并采信 seq 5、6，卡端 X 在无控制操作时等待标记后静默退出，驱动以 Y 重启；卡端 Y 先注入旧 X/7 seq 7（在发现前窗口单列采信，时间位于重启后、发现前），再发送未知实例 Y/7 seq 7 触发发现并撤销旧资格；QUERY 未就绪先拒绝，Y/7/70 核验恢复后采信 Y/7 seq 7、seq 8 并拒绝旧 X/7。驱动核对双端事件、`Restart.Timeline`（`x_exit<=restart<=y_ready` 且 `restart<discover<recover<first_accept`，同主机单调时钟不虚构跨板帧龄）、`Restart.Instance` 断言 `all(e.instance == "Y" for e in accepted_after_recovery)` 与 `replay_count == 0`、恢复前零采信、发现前窗口单列与主机汇总（execute 保留 `old_operation_unknown=1`）；初始红灯（占位夹具仅写 decode/ready，`check_case T024` 退出 8 且由 `Restart.Instance: no valid Y sample accepted after recovery` 等断言检出）与临时副本九类负对照（`accept_old_x_after_discovery`、`accept_before_recovery`、`recovery_at_discovery`、`auto_replay_start`、`accept_not_ready`、`silent_skip_discovery_wait`、`pre_discovery_as_post_recovery`、`clear_old_unknown_on_recovery`、`skip_batch_owner_verify`）均构建成功且 `check_case T024` 退出 8、由对应断言检出，产品源码未修改。
 - `T025`：默认树 CTest 直接调用 `tests/contract/install.py --t025`（最小限额树与顺序策略树不注册）；消费方 `main.c`/`main.cpp` 无参数模式保留 T011 七函数类型绑定与入口状态检查，带 `CASE CTRL JOB RESULT PROFILE` 时分别以 C11/C++17 独立主控最小客户端经 T018 46 字节测试协议驱动 `ibcs_scenario_card`：主控按合法角色调用 open、call、recv、close（S01 13 次 call、S02 先开 RESULT 后 CTRL 并 4 次 call/12 次 recv/2 次 close、S03 26 次 call 含 120 ms 执行后回包超时与 `.gate.timeout` 门控、S04 20 步含本地 `IBCS_MAX_MESSAGE_BYTES+1` `LIMIT`、反转 `42 FF 00 41` 与逆序循环长度校验），另以 `local` 本地配对 STREAM_TX（bind 服务端）/STREAM_RX 执行一次合法 send/recv（主控请求句柄不发送）；每种语言各链接全部七函数（`nm -D --undefined-only` 恰含五公开符号）。`install.py --t025` 在默认与覆盖（M=8388608、SNDHWM=2、RCVHWM=3、默认超时=0、择新=0）干净安装树构建消费方，复用布局/导出/库/RPATH/头来源/宏传播检查，核对运行时 `CONSUMER_CONFIG` 宏值与 `CONSUMER_OPS` 合法角色调用计数，收集 `CONSUMER_PATH`/`CONSUMER_LOCAL` 输出并断言 `paths_c == paths_cpp == {"S01","S02","S03","S04"}`、`failed == 0`、`skipped == 0`；卡端夹具经 `--card-ld-library-path` 加载构建树默认库，安装消费方加载对应干净前缀库。初始红灯（占位消费方缺场景行为，`check_case T025` 退出 8）与临时副本基线通过、七类负对照（`missing_binding` 缺 `ibcsSend` 引用、`missing_scenario` 漏 S04、`skipped_case` 跳过 S03、`failed_case` S02 目标不符、`header_origin` 额外源码头路径、`macro_override` 额外 `IBCS_SNDHWM=7`、`library_load` 链接构建树库）均构建成功且 `check_case T025` 退出 8、由对应断言检出，产品源码未修改；`verify.sh` 外层另调度 m38/ordered 独立树并拒绝嵌套递归，自测 57 项。
 - `T103`：`ibcs_unit_tests`（`tests/unit/stream_queue.cpp`）运行 `StreamQueueRing.*` GTest：容量/FIFO、N=1/N=3/回绕满队列丢旧入新、零长与内嵌零/4 KiB 载荷所有权移动、`head`/`popHead` 消费槽位；源在 `ibcs_core`。
 - `T105`：`ibcs_contract_tests`（`tests/contract/stream_queue.cpp`，仅公开头与共享库 `ibcs`）运行 `StreamQueue.*` GTest：配置校验与后置条件、默认策略/深度忽略兼容、`ibcsOpen` 丢旧入新 TX 无对端连续入队保留最近 N 并 FIFO、RX 暂停消费保留最近 N、零长/内嵌零、方向/`LIMIT`/`TOO_SMALL`。
 - `T106`：`ibcs_integration_tests`（`tests/integration/stream_queue.cpp`）运行 `StreamQueueIo.*` GTest：真实回环 TCP 双向丢旧入新载荷、暂停 RX 最近 3 条、关闭有界回收、`ibcs_peer` multipart 触发 RX 工作线程 `PROTOCOL` 并使通道失效。
 - `T107`：`ibcs_integration_tests`（`tests/integration/stream_queue.cpp`）运行 `StreamQueuePerf.*` GTest：以 32 B 与 4096 B 载荷对照应用层 `std::deque` 拷贝后调用默认 `ibcsSend` 的朴素实现，输出 `STREAM_QUEUE_PERF` 的 `queue_ns`/`naive_ns`/`ratio` 并断言开启模式开销低于基线。
-`ibcs_peer` 仅在 `IBCS_BUILD_TESTS=ON` 时构建，供测试复用；T012 起同一目标提供独立对端模式，T013 起支持 `multipart`/`oversize` 模式并设置 64 MiB 的 `maxmsgsize`（大于最小 M=38），仍只链接 `cppzmq`（传递 `libzmq`）而不链接 `ibcs`，无参数时保留 T001 探针入口；T014 起测试专用共享库 `ibcs_fault_shim`（`tests/support/fault_shim.cpp`、`tests/support/fault_shim.hpp`）仅在默认树构建并单独链接 `dl`，由 CTest `T014`/`T015` 通过 `cmake -E env LD_PRELOAD=<shim>` 仅注入 WSL 测试子进程；T015 起该 shim 增加 `zmq_poll`/`zmq_connect` 拦截、poll 提前返回 0/虚假就绪/延迟注入与调用事件日志，T016 起增加 `IBCS_FAULT_INJECT_DELAY` 延迟直通模式（延迟后转发真实调用，用于重建预算核对），不安装、不链接进产品、不进入最小限额树。`ibcs_core` 为默认隐藏符号的 PIC 静态库（T003 起含 `src/endpoint.cpp`，T004 起加入 `src/deadline.cpp`，T005 起加入 `src/context.cpp` 并以 PRIVATE 链接 `cppzmq`，T006 起加入 `src/transport.cpp`，T007 起加入 `src/channel.cpp`，B07 加入 `src/stream_queue.cpp`/`src/stream_queue.hpp`，以 PRIVATE 接收 `IBCS_CONFIG_DEFINITIONS`），由测试与共享库 `ibcs` 私有链接；`ibcs` 为 T007 建立的 `src/api.cpp` 共享库，默认隐藏与 `VISIBILITY_INLINES_HIDDEN`，PRIVATE include `src/`、PRIVATE 链接 `ibcs_core`，PUBLIC include 使用构建与安装接口并提供 `include/` 与 `IBCS_CONFIG_DEFINITIONS`，链接 `-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map` 限定仅七个公开名称可导出（当前实现并导出 `ibcsOpen`、`ibcsClose`、`ibcsCall`、`ibcsSend`、`ibcsRecv` 七个公开名称；T011 起按 `cmake/IBCSConfig.cmake.in` 安装到 `<prefix>/include/ibcs.h`、`<prefix>/include/ibcs_config.h`、`<prefix>/lib/libibcs_v3.so` 与 `<prefix>/lib/cmake/IBCS/IBCSConfig.cmake`，导出目标 `IBCS::ibcs` 并传播 `IBCS_CONFIG_DEFINITIONS`，`ibcs_core`、测试目标与 `ibcs_peer` 不安装）。T008 在 `src/transport.cpp` 实现流 `send`/`recv` 与预算等待，在 `src/channel.cpp` 实现流 `sendMessage`/`recvMessage` 与失败失效，在 `src/api.cpp` 增加两 C 入口；T009 在 `src/channel.cpp` 实现 `callChannel` 与 REP `sendMessage`/`recvMessage` 阶段，在 `src/api.cpp` 实现 `ibcsCall` 入口保护。`ibcs_unit_tests` 仅在 `IBCS_BUILD_TESTS=ON` 时构建（T006 起含 `tests/support/ports.cpp`，T018 起含 `tests/unit/wire.cpp` 与 `tests/scenarios/wire.cpp` 场景事件协议夹具，B07 加入 `tests/unit/stream_queue.cpp`），包含 `tests/` 头文件目录以引用 `tests/support/ports.hpp`，直接引用内部头时单独链接 `cppzmq`；`ibcs_contract_tests` 仅在 `IBCS_BUILD_TESTS=ON` 时构建（T008 起含 `tests/contract/stream.cpp`，T009 起含 `tests/contract/rpc.cpp`，T010 起含 `tests/contract/arguments.cpp`，B07 加入 `tests/contract/stream_queue.cpp`），仅链接 `ibcs` 与 `GTest::gtest_main`；`ibcs_integration_tests` 仅在 `IBCS_BUILD_TESTS=ON` 时构建（T012 起含 `tests/integration/wire.cpp` 与 `tests/support/peer_process.cpp`，T013 起默认树加入 `tests/integration/frame.cpp`，T014 起默认树加入 `tests/integration/fault.cpp`、单独链接 `dl` 并依赖 `ibcs_fault_shim`，T015 起默认树加入 `tests/integration/budget.cpp`，T016 起默认树加入 `tests/integration/rebuild.cpp` 与 `tests/support/delay_peer.cpp`（测试内置时序夹具，不新增独立目标、不安装），T017 起默认树加入 `tests/integration/concurrency.cpp` 与 `tests/support/ports.cpp`（端口辅助解除内部端点依赖，新增文本地址解析辅助，仅测试支持且不安装），B07 加入 `tests/integration/stream_queue.cpp`，T018 起默认树加入 `tests/unit/wire.cpp` 与 `tests/scenarios/wire.cpp`，最小限额树只含 `frame.cpp` 与 `peer_process.cpp`；仅通过 `tests/` 与 `ibcs` 的 PUBLIC include 获得公开头，链接共享库 `ibcs` 与 `GTest::gtest_main`，并以编译定义传入 `ibcs_peer` 可执行文件路径）。场景可执行文件 `ibcs_scenario_host` 与 `ibcs_scenario_card` 在非最小限额树以 `EXCLUDE_FROM_ALL` 声明（`tests/scenarios/host.cpp`/`card.cpp` 与 `wire.cpp`/`locate.cpp`/`control.cpp`/`result.cpp`/`binary.cpp`，并复用测试支持 `tests/support/delay_peer.cpp` 作为 S06 时序夹具），只包含公开头并链接 `ibcs`，不依赖 GTest、内部头或 cppzmq；`wire.{hpp,cpp}` 的 PROFILE 支持可选 `instance` 键供 S08 驱动在重启时重写实例代号；`tests/support/run_pair.py` 仅使用 Python 标准库，支持 `loop`、`S01`、`S02`、`S03`、`S04`、`S05`、`S06`、`S07` 与 `S08` 场景驱动（`S06` 夹具仅用于故障实验，不作 V-18/V-19 直连证据）。
+测试程序、故障注入目标与场景定义见 [Targets.cmake](../tests/Targets.cmake)，用例及超时见 [Cases.cmake](../tests/Cases.cmake)。产品目标仅在 [src/CMakeLists.txt](../src/CMakeLists.txt) 维护。
 
 ## 安装与独立消费方
 
 `ibcs` 目标可安装到独立前缀，导出两个公开头、共享库与 CMake 包配置 `IBCS::ibcs`：
 
 ~~~sh
-HOST_DEPS="${HOST_DEPS:-$PWD/build/host/_deps/prefix}"
+HOST_DEPS="${HOST_DEPS:-$PWD/build/tests/_deps/prefix}"
 export HOST_STAGE="$PWD/build/stage"
-cmake --install build/host --prefix "$HOST_STAGE"
+cmake --install build/tests --prefix "$HOST_STAGE"
 cmake -S tests/contract/consumer -B build/consumer -G Ninja \
   -DIBCS_DIR="$HOST_STAGE/lib/cmake/IBCS"
 cmake --build build/consumer
@@ -238,7 +238,3 @@ python docs/requirements/check.py
 ~~~
 
 `./scripts/verify.sh` 内部已包含只读的 `check.py`；`--write` 仅用于维护追溯来源，细则见[需求基线入口](requirements/README.md)。
-
-## 后续接入
-
-主机构建与 CTest 已于 T001 接入 `./scripts/verify.sh`；T011 起同一入口经 CTest `T011` 执行安装与独立消费验证，T012 起经 CTest `T012` 执行独立对端透明传输验证，T013 起经 CTest `T013` 执行容量边界与多帧污染验证，T014 起经 CTest `T014` 以 `LD_PRELOAD` 子进程执行关闭及分配故障注入，T015 起经 CTest `T015` 以 `LD_PRELOAD` 子进程执行离线与单预算验证，T016 起经 CTest `T016` 以 `LD_PRELOAD` 子进程执行迟到请求、旧应答与重建验证，T017 起经 CTest `T017` 执行并发通道隔离验证，T018 起经 CTest `T018` 由 `tests/support/run_pair.py` 先运行协议夹具 `Fixture.Decode` 再驱动两场景进程执行 `loop`（`verify.sh` 在 CTest 前显式构建两场景目标；`build/m38` 最小限额树由外层单独调度），T019 起经 CTest `T019` 由同一驱动执行 `S01` 单次定位及取帧反例，T020 起经 CTest `T020` 由同一驱动以 `--case S03 --case S06` 执行启停、查询和未决操作及 S06 延迟子例，T021 起经 CTest `T021` 由同一驱动以 `--case S02 --case S05` 执行连续观测与有效空结果及 RESULT 独立重开子例，T022 起经 CTest `T022` 由同一驱动以 `--case S04` 执行主控供数往返与 S04 反转/逆序循环、容量/维度/非法输入拒绝子例，T023 起经 CTest `T023` 由同一驱动以 `--case S07` 执行双配置慢消费与背压验证（默认树与独立 `build/ordered` 顺序树分别配置、显式构建与调度，顺序树只注册并执行 `T023`；`verify.sh` 仍构建默认树并核对 23 项实际用例计数），T024 起经 CTest `T024` 由同一驱动以 `--case S08` 执行重启隔离两相位（`execute` 与 `silent`）验证，驱动重启卡端并核对 `Restart.Instance` 断言与三时刻时间线（`verify.sh` 仍构建默认树并核对 24 项实际用例计数），T025 起经 CTest `T025` 由 `tests/contract/install.py --t025` 在默认及覆盖干净安装树构建 C11/C++17 独立消费方并驱动四条主场景与本地配对发送（`verify.sh` 构建默认树场景目标后核对 29 项实际用例计数，并由外层调度 `build/verify-m38` 仅 `T013` 与 `build/verify-ordered` 仅 `T023`，设置嵌套递归守卫），B07 起经 CTest `T103`/`T105`/`T106`/`T107` 运行 Stream 队列消息环、公开契约、真实 TCP 集成/生命周期与性能对照基准（默认树 29 项；特殊树仍仅 `T013`/`T023`），并保持实际用例计数核对，同步更新本页与 [testing.md](testing.md)。

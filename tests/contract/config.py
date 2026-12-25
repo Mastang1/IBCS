@@ -462,14 +462,13 @@ def check_cmake_override(args, workdir):
         [
             "cmake",
             "-S",
-            str(args.source),
+            str(args.source / "tests"),
             "-B",
             str(build_dir),
             "-G",
             "Ninja",
             "-DCMAKE_BUILD_TYPE=Debug",
             "-DCMAKE_PREFIX_PATH=" + str(args.prefix),
-            "-DIBCS_BUILD_TESTS=ON",
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
             "-DIBCS_MAX_MESSAGE_BYTES=38",
             "-DIBCS_SNDHWM=1",
@@ -548,7 +547,6 @@ def check_timeout_zero_cmake(args, workdir):
             "Ninja",
             "-DCMAKE_BUILD_TYPE=Debug",
             "-DCMAKE_PREFIX_PATH=" + str(args.prefix),
-            "-DIBCS_BUILD_TESTS=ON",
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
             "-DIBCS_DEFAULT_TIMEOUT_MS=0",
         ],
@@ -659,7 +657,7 @@ def main():
     parser.add_argument("--source", default=str(REPO_ROOT))
     parser.add_argument(
         "--prefix",
-        default=os.environ.get("HOST_DEPS", str(REPO_ROOT / "build/verify/_deps/prefix")),
+        default=os.environ.get("HOST_DEPS", str(REPO_ROOT / "build/verify-tests/_deps/prefix")),
     )
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     parser.add_argument("--cxx", default=os.environ.get("CXX", "c++"))

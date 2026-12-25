@@ -822,7 +822,6 @@ def check_override_build(
             "Ninja",
             "-DCMAKE_BUILD_TYPE=Debug",
             "-DCMAKE_PREFIX_PATH=" + ";".join(str(prefix) for prefix in deps_prefixes),
-            "-DIBCS_BUILD_TESTS=OFF",
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
         ]
         + [

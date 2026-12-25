@@ -43,6 +43,8 @@ def main():
         release = root / "build/performance/release"
         if (release / "_deps/prefix/lib/cmake/GTest").exists():
             raise SystemExit("FAIL: test library in production prefix")
+        subprocess.run(["python3", "-B", "tests/contract/product.py",
+                        str(release / "_deps/prefix")], cwd=root, env=env, check=True)
         subprocess.run(["python3", "-B", "tests/contract/sdk.py", "--build-dir", str(release)],
                        cwd=root, env=env, check=True)
         print("PASS: offline host tests, self-tests and relocated Release SDK")

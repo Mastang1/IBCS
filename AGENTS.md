@@ -2,13 +2,13 @@
 
 适用于本项目根目录及子目录。接手先读[进度与交接](docs/superpowers/handoffs/STATUS.md)与[协作约定](docs/conventions.md)；规则正文只在原始位置维护，本页只做导航与阶段摘要，阶段变化时同步更新。以最新用户指示、已记录决策、获批规格和实际验证证据为准。
 
-## 当前阶段 · 实现与验证（2026-12-24）
+## 当前阶段 · 实现与验证（2026-12-25）
 
 **当前为 B09 API V3（U15 方案二）。** [ADR-0008](docs/adr/0008-rpc-server.md) 与[接口设计](docs/superpowers/specs/2026-12-22-ibcs-03-interface-design.md) 确定七个 C 符号。卡端用 ibcsSetRequestHandler 注册后 ibcsStartServer 异步启动，ibcsClose 等待回收。ibcsSend 和 ibcsRecv 仅供 Stream。客户端继续使用 ibcsCall。统一 ibcsOpen，库名 libibcs_v3.so。见[迁移计划](docs/superpowers/plans/2026-12-24-ibcs-rpc-server.md)。主机结果不替代双板门禁。
 
 **强制离线（U18、U19）**　IBCS 是私有独立专用库。研发、构建、测试、应用集成与运行全程离线。只用[仓内依赖](third_party/README.md)与预置的本地环境。允许回环与双板业务链路。每步提交前运行 `./scripts/verify.sh --offline`，失败不得降级。Git 提交与推送流程保留。见[强制规则](docs/conventions.md#offline)与[构建入口](docs/build.md)。
 
-**工程交付**　[T301 至 T304](docs/superpowers/plans/2026-12-24-ibcs-sdk.md) 覆盖 [API 复核](docs/superpowers/reviews/2026-12-24-t301-api-v2.md)、[主机 SDK 构建](docs/build.md)、[四个示例](sdk/examples)、[快速接入](sdk/docs/quick-start.md)和[接口手册](sdk/docs/api-reference.md)。
+**工程交付**　[私有 SDK](docs/adr/0009-private-sdk.md) 采用独立产品与测试工程。产品用 `cmake -S .`，主机测试用 `cmake -S tests`。见 [T601](docs/superpowers/plans/2026-12-25-ibcs-private-sdk.md)。[T301 至 T304](docs/superpowers/plans/2026-12-24-ibcs-sdk.md) 覆盖 [API 复核](docs/superpowers/reviews/2026-12-24-t301-api-v2.md)、[主机 SDK 构建](docs/build.md)、[四个示例](sdk/examples)、[快速接入](sdk/docs/quick-start.md)和[接口手册](sdk/docs/api-reference.md)。
 
 **P0（R-01 至 R-03）** 先满足功能，杜绝过度设计，公开 API 尽量精简。增加接口、线程或配置前，先说明删掉它会导致哪项已确认业务无法完成，或哪个具体错误无法避免。
 

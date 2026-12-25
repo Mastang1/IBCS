@@ -3,7 +3,7 @@ date: 2026-12-22
 status: approved
 approved: 2026-12-24
 review: 已评审
-revision: 2026-12-25 U16 离线构建，B09 API V3 不变
+revision: 2026-12-25 U20 独立工程与私有 SDK，B09 API V3 不变
 ---
 # IBCS · 详细设计说明书
 
@@ -209,7 +209,10 @@ flowchart TB
 │   └── ibcs.map               # ELF 导出控制：仅七个公开符号
 ├── cmake/
 │   └── IBCSConfig.cmake.in    # 安装导出 IBCS::ibcs
+├── third_party/               # 产品离线依赖
 ├── tests/
+│   ├── CMakeLists.txt          # 独立主机测试入口
+│   ├── third_party/            # GoogleTest
 │   ├── support/               # 端口分配、故障注入 shim、计时/内存、证据写入
 │   ├── unit/                  # M4/M5/M7/错误映射单元测试
 │   ├── contract/              # C/C++ 头编译链接、ABI、角色/状态/容量/配置矩阵
@@ -222,7 +225,7 @@ flowchart TB
 
 安装布局：`<prefix>/include/ibcs.h`、`<prefix>/include/ibcs_config.h` 平铺安装，`ibcs.h` 通过引号包含同目录的 `ibcs_config.h`；`<prefix>/lib/libibcs_v3.so`；`<prefix>/lib/cmake/IBCS/IBCSConfig.cmake` 导出目标 `IBCS::ibcs`。公开头只有这两个，不安装任何内部 C++ 头。
 
-可选 SDK 组件在上述默认安装前缀中补充顶层 CMakeLists.txt、examples/ 下四个独立 C11 程序及 docs/ 下快速接入与接口手册。完整 SDK 的示例仅通过安装的 IBCS::ibcs 构建。运行需要同架构的 libzmq.so.5，默认安装内容与共享库导出集合不变。
+[私有 SDK](../../adr/0009-private-sdk.md) 在默认安装上增加独立示例工程、四个 C11 示例、三份手册、匹配的 libzmq.so.5 及真实库、许可和 manifest.txt。libibcs_v3.so 的安装 RUNPATH 为 `$ORIGIN`。精简安装和七个导出保持不变。
 
 ### 3.3　构建目标与编译选项
 
@@ -230,17 +233,17 @@ flowchart TB
 |---|---|---|---|---|
 | `ibcs_core` | STATIC（PIC、默认隐藏） | M2–M6、M8 及 M7 内部头 | PRIVATE include 本树 `src/`、`include/`，PRIVATE 链接 `cppzmq`（传递链接 `libzmq`） | 不安装 |
 | `ibcs_api` | OBJECT（PIC） | M1 `src/api.cpp` | PRIVATE include `src/`、`include/`，使用与库一致的配置宏 | 不安装 |
-| `ibcs` | SHARED | 复用 `ibcs_api` 对象 | PRIVATE 链接 `ibcs_core`，PUBLIC include 使用 `$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>` 和 `$<INSTALL_INTERFACE:include>`，链接 `-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/ibcs.map` | 安装库、两个头、CMake 配置 |
+| `ibcs` | SHARED | 复用 `ibcs_api` 对象 | PRIVATE 链接 `ibcs_core`，PUBLIC include 使用 `$<BUILD_INTERFACE:${IBCS_ROOT}/include>` 和 `$<INSTALL_INTERFACE:include>`，链接 `-Wl,--version-script=${IBCS_ROOT}/src/ibcs.map` | 安装库、两个头、CMake 配置 |
 | `ibcs_unit_tests` / `ibcs_contract_tests` / `ibcs_integration_tests` | 可执行文件（测试） | GTest 测试。单元测试复用 `ibcs_api` 对象进行分配失败注入。按需链接 `ibcs_core`（仅单元/内部测试）或 `ibcs`（公开消费路径） | 测试专用；主机运行 | 不安装 |
 | `ibcs_peer` | 可执行文件（测试工具） | 独立 cppzmq 对端 | 仅测试构建；直接使用 cppzmq | 不安装 |
 | `ibcs_fault_shim` | SHARED（测试专用） | LD_PRELOAD 故障注入 shim | 仅主机测试；不链接进产品 | 不安装 |
-| `ibcs_scenario_host` / `ibcs_scenario_card` | 场景可执行文件 | 只用公开头并链接 `ibcs`，不依赖 GTest | WSL 原生模拟和交叉构建共用源码，两个构建树均声明 | 单独部署，不随库安装 |
+| `ibcs_scenario_host` / `ibcs_scenario_card` | 场景可执行文件 | 只用公开头并链接 `ibcs`，不依赖 GTest | tests 工程直接构建，独立 tests/scenarios 工程通过已安装 SDK 构建 | 单独部署，不随库安装 |
 
 `extern "C"` 固定链接名。七个公开定义必须具有 default 可见性：七个通信入口 `ibcsOpen`、`ibcsClose`、`ibcsCall`、`ibcsSetRequestHandler`、`ibcsStartServer`、`ibcsSend`、`ibcsRecv`，版本脚本仅保留这七个名称，其余 `local: *;`。脚本不能提升隐藏定义。内部单测自行添加所需 `src/`、`include/`，不从消费目标反推 core 的搜索路径。用干净前缀的 `nm -D --defined-only`、`readelf -Ws` 与独立 C11/C++17 调用方检查七个公开定义、可链接性及头来源（V-17、V-26）。
 
 ### 3.4　构建选项与配置传播
 
-- `IBCS_BUILD_TESTS`（默认 `ON`）启用主机 GTest、peer 和故障 shim，同时把场景目标纳入默认构建。关闭时场景保留为显式目标。M=38 专项树不声明场景目标。交叉构建关闭主机测试，不查找 GTest。
+- 根工程构建产品。tests 工程单独配置主机 GTest、peer、故障 shim 和场景。M=38 专项树不声明场景目标。两个工程复用 src/CMakeLists.txt。
 - 编译期配置覆盖：CMake 缓存变量 `IBCS_MAX_MESSAGE_BYTES`、`IBCS_SNDHWM`、`IBCS_RCVHWM`、`IBCS_DEFAULT_TIMEOUT_MS`、`IBCS_RESULT_PREFER_LATEST` 按字符串长度判断，空串时不定义，使用头文件默认值；非空（含 `0`）时给 `ibcs_core` 设 PRIVATE、给 `ibcs` 设 PUBLIC 编译定义，并随导出的 `IBCS::ibcs` 传播给 CMake 消费方。直接链接 core 的内部单测使用与 core 相同的编译定义。非法值由 `ibcs_config.h` 的预处理与静态断言使构建失败。B07 的 Stream 队列策略与深度不是编译期宏，不增加缓存变量。
 - 不使用其他产品构建开关；不新增运行时选项。依赖通过 `CMAKE_PREFIX_PATH` 指向依赖前缀解析，构建期不访问网络、不使用 `refs/`。
 
@@ -250,8 +253,7 @@ flowchart TB
 
 ```sh
 # WSL 主机测试及两角色模拟程序
-cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-  -DIBCS_BUILD_TESTS=ON
+cmake -S tests -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build-host
 (cd build-host && ctest --output-on-failure)
 cmake --install build-host --prefix "$HOST_STAGE"
@@ -259,9 +261,13 @@ cmake --install build-host --prefix "$HOST_STAGE"
 # 在同一 WSL 内交叉构建，板上独立运行
 cmake -S . -B build-target -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE="$BSP_TOOLCHAIN" \
-  -DCMAKE_PREFIX_PATH="$TARGET_DEPS" -DIBCS_BUILD_TESTS=OFF
-cmake --build build-target --target ibcs ibcs_scenario_host ibcs_scenario_card
+  -DCMAKE_PREFIX_PATH="$TARGET_DEPS"
+cmake --build build-target --target ibcs
 cmake --install build-target --prefix "$TARGET_STAGE"
+cmake --install build-target --prefix "$TARGET_STAGE" --component SDK
+cmake -S tests/scenarios -B board-pair -G Ninja -DCMAKE_TOOLCHAIN_FILE="$BSP_TOOLCHAIN" \
+  -DIBCS_DIR="$TARGET_STAGE/lib/cmake/IBCS"
+cmake --build board-pair
 ```
 
 命令兼容 CMake 3.16。运行器在构建树核对 CTest 注册数与实际执行结果，分列失败、禁用、跳过及未执行项。零注册、零执行、全部跳过或缺必需用例均不得报告通过。两个场景程序从对应构建树取用，只有目标树产物部署到双板。
@@ -280,7 +286,7 @@ cmake --install build-target --prefix "$TARGET_STAGE"
 
 ### 4.2　依赖获取与安装
 
-U16 要求离线构建和测试。主工程在未指定依赖前缀时，先用独立 CMake 工程读取 [third_party](../../../third_party/README.md) 内的固定提交源码归档。所有选用的归档都须通过 SHA-256 校验。子工程使用本地路径、独立缓存和构建树私有的 `_deps/prefix`，上游安装规则不进入 IBCS 的安装清单。测试树与生产树分别准备依赖。显式给出前缀时跳过源码准备，保留相同的来源与 ABI 检查。任何路径均不从网络下载。
+U16 要求离线构建和测试。主工程在未指定依赖前缀时，先用独立 CMake 工程读取 [third_party](../../../third_party/README.md) 内的固定提交源码归档。所有选用的归档都须通过 SHA-256 校验。子工程使用本地路径、独立缓存和构建树私有的 `_deps/prefix`，上游安装规则不进入 IBCS 的安装清单。测试树另从 tests/third_party 准备 GoogleTest。生产树只准备两项产品依赖。显式给出前缀时跳过源码准备，保留相同的来源与 ABI 检查。任何路径均不从网络下载。
 
 1. 在 WSL 分别准备主机和目标依赖前缀。依赖源码与 `refs/` 隔离，按固定提交或发布标签记录实际提交与校验值。两种构建禁止混用头文件、导入目标和缓存。
 2. 用与目标一致的工具链和 sysroot 构建 libzmq：`BUILD_SHARED=ON`、`BUILD_STATIC=OFF`、`BUILD_TESTS=OFF`、`WITH_DOC=OFF`、`WITH_DOCS=OFF`、`ENABLE_DRAFTS=OFF`、`ENABLE_CPACK=OFF`；不启用 OpenPGM/NORM/VMCI 等可选传输，保留 TCP；NULL 机制为默认（见 [05 参考 §3.2](2026-12-22-ibcs-05-zmq-framing-protocol-reference.md)）。

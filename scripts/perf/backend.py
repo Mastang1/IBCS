@@ -35,8 +35,8 @@ def build():
         raise FileNotFoundError('HOST_DEPS/lib/libzmq.so')
     os.environ.pop('LD_PRELOAD', None)
     sp.run(['cmake','-S','.', '-B',BUILD,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',
-            '-DIBCS_BUILD_TESTS=OFF',f'-DCMAKE_PREFIX_PATH={PREFIX}',
-            '-UIBCS_MAX_MESSAGE_BYTES','-UIBCS_SNDHWM','-UIBCS_RCVHWM',
+            f'-DCMAKE_PREFIX_PATH={PREFIX}',
+            '-UIBCS_DEPS_PREFIX','-UIBCS_MAX_MESSAGE_BYTES','-UIBCS_SNDHWM','-UIBCS_RCVHWM',
             '-UIBCS_DEFAULT_TIMEOUT_MS','-UIBCS_RESULT_PREFER_LATEST'],check=True)
     sp.run(['cmake','--build',BUILD,'--target','ibcs','-j4'],check=True)
     cmd=['g++','-std=c++17','-O3','-DNDEBUG','-pthread','-Iinclude',f'-I{DEPS}/include',
