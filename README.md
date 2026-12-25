@@ -2,6 +2,16 @@
 
 IBCS 供 Linux 主控和 TPU 应用内部使用。产品通过七个 C 函数提供 RPC 和 Stream。构建与使用均可离线完成，业务端点使用本地 TCP 或板间 PCIe 虚拟网卡。
 
+## 选择构建入口
+
+| 目标 | 在源码根目录执行 |
+|---|---|
+| 本机精简安装 | `./scripts/build.sh`，输出到 `build/native/install` |
+| BSP 交叉编译和完整 SDK | `./scripts/build.sh --toolchain "$BSP_TOOLCHAIN" --build-dir build/board --sdk`，输出到 `build/board/install` |
+| Yocto 系统集成 | 按[接入步骤](docs/yocto.md)将[独立 recipe](yocto/ibcs/ibcs_3.0.bb)和本地源码包放入已有 layer，执行 `bitbake ibcs` |
+
+[构建脚本](scripts/build.sh)接受命令行参数、环境变量和脚本顶部默认值。用 `./scripts/build.sh --help` 查看参数，工具链与安装内容见[构建指南](docs/build.md)。Yocto 应用在自己的 recipe 中添加 `DEPENDS += "ibcs"` 并链接 `IBCS::ibcs`，多个应用共用系统的动态库。四个可执行示例随 `ibcs-examples` 单独安装。
+
 ## 编译库
 
 在 Linux 预置 CMake 3.16+、Ninja、readelf、C11 和 C++17 工具链。产品工程从 third_party 读取固定版本的 libzmq、cppzmq 源码。请使用新的构建目录。

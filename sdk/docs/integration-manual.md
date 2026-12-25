@@ -6,6 +6,7 @@
 
 | 集成时要解决的问题 | 阅读位置 |
 |---|---|
+| 如何在 Yocto 中复用已安装的动态库？ | [系统集成与示例](#yocto) |
 | 两端分别开几个通道，哪些函数能一起用？ | [1 选模式和角色](#roles) · [2 接口和参数](#api) |
 | 谁操作 socket，预算和线程怎么分配？ | [3 架构和线程](#architecture) · [4 RPC 执行序列](#rpc) |
 | 生产速度高于消费速度，哪里会等待或丢帧？ | [5 Stream 执行序列](#stream) · [6 配置与资源](#resources) |
@@ -553,3 +554,22 @@ echo "stream_tx exit $?"
 建议双端记录版本、端点、角色、策略和深度、操作标识或实例与批次、序号、长度与容量、预算、单端耗时、通信状态和业务状态。先用这些记录区分“没有产出”“本地已接受”“对端已收到”和“应用已采信”，再定位延迟或缺口。
 
 从主机切换到 A53 Linux 双板时，须使用目标架构的库和依赖，换成卡端虚拟网卡地址。按真实数据量、频率和最长停顿复测四条业务路径，记录控制响应、观测时效及内存峰值。本机回显和三帧示例只能证明对应的主机链路行为，不能据此给出双板性能或业务验收结论。
+
+<a id="yocto"></a>
+## 10　Yocto 系统集成与示例
+
+源码包提供 `scripts/build.sh` 和 `yocto/ibcs/ibcs_3.0.bb` 两个入口。前者供独立编译，支持 `--toolchain`、`--install-dir` 和 `--sdk`。后者放入现有 layer，由 BitBake 使用目标工具链构建并安装。配套源码归档和打包步骤见源码仓库的 `docs/yocto.md`。
+
+应用 recipe 添加 `DEPENDS += "ibcs"`。应用在 CMake 中执行 `find_package(IBCS CONFIG REQUIRED)`，并用 `target_link_libraries(my_app PRIVATE IBCS::ibcs)` 链接。目标镜像中的多个进程共用同一份 `libibcs_v3.so`，进程之间不共享句柄或队列。打开相同监听地址时仍需避免端口冲突。开发包为 `ibcs-dev`，运行包为 `ibcs`。
+
+若目标镜像安装了 `ibcs-examples`，在目标机上运行以下命令，返回值和数据核对方法与[快速接入](quick-start.md)一致。
+
+~~~sh
+set -e
+ibcs_rpc_server & server=$!
+ibcs_rpc_client
+wait "$server"
+ibcs_stream_tx & sender=$!
+ibcs_stream_rx
+wait "$sender"
+~~~

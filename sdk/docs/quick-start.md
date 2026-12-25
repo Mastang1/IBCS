@@ -4,6 +4,8 @@
 
 IBCS 供内部离线集成。请提前在本地备齐匹配目标架构的 SDK、工具链和运行库，构建、部署与运行均不依赖外网。缺少依赖时从内部离线交付物补齐。允许本机回环和主控与 TPU 之间的点对点 TCP 通信。
 
+**从源码开始**时，可在 IBCS 源码根目录执行 `./scripts/build.sh --sdk`，然后进入 `build/native/install`。交叉构建用 `./scripts/build.sh --toolchain "${BSP_TOOLCHAIN:?}" --sdk`，默认安装在 `build/target/install`。脚本只随源码交付。使用 Yocto 系统包时，直接使用 `ibcs-examples` 中的 `ibcs_rpc_server` 等四个程序，命令见[系统集成](integration-manual.md#yocto)。
+
 ## 1　确认环境
 
 目标平台与工具链版本见包根目录 `manifest.txt`。需要 CMake 3.16 或以上、C11 编译器和构建工具。完整包随附匹配的 libzmq.so.5（4.3.5）。目标系统须提供兼容的 glibc、libstdc++ 等系统运行库。x86_64 主机包不能用于 A53。

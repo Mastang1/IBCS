@@ -1,5 +1,6 @@
 # Linux entry point and immutable upstream inputs, including Windows checkouts.
 *.sh text eol=lf
+*.bb text eol=lf
 third_party/*.tar.gz binary
 third_party/licenses/* -text
 tests/third_party/*.tar.gz binary

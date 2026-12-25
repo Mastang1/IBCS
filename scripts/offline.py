@@ -31,7 +31,7 @@ def main():
         for name in ("AGENTS.md", "CLAUDE.md", "GLOSSARY.md", "CMakeLists.txt", ".clang-format"):
             shutil.copy2(name, root)
         for name in (".cursor", "cmake", "docs", "evidence", "include", "scripts",
-                     "sdk", "src", "tests", "third_party"):
+                     "sdk", "src", "tests", "third_party", "yocto"):
             shutil.copytree(name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
         env = dict(HOME=str(home), PATH="/usr/sbin:/usr/bin:/sbin:/bin",
                    LANG="C.UTF-8", CLANG_FORMAT=str(fmt),
@@ -46,6 +46,8 @@ def main():
         subprocess.run(["python3", "-B", "tests/contract/product.py",
                         str(release / "_deps/prefix")], cwd=root, env=env, check=True)
         subprocess.run(["python3", "-B", "tests/contract/sdk.py", "--build-dir", str(release)],
+                       cwd=root, env=env, check=True)
+        subprocess.run(["python3", "-B", "tests/contract/delivery.py"],
                        cwd=root, env=env, check=True)
         print("PASS: offline host tests, self-tests and relocated Release SDK")
 

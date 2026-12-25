@@ -9,6 +9,7 @@
 1. 从三份本地源码构建，检查版本、路径、SONAME 与 ELF 架构。运行默认树、M=38 和顺序策略树的全部测试。安装消费方只允许经过精确路径核对的 libzmq 来自依赖前缀。
 2. 执行验证脚本自测，包括[归档反向测试](../tests/contract/offline.py)。在临时副本配置成功后删除 libzmq、改动 cppzmq 或移除 GoogleTest，分别验证拒绝、拒绝和仅产品工程允许。检查性能工具并用独立 Release 树编译测量程序。
 3. 核实 Release 前缀没有 GoogleTest，用 [product.py](../tests/contract/product.py) 验证去掉测试与 SDK 后的产品构建、预置前缀切换和父工程嵌入，打包、移动 SDK 并运行四个示例。任一环节失败均返回非零。临时树自动清理，保留日志可用 `./scripts/verify.sh --offline >offline.log 2>&1`。范围为 WSL2 主机本地 TCP。
+4. 运行 [delivery.py](../tests/contract/delivery.py)，从仓库外调用 build.sh，检查参数错误、缓存隔离、工具链传递和两种安装。用主机编译器模拟交叉配置，在仅含产品源码和四个示例的全新目录中检查三方诊断路径映射与安装清单，执行 [recipe](../yocto/ibcs/ibcs_3.0.bb) 的示例构建和安装 shell 任务，核对 lib、lib64 两种布局下的动态依赖、C/C++ 消费方及四个示例回环。真实 BSP 的 BitBake 分包、QA 和运行步骤见 [Yocto 指南](yocto.md)。
 
 ## WSL 回环性能验证
 

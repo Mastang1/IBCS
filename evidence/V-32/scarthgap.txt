@@ -1,0 +1,14 @@
+V-32  Scarthgap 精简配方主机复验  2026-12-25
+基线 7a1b9da + U23 暂存内容 + U24 改动。WSL2 Ubuntu-22.04，x86_64，GNU 11.4.0。
+范围 tests/contract/delivery.py 的 check_recipe，CMake 模拟交叉环境，执行配方 shell 任务。
+输入为根 CMakeLists.txt、cmake、include、src、third_party 和 sdk/examples。
+预期不依赖 SDK 工程或文档。仅安装四个示例、两份公开头、IBCS 和 ZeroMQ 运行库（含 SONAME 链接）及 IBCS CMake 导出，供 C/C++ 消费方复用。
+
+旧配方退出 1，找不到 sdk/CMakeLists.txt。新配方退出 0。
+两次安装的文件集合均与预期相等，未发现构建目录残留。C11 与 C++17 消费方链接并运行，动态库路径在各自安装目录。
+rpc_client: echo verified (41 00 FF 42)
+stream_rx: 3 frames verified (0, 1, 2)
+PASS: recipe shell tasks, lib, C/C++ consumers and 4 installed examples
+PASS: recipe shell tasks, lib64, C/C++ consumers and 4 installed examples
+
+缺少 BitBake 和目标 BSP。尚未执行 Scarthgap 的元数据解析、分包、镜像 QA 或板端运行，V-33 未执行。

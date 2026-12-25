@@ -45,7 +45,7 @@
 | 交接指南、新会话/阶段提示词 | [handoffs/README.md](docs/superpowers/handoffs/README.md) · [NEXT.md](docs/superpowers/handoffs/NEXT.md) |
 | 协作约定、红线与编码规范 | [conventions.md](docs/conventions.md) · [coding-standard.md](docs/coding-standard.md) |
 | 需求与设计审批流程 | [architecture.md](docs/architecture.md) |
-| 验证入口、依赖与退出码 | [build.md](docs/build.md) |
+| 独立构建、验证与 Yocto 接入 | [build.md](docs/build.md) · [yocto.md](docs/yocto.md) |
 | 当前检查范围与后续产品测试 | [testing.md](docs/testing.md) |
 | 需求、架构、接口、场景与详细设计 | [D01 设计文档地图](docs/superpowers/README.md) |
 | D01 设计评审问题单（首轮已关闭） | [reviews/2026-12-22-d01-design-review.md](docs/superpowers/reviews/2026-12-22-d01-design-review.md) |

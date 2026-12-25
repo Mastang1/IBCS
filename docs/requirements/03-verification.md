@@ -35,6 +35,8 @@
 | V-29 | R-39 | 离线冷启动 | 独立网络命名空间仅启用回环。空 HOME、全新源码副本构建，主机三树、归档负例、自测与 Release SDK 重定位示例全部通过。 | scripts/offline.py,tests/contract/offline.py,cmake/OfflineDeps.cmake,third_party/CMakeLists.txt | 已通过 | evidence/V-29/offline/README.md,evidence/V-29/offline/cold.log,evidence/V-29/offline/inspect.log |
 | V-30 | R-40 | 私有库离线应用 | 核对 Harness 隔离失败时阻止提交，成功后保留 Git 流程。在无外网的目标环境用内部交付物完成应用构建、部署、启动与双板 RPC、Stream 通信，记录依赖来源与链路。V-29 仅覆盖主机。 | docs/conventions.md,scripts/offline.py,sdk/docs/quick-start.md | 未执行 | - |
 | V-31 | R-41 | 私有 SDK 主机回归 | 无测试源码独立构建，嵌入父工程，主机三树回归，移位后独立 C11 与 C++17 工程加载包内双库，校验清单并执行四个示例。 | tests/contract/product.py,tests/contract/sdk.py,tests/CMakeLists.txt,cmake/SDK.cmake | 已通过 | evidence/V-31/host.txt |
+| V-32 | R-42,R-43 | 构建入口主机检查 | 模拟工具链传入两项依赖，拒绝混用构建缓存。检查精简和 SDK 安装，用精简源码执行 recipe 的示例构建和安装任务体，核对安装清单，在 lib 与 lib64 下验证下游应用加载路径、RPC 与 Stream 四个程序。 | scripts/build.sh,yocto/ibcs/ibcs_3.0.bb,tests/contract/delivery.py | 已通过 | evidence/V-32/host.txt,evidence/V-32/scarthgap.txt |
+| V-33 | R-42,R-43 | BSP 与 BitBake | 在对应 BSP 上交叉编译，在 Scarthgap 现有 layer 离线 bitbake ibcs，核对包内容和 QA、依赖应用的 sysroot 和目标 ELF。在镜像运行示例与共享库应用。 | scripts/build.sh,yocto/ibcs/ibcs_3.0.bb,docs/yocto.md | 未执行 | - |
 
 ## 门禁判定与留证
 

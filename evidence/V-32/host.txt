@@ -1,0 +1,19 @@
+V-32 独立脚本和 recipe 任务体主机验收
+时间 2026-12-25，基线 7a1b9da + U23 本轮改动。WSL2 Ubuntu-22.04 x86_64，GNU 11.4、CMake 3.22.1、Ninja。
+命令 python3 -B tests/contract/delivery.py。预期脚本可安装两种前缀，拒绝误用工具链缓存。两个库目录布局的独立应用均应加载安装目录的动态库，四个示例应完成本机回环。
+
+新增前退出 1，报告 scripts/build.sh 和 yocto/ibcs/ibcs_3.0.bb 缺失。
+新增后复测退出 0。以下为输出摘录。
+PASS: build.sh CLI, cache isolation, SDK and external dependencies
+rpc_server: echo submitted
+rpc_client: echo verified (41 00 FF 42)
+stream_tx: 3 frames submitted
+stream_rx: 3 frames verified (0, 1, 2)
+PASS: recipe shell tasks, lib, C/C++ consumers and 4 installed examples
+rpc_server: echo submitted
+rpc_client: echo verified (41 00 FF 42)
+stream_tx: 3 frames submitted
+stream_rx: 3 frames verified (0, 1, 2)
+PASS: recipe shell tasks, lib64, C/C++ consumers and 4 installed examples
+
+范围仅为 x86_64 的 CMake 交叉模式模拟和真实 shell 任务执行。未使用 ARM BSP 或 BitBake，未验证元数据、包拆分、镜像或目标板。V-33、V-19、V-30 分开验收。

@@ -2,6 +2,65 @@
 
 2026-12-24 · B09 [RPC Server 回调](adr/0008-rpc-server.md) 使用 `libibcs_v3.so`，直接链接 `-libcs_v3`，CMake 目标仍是 `IBCS::ibcs`。请使用空安装前缀重编调用方。卡端 RPC 注册处理函数后异步启动，公开 send/recv 只供 Stream 使用。[接入指南](../sdk/docs/quick-start.md) · [接口与错误处理](../sdk/docs/api-reference.md)。主机结果不替代双板门禁。
 
+## 使用 build.sh
+
+在 Linux 或 WSL2 下使用 Bash、GNU coreutils、CMake 3.16+、Ninja、readelf 和支持 C11/C++17 的编译器。脚本从自身位置确定源码目录，用户指定的相对路径以调用者的当前目录为准。Yocto 镜像请直接走[独立 recipe](yocto.md)，由 BSP 提供编译环境。
+
+~~~sh
+# 本机精简安装
+./scripts/build.sh
+
+# 两种传参方式任选其一，BSP_TOOLCHAIN 指向已有的 CMake 文件
+./scripts/build.sh --toolchain "${BSP_TOOLCHAIN:?}" --build-dir build/host-a53 \
+    --install-dir build/sdk-host-a53 --jobs 8 --sdk
+
+TOOLCHAIN_FILE="${BSP_TOOLCHAIN:?}" BUILD_DIR=build/host-a53 \
+    INSTALL_DIR=build/sdk-host-a53 JOBS=8 ./scripts/build.sh --sdk
+~~~
+
+优先级为命令行、环境变量、[脚本顶部默认值](../scripts/build.sh)。不需要编辑根 CMake 工程。使用 `--help` 查询参数。
+
+| 选项 | 环境变量 | 省略时的行为 |
+|---|---|---|
+| `--toolchain FILE` | `TOOLCHAIN_FILE` | 沿用 `CMAKE_TOOLCHAIN_FILE`，都为空时使用本机工具链 |
+| `--build-dir DIR` | `BUILD_DIR` | 仓库下的 `build/native` 或 `build/target` |
+| `--install-dir DIR` | `INSTALL_DIR` | 构建目录下的 `install` |
+| `--build-type TYPE` | `BUILD_TYPE` | `Release` |
+| `--deps-prefix DIR` | `IBCS_DEPS_PREFIX` | 从仓内归档构建 ZeroMQ 4.3.5 和 cppzmq 4.10.0 |
+| `--jobs N`、`-j N` | `JOBS` | 沿用 `CMAKE_BUILD_PARALLEL_LEVEL`，默认 4，含依赖构建 |
+| `--sdk` | 无 | 默认只安装库、头和 CMake 配置。加此项后补齐依赖运行库、许可、清单、手册和示例源码 |
+
+脚本不清空旧文件。主控、TPU、不同 ABI 和不同安装类型请各用独立目录。构建树已缓存其他工具链路径时脚本退出 2。即使路径相同，工具链内容、sysroot 或编译器变化后也请新建目录。无效参数、缺失工具链、指定的依赖目录不存在都会失败，不会回退联网。精简安装由目标系统提供兼容的 `libzmq.so.5`。
+
+若 BSP 仅提供交叉编译器和 sysroot，可在仓外准备文件。下例用于 AArch64 Linux，替换为 BSP 实际路径。若 SDK 随附环境初始化脚本，先按 BSP 说明加载。
+
+~~~cmake
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_SYSROOT "/opt/bsp/sysroot")
+set(CMAKE_C_COMPILER "/opt/bsp/bin/aarch64-linux-gnu-gcc")
+set(CMAKE_CXX_COMPILER "/opt/bsp/bin/aarch64-linux-gnu-g++")
+set(CMAKE_FIND_ROOT_PATH "${CMAKE_SYSROOT}")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+~~~
+
+在主机上检查目标产物并单独编译 SDK 中的示例。交叉链接时用 `-rpath-link` 定位传递依赖，目标进程启动时仍须能找到运行库。
+
+~~~sh
+stage="$PWD/build/sdk-host-a53"
+cat "$stage/manifest.txt"
+readelf -h "$stage/lib/libibcs_v3.so" | grep Machine
+cmake -S "$stage" -B build/board-examples -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE="${BSP_TOOLCHAIN:?}" -DCMAKE_SKIP_RPATH=ON \
+    -DCMAKE_EXE_LINKER_FLAGS="-Wl,-rpath-link,$stage/lib"
+cmake --build build/board-examples
+~~~
+
+可执行文件在 `build/board-examples/`。目标板只部署与该 ABI 匹配的文件。若需要 tar.gz，沿用下文打包命令，将构建目录改为 `build/host-a53`。
+
 ## 从源码离线构建
 
 [ADR-0009](adr/0009-private-sdk.md) 规定根工程只构建产品，独立 [tests](../tests/CMakeLists.txt) 工程负责测试。旧版构建树的 CMake 源目录不同，请选择新目录。编译产品只需根 CMakeLists.txt、include、src、cmake 和 [third_party](../third_party/README.md)。完整包额外需要 sdk 目录。WSL2 Ubuntu-22.04 示例使用预置的本地工具链。
