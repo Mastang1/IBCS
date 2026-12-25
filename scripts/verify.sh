@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # IBCS 唯一验证入口。
-# 用法: ./scripts/verify.sh [--self-test | --perf PROFILE]
+# 用法: ./scripts/verify.sh [--offline | --self-test | --perf PROFILE]
 # 常规退出码: 0 通过; 1 检查失败; 2 缺工具。性能模式另见 docs/performance.md。
 
 set -u
@@ -29,8 +29,10 @@ MODE="verify"
 if [ "$#" -gt 0 ]; then
     if [ "$#" -eq 1 ] && [ "$1" = "--self-test" ]; then
         MODE="self-test"
+    elif [ "$#" -eq 1 ] && [ "$1" = "--offline" ]; then
+        MODE="offline"
     else
-        echo "FAIL: 未知参数: $*（用法: ./scripts/verify.sh [--self-test | --perf PROFILE]）" >&2
+        echo "FAIL: 未知参数: $*（用法: ./scripts/verify.sh [--offline | --self-test | --perf PROFILE]）" >&2
         exit 1
     fi
 fi
@@ -70,6 +72,13 @@ fi
 if [ -z "$CLANG_FORMAT_BIN" ]; then
     echo "TOOL-MISSING: 缺少必要工具 clang-format（安装到 PATH 或 ~/.local/bin，或设置 CLANG_FORMAT）" >&2
     exit 2
+fi
+
+if [ "$MODE" = "offline" ]; then
+    for tool in unshare ip; do
+        command -v "$tool" >/dev/null || { echo "TOOL-MISSING: $tool" >&2; exit 2; }
+    done
+    exec unshare -Urn "$PYTHON" -B scripts/offline.py "$CLANG_FORMAT_BIN"
 fi
 
 # 独立特殊树（最小限额 T013 / 顺序策略 T023）由外层配置、构建并运行，
@@ -141,6 +150,7 @@ if [ "$MODE" = "self-test" ]; then
         exit 1
     fi
     if "$PYTHON" "$SCRIPT_DIR/selftest_verify.py" "$SCRIPT_DIR/verify.sh"; then
+        "$PYTHON" -B tests/contract/offline.py || exit 1
         "$PYTHON" -B -m unittest discover -s tests/performance -p 'test_*.py' || exit 1
         "$PYTHON" -B scripts/perf/runner.py self-check || exit 1
         echo "SELF-TEST PASS: 验证脚本结构与行为符合预期"
@@ -448,19 +458,23 @@ fi
 # 8. 产品构建与主机测试（存在 CMakeLists.txt 后启用）
 if [ -f CMakeLists.txt ]; then
     product_checked=1
-    HOST_DEPS="${HOST_DEPS:-$HOME/ibcs-deps/host}"
-    deps_missing=0
-    for pkg_config in \
-        "$HOST_DEPS/lib/cmake/ZeroMQ/ZeroMQConfig.cmake" \
-        "$HOST_DEPS/share/cmake/cppzmq/cppzmqConfig.cmake" \
-        "$HOST_DEPS/lib/cmake/GTest/GTestConfig.cmake"; do
-        if [ ! -f "$pkg_config" ]; then
-            deps_missing=1
+    # The default tree bootstraps the vendored sources. Explicit overrides
+    # retain the original preflight and never fall back to vendored/system packages.
+    HOST_DEPS="${HOST_DEPS:-}"
+    if [ -n "$HOST_DEPS" ]; then
+        deps_missing=0
+        for pkg_config in \
+            "$HOST_DEPS/lib/cmake/ZeroMQ/ZeroMQConfig.cmake" \
+            "$HOST_DEPS/share/cmake/cppzmq/cppzmqConfig.cmake" \
+            "$HOST_DEPS/lib/cmake/GTest/GTestConfig.cmake"; do
+            if [ ! -f "$pkg_config" ]; then
+                deps_missing=1
+            fi
+        done
+        if [ "$deps_missing" -ne 0 ]; then
+            echo "TOOL-MISSING: 缺少主机依赖前缀 $HOST_DEPS 中的 ZeroMQ/cppzmq/GTest 固定版本包配置（设置 HOST_DEPS）" >&2
+            exit 2
         fi
-    done
-    if [ "$deps_missing" -ne 0 ]; then
-        echo "TOOL-MISSING: 缺少主机依赖前缀 $HOST_DEPS 中的 ZeroMQ/cppzmq/GTest 固定版本包配置（设置 HOST_DEPS）" >&2
-        exit 2
     fi
     tools_missing=0
     for tool in cmake ctest ninja; do
@@ -478,6 +492,7 @@ if [ -f CMakeLists.txt ]; then
     list_output=""
     if cmake -S . -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
         -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON; then
+        HOST_DEPS="${HOST_DEPS:-$ROOT/$BUILD_DIR/_deps/prefix}"
         if ! cmake --build "$BUILD_DIR"; then
             echo "FAIL: 主机构建失败"
             build_ok=0

@@ -32,6 +32,7 @@
 | V-26 | R-33,R-23,R-26,R-17,R-16 | 模式选择与兼容 | 核对 ibcsOpen、IBCS_CONFIG_T 与 IBCS_QUEUE_POLICY_E 的公开声明和导出；空配置返回 INVALID，默认策略保持原通信行为；默认策略忽略深度。非法策略、丢旧入新时 N=0 或超过实现上限、RPC 角色选择丢旧入新返回 INVALID 且输出槽不变、不创建通道。为队列槽位注入分配失败，核对 NOMEM、无半成品并可重新打开；C11/C++17 独立消费方链接七个 V3 导出符号并核对新签名。 | tests/unit/stream_queue.cpp,tests/contract/stream_queue.cpp,tests/contract/install.py,tests/contract/consumer/main.c,tests/contract/consumer/main.cpp | 未执行 | - |
 | V-27 | R-35,R-36 | V3 主机描述符及行为回归 | 核对空描述符拒绝、长度清零、零长、短/超长/等容量连续复用，TOO_SMALL 不改写数据。在主机按原场景和异常测试验证 S01 至 S09，产品放行仍遵守 V-19 及 V-24 至 V-26。 | tests/contract/arguments.cpp,tests/contract/rpc.cpp,tests/contract/stream.cpp,tests/contract/install.py,tests/integration/stream_queue.cpp | 已通过 | evidence/T401/host.txt,evidence/T401/server.txt |
 | V-28 | R-37,R-38,R-16,R-23,R-26,R-34,R-35,R-36 | V3 Server 回调 | 主机校验七导出与安装消费方，手动收发拒绝、注册替换、重复启动、串行应答、空闲与在途关闭、自关闭保护、错误回传和跨通道隔离。 | tests/unit/server_stop.cpp,tests/contract/server.cpp,tests/contract/rpc.cpp,tests/contract/install.py,tests/contract/sdk.py | 已通过 | evidence/T401/host.txt,evidence/T401/server.txt |
+| V-29 | R-39 | 离线冷启动 | 独立网络命名空间仅启用回环。空 HOME、全新源码副本构建，主机三树、归档负例、自测与 Release SDK 重定位示例全部通过。 | scripts/offline.py,tests/contract/offline.py,cmake/OfflineDeps.cmake,third_party/CMakeLists.txt | 已通过 | evidence/V-29/offline/README.md,evidence/V-29/offline/cold.log,evidence/V-29/offline/inspect.log |
 
 ## 门禁判定与留证
 

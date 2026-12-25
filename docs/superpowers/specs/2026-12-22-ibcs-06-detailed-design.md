@@ -3,7 +3,7 @@ date: 2026-12-22
 status: approved
 approved: 2026-12-24
 review: 已评审
-revision: 2026-12-24 B09 API V3（U15 方案二）
+revision: 2026-12-25 U16 离线构建，B09 API V3 不变
 ---
 # IBCS · 详细设计说明书
 
@@ -81,7 +81,7 @@ revision: 2026-12-24 B09 API V3（U15 方案二）
 | 正常关闭 | 健康句柄 `ibcsClose` 的关闭路径，使用内部有限 LINGER，不等待对端确认 |
 | 故障关闭 | 超时重置、`PROTOCOL`/`IO`/`NOMEM` 失效和创建失败回滚使用的 LINGER=0 关闭 |
 | M | `IBCS_MAX_MESSAGE_BYTES`，双端约定的单条应用载荷字节上限 |
-| 依赖前缀 | 构建前准备的固定版本依赖安装目录，通过 `CMAKE_PREFIX_PATH` 提供给 CMake |
+| 依赖前缀 | 固定版本依赖安装目录，默认由仓内源码在配置期构建，也可显式指定 `CMAKE_PREFIX_PATH` |
 | 测试对端 | 测试中独立使用 cppzmq 的对端程序，用于透明传输、异常帧和延迟注入 |
 
 ## 2　总体设计
@@ -240,20 +240,19 @@ flowchart TB
 
 ### 3.4　构建选项与配置传播
 
-- `IBCS_BUILD_TESTS`（默认 `ON`）仅控制主机 GTest、peer 和故障 shim。场景目标用 `EXCLUDE_FROM_ALL` 声明，在两个构建树均以 `--target` 显式构建。交叉构建关闭主机测试，不查找 GTest。
+- `IBCS_BUILD_TESTS`（默认 `ON`）启用主机 GTest、peer 和故障 shim，同时把场景目标纳入默认构建。关闭时场景保留为显式目标。M=38 专项树不声明场景目标。交叉构建关闭主机测试，不查找 GTest。
 - 编译期配置覆盖：CMake 缓存变量 `IBCS_MAX_MESSAGE_BYTES`、`IBCS_SNDHWM`、`IBCS_RCVHWM`、`IBCS_DEFAULT_TIMEOUT_MS`、`IBCS_RESULT_PREFER_LATEST` 按字符串长度判断，空串时不定义，使用头文件默认值；非空（含 `0`）时给 `ibcs_core` 设 PRIVATE、给 `ibcs` 设 PUBLIC 编译定义，并随导出的 `IBCS::ibcs` 传播给 CMake 消费方。直接链接 core 的内部单测使用与 core 相同的编译定义。非法值由 `ibcs_config.h` 的预处理与静态断言使构建失败。B07 的 Stream 队列策略与深度不是编译期宏，不增加缓存变量。
 - 不使用其他产品构建开关；不新增运行时选项。依赖通过 `CMAKE_PREFIX_PATH` 指向依赖前缀解析，构建期不访问网络、不使用 `refs/`。
 
 ### 3.5　构建与安装命令
 
-下列命令在 WSL2 `Ubuntu-22.04` 仓库根目录执行。`HOST_DEPS`、`TARGET_DEPS` 是隔离的绝对路径，`BSP_TOOLCHAIN` 由板端 SDK 提供并指定编译器、sysroot 和目标包搜索根。`HOST_STAGE` 与 `TARGET_STAGE` 为不同安装前缀。
+下列命令在 WSL2 `Ubuntu-22.04` 仓库根目录执行。主机默认从仓内源码构建。显式 `TARGET_DEPS` 为目标依赖前缀的绝对路径，`BSP_TOOLCHAIN` 由板端 SDK 提供并指定编译器、sysroot 和目标包搜索根。`HOST_STAGE` 与 `TARGET_STAGE` 为不同安装前缀。
 
 ```sh
 # WSL 主机测试及两角色模拟程序
 cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-  -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON
+  -DIBCS_BUILD_TESTS=ON
 cmake --build build-host
-cmake --build build-host --target ibcs_scenario_host ibcs_scenario_card
 (cd build-host && ctest --output-on-failure)
 cmake --install build-host --prefix "$HOST_STAGE"
 
@@ -280,6 +279,8 @@ cmake --install build-target --prefix "$TARGET_STAGE"
 依赖版本固定与 [refs 来源清单](../../../refs/README.md) 一致，但产品构建使用单独准备的固定版本源码/安装前缀，`refs/` 只读参考，不进入编译、链接或安装路径。
 
 ### 4.2　依赖获取与安装
+
+U16 要求离线构建和测试。主工程在未指定依赖前缀时，先用独立 CMake 工程读取 [third_party](../../../third_party/README.md) 内的固定提交源码归档。所有选用的归档都须通过 SHA-256 校验。子工程使用本地路径、独立缓存和构建树私有的 `_deps/prefix`，上游安装规则不进入 IBCS 的安装清单。测试树与生产树分别准备依赖。显式给出前缀时跳过源码准备，保留相同的来源与 ABI 检查。任何路径均不从网络下载。
 
 1. 在 WSL 分别准备主机和目标依赖前缀。依赖源码与 `refs/` 隔离，按固定提交或发布标签记录实际提交与校验值。两种构建禁止混用头文件、导入目标和缓存。
 2. 用与目标一致的工具链和 sysroot 构建 libzmq：`BUILD_SHARED=ON`、`BUILD_STATIC=OFF`、`BUILD_TESTS=OFF`、`WITH_DOC=OFF`、`WITH_DOCS=OFF`、`ENABLE_DRAFTS=OFF`、`ENABLE_CPACK=OFF`；不启用 OpenPGM/NORM/VMCI 等可选传输，保留 TCP；NULL 机制为默认（见 [05 参考 §3.2](2026-12-22-ibcs-05-zmq-framing-protocol-reference.md)）。

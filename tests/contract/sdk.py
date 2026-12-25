@@ -63,7 +63,7 @@ def main():
     parser.add_argument("--save", type=Path, help="retain the verified archive")
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[2]
-    deps = resolve_prefixes(args.deps_prefix)
+    deps = resolve_prefixes(args.deps_prefix, args.build_dir)
     env = clean_env({"LD_LIBRARY_PATH": ":".join(str(p / "lib") for p in deps)})
     with tempfile.TemporaryDirectory(prefix="ibcs sdk ") as tmp:
         work = Path(tmp)
@@ -85,6 +85,8 @@ def main():
             paths = subprocess.check_output(["ldd", program], env=env, text=True)
             if "not found" in paths or f"libibcs_v3.so => {root}/lib/libibcs_v3.so " not in paths:
                 raise RuntimeError(paths)
+            if not any(f"libzmq.so.5 => {prefix}/lib/libzmq.so.5 " in paths for prefix in deps):
+                raise RuntimeError(f"SDK loaded libzmq outside its dependency prefix: {paths}")
             if subprocess.run([program, "bad-uri"], cwd=work, env=env, timeout=10).returncode != 1:
                 raise RuntimeError(f"{name} accepted invalid URI or returned the wrong exit code")
         print("PASS: all four programs load the relocated library and reject invalid URIs")

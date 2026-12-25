@@ -110,19 +110,22 @@ def render(report,folder):
     (folder/'report.md').write_text('\n'.join(lines)+'\n')
 
 def execute(args,folder):
+    # Source distributions have no Git history. Measurement and baseline
+    # commands still require provenance, the build-only probe does not.
+    if args.profile=='self-check':
+        build()
+        return 0
     product=telemetry.product()
     if args.profile=='baseline' and product['dirty']:
         raise ValueError('cannot establish baseline from dirty product sources')
     env=build()
-    if args.profile=='self-check':
-        return 0
     if args.profile=='business':
         import business
         return business.execute(args,folder,env,product)
     cases=list(matrix(args.profile,args.seconds,args.size,args.rate))
     raw={key(c):[] for c in cases}
     report=dict(env=env,mode=args.profile,commit=output('git','rev-parse','HEAD'),
-                changes_in_tree=output('git','status','--short','--','src','include','CMakeLists.txt','tests/performance','scripts/perf'),
+                changes_in_tree=output('git','status','--short','--','src','include','CMakeLists.txt','cmake','third_party','tests/performance','scripts/perf'),
                 library_sha256=digest(BUILD/'libibcs_v3.so'),run_id=folder.name,
                 cases={},raw=raw,verdict='MEASURED')
     report.update(product=product,benchmark_sha256=backend.fingerprint(),

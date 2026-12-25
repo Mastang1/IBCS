@@ -135,16 +135,16 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def resolve_prefixes(raw):
+def resolve_prefixes(raw, build_dir):
     if not raw:
-        raw = os.environ.get("HOST_DEPS", str(Path.home() / "ibcs-deps" / "host"))
+        raw = os.environ.get("HOST_DEPS", "")
     prefixes = []
     for item in raw.split(";"):
         item = item.strip()
         if item:
             prefixes.append(Path(item).expanduser().resolve())
     if not prefixes:
-        prefixes.append(Path.home() / "ibcs-deps" / "host")
+        prefixes.append(Path(build_dir).resolve() / "_deps/prefix")
     return prefixes
 
 
@@ -531,7 +531,10 @@ def check_binary_runtime(
         print(ldd.stdout[-1500:])
         return False
     forbidden = [str(source), str(project_build_dir)]
-    hit = contains_forbidden_path(ldd.stdout, forbidden)
+    # Only the exact libzmq path checked above may reside under the local
+    # dependency tree. Keep all other loader paths and RPATH checks strict.
+    other_paths = ldd.stdout[:zmq_match.start(1)] + ldd.stdout[zmq_match.end(1):]
+    hit = contains_forbidden_path(other_paths, forbidden)
     if hit is not None:
         print(
             "FAIL: {} {} ldd 含源码或构建树搜索路径 {}: {}".format(
@@ -1322,7 +1325,7 @@ def main():
     if not (build_dir / "libibcs_v3.so").is_file():
         print("FAIL: 构建目录缺少 libibcs_v3.so: {}".format(build_dir))
         return 1
-    deps_prefixes = resolve_prefixes(args.deps_prefix)
+    deps_prefixes = resolve_prefixes(args.deps_prefix, build_dir)
     cc = Path(args.cc).resolve() if Path(args.cc).exists() else args.cc
     cxx = Path(args.cxx).resolve() if Path(args.cxx).exists() else args.cxx
 

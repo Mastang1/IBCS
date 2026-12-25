@@ -1,0 +1,69 @@
+## 前缀切换及显式空前缀反例 · exit 0
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+-- IBCS dependency: ZeroMQ 4.3.5 $REPO/build/verify/_deps/prefix/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 $REPO/build/verify/_deps/prefix/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 $REPO/build/verify/_deps/prefix/lib/cmake/GTest
+	libzmq.so.5 => $REPO/build/verify/_deps/prefix/lib/libzmq.so.5 (0x00007a727e4ea000)
+ 0x000000000000000e (SONAME)             Library soname: [libzmq.so.5]
+ff567ce4e5b4f51499124d9cc1c221a6af2bed18d545ef35659fdc9b9e5badb4  build/verify/_deps/prefix/lib/libzmq.so
+b4901af14390d8e459cf6ab79db1f39f9d156cdf95b2f33c8a07f5837827fdee  build/verify/_deps/prefix/lib/libgtest.a
+1f8b641161dcf12641ae4951c2c49552de425be88d66c988ec5e85046f1320f6  build/verify/_deps/prefix/include/zmq.hpp
+-- IBCS dependency: ZeroMQ 4.3.5 $HOME/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 $HOME/ibcs-deps/host/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 $HOME/ibcs-deps/host/lib/cmake/GTest
+  Could not find a package configuration file provided by "ZeroMQ" (requested
+PASS: explicit prefix and empty replacement rejected
+
+## 主机 Release SDK 与运行库解压后运行 · exit 0
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+-- IBCS dependency: ZeroMQ 4.3.5 $REPO/build/offline-release/_deps/prefix/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 $REPO/build/offline-release/_deps/prefix/share/cmake/cppzmq
+PASS: 14 SDK files, public headers, examples and manuals match
+PASS: all four programs load the relocated library and reject invalid URIs
+PASS: callback-only RPC server exits after a bounded idle wait
+rpc_server: echo submitted
+rpc_client: echo verified (41 00 FF 42)
+stream_tx: 3 frames submitted
+stream_rx: 3 frames verified (0, 1, 2)
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000e (SONAME)             Library soname: [libzmq.so.5]
+00000000000035d0 T ibcsCall
+00000000000035a0 T ibcsClose
+0000000000003570 T ibcsOpen
+0000000000003710 T ibcsRecv
+0000000000003690 T ibcsSend
+00000000000037a0 T ibcsSetRequestHandler
+00000000000037b0 T ibcsStartServer
+	libzmq.so.5 => /tmp/ibcs-release.SiiKrKn7/check/host/runtime/libzmq.so.5 (0x000073763ac71000)
+rpc_client: echo verified (41 00 FF 42)
+rpc_server: echo submitted
+stream_rx: 3 frames verified (0, 1, 2)
+stream_tx: 3 frames submitted
+3044f7123c3c5bb6c1ba5d0c9ccd740d17e6299d7a1cc1e4acd3101a3dbdd436  $OUT/ibcs-host-linux-x86_64.tar.gz
+f8814661070ef06c937d6475a5c5e34f9619e407c1860561d8236c060601486b  runtime/libzmq.so.5
+397e4c57a1f58b5976a5a009374318990c52cb829686c16b54aa88f600657d17  ibcs-sdk/lib/libibcs_v3.so
+
+## 主机性能快测（仅验证入口） · exit 0
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+-- IBCS dependency: ZeroMQ 4.3.5 $REPO/build/performance/release/_deps/prefix/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 $REPO/build/performance/release/_deps/prefix/share/cmake/cppzmq
+1 1 17 tcp/rpc/32/32/500/0/none/normal
+1 2 17 zmq/rpc/32/32/500/0/none/normal
+1 3 17 ibcs/rpc/32/32/500/0/none/normal
+1 4 17 dds/rpc/32/32/500/0/none/normal
+1 5 17 tcp/rpc/1048576/4096/850/0/none/normal
+1 6 17 zmq/rpc/1048576/4096/850/0/none/normal
+1 7 17 ibcs/rpc/1048576/4096/850/0/none/normal
+1 8 17 tcp/stream/4096/0/500/0/none/normal
+1 9 17 zmq/stream/4096/0/500/0/none/normal
+1 10 17 ibcs/stream/4096/0/500/0/none/normal
+1 11 17 dds/stream/4096/0/500/0/none/normal
+1 12 17 tcp/stream/1048576/0/500/0/none/normal
+1 13 17 zmq/stream/1048576/0/500/0/none/normal
+1 14 17 ibcs/stream/1048576/0/500/0/none/normal
+1 15 17 ibcs/queue/4096/0/200/0/none/pause
+1 16 17 ibcs/queue/4096/0/200/4/both/pause
+1 17 17 ibcs/mixed/4096/0/850/0/none/normal
+MEASURED $REPO/build/performance/reports/20261225-122006-143274-quick

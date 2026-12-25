@@ -9,7 +9,7 @@
 用法：
   python3 tests/contract/deps.py [--prefix HOST_DEPS] [--probe PATH]
 
-默认前缀取环境变量 HOST_DEPS，否则 ~/ibcs-deps/host。仅使用 Python 标准库。
+默认前缀取环境变量 HOST_DEPS，否则 build/verify/_deps/prefix。仅使用 Python 标准库。
 """
 from pathlib import Path
 import argparse
@@ -129,7 +129,7 @@ def check_probe(probe):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prefix", default=os.environ.get(
-        "HOST_DEPS", str(Path.home() / "ibcs-deps" / "host")))
+        "HOST_DEPS", str(REPO_ROOT / "build/verify/_deps/prefix")))
     parser.add_argument("--probe", default=None)
     args = parser.parse_args()
 

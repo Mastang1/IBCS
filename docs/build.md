@@ -2,13 +2,33 @@
 
 2026-12-24 · B09 [RPC Server 回调](adr/0008-rpc-server.md) 使用 `libibcs_v3.so`，直接链接 `-libcs_v3`，CMake 目标仍是 `IBCS::ibcs`。请使用空安装前缀重编调用方。卡端 RPC 注册处理函数后异步启动，公开 send/recv 只供 Stream 使用。[接入指南](../sdk/docs/quick-start.md) · [接口与错误处理](../sdk/docs/api-reference.md)。主机结果不替代双板门禁。
 
+## 从源码离线构建
+
+在 WSL2 Ubuntu-22.04 的仓库根目录执行。复制工程时保留隐藏文件和整个 [third_party](../third_party/README.md)。常规验证无需 Git 仓库、网络、预装 ZeroMQ 或 GoogleTest。Linux 基础工具链须已备好，见下方依赖表。
+
+~~~sh
+unset HOST_DEPS CMAKE_PREFIX_PATH LD_LIBRARY_PATH
+export CMAKE_BUILD_PARALLEL_LEVEL=4
+./scripts/verify.sh
+~~~
+
+直接使用 CMake 也会自动准备依赖。首次配置会编译并安装到各构建树下的 `_deps/prefix`。之后可增量构建。建议把构建树放在 WSL 的 Linux 文件系统以减少跨文件系统开销。不要把不同架构的缓存放在同一目录。
+
+~~~sh
+cmake -S . -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/host
+(cd build/host && ctest --output-on-failure)
+~~~
+
+需要证明离线能力时执行 `./scripts/verify.sh --offline`。额外需要 util-linux 的 unshare、iproute2 的 ip 以及创建用户和网络命名空间的权限。脚本只在新命名空间内启用 lo，检查没有默认路由，从空 HOME 和新临时目录运行完整验证、自测及 Release SDK 重定位。不会改变主机网络。无法隔离时返回失败。日常离线构建无需 unshare。详细范围见[测试说明](testing.md)。
+
 ## 生成 Linux 主机 SDK
 
-[快速接入](../sdk/docs/quick-start.md)、[接口手册](../sdk/docs/api-reference.md)和[集成技术手册](../sdk/docs/integration-manual.md)随完整包一起交付。按下文准备主机依赖后，在仓库根目录构建默认宏的 Release 库。需要 Python 3、CMake、Ninja 以及主机依赖前缀。
+[快速接入](../sdk/docs/quick-start.md)、[接口手册](../sdk/docs/api-reference.md)和[集成技术手册](../sdk/docs/integration-manual.md)随完整包一起交付。在仓库根目录构建默认宏的 Release 库。关闭测试后只校验并构建 libzmq 与 cppzmq。
 
 ~~~sh
 cmake -S . -B build/sdk-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DIBCS_BUILD_TESTS=OFF -DCMAKE_PREFIX_PATH="$HOME/ibcs-deps/host"
+  -DIBCS_BUILD_TESTS=OFF
 cmake --build build/sdk-release
 python3 scripts/package_sdk.py build/sdk-release build/ibcs-sdk.tar.gz
 ~~~
@@ -19,12 +39,14 @@ python3 scripts/package_sdk.py build/sdk-release build/ibcs-sdk.tar.gz
 
 ~~~sh
 python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
-  --deps-prefix "$HOME/ibcs-deps/host" --save build/ibcs-sdk-linux-x86_64.tar.gz
+  --save build/ibcs-sdk-linux-x86_64.tar.gz
 ~~~
+
+离线部署时可从 `build/sdk-release/_deps/prefix/lib/` 取出本次构建的 `libzmq.so.5` 及其指向的文件，连同对应第三方许可和来源说明单独提供。在同一主机运行示例时，将该目录的绝对路径加入 `LD_LIBRARY_PATH`。SDK 内部不需要 GoogleTest 或 cppzmq 的头文件。
 
 ## 按需性能构建
 
-在 WSL2 仓库根目录执行 `./scripts/verify.sh --perf quick`。独立 Release 树在 `build/performance/release`，使用同一 HOST_DEPS。Fast DDS 对照自动检测 /opt/ros/humble。更多命令、预检和退出码见[性能操作指南](performance.md)。
+在 WSL2 仓库根目录执行 `./scripts/verify.sh --perf quick`。独立 Release 树在 `build/performance/release`，默认从仓内源码构建，可用 HOST_DEPS 指定现成前缀。性能测量需 Git 元数据，自测可在源码包运行。Fast DDS 对照自动检测 /opt/ros/humble。更多命令、预检和退出码见[性能操作指南](performance.md)。
 
 ## 验证入口
 
@@ -36,7 +58,7 @@ python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
 
 - 在仓库根目录用 Bash 执行；脚本按自身位置定位仓库根目录。
 - 当前阶段执行：必需文档检查、AGENTS.md 行数检查、CLAUDE.md 与 Cursor 规则引用检查、实现计划对应的规格批准标记检查、设计文档元数据与职责边界检查、自写 C/C++ 源码基础静态规则与强制 clang-format 格式检查（发现源码时）、《辰至半导体嵌入式软件编程规范 V0.3》可机检规则检查（`scripts/check_coding_standard.py`）、设计文档 C/C++ 代码块格式与机检规则检查（`scripts/check_doc_code_format.py`）、需求追溯检查 `docs/requirements/check.py`，以及发现 `CMakeLists.txt` 时的主机构建与 CTest（见“主机构建与测试”）。
-- 主机构建与测试：`verify.sh` 使用 `HOST_DEPS`（默认 `$HOME/ibcs-deps/host`）指向的主机依赖前缀；前缀中缺少 ZeroMQ/cppzmq/GTest 固定版本包配置，或缺少 `cmake`、`ctest`、`ninja` 时输出 `TOOL-MISSING` 并以退出码 2 结束。构建在 `build/verify` 进行，依次核对 CTest 注册总数、实际执行数、通过数与跳过、禁用或未运行项；零用例、计数不符、任一失败或跳过均判失败（退出码 1）。T018 起若构建树声明场景目标（`build.ninja` 含 `ibcs_scenario_host`），则在运行 CTest 前显式构建 `ibcs_scenario_host` 与 `ibcs_scenario_card`。`verify.sh` 在默认树验证后由外层依次调度 `build/verify-m38`（仅 `T013`）与 `build/verify-ordered`（仅 `T023`，并显式构建场景目标），每棵树只允许注册并执行对应单例用例且拒绝跳过/禁用；脚本导出 `IBCS_VERIFY_ACTIVE=1`，若测试或子进程递归调用 `verify.sh` 则立即失败，CTest 内部不调用验证脚本。
+- 主机构建与测试：`verify.sh` 默认构建本地三方库，两个专项树共用默认树准备好的依赖。显式设置 `HOST_DEPS` 时只使用给定前缀。显式前缀中缺少 ZeroMQ/cppzmq/GTest 固定版本包配置，或缺少 `cmake`、`ctest`、`ninja` 时输出 `TOOL-MISSING` 并以退出码 2 结束。构建在 `build/verify` 进行，依次核对 CTest 注册总数、实际执行数、通过数与跳过、禁用或未运行项；零用例、计数不符、任一失败或跳过均判失败（退出码 1）。T018 起若构建树声明场景目标（`build.ninja` 含 `ibcs_scenario_host`），则在运行 CTest 前显式构建 `ibcs_scenario_host` 与 `ibcs_scenario_card`。`verify.sh` 在默认树验证后由外层依次调度 `build/verify-m38`（仅 `T013`）与 `build/verify-ordered`（仅 `T023`，并显式构建场景目标），每棵树只允许注册并执行对应单例用例且拒绝跳过/禁用；脚本导出 `IBCS_VERIFY_ACTIVE=1`，若测试或子进程递归调用 `verify.sh` 则立即失败，CTest 内部不调用验证脚本。
 - 改动验证逻辑后必须同时运行自测：
 
 ~~~sh
@@ -51,47 +73,25 @@ python3 -B tests/contract/sdk.py --build-dir build/sdk-release \
   - cppzmq v4.10.0，提交 `c94c20743ed7d4aa37835a5c46567ab0790d4acc`（头文件 `zmq.hpp`）；
   - libzmq v4.3.5，提交 `622fc6dde99ee172ebaa9c8628d85a7a1995a21d`（共享库 `libzmq.so.5`）；
   - GoogleTest v1.14.0，提交 `f8d7d77c06936315286eb55f8de22cd23c188571`（仅主机测试）。
-- 主机依赖前缀为隔离的绝对路径（默认 `$HOME/ibcs-deps/host`，本次记录 `/home/tangyp/ibcs-deps/host`；源码在 `/home/tangyp/ibcs-deps/src`，构建在 `/home/tangyp/ibcs-deps/build`）。源码按固定标签从上游 GitHub 克隆到独立目录，提交与 `refs/` 固定版本一致但不复用 `refs/`；实际安装文件的 SHA-256 记录于 `evidence/V-03/2026-12-23-dev/T001/01/environment.txt`。
+- Ubuntu 22.04 原生环境需要 CMake 3.16+、Ninja、GCC/G++（C11/C++17）、glibc 与标准 C++ 开发文件、binutils（nm、readelf）、ldd、tar、常规 Linux 工具和回环 TCP。性能自测使用 Python 3.10 与 g++。本工程验证使用 clang-format 14.0.6。离线主机可预置上述工具。
+- 依赖来源、许可、升级及校验见 [third_party](../third_party/README.md)。T001 原外部前缀的记录仅用于历史对照。
 - 项目配置 `CMakeLists.txt` 只从 `CMAKE_PREFIX_PATH` 给出的前缀查找 `ZeroMQ 4.3.5 EXACT CONFIG`、`cppzmq 4.10.0 EXACT CONFIG` 与主机测试用 `GTest 1.14.0 EXACT CONFIG`（`PATHS ... NO_DEFAULT_PATH`）；并核对包目录、头文件、共享库均在前缀内，libzmq SONAME 为 `libzmq.so.5`、ELF 架构与 `CMAKE_SYSTEM_PROCESSOR` 一致、cppzmq 传递链接 `libzmq`。系统 GTest 1.11.0-3 与其他系统包不会被选用。
 - 编译期配置覆盖（[06 §3.4](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)）：CMake 缓存变量 `IBCS_MAX_MESSAGE_BYTES`、`IBCS_SNDHWM`、`IBCS_RCVHWM`、`IBCS_DEFAULT_TIMEOUT_MS`、`IBCS_RESULT_PREFER_LATEST` 默认空串（使用 `ibcs_config.h` 默认值）；非空字符串按原值收集为 `IBCS_CONFIG_DEFINITIONS`，显式 `0` 不算空值。T002 的覆盖编译单元目标使用该定义；T003 起 `ibcs_core` 以 PRIVATE 接收该定义；T007 起共享库 `ibcs` 以 PUBLIC 接收该定义并向消费方传播，直接链接 core 的内部单测使用一致定义。非法值由 `ibcs_config.h` 的预处理与静态断言拒绝构建。
 - clang-format（强制格式检查工具，本环境版本 14.0.6 安装于 `~/.local/bin/clang-format`）：`verify.sh` 依次取 `CLANG_FORMAT` 环境变量指定的可执行文件、PATH 中的 `clang-format`、`$HOME/.local/bin/clang-format`，均不可用时输出 `TOOL-MISSING` 并以退出码 2 结束。仓库根 `.clang-format` 按《辰至半导体嵌入式软件编程规范 V0.3》配置（4 空格缩进、80 列、Allman 大括号、禁止 TAB），是自写 C/C++ 源文件与设计文档 C/C++ 代码块的唯一风格来源；源码不合规输出 `FAIL: 源码格式不符合 .clang-format`，用 `clang-format -i <file>` 修正。`scripts/check_coding_standard.py` 对自写源码检查行宽不超过 80、禁止直接调用 `printf`/`assert`、禁止 `union`、C 文件禁止 `//` 注释；`scripts/check_doc_code_format.py` 对设计文档代码块执行同样的格式与机检规则。公开头 `ibcs.h`、`ibcs_config.h` 须与设计文档对应代码块逐字一致，调整格式时同步更新。
 
-## 主机依赖准备
+## 复用现成依赖
 
-在 WSL2 Ubuntu-22.04 内使用独立前缀准备固定版本依赖（不复制、不引用 `refs/`）：
-
-~~~sh
-DEPS="$HOME/ibcs-deps"
-mkdir -p "$DEPS/src" "$DEPS/build" "$DEPS/host"
-git clone --depth 1 --branch v4.3.5 https://github.com/zeromq/libzmq.git "$DEPS/src/libzmq"
-git clone --depth 1 --branch v4.10.0 https://github.com/zeromq/cppzmq.git "$DEPS/src/cppzmq"
-git clone --depth 1 --branch v1.14.0 https://github.com/google/googletest.git "$DEPS/src/googletest"
-cmake -S "$DEPS/src/libzmq" -B "$DEPS/build/libzmq" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="$DEPS/host" -DBUILD_SHARED=ON -DBUILD_STATIC=OFF -DBUILD_TESTS=OFF \
-  -DWITH_DOC=OFF -DWITH_DOCS=OFF -DENABLE_DRAFTS=OFF -DENABLE_CPACK=OFF \
-  -DWITH_OPENPGM=OFF -DWITH_NORM=OFF -DWITH_VMCI=OFF -DWITH_LIBSODIUM=OFF \
-  -DENABLE_WS=OFF -DWITH_TLS=OFF -DENABLE_CURVE=OFF -DWITH_PERF_TOOL=OFF -DWITH_LIBBSD=OFF
-cmake --build "$DEPS/build/libzmq" && cmake --install "$DEPS/build/libzmq"
-cmake -S "$DEPS/src/cppzmq" -B "$DEPS/build/cppzmq" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_PREFIX_PATH="$DEPS/host" -DCMAKE_INSTALL_PREFIX="$DEPS/host" \
-  -DCPPZMQ_BUILD_TESTS=OFF -DENABLE_DRAFTS=OFF
-cmake --build "$DEPS/build/cppzmq" && cmake --install "$DEPS/build/cppzmq"
-cmake -S "$DEPS/src/googletest" -B "$DEPS/build/googletest" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="$DEPS/host" -DBUILD_GMOCK=ON -DINSTALL_GTEST=ON \
-  -Dgtest_build_tests=OFF -Dgtest_build_samples=OFF
-cmake --build "$DEPS/build/googletest" && cmake --install "$DEPS/build/googletest"
-pip3 install --user clang-format==14.0.6
-~~~
+显式传递 `-DCMAKE_PREFIX_PATH=/绝对路径` 可复用已安装的固定版本依赖。验证脚本接受 `HOST_DEPS`，仅在需要覆盖时设置。显式指定空目录、错误版本或架构时拒绝配置。恢复仓内构建请取消 `HOST_DEPS`，直接调用 CMake 时改用新目录或传 `-DCMAKE_PREFIX_PATH=` 清空缓存值。交叉编译仍需 BSP 工具链及相应 sysroot，使用独立构建树和匹配的目标依赖，见 [06 §3.5](superpowers/specs/2026-12-22-ibcs-06-detailed-design.md)。
 
 ## 主机构建与测试
 
-在 WSL 仓库根目录执行；`HOST_DEPS` 为隔离依赖前缀的绝对路径。`configure_host`、`check_case`、`regress_host` 与实施计划执行约定一致：
+在 WSL 仓库根目录执行。`configure_host`、`check_case`、`regress_host` 与实施计划执行约定一致：
 
 ~~~sh
-export HOST_DEPS="$HOME/ibcs-deps/host"
+unset HOST_DEPS
 configure_host() {
   cmake -S . -B "$1" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-    -DCMAKE_PREFIX_PATH="$HOST_DEPS" -DIBCS_BUILD_TESTS=ON "${@:2}"
+    -DCMAKE_PREFIX_PATH="${HOST_DEPS:-}" -DIBCS_BUILD_TESTS=ON "${@:2}"
 }
 configure_host build/host
 check_case() (
@@ -113,7 +113,7 @@ regress_host() (
 regress_host
 ~~~
 
-T018 起场景程序为 `EXCLUDE_FROM_ALL` 目标，运行场景前须显式构建两个场景目标；`verify.sh` 在 CTest 前自动构建它们，单独复查或运行 `check_case T018`、`check_case T019`、`check_case T020`、`check_case T021`/`regress_host` 前先执行：
+测试开启时会自动构建场景程序。关闭测试时可用下列命令显式构建并单独调试场景。M=38 专项树不含场景目标。
 
 ~~~sh
 build_pair() {
@@ -194,6 +194,7 @@ check_case T013 build/m38
 `ibcs` 目标可安装到独立前缀，导出两个公开头、共享库与 CMake 包配置 `IBCS::ibcs`：
 
 ~~~sh
+HOST_DEPS="${HOST_DEPS:-$PWD/build/host/_deps/prefix}"
 export HOST_STAGE="$PWD/build/stage"
 cmake --install build/host --prefix "$HOST_STAGE"
 cmake -S tests/contract/consumer -B build/consumer -G Ninja \

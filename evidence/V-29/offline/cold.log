@@ -1,0 +1,534 @@
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+OFFLINE: lo only, no default routes, empty HOME=/tmp/ibcs-offline-jawrfr_p/home, no build/.git/refs
+OK: 必需文档存在且非空 (16 个)
+OK: AGENTS.md 行数 86 <= 100
+OK: CLAUDE.md 只包含一行 @AGENTS.md
+OK: .cursor/rules/project.mdc 设置 alwaysApply: true 且只引用 AGENTS.md
+OK: 存在实现计划，且找到 6 份顶部 status: approved 规格
+OK: 设计文档元数据与职责边界检查通过 (6 个)
+OK: C/C++ 源码基础静态规则通过 (74 个文件)
+OK: C/C++ 源码格式检查通过 (74 个文件)
+OK: 编码规范机检通过 (74 个文件)
+OK: 设计文档 C/C++ 代码块格式通过 (10 个代码块)
+16 turns / 55 inputs / 39 specifications / 29 checks / 4 recorded passes
+OK: trace structure and matrix only; no product tests run
+OK: 需求追溯检查通过
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-offline-jawrfr_p/build/verify/_deps
+[1/24] Creating directories for 'googletest'
+[2/24] Creating directories for 'libzmq'
+[3/24] Performing download step (verify and extract) for 'googletest'
+-- verifying file...
+     file='/tmp/ibcs-offline-jawrfr_p/third_party/googletest-1.14.0.tar.gz'
+-- verifying file... done
+-- extracting...
+     src='/tmp/ibcs-offline-jawrfr_p/third_party/googletest-1.14.0.tar.gz'
+     dst='/tmp/ibcs-offline-jawrfr_p/build/verify/_deps/googletest-prefix/src/googletest'
+-- extracting... [tar xfz]
+-- extracting... [analysis]
+-- extracting... [rename]
+-- extracting... [clean up]
+-- extracting... done
+[4/24] No update step for 'googletest'
+[5/24] No patch step for 'googletest'
+[6/24] Performing download step (verify and extract) for 'libzmq'
+-- verifying file...
+     file='/tmp/ibcs-offline-jawrfr_p/third_party/libzmq-4.3.5.tar.gz'
+-- verifying file... done
+-- extracting...
+     src='/tmp/ibcs-offline-jawrfr_p/third_party/libzmq-4.3.5.tar.gz'
+     dst='/tmp/ibcs-offline-jawrfr_p/build/verify/_deps/libzmq-prefix/src/libzmq'
+-- extracting... [tar xfz]
+-- extracting... [analysis]
+-- extracting... [rename]
+-- extracting... [clean up]
+-- extracting... done
+[7/24] No update step for 'libzmq'
+[8/24] No patch step for 'libzmq'
+[9/24] Performing configure step for 'googletest'
+[10/24] Performing configure step for 'libzmq'
+[11/24] Performing build step for 'googletest'
+[12/24] Performing install step for 'googletest'
+[13/24] Completed 'googletest'
+[14/24] Performing build step for 'libzmq'
+[15/24] Performing install step for 'libzmq'
+[16/24] Completed 'libzmq'
+[17/24] Creating directories for 'cppzmq'
+[18/24] Performing download step (verify and extract) for 'cppzmq'
+-- verifying file...
+     file='/tmp/ibcs-offline-jawrfr_p/third_party/cppzmq-4.10.0.tar.gz'
+-- verifying file... done
+-- extracting...
+     src='/tmp/ibcs-offline-jawrfr_p/third_party/cppzmq-4.10.0.tar.gz'
+     dst='/tmp/ibcs-offline-jawrfr_p/build/verify/_deps/cppzmq-prefix/src/cppzmq'
+-- extracting... [tar xfz]
+-- extracting... [analysis]
+-- extracting... [rename]
+-- extracting... [clean up]
+-- extracting... done
+[19/24] No update step for 'cppzmq'
+[20/24] No patch step for 'cppzmq'
+[21/24] Performing configure step for 'cppzmq'
+[22/24] Performing build step for 'cppzmq'
+[23/24] Performing install step for 'cppzmq'
+[24/24] Completed 'cppzmq'
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IBCS dependency: ZeroMQ 4.3.5 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/lib/cmake/GTest
+-- Found Python3: /usr/bin/python3.10 (found version "3.10.12") found components: Interpreter
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-offline-jawrfr_p/build/verify
+[0/2] Re-checking globbed directories...
+[1/63] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/63] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/63] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[4/63] Building CXX object CMakeFiles/ibcs_api.dir/src/api.cpp.o
+[5/63] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[6/63] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[7/63] Building CXX object CMakeFiles/ibcs_core.dir/src/stream_queue.cpp.o
+[8/63] Building CXX object CMakeFiles/ibcs_core.dir/src/server.cpp.o
+[9/63] Linking CXX static library libibcs_core.a
+[10/63] Building CXX object CMakeFiles/ibcs_fault_shim.dir/tests/support/fault_shim.cpp.o
+[11/63] Linking CXX shared library libibcs_v3.so
+[12/63] Linking CXX shared library libibcs_fault_shim.so
+[13/63] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/support/ports.cpp.o
+[14/63] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[15/63] Linking CXX executable ibcs_peer
+[16/63] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/endpoint.cpp.o
+[17/63] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/deadline.cpp.o
+[18/63] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/context.cpp.o
+[19/63] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/socket_open.cpp.o
+[20/63] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/scenarios/wire.cpp.o
+[21/63] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/stream_queue.cpp.o
+[22/63] Building CXX object CMakeFiles/ibcs_unit_tests.dir/tests/unit/wire.cpp.o
+[23/63] Linking CXX executable ibcs_unit_tests
+[24/63] Building CXX object CMakeFiles/ibcs_stop_test.dir/tests/unit/server_stop.cpp.o
+[25/63] Linking CXX executable ibcs_stop_test
+[26/63] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/lifetime.cpp.o
+[27/63] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream.cpp.o
+[28/63] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/stream_queue.cpp.o
+[29/63] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/server.cpp.o
+[30/63] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/rpc.cpp.o
+[31/63] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/support/rpc_test.cpp.o
+[32/63] Building CXX object CMakeFiles/ibcs_contract_tests.dir/tests/contract/arguments.cpp.o
+[33/63] Linking CXX executable ibcs_contract_tests
+[34/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/wire.cpp.o
+[35/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/fault.cpp.o
+[36/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+[37/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/ports.cpp.o
+[38/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/budget.cpp.o
+[39/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o
+[40/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/rebuild.cpp.o
+[41/63] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/host.cpp.o
+[42/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/delay_peer.cpp.o
+[43/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/stream_queue.cpp.o
+[44/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/concurrency.cpp.o
+[45/63] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/rpc_test.cpp.o
+[46/63] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/server.cpp.o
+[47/63] Linking CXX executable ibcs_integration_tests
+[48/63] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/locate.cpp.o
+[49/63] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/control.cpp.o
+[50/63] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/binary.cpp.o
+[51/63] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o
+[52/63] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/card.cpp.o
+[53/63] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/server.cpp.o
+[54/63] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/support/delay_peer.cpp.o
+[55/63] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/result.cpp.o
+[56/63] Linking CXX executable ibcs_scenario_host
+[57/63] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/locate.cpp.o
+[58/63] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/binary.cpp.o
+[59/63] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/control.cpp.o
+[60/63] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o
+[61/63] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/support/delay_peer.cpp.o
+[62/63] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/result.cpp.o
+[63/63] Linking CXX executable ibcs_scenario_card
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+OK: 已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card
+Test project /tmp/ibcs-offline-jawrfr_p/build/verify
+      Start  1: T001
+ 1/32 Test  #1: T001 .............................   Passed    0.79 sec
+      Start  2: T002
+ 2/32 Test  #2: T002 .............................   Passed    5.28 sec
+      Start  3: T003
+ 3/32 Test  #3: T003 .............................   Passed    0.00 sec
+      Start  4: T004
+ 4/32 Test  #4: T004 .............................   Passed    0.00 sec
+      Start  5: T005
+ 5/32 Test  #5: T005 .............................   Passed    0.00 sec
+      Start  6: T006
+ 6/32 Test  #6: T006 .............................   Passed    0.02 sec
+      Start  7: T007
+ 7/32 Test  #7: T007 .............................   Passed    0.00 sec
+      Start  8: T008
+ 8/32 Test  #8: T008 .............................   Passed    0.03 sec
+      Start  9: T009
+ 9/32 Test  #9: T009 .............................   Passed    0.31 sec
+      Start 10: T401
+10/32 Test #10: T401 .............................   Passed    1.93 sec
+      Start 11: T401Stop
+11/32 Test #11: T401Stop .........................   Passed    0.00 sec
+      Start 12: T010
+12/32 Test #12: T010 .............................   Passed    0.16 sec
+      Start 13: T103
+13/32 Test #13: T103 .............................   Passed    0.00 sec
+      Start 14: T105
+14/32 Test #14: T105 .............................   Passed    0.50 sec
+      Start 15: T011
+15/32 Test #15: T011 .............................   Passed    4.51 sec
+      Start 16: T304
+16/32 Test #16: T304 .............................   Passed    5.96 sec
+      Start 17: T012
+17/32 Test #17: T012 .............................   Passed    0.47 sec
+      Start 18: T014
+18/32 Test #18: T014 .............................   Passed    1.23 sec
+      Start 19: T015
+19/32 Test #19: T015 .............................   Passed    1.11 sec
+      Start 20: T016
+20/32 Test #20: T016 .............................   Passed    1.90 sec
+      Start 21: T017
+21/32 Test #21: T017 .............................   Passed    0.02 sec
+      Start 22: T018
+22/32 Test #22: T018 .............................   Passed    0.14 sec
+      Start 23: T019
+23/32 Test #23: T019 .............................   Passed    0.14 sec
+      Start 24: T020
+24/32 Test #24: T020 .............................   Passed    1.65 sec
+      Start 25: T021
+25/32 Test #25: T021 .............................   Passed    0.57 sec
+      Start 26: T022
+26/32 Test #26: T022 .............................   Passed    0.15 sec
+      Start 27: T024
+27/32 Test #27: T024 .............................   Passed    0.85 sec
+      Start 28: T025
+28/32 Test #28: T025 .............................   Passed    6.97 sec
+      Start 29: T106
+29/32 Test #29: T106 .............................   Passed    0.34 sec
+      Start 30: T107
+30/32 Test #30: T107 .............................   Passed    0.11 sec
+      Start 31: T023
+31/32 Test #31: T023 .............................   Passed    0.82 sec
+      Start 32: T013
+32/32 Test #32: T013 .............................   Passed    4.96 sec
+
+100% tests passed, 0 tests failed out of 32
+
+Total Test time (real) =  40.99 sec
+OK: 主机构建与测试通过 (32 个用例全部执行)
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IBCS dependency: ZeroMQ 4.3.5 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/lib/cmake/GTest
+-- Found Python3: /usr/bin/python3.10 (found version "3.10.12") found components: Interpreter
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-offline-jawrfr_p/build/verify-m38
+[1/16] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/16] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/16] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[4/16] Building CXX object CMakeFiles/ibcs_api.dir/src/api.cpp.o
+[5/16] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[6/16] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[7/16] Building CXX object CMakeFiles/ibcs_core.dir/src/server.cpp.o
+[8/16] Building CXX object CMakeFiles/ibcs_core.dir/src/stream_queue.cpp.o
+[9/16] Linking CXX static library libibcs_core.a
+[10/16] Linking CXX shared library libibcs_v3.so
+[11/16] Building CXX object CMakeFiles/ibcs_peer.dir/tests/tools/peer.cpp.o
+[12/16] Linking CXX executable ibcs_peer
+[13/16] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/peer_process.cpp.o
+[14/16] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/support/rpc_test.cpp.o
+[15/16] Building CXX object CMakeFiles/ibcs_integration_tests.dir/tests/integration/frame.cpp.o
+[16/16] Linking CXX executable ibcs_integration_tests
+Test project /tmp/ibcs-offline-jawrfr_p/build/verify-m38
+    Start 1: T013
+1/1 Test #1: T013 .............................   Passed    4.67 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   4.67 sec
+OK: 最小限额树通过 (T013 1 个用例全部执行)
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IBCS dependency: ZeroMQ 4.3.5 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/share/cmake/cppzmq
+-- IBCS dependency: GTest 1.14.0 /tmp/ibcs-offline-jawrfr_p/build/verify/_deps/prefix/lib/cmake/GTest
+-- Found Python3: /usr/bin/python3.10 (found version "3.10.12") found components: Interpreter
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-offline-jawrfr_p/build/verify-ordered
+[1/28] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/28] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/28] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[4/28] Building CXX object CMakeFiles/ibcs_api.dir/src/api.cpp.o
+[5/28] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[6/28] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[7/28] Building CXX object CMakeFiles/ibcs_core.dir/src/stream_queue.cpp.o
+[8/28] Building CXX object CMakeFiles/ibcs_core.dir/src/server.cpp.o
+[9/28] Linking CXX static library libibcs_core.a
+[10/28] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/host.cpp.o
+[11/28] Linking CXX shared library libibcs_v3.so
+[12/28] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/server.cpp.o
+[13/28] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/locate.cpp.o
+[14/28] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/control.cpp.o
+[15/28] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/binary.cpp.o
+[16/28] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/wire.cpp.o
+[17/28] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/server.cpp.o
+[18/28] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/card.cpp.o
+[19/28] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/scenarios/result.cpp.o
+[20/28] Building CXX object CMakeFiles/ibcs_scenario_host.dir/tests/support/delay_peer.cpp.o
+[21/28] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/locate.cpp.o
+[22/28] Linking CXX executable ibcs_scenario_host
+[23/28] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/control.cpp.o
+[24/28] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/wire.cpp.o
+[25/28] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/binary.cpp.o
+[26/28] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/support/delay_peer.cpp.o
+[27/28] Building CXX object CMakeFiles/ibcs_scenario_card.dir/tests/scenarios/result.cpp.o
+[28/28] Linking CXX executable ibcs_scenario_card
+ninja: no work to do.
+OK: 顺序策略树已显式构建场景目标 ibcs_scenario_host / ibcs_scenario_card
+Test project /tmp/ibcs-offline-jawrfr_p/build/verify-ordered
+    Start 1: T023
+1/1 Test #1: T023 .............................   Passed    0.64 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.64 sec
+OK: 顺序策略树通过 (T023 1 个用例全部执行)
+PASS: Harness 检查与主机产品构建/测试全部通过（主机结果不替代双板 V-19）
+PASS: 基线仓库通过
+PASS: 未知参数返回 1
+PASS: 缺少必需文档
+PASS: 必需文档为空
+PASS: AGENTS.md 100 行通过
+PASS: AGENTS.md 101 行失败
+PASS: CLAUDE.md 多一行失败
+PASS: CLAUDE.md 引用错误失败
+PASS: Cursor 规则缺少 alwaysApply 失败
+PASS: Cursor 规则引用错误失败
+PASS: 计划 + 仅草稿规格失败
+PASS: 计划 + 批准规格通过
+PASS: 正文示例 status: approved 不计
+PASS: 计划 + superseded 规格失败
+PASS: 计划 + 重复 status 字段失败
+PASS: 计划 + 两份规格其一批准通过
+PASS: 无计划时草稿规格通过
+PASS: 设计文档缺少 date 元数据失败
+PASS: 设计文档缺少 status 元数据失败
+PASS: 设计文档 status 非法值失败
+PASS: 设计文档重复 status 失败
+PASS: 设计文档含下一步章节失败
+PASS: 设计文档含任务清单失败
+PASS: 设计文档含评审要点章节失败
+PASS: 设计文档普通后续用语通过
+PASS: 设计文档代码块内示例不误报
+PASS: 自写 C++ 源码洁净通过
+PASS: 自写 C++ 源码格式合规通过
+PASS: 编码规范机检通过
+PASS: 自写 C++ 源码格式不合规失败
+PASS: 编码规范行宽超过 80 失败
+PASS: 编码规范禁止直接 printf 失败
+PASS: 编码规范禁止 union 失败
+PASS: 编码规范 C 文件禁止 // 注释失败
+PASS: 设计文档 C++ 代码块格式合规通过
+PASS: 设计文档 C++ 代码块格式不合规失败
+PASS: 缺少 clang-format 返回 2
+PASS: 自写 C++ 源码含 TAB 失败
+PASS: 保留宏名 __ 前缀失败
+PASS: 保留宏名 _ 加大写字母失败
+PASS: 普通宏名 _小写 通过
+PASS: refs/ 目录排除
+PASS: build/ 目录排除
+PASS: third_party/ 目录排除
+PASS: 生成代码文件排除
+PASS: 原文档副本（无产品构建）通过
+PASS: 产品构建缺依赖返回 2
+PASS: 产品构建未注册测试失败
+PASS: 产品构建跳过用例失败
+PASS: 产品构建测试全部通过
+PASS: 独立树外层调度：最小限额树通过
+PASS: 独立树外层调度：顺序策略树通过
+PASS: 独立树外层调度：顺序树构建场景目标
+PASS: 最小限额树用例数不符失败
+PASS: 顺序策略树跳过用例失败
+PASS: 顺序策略树注册数不符失败
+PASS: 嵌套验证入口被拒绝失败
+自测结果: 57 / 57 通过
+test_changed_header_archive (__main__.ArchiveGate) ... ok
+test_missing_runtime_archive (__main__.ArchiveGate) ... ok
+test_test_only_archive (__main__.ArchiveGate) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.312s
+
+OK
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 0.010s
+
+OK
+REPORT /tmp/ibcs-offline-jawrfr_p/build/performance/reports/20261225-122054-966897-self-check
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-offline-jawrfr_p/build/performance/release/_deps
+[1/16] Creating directories for 'libzmq'
+[2/16] Performing download step (verify and extract) for 'libzmq'
+-- verifying file...
+     file='/tmp/ibcs-offline-jawrfr_p/third_party/libzmq-4.3.5.tar.gz'
+-- verifying file... done
+-- extracting...
+     src='/tmp/ibcs-offline-jawrfr_p/third_party/libzmq-4.3.5.tar.gz'
+     dst='/tmp/ibcs-offline-jawrfr_p/build/performance/release/_deps/libzmq-prefix/src/libzmq'
+-- extracting... [tar xfz]
+-- extracting... [analysis]
+-- extracting... [rename]
+-- extracting... [clean up]
+-- extracting... done
+[3/16] No update step for 'libzmq'
+[4/16] No patch step for 'libzmq'
+[5/16] Performing configure step for 'libzmq'
+[6/16] Performing build step for 'libzmq'
+[7/16] Performing install step for 'libzmq'
+[8/16] Completed 'libzmq'
+[9/16] Creating directories for 'cppzmq'
+[10/16] Performing download step (verify and extract) for 'cppzmq'
+-- verifying file...
+     file='/tmp/ibcs-offline-jawrfr_p/third_party/cppzmq-4.10.0.tar.gz'
+-- verifying file... done
+-- extracting...
+     src='/tmp/ibcs-offline-jawrfr_p/third_party/cppzmq-4.10.0.tar.gz'
+     dst='/tmp/ibcs-offline-jawrfr_p/build/performance/release/_deps/cppzmq-prefix/src/cppzmq'
+-- extracting... [tar xfz]
+-- extracting... [analysis]
+-- extracting... [rename]
+-- extracting... [clean up]
+-- extracting... done
+[11/16] No update step for 'cppzmq'
+[12/16] No patch step for 'cppzmq'
+[13/16] Performing configure step for 'cppzmq'
+[14/16] Performing build step for 'cppzmq'
+[15/16] Performing install step for 'cppzmq'
+[16/16] Completed 'cppzmq'
+-- IBCS dependency: ZeroMQ 4.3.5 /tmp/ibcs-offline-jawrfr_p/build/performance/release/_deps/prefix/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /tmp/ibcs-offline-jawrfr_p/build/performance/release/_deps/prefix/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs-offline-jawrfr_p/build/performance/release
+[0/2] Re-checking globbed directories...
+[1/10] Building CXX object CMakeFiles/ibcs_core.dir/src/endpoint.cpp.o
+[2/10] Building CXX object CMakeFiles/ibcs_core.dir/src/deadline.cpp.o
+[3/10] Building CXX object CMakeFiles/ibcs_core.dir/src/channel.cpp.o
+[4/10] Building CXX object CMakeFiles/ibcs_core.dir/src/context.cpp.o
+[5/10] Building CXX object CMakeFiles/ibcs_api.dir/src/api.cpp.o
+[6/10] Building CXX object CMakeFiles/ibcs_core.dir/src/transport.cpp.o
+[7/10] Building CXX object CMakeFiles/ibcs_core.dir/src/stream_queue.cpp.o
+[8/10] Building CXX object CMakeFiles/ibcs_core.dir/src/server.cpp.o
+[9/10] Linking CXX static library libibcs_core.a
+[10/10] Linking CXX shared library libibcs_v3.so
+OK: C++ measurement self-test 10/10
+SELF-TEST PASS: 验证脚本结构与行为符合预期
+-- Install configuration: "Release"
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/lib/libibcs_v3.so
+-- Set runtime path of "/tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/lib/libibcs_v3.so" to ""
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/include/ibcs.h
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/include/ibcs_config.h
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/lib/cmake/IBCS/IBCSTargets.cmake
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/lib/cmake/IBCS/IBCSTargets-release.cmake
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/lib/cmake/IBCS/IBCSConfig.cmake
+-- Install configuration: "Release"
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/./CMakeLists.txt
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/examples/rpc_client.c
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/examples/rpc_server.c
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/examples/stream_tx.c
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/examples/stream_rx.c
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/docs/quick-start.md
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/docs/api-reference.md
+-- Installing: /tmp/ibcs sdk 3wtnxlk8/tmpln11gika/ibcs-sdk/docs/integration-manual.md
+SDK: /tmp/ibcs sdk 3wtnxlk8/ibcs-sdk.tar.gz
+-- The C compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/ibcs sdk 3wtnxlk8/clean build
+[1/8] Building C object CMakeFiles/stream_tx.dir/examples/stream_tx.c.o
+[2/8] Building C object CMakeFiles/rpc_server.dir/examples/rpc_server.c.o
+[3/8] Building C object CMakeFiles/rpc_client.dir/examples/rpc_client.c.o
+[4/8] Building C object CMakeFiles/stream_rx.dir/examples/stream_rx.c.o
+[5/8] Linking C executable rpc_server
+[6/8] Linking C executable stream_rx
+[7/8] Linking C executable stream_tx
+[8/8] Linking C executable rpc_client
+PASS: 14 SDK files, public headers, examples and manuals match
+PASS: all four programs load the relocated library and reject invalid URIs
+PASS: callback-only RPC server exits after a bounded idle wait
+rpc_server: echo submitted
+rpc_client: echo verified (41 00 FF 42)
+stream_tx: 3 frames submitted
+stream_rx: 3 frames verified (0, 1, 2)
+SHA256: 7375076989b0b1f76c3632f911ed12b900f168191e7a098ab509cd75115a9e93
+PASS: offline host tests, self-tests and relocated Release SDK

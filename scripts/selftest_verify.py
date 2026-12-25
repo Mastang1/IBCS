@@ -270,7 +270,14 @@ case("生成代码文件排除", 0,
 
 
 # 产品构建与主机测试接入
-MIN_CMAKE = "cmake_minimum_required(VERSION 3.16)\nproject(p NONE)\n"
+# Each synthetic project is written once and configured explicitly. Avoid
+# Ninja's timestamp-driven regeneration loop in these short-lived fixtures.
+# Real product builds retain the normal CMake regeneration rules.
+MIN_CMAKE = (
+    "cmake_minimum_required(VERSION 3.16)\n"
+    "set(CMAKE_SUPPRESS_REGENERATION ON)\n"
+    "project(p NONE)\n"
+)
 FAKE_DEPS = (
     "lib/cmake/ZeroMQ/ZeroMQConfig.cmake",
     "share/cmake/cppzmq/cppzmqConfig.cmake",
@@ -475,7 +482,7 @@ def main():
                 print("FAIL: {} (期望退出码 {}, 实际 {})".format(name, expect_code, code))
                 if contains is not None and contains not in output:
                     print("  期望输出包含: {}".format(contains))
-                for line in output.strip().splitlines()[-8:]:
+                for line in output.strip().splitlines():
                     print("  | {}".format(line))
 
     total = len(CASES)

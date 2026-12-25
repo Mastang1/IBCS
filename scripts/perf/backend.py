@@ -18,7 +18,8 @@ OUT = ROOT / 'build/performance'
 BUILD = OUT / 'release'
 TEST = P('tests/performance')
 ROS = P('/opt/ros/humble')
-DEPS = P(os.environ.get('HOST_DEPS', P.home() / 'ibcs-deps/host'))
+PREFIX = os.environ.get('HOST_DEPS', '')
+DEPS = P(PREFIX) if PREFIX else BUILD / '_deps/prefix'
 DDS = (ROS / 'include/fastrtps/fastdds/dds/topic/TopicDataType.hpp').exists()
 
 def digest(path):
@@ -30,12 +31,11 @@ def output(*cmd):
 def build():
     if 'microsoft' not in platform.release().lower():
         raise RuntimeError('requires WSL2')
-    if not (DEPS / 'lib/libzmq.so').exists():
+    if PREFIX and not (DEPS / 'lib/libzmq.so').exists():
         raise FileNotFoundError('HOST_DEPS/lib/libzmq.so')
     os.environ.pop('LD_PRELOAD', None)
-    os.environ['LD_LIBRARY_PATH'] = f'{BUILD}:{DEPS}/lib:{ROS}/lib'
     sp.run(['cmake','-S','.', '-B',BUILD,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',
-            '-DIBCS_BUILD_TESTS=OFF',f'-DCMAKE_PREFIX_PATH={DEPS}',
+            '-DIBCS_BUILD_TESTS=OFF',f'-DCMAKE_PREFIX_PATH={PREFIX}',
             '-UIBCS_MAX_MESSAGE_BYTES','-UIBCS_SNDHWM','-UIBCS_RCVHWM',
             '-UIBCS_DEFAULT_TIMEOUT_MS','-UIBCS_RESULT_PREFER_LATEST'],check=True)
     sp.run(['cmake','--build',BUILD,'--target','ibcs','-j4'],check=True)
@@ -45,6 +45,7 @@ def build():
         cmd += ['-DIBCS_PERF_DDS',f'-I{ROS}/include/fastrtps',f'-I{ROS}/include/fastcdr',
                 TEST/'dds.cpp',f'-L{ROS}/lib','-lfastrtps','-lfastcdr']
     sp.run(cmd+['-o',BUILD/'pair'],check=True)
+    os.environ['LD_LIBRARY_PATH'] = f'{BUILD}:{DEPS}/lib:{ROS}/lib'
     sp.run([BUILD/'pair','--self-test'],check=True,timeout=8)
     linked = output('ldd', BUILD/'pair')
     for path in (BUILD/'libibcs_v3.so', DEPS/'lib/libzmq.so'):

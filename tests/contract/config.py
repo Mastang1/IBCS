@@ -659,7 +659,7 @@ def main():
     parser.add_argument("--source", default=str(REPO_ROOT))
     parser.add_argument(
         "--prefix",
-        default=os.environ.get("HOST_DEPS", str(Path.home() / "ibcs-deps" / "host")),
+        default=os.environ.get("HOST_DEPS", str(REPO_ROOT / "build/verify/_deps/prefix")),
     )
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     parser.add_argument("--cxx", default=os.environ.get("CXX", "c++"))

@@ -29,7 +29,7 @@
 
 ## 可复测条件与边界
 
-- WSL2 Ubuntu-22.04、g++、CMake、Ninja、Python 3.10、项目 HOST_DEPS（默认 ~/ibcs-deps/host），Release 默认宏。检测 /opt/ros/humble 的 Fast DDS 2.6 头文件后构建对照，缺少时只跑 TCP、ZeroMQ、IBCS，结果不可与含 DDS 的基线混比。不要在测试中安装工具或改变 WSL 网络。
+- WSL2 Ubuntu-22.04、g++、CMake、Ninja、Python 3.10、默认从 third_party 构建，显式 HOST_DEPS 可指定隔离前缀，测量需 Git 工作区，Release 默认宏。检测 /opt/ros/humble 的 Fast DDS 2.6 头文件后构建对照，缺少时只跑 TCP、ZeroMQ、IBCS，结果不可与含 DDS 的基线混比。不要在测试中安装工具或改变 WSL 网络。
 - [适配器](../tests/performance/link.cpp) 经公开 ABI 链接 libibcs_v3，另测 TCP_NODELAY 固定长读写和 libzmq REQ/REP、PUSH/PULL，HWM 与库默认 4 对齐。TCP 不做应用层成帧、无每帧确认。它是相同消息粒度的 socket 参照，不能代表硬件或 lo 极限带宽。
 - [Fast DDS](../tests/performance/dds.cpp) 使用 127.0.0.1 UDPv4 白名单、禁内建传输、禁 DataSharing、RELIABLE、KEEP_ALL、最多 64 样本。RPC 用两条主题做 ping-pong。只对照 ≤4 KiB 的七个小载荷用例，不外推到大包或其他 DDS 配置。见 [eProsima 接口白名单](https://fast-dds.docs.eprosima.com/en/v2.6.11/fastdds/transport/whitelist.html)。
 - 测试驱动先 fork 后建上下文，控制 socketpair 仅用于同步。先取约 30 ms 空闲窗口，再预热约 30 ms，确认热身帧排空。单调时钟，按[用例表](../scripts/perf/profiles.py)运行，计时内没有逐帧日志。RPC 500/850 ms，Stream 500 ms，队列 200 ms，混合 850 ms。多轮从正序开始，奇数轮正序、偶数轮反序。WSL 调度、Windows 电源模式及其他应用都可能改变结果。

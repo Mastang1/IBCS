@@ -7,11 +7,16 @@ import subprocess
 import time
 
 P = pathlib.Path
-PRODUCT = ('src', 'include', 'cmake', 'CMakeLists.txt')
+PRODUCT = ('src', 'include', 'cmake', 'CMakeLists.txt', 'third_party')
 
 
 def normal(data):
     return data.replace(b'\r\n', b'\n')
+
+
+def product_bytes(path, data):
+    # CRLF normalization applies to text only. Archives are exact build inputs.
+    return data if path.suffix == '.gz' else normal(data)
 
 
 def git(*args):
@@ -33,13 +38,13 @@ def product():
             dirty.append(path)
             continue
         data = f.read_bytes()
-        normalized = normal(data)
+        normalized = product_bytes(f, data)
         tree.update(path.encode() + b'\0' + hashlib.sha256(normalized).digest())
         if path not in tracked:
             dirty.append(path)
             continue
         head = git('show', 'HEAD:' + path)
-        if normal(head) != normalized:
+        if product_bytes(f, head) != normalized:
             dirty.append(path)
         elif head != data:
             eol.append(path)
