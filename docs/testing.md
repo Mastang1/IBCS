@@ -4,7 +4,7 @@
 
 ## WSL 回环性能验证
 
-按需执行[独立性能套件](performance.md)。P01～P06 覆盖 RPC、持续流、队列压力、混合业务、进程资源及持续传输。常规功能门禁与 T107 保持独立。性能工具自检纳入 `./scripts/verify.sh --self-test`。见[测试计划](superpowers/plans/2026-12-25-wsl-performance.md)。
+按需执行[独立性能套件](performance.md)。P01～P06 覆盖 RPC、持续流、队列压力、混合业务、进程资源及持续传输。T504 增加业务双向负载、定频资源曲线、同版与跨版判定及 C++ 测量自检。常规功能门禁与 T107 保持独立。性能工具自检纳入 `./scripts/verify.sh --self-test`。见[测试计划](superpowers/plans/2026-12-25-wsl-performance.md)。
 
 ## 当前 SDK 验证
 

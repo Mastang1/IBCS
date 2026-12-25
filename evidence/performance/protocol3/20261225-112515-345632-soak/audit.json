@@ -1,0 +1,51 @@
+{
+  "run_id": "20261225-112515-345632-soak",
+  "roles": {
+    "TX": {
+      "samples": 157,
+      "median_rss_kib": [
+        19208.0,
+        19208.0,
+        19208
+      ],
+      "ranges": {
+        "threads": [
+          3,
+          3
+        ],
+        "fds": [
+          12,
+          12
+        ],
+        "rss_kib": [
+          19208,
+          19208
+        ]
+      },
+      "attention": false
+    },
+    "RX": {
+      "samples": 157,
+      "median_rss_kib": [
+        17636.0,
+        17636.0,
+        17636
+      ],
+      "ranges": {
+        "threads": [
+          3,
+          3
+        ],
+        "fds": [
+          11,
+          11
+        ],
+        "rss_kib": [
+          17636,
+          17636
+        ]
+      },
+      "attention": false
+    }
+  }
+}

@@ -18,7 +18,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <random>
 #include <sstream>
+#include <stdexcept>
 #include <thread>
 
 #include "link.hpp"
@@ -47,24 +49,26 @@ struct PERF_SAMPLES_T
 {
     std::vector<Tick> times;
     Tick sum = 0, maximum = 0, count = 0;
-    PERF_SAMPLES_T()
+    std::mt19937_64 generator{1729U};
+    const Tick capacity;
+    explicit PERF_SAMPLES_T(Tick limit = 2000000U) : capacity(limit)
     {
-        times.reserve(2000000);
+        times.reserve(capacity);
     }
     void add(Tick ns)
     {
         ++count;
         sum += ns;
         maximum = std::max(maximum, ns);
-        if (times.size() < times.capacity())
+        if (times.size() < capacity)
         {
             times.push_back(ns);
         }
         else
         {
             /* Bounded reservoir for sustained high rates. */
-            Tick k = count * 11400714819323198485ULL;
-            k = (k ^ (k >> 33)) % count;
+            const Tick k =
+                std::uniform_int_distribution<Tick>(0, count - 1)(generator);
             if (k < times.size())
             {
                 times[k] = ns;
@@ -78,7 +82,8 @@ struct PERF_SAMPLES_T
             return;
         }
         std::sort(times.begin(), times.end());
-        out << " " << key << "avg_us=" << sum / 1000.0 / count << " " << key
+        out << " " << key << "sampled_n=" << times.size() << " " << key
+            << "avg_us=" << sum / 1000.0 / count << " " << key
             << "max_us=" << maximum / 1000.0;
         for (auto p : {50U, 90U, 95U, 99U})
         {
@@ -114,16 +119,67 @@ struct PERF_STATS_T
     PERF_SAMPLES_T latency, api;
     Tick count = 0, last = 0, elapsed = 0, recovery = 0;
 };
+/* Admission is checked at both ends of each concurrent call. */
+bool admit(Tick seq, bool before, bool after)
+{
+    return seq > 16U && before && after;
+}
+bool inOrder(const PERF_HEADER_T &frame, Tick last, Tick after, bool gaps)
+{
+    return frame.seq > last && (gaps || frame.seq == last + 1U) &&
+           frame.origin <= frame.stamp && frame.stamp <= after &&
+           frame.final <= 1U;
+}
+bool bodyValid(const Bytes &data, bool full)
+{
+    if (data.size() == sizeof(PERF_HEADER_T))
+    {
+        return true;
+    }
+    if (full)
+    {
+        return std::all_of(data.begin() + sizeof(PERF_HEADER_T), data.end(),
+                           [](std::uint8_t byte) { return byte == 0x35U; });
+    }
+    return data[32] == 0x35U && data.back() == 0x35U;
+}
+bool windowEnd(Tick end, Tick start, bool final)
+{
+    return final || end - start >= 10000000000ULL;
+}
+bool resumed(Tick stamp, Tick resume, Tick previous)
+{
+    return resume && !previous && stamp >= resume;
+}
+bool pauseDue(Tick elapsed, Tick ms, bool paused)
+{
+    return !paused && elapsed > ms * 250000ULL;
+}
+bool slowDue(Tick elapsed, Tick ms)
+{
+    return elapsed < ms * 1000000ULL;
+}
 /* End with a marked data frame. No extra frames follow that marker. */
 void transmit(PERF_LINK_T &link, const PERF_CASE_T &test, bool warm,
               PERF_STATS_T &stats)
 {
     Bytes data(test.size, 0x35), answer(test.reply);
     Tick start = now(), limit = start + (warm ? 30 : test.ms) * 1000000ULL;
+    const Tick hz = (!warm && test.pace.rfind("hz", 0) == 0)
+                        ? std::stoul(test.pace.substr(2))
+                        : 0;
+    const Tick frames = test.ms * hz / 1000U;
     for (Tick i = 1;; ++i)
     {
+        if (hz)
+        {
+            const Tick due = start + (i / hz) * 1000000000ULL +
+                             (i % hz) * 1000000000ULL / hz;
+            std::this_thread::sleep_until(std::chrono::steady_clock::time_point(
+                std::chrono::nanoseconds(due)));
+        }
         PERF_HEADER_T h{i, now(), start, 0};
-        h.final = h.stamp >= limit;
+        h.final = hz ? i == frames : h.stamp >= limit;
         std::memcpy(data.data(), &h, sizeof(h));
         if (test.reply)
         {
@@ -137,7 +193,7 @@ void transmit(PERF_LINK_T &link, const PERF_CASE_T &test, bool warm,
         if (test.reply)
         {
             check(!std::memcmp(answer.data(), &h, sizeof(h)) &&
-                      answer.back() == (answer.size() == 32 ? data[31] : 0x35),
+                      bodyValid(answer, warm || h.final || !(i % 4096U)),
                   "reply corruption");
         }
         stats.api.add(end - h.stamp);
@@ -162,10 +218,9 @@ void consume(PERF_LINK_T &link, const PERF_CASE_T &test, bool warm,
         Tick after = now();
         PERF_HEADER_T h{};
         std::memcpy(&h, data.data(), sizeof(h));
-        check(h.seq > stats.last && h.origin <= h.stamp && h.stamp <= after,
-              "order or timestamp");
-        check(test.drop != "none" || h.seq == stats.last + 1, "unexpected gap");
-        check(data.size() == 32 || (data[32] == 0x35 && data.back() == 0x35),
+        check(inOrder(h, stats.last, after, test.drop != "none"),
+              "sequence or timestamp");
+        check(bodyValid(data, warm || h.final || !(h.seq % 4096U)),
               "data corruption");
         if (test.reply)
         {
@@ -182,7 +237,7 @@ void consume(PERF_LINK_T &link, const PERF_CASE_T &test, bool warm,
         {
             ++delivered;
             worst = std::max(worst, after - h.stamp);
-            if (stats.elapsed - window >= 10000000000ULL || h.final)
+            if (windowEnd(stats.elapsed, window, h.final))
             {
                 std::cerr << "WINDOW " << stats.elapsed << " "
                           << stats.elapsed - window << " " << delivered << " "
@@ -192,7 +247,7 @@ void consume(PERF_LINK_T &link, const PERF_CASE_T &test, bool warm,
                 worst = 0;
             }
         }
-        if (resume && !stats.recovery && h.stamp >= resume)
+        if (resumed(h.stamp, resume, stats.recovery))
         {
             stats.recovery = after - resume;
         }
@@ -200,13 +255,12 @@ void consume(PERF_LINK_T &link, const PERF_CASE_T &test, bool warm,
         {
             break;
         }
-        if (!warm && test.pace == "slow" &&
-            stats.elapsed < test.ms * 1000000ULL)
+        if (!warm && test.pace == "slow" && slowDue(stats.elapsed, test.ms))
         {
             usleep(500);
         }
-        if (!warm && test.pace == "pause" && !resume &&
-            stats.elapsed > test.ms * 250000ULL)
+        if (!warm && test.pace == "pause" &&
+            pauseDue(stats.elapsed, test.ms, resume))
         {
             usleep(50000);
             resume = now();
@@ -224,6 +278,8 @@ struct PERF_MIXED_T
     PERF_SAMPLES_T controlTimes, largeTimes;
     explicit PERF_MIXED_T(const PERF_CASE_T &test) : control(test), large(test)
     {
+        check(test.mode != "mixed" || test.stack == "ibcs",
+              "mixed requires ibcs");
         control.size = 32;
         control.reply = 32;
         control.port++;
@@ -245,7 +301,7 @@ struct PERF_MIXED_T
             Tick startTime = now();
             link->call(in, out);
             const Tick elapsed = now() - startTime;
-            if (active && measuring.load())
+            if (admit(sequence, active, measuring.load()))
             {
                 samples.add(elapsed);
             }
@@ -373,6 +429,52 @@ void run(const PERF_CASE_T &test, bool sender, std::int32_t ctl)
         write(1, line.data(), line.size()) == static_cast<ssize_t>(line.size()),
         "metrics write");
 }
+/* Verify the same predicates and percentile calculator used by the pair. */
+void selfCheck()
+{
+    PERF_SAMPLES_T samples(100U);
+    for (Tick value = 100U; value > 0; --value)
+    {
+        samples.add(value * 1000U);
+    }
+    std::ostringstream log;
+    samples.dump(log, "t_");
+    check(log.str().find("t_p99_us=99 ") != std::string::npos ||
+              log.str().find("t_p99_us=99") != std::string::npos,
+          "nearest rank");
+    for (Tick value = 0; value < 5000U; ++value)
+    {
+        samples.add(value);
+    }
+    check(samples.count == 5100U && samples.times.size() == 100U &&
+              samples.maximum == 100000U,
+          "reservoir");
+    check(!admit(16U, true, true) && !admit(17U, true, false) &&
+              !admit(17U, false, true) && admit(17U, true, true),
+          "warm-up");
+    PERF_HEADER_T frame{5U, 100U, 90U, 0U};
+    check(!inOrder(frame, 6U, 102U, true) && !inOrder(frame, 5U, 102U, true) &&
+              !inOrder(frame, 3U, 102U, false) &&
+              inOrder(frame, 3U, 102U, true),
+          "sequence");
+    check(!inOrder(frame, 4U, 99U, false), "clock");
+    Bytes data(4096U, 0x35U);
+    data[2048] = 0;
+    check(!bodyValid(data, true) && bodyValid(data, false),
+          "middle corruption");
+    check(!windowEnd(9U, 2U, false) && windowEnd(9U, 2U, true) &&
+              windowEnd(10000000001ULL, 1U, false),
+          "windows");
+    check(resumed(11U, 10U, 0U) && !resumed(9U, 10U, 0U) &&
+              !resumed(11U, 10U, 2U),
+          "recovery");
+    check(pauseDue(51000000U, 200U, false) &&
+              !pauseDue(51000000U, 200U, true) &&
+              !pauseDue(49000000U, 200U, false),
+          "pause");
+    check(!slowDue(200000000U, 200U) && slowDue(199999999U, 200U), "slow");
+    std::cout << "OK: C++ measurement self-test 10/10\n";
+}
 }  // namespace
 }  // namespace perf
 /*
@@ -384,6 +486,11 @@ void run(const PERF_CASE_T &test, bool sender, std::int32_t ctl)
  */
 int main(int argc, char **argv)
 {
+    if (argc == 2 && std::string(argv[1]) == "--self-test")
+    {
+        perf::selfCheck();
+        return 0;
+    }
     if (argc != 10)
     {
         return 2;

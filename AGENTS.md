@@ -52,7 +52,7 @@
 
 ## 按需性能测试
 
-收到“性能快测 / 性能全测 / 性能回归 / 建立性能基线 / 性能长稳测试”时，按[性能操作指南](docs/performance.md)和 [NEXT](docs/superpowers/handoffs/NEXT.md) 在 WSL2 执行。只测量时不改基线、不提交，报告退出码、实测范围和证据路径。
+收到“性能快测 / 性能全测 / 性能回归 / 建立性能基线 / 性能长稳测试 / 复核大包内存 / 主控加速卡性能测试”时，按[性能操作指南](docs/performance.md)和 [NEXT](docs/superpowers/handoffs/NEXT.md) 在 WSL2 执行。只测量时不改基线、不提交，报告退出码、实测范围和证据路径。
 
 ## 常见任务
 

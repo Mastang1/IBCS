@@ -14,6 +14,8 @@
 
 ## 当前断点
 
+- 2026-12-25 · T504 后续同版候选复测 [20261225-114127-258667-regression](../../../evidence/performance/protocol3/README.md)退出 1（FAIL）：24 项中 23 PASS、1 FAIL；256 B 满载 Stream 20.87 → 15.64 MiB/s（−25.1%），3 轮中 2 轮落入低吞吐模态，同期对照未见对应下降，原因未确认。24 项诊断提示；4 MiB RPC P99 仅观察。候选未晋升，V-19 不变。
+- 2026-12-25 · T504 [协议 3 回归和双向业务](../../../evidence/performance/protocol3/README.md)已在 main 工作区执行。WSL2 主机候选 95 × 7，同版试比较 95 × 3，24 PASS、0 WARN、0 FAIL。另有 20 项诊断提示，4 MiB RPC P99 仅观察。4 MiB × 30 Hz 持续 3 分钟接收 5,400 帧，无缺口，176 组资源快照未见持续增长。9 个业务模型 × 3 轮，默认暂停时 24 帧超期，接收深度 1 丢旧下 4 帧超期、20 帧缺口。自检 57 + 21 + 10 通过。后续按[指南](../../performance.md)复核实板、长时负载与[测试夹具偏差](../reviews/2026-12-25-performance-v2.md)。未批准正式基线，V-19 状态不变。
 - 2026-12-25 · T501～T503 [WSL2 性能测试](../../performance.md)与[五轮候选证据](../../../evidence/performance/README.md)完成。95 项 × 5 轮，同版试比较 52 PASS、1 WARN（4 MiB 流双端峰值 RSS 之和 +16.6%）、0 FAIL。4 KiB 流持续 10 分钟接收 75,947,958 条，无缺口。主机 32+1+1，自检 57+9 通过。未批准正式基线。下一步复核 4 MiB 内存波动和[主机夹具规范偏差](../reviews/2026-12-25-wsl-performance.md)，双板未执行。
 
 - 2026-12-24 · B09 [SDK 集成技术手册](../../../sdk/docs/integration-manual.md)补充 RPC、Stream、四角色及其线程和时序。完整包增至 14 个文件，精简安装和通信库行为不变。双板验证仍待执行。

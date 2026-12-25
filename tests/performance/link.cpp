@@ -179,11 +179,15 @@ IBCS_STATUS_E echo(const IBCS_INPUT_T *in, IBCS_OUTPUT_T *out, void *arg)
 class Ibcs final : public PERF_LINK_T
 {
     IBCS_CHANNEL_T *channel = nullptr;
-    static constexpr std::uint32_t timeout = IBCS_DEFAULT_TIMEOUT_MS;
+    std::uint32_t timeout = IBCS_DEFAULT_TIMEOUT_MS;
 
 public:
     Ibcs(const PERF_CASE_T &test, bool sender, const char *uri)
     {
+        if (test.mode == "soak")
+        {
+            timeout = 5000U;
+        }
         IBCS_CONFIG_T cfg{};
         cfg.endpoint = uri;
         cfg.role = test.reply ? (sender ? IBCS_RPC_CLIENT : IBCS_RPC_SERVER)
@@ -193,7 +197,13 @@ public:
             cfg.queuePolicy = IBCS_QUEUE_POLICY_DROP_OLDEST;
             cfg.queueDepth = test.depth;
         }
-        status(ibcsOpen(&channel, &cfg), "open");
+        const auto opened = ibcsOpen(&channel, &cfg);
+        if (IBCS_IO == opened &&
+            (cfg.role == IBCS_STREAM_TX || cfg.role == IBCS_RPC_SERVER))
+        {
+            throw std::runtime_error("bind/open IO");
+        }
+        status(opened, "open");
         if (test.reply && !sender)
         {
             status(ibcsSetRequestHandler(channel, echo,

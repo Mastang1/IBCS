@@ -44,8 +44,8 @@ class Contract(unittest.TestCase):
     def test_delivery_and_rejection(self):
         case = ('ibcs','queue',1048576,0,200,4,'rx','pause')
         fields = ' '.join('age_'+s+'_us=5' for s in ('avg','p50','p90','p95','p99','max'))
-        data = ('TX count=40 ns=200000000 cpu_pct=3 peak_kib=4\n'
-                'RX count=20 last=40 ns=250000000 cpu_pct=1 peak_kib=4 '+fields)
+        data = ('TX count=40 api_p99_us=20 ns=200000000 cpu_pct=3 peak_kib=4\n'
+                'RX count=20 recovery_us=0 last=40 ns=250000000 cpu_pct=1 peak_kib=4 '+fields)
         row=parse(data,case)['metrics']
         self.assertEqual(row['gap_pct'],50)
         self.assertEqual(row['mib_s'],80)
@@ -72,7 +72,7 @@ class Contract(unittest.TestCase):
         data=('TX count=400 ns=500000000 cpu_pct=3 peak_kib=4\n'
               'RX count=400 last=400 ns=500000000 cpu_pct=1 peak_kib=4 '+fields)
         row=parse(data,case)
-        raw={name:[row]*5}
+        raw={name:[row]*7}
         baseline=dict(cases=summarize(raw),raw=raw)
         runner.validate_trials(baseline,[case])
         row['RX']['last']=399

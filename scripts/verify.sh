@@ -18,6 +18,10 @@ if [ "${1:-}" = "--perf" ]; then
     command -v python3 >/dev/null || { echo "TOOL-MISSING: python3" >&2; exit 2; }
     export IBCS_VERIFY_ACTIVE=1
     shift
+    if [ "${1:-}" = "audit" ]; then
+        shift
+        exec python3 -B scripts/perf/audit/__init__.py "$@"
+    fi
     exec python3 -B scripts/perf/runner.py "$@"
 fi
 
@@ -137,7 +141,8 @@ if [ "$MODE" = "self-test" ]; then
         exit 1
     fi
     if "$PYTHON" "$SCRIPT_DIR/selftest_verify.py" "$SCRIPT_DIR/verify.sh"; then
-        "$PYTHON" -B tests/performance/test_perf.py || exit 1
+        "$PYTHON" -B -m unittest discover -s tests/performance -p 'test_*.py' || exit 1
+        "$PYTHON" -B scripts/perf/runner.py self-check || exit 1
         echo "SELF-TEST PASS: 验证脚本结构与行为符合预期"
         exit 0
     fi

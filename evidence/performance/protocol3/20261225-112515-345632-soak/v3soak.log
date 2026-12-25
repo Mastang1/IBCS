@@ -1,0 +1,10 @@
+REPORT /mnt/c/tangyapeng/wsl_workspace/ibcs/build/performance/reports/20261225-112515-345632-soak
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/performance/release
+ninja: no work to do.
+OK: C++ measurement self-test 10/10
+1 1 1 ibcs/soak/4194304/0/180000/0/none/hz30
+MEASURED /mnt/c/tangyapeng/wsl_workspace/ibcs/build/performance/reports/20261225-112515-345632-soak

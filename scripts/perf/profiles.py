@@ -1,7 +1,24 @@
 """Fixed message sizes include the benchmark header."""
 from backend import DDS
 
-def matrix(name, seconds=600):
+import re
+
+
+def rounds(name):
+    return {'baseline':7,'regression':3,'full':5,'business':3}.get(name,1)
+
+
+def size_bytes(text):
+    match = re.fullmatch(r'([1-9][0-9]*)(B|KiB|MiB)?', text)
+    if not match:
+        raise ValueError('use 4096, 4KiB or 4MiB')
+    size = int(match[1]) * {None:1,'B':1,'KiB':1024,'MiB':1048576}[match[2]]
+    if not 32 <= size <= 4194304:
+        raise ValueError('size outside 32 B .. 4 MiB')
+    return size
+
+
+def matrix(name, seconds=600, size=4096, rate=0):
     common = name in ('quick','full','baseline','regression')
     brief = name=='quick'
     if common or name=='rpc':
@@ -26,4 +43,4 @@ def matrix(name, seconds=600):
     if common or name=='mixed':
         yield ('ibcs','mixed',4096,0,850,0,'none','normal')
     if name=='soak':
-        yield ('ibcs','soak',4096,0,seconds*1000,0,'none','normal')
+        yield ('ibcs','soak',size,0,seconds*1000,0,'none',f'hz{rate}' if rate else 'normal')

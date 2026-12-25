@@ -1,0 +1,36 @@
+REPORT /mnt/c/tangyapeng/wsl_workspace/ibcs/build/performance/reports/20261225-112816-720446-business
+-- IBCS dependency: ZeroMQ 4.3.5 /home/tangyp/ibcs-deps/host/lib/cmake/ZeroMQ
+-- IBCS dependency: cppzmq 4.10.0 /home/tangyp/ibcs-deps/host/share/cmake/cppzmq
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /mnt/c/tangyapeng/wsl_workspace/ibcs/build/performance/release
+ninja: no work to do.
+OK: C++ measurement self-test 10/10
+1 control
+1 locate
+1 result30
+1 result60
+1 mixed60
+1 tracking120
+1 pause60
+1 latest60
+1 large30
+2 large30
+2 latest60
+2 pause60
+2 tracking120
+2 mixed60
+2 result60
+2 result30
+2 locate
+2 control
+3 control
+3 locate
+3 result30
+3 result60
+3 mixed60
+3 tracking120
+3 pause60
+3 latest60
+3 large30
+MEASURED /mnt/c/tangyapeng/wsl_workspace/ibcs/build/performance/reports/20261225-112816-720446-business
